@@ -1,6 +1,6 @@
 # Decision records
 
-Every non-obvious choice gets a short record: context, decision, alternatives, consequences. These are the answers to "why did you do it this way?" in reviews, the final presentation, and interviews.
+Every non-obvious choice gets a short record: context, decision, alternatives, consequences. These are the answers to "why did you do it this way?" in reviews and the final presentation.
 
 ## Index
 

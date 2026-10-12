@@ -1,7 +1,7 @@
 # CLAUDE.md
 
 PolicyLens: auditable prior-authorization decision support for lumbar spine MRI (CS6170 AI Capstone, Fall 2026).
-[`PLAN.md`](PLAN.md) is the source of truth. If it is wrong, fix it first, then the code. [`CONTEXT.md`](CONTEXT.md), where present, explains the history.
+[`PLAN.md`](PLAN.md) is the source of truth. If it is wrong, fix it first, then the code.
 
 ## Hard rules
 

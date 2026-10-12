@@ -34,8 +34,10 @@ data/policies/**/*.html
 data/synthea/output/
 data/generated/
 
-# ---- Coursework: graded files, course handouts, teammates' drafts ----------------
-# These stay local. The team proposal's master copy lives on Overleaf.
+# ---- Local-only notes and coursework ----------------------------------------------
+# Personal context notes never go in the repo.
+/CONTEXT.md
+# Graded files, course handouts, teammates' drafts. The proposal's master copy is on Overleaf.
 /IA#1.pdf
 /Project Proposal.pdf
 /IA1_*

@@ -1,8 +1,8 @@
 # D-014: Primary policy source is Medicare LCD L34220, not a commercial guideline
 
-- **Status:** Proposed, awaiting team confirmation
-- **Date:** 2026-10-08
-- **Decided by:** proposed by Ishan Biswas in proposal v2
+- **Status:** Accepted
+- **Date:** proposed 2026-10-08; accepted 2026-10-12
+- **Decided by:** the team (proposed by Ishan Biswas in proposal v2)
 
 ## Context
 PLAN.md §3 defaults to a UnitedHealthcare policy, and the first proposal draft used Carelon's *Imaging of the Spine* guideline. Their terms, checked on 2026-10-08, rule out our pipeline, which sends policy text to LLM APIs:
@@ -27,9 +27,5 @@ Pin it by SHA-256 with its retrieval date, and reference it by document ID and o
   - Red flags allow imaging at once.
   - Otherwise a failed trial of conservative management lasting **at least four weeks** is required (PLAN.md's examples say six).
   - The policy never defines "conservative management", so that leaf likely types as `JUDGMENT`.
-- **PLAN.md updates if accepted:**
-  - §3 payer
-  - §5 policy data
-  - the 6-week examples
-  - `data/policies/` becomes git-ignored and referenced by manifest
+- **PLAN.md updated (2026-10-12):** §3 scope and §9.1 policy data now use L34220, the examples use its four-week rule, and policy documents are git-ignored and referenced by manifest.
 - **Licensing caveat.** No copyright or reuse notice appears on the LCD text itself. A Medicare contractor wrote it, though, so public-domain status is likely but not certain. AMA-licensed CPT content on the coverage database stays out of the pipeline.

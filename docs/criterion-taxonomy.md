@@ -14,7 +14,7 @@ Every leaf of the criteria tree has exactly one type. The type decides how far a
 - Type each criterion from the policy text alone, not from what our data happens to contain.
 - When in doubt between `TEMPORAL` and `JUDGMENT`, choose `JUDGMENT`. Mistyping toward automation is the dangerous direction.
 - Each leaf also carries a human-verified **claim**: one declarative sentence about the patient, for example "The patient completed at least four weeks of conservative management". Stage 2 tests the evidence against this claim.
-- If more than 30% of criteria land in `UNRESOLVABLE`, that is a finding to report, not a failure to hide (PLAN.md §10).
+- If more than 30% of criteria land in `UNRESOLVABLE`, that is a finding to report, not a failure to hide (PLAN.md §16).
 - **Coverage check when criteria are locked:** confirm that at least one approval path in the tree is made only of `OBJECTIVE` and `TEMPORAL` leaves. Otherwise auto-approval is impossible by construction.
 
 *Worked examples from the chosen policy are added when the criteria tree is extracted (Week 6).*

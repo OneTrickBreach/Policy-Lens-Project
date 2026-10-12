@@ -1,484 +1,1112 @@
-# PolicyLens
+# PolicyLens: Project Plan
 
 **Reading payer policy against the patient chart, and showing its work.**
 
 CS6170 AI Capstone · Northeastern University · Fall 2026
-**Team of 3** (Devadarshini, Ishan, Teja) · **8 weeks** · Week 1 begins 7 Oct 2026
+Team: Sri Sai Teja Mettu Srinivas (Track A) · Devadarshini Pazhanivel Thenmozhi (Track B) · Ishan Biswas (Track C)
+Timeline: course Week 5 (Oct 7) to Week 14 (Dec 15, 2026)
 
-> This file is the single source of truth for scope, schemas, and milestones. It is written to be read by the team *and* loaded as Claude Code context. If something here is wrong, fix this file first, then the code.
+> **This file is the single source of truth** for scope, contracts, architecture, the week-by-week plan, and who does what. It is written for the team *and* for Claude Code sessions. If something here is wrong, fix this file first (by PR, reviewed by all three), then the code.
+
+**Status (Oct 12, 2026):** Week 5, planning done; no code yet.
+- **Done:** repo created, proposal finalized (due Tue Oct 13), policy, owners, models and deploy target decided.
+- **Next:** the Week 5 setup tasks (§12), which slipped into Week 6 and are due Fri Oct 16.
+
+---
+
+## 0. How to use this plan
+
+- **Find your work:** §12 lists every task by week and by person with a task ID (e.g. `B6.3`). §13 lists each person's responsibilities at a glance.
+- **Start a task:**
+  1. Open a branch named for the task (§14).
+  2. Tell Claude Code: *"Read PLAN.md §7 and the task `<ID>` in §12, plus CLAUDE.md. Propose a plan for `<ID>` and wait for my OK."*
+- **Contracts between tracks live in §7.** Tracks only talk to each other through those schemas and files. Changing a contract needs a separate PR reviewed by every affected owner.
+- **Frozen decisions live in §8.** Don't relitigate them; propose a new decision record instead.
+- **Course deliverables** (proposal, final report, impact assessment) are written in LaTeX on Overleaf, not in this repo. The repo holds the system, data tooling, evaluation, and docs.
 
 ---
 
 ## 1. What we are building
 
-A system that takes a prior authorization request (a patient record plus a requested procedure) and returns a decision a human can audit line by line.
+A decision-support system for prior authorization of **lumbar spine MRI for low back pain**. It takes a request (a patient record plus the requested MRI) and returns a decision a human can audit line by line.
 
-Five stages:
+1. **Policy ingestion** (offline, once per policy version): turn Medicare's public *Lumbar MRI* coverage policy (LCD L34220) into a human-verified tree of 8–10 typed criteria, each with a one-sentence claim about the patient.
+2. **Evidence retrieval:** for each criterion, search the patient's own chart and find the sentences that support or refute it.
+3. **Two-stage citation verification:**
+   - **Stage 1** proves the quoted span exists verbatim at its offsets, in this patient's chart.
+   - **Stage 2** checks that the span actually supports the claim about the criterion.
+   - A real quote that doesn't support the criterion is still a bad citation.
+4. **Decision with abstention:** `AUTO_APPROVE`, `ESCALATE` (to a UM nurse, then a plan physician), or `INSUFFICIENT_DOCUMENTATION` (with a list of what's missing).
+5. **Traceability:** every conclusion cites a verbatim policy clause and a verbatim chart sentence.
 
-1. **Policy ingestion.** Parse a payer medical policy PDF into a structured, machine-checkable criteria tree. Done once per policy version, not per case.
-2. **Evidence retrieval.** For each criterion, search the patient record and return the exact spans that support or refute it.
-3. **Two-stage citation verification.** Stage 1 proves each quoted span exists verbatim in the source. Stage 2 checks that the span actually *supports* the claim made about the criterion. A real quote that doesn't support the criterion is still a bad citation.
-4. **Decision with abstention.** Emit one of three outcomes: `AUTO_APPROVE`, `ESCALATE`, or `INSUFFICIENT_DOCUMENTATION`.
-5. **Traceability.** Every conclusion carries a verbatim, support-checked citation to both the policy clause and the chart sentence.
+**The system never issues a denial.** This is an architectural constraint, not a flag (D-001).
 
-**The system never issues a denial.** This is a hard architectural constraint, not a configuration flag. See §8, D-001.
+Our contribution is **auditability**:
+- citations verified both as real and as supporting;
+- a criterion-level benchmark (PolicyLens-LBP) with span-level support labels;
+- an evaluation where every rate carries a confidence interval.
 
 ---
 
-## 2. The problem
+## 2. The problem and why now
 
-A utilization management nurse receives an authorization request, opens a 40-page payer medical policy, then digs through the patient's chart for the specific facts that satisfy each criterion. Published estimates put this at 30–50 minutes per case `[VERIFY: source]`. Two nurses reviewing the same case often reach different conclusions, and the reasoning is rarely recorded anywhere a provider or patient can see.
+A utilization-management (UM) nurse reviewing a lumbar MRI request reads the coverage policy, then searches the chart by hand for each criterion. Reviewers can disagree on the same case, and the reasoning is rarely recorded where a provider or patient can see it.
 
-Why now:
+All figures below are verified; full references are in the proposal.
 
-- **CMS-0057-F.** Impacted payers must decide standard requests in 7 days and urgent ones in 72 hours, with a specific reason on every denial, and must expose FHIR APIs, including Prior Authorization, by 1 Jan 2027. `[VERIFY: dates and requirements against the CMS final rule]`
-- Most plans are behind. `[VERIFY or remove: "~12% of clinicians consistently getting decisions inside those windows"]`
-- The market is real: Cohere Health, Anterior, basys.ai, Availity AuthAI, Myndshft, CoverMyMeds. `[VERIFY: any volume or lives-covered figures before citing them]`
+- **Provider burden:** practices complete about 40 PAs per physician per week, costing about 13 staff hours (AMA 2025 Prior Authorization Physician Survey, published 2026).
+- **Regulation:** CMS-0057-F (89 FR 8758, Feb 8, 2024) has required Medicare Advantage, Medicaid and CHIP payers to:
+  - decide standard requests within 7 calendar days and expedited ones within 72 hours (since Jan 1, 2026);
+  - give a specific reason for every denial;
+  - offer FHIR Prior Authorization APIs, generally from Jan 1, 2027.
+- **Why the review matters:** routine imaging for low back pain without red flags doesn't improve outcomes (Chou et al., 2009, *Lancet*). Audits keep finding inappropriate lumbar MRI requests:
+  - Emery et al., 2013: 28.5% of 1,000 requests inappropriate. This figure is from secondary reports; we couldn't access the paper itself.
+  - Kara et al., 2026: 58–72% guideline-inappropriate.
+- **Closest prior work:** Clackett et al. (2026) had LLMs vet 120 synthetic lumbar MRI referrals.
+  - Radiologists agreed with each other at κ = 0.76; the best LLM reached 0.86 accuracy.
+  - The study never checks whether a model's reasons are grounded in the referral.
 
-> **Rule:** no number in this section goes into a slide or report until it has a cited source. This section was LLM-drafted.
-
-Our wedge is not decision accuracy. It is **auditability**: citations that are verified both as real and as supporting, plus a published, reproducible evaluation methodology that the commercial players have no incentive to release.
+> **Rule:** no number goes into slides or the report without a cited source. Do not reuse the old unsourced "30–50 minutes per case" figure.
 
 ---
 
 ## 3. Scope
 
-Eight weeks with three people is roughly the same total effort as eleven weeks with two, but with far less calendar time to recover from a bad week. Scope is cut accordingly.
-
 ### In scope
 
 | Dimension | Decision |
 |---|---|
-| Payer | **One.** Default UnitedHealthcare. Confirm week 1, then never change. |
-| Service line | Advanced imaging: **lumbar spine MRI for low back pain** |
-| Criteria count | **8–10**, frozen at end of week 1 |
-| Patient data | **Synthetic only** (Synthea + generated notes). No PHI, no IRB. |
-| Policy data | **Real and public** (payer PDFs, CMS MCD, ACR) |
-| Labels | **~120 hand-labeled gold cases** + a **generator-labeled silver set** (§5–6) |
-| Holdout | **40 gold + ~200 silver cases**, frozen |
-| Interface | FHIR R4 in, Da Vinci PAS-shaped out, **static HTML review report** (console is stretch) |
-| Deployment | Docker Compose + one managed container host |
+| Policy | **One:** Medicare LCD L34220 *Lumbar MRI* (Noridian, version 40, effective Oct 23, 2025). Pinned; never changes mid-project (D-014). |
+| Service line | Lumbar spine MRI for low back pain |
+| Criteria | **8–10 leaves**, locked in Week 5–6 (task A5.2), frozen by Oct 27 |
+| Patient data | **Synthetic only:** Synthea plus generated notes. No PHI, no IRB. |
+| Labels | ~120 hand-labeled **gold** cases plus ~400 generator-labeled **silver** cases |
+| Holdout | 40 gold + 200 silver, assigned at generation, frozen in Week 9 |
+| Interface | FHIR R4 in; Da Vinci PAS-shaped JSON out; **static HTML review report** (console is stretch) |
+| Deployment | Docker; **Azure Container Apps** on Azure for Students (D-018) |
+| LLMs | OpenRouter free tier for now; paid models later if needed (D-017) |
 
-### Explicitly out of scope
+### Out of scope
 
-Write these on the wall. Every one will feel tempting around week 5.
+Every one of these will feel tempting around Week 9.
 
-- ❌ Real EHR integration (Epic, Cerner) and any real PHI
-- ❌ LLM fine-tuning or distillation (e.g. an 8B model), cut entirely for the 8-week version. *Exception: fine-tuning the small local support-verifier model is in scope; see §7 Track C and D-013.*
+- ❌ Real EHR integration and any real PHI
+- ❌ LLM fine-tuning or distillation. *Exception: fine-tuning the small local stage-2 verifier (D-013).*
 - ❌ Multi-payer or multi-service-line generalization
 - ❌ Authentication, multi-tenancy, appeals workflow
-- ❌ Kubernetes, Kafka, streaming, feature stores
+- ❌ Kubernetes, Kafka, streaming, feature stores, vector databases (retrieval is per patient, in memory)
 - ❌ Mobile or patient-facing UI
 - ❌ Any code path that produces a denial
+- ❌ Running commercial guideline text (Carelon, UHC/eviCore, Aetna, Cigna, NICE) through any model (D-014)
 
-### Stretch (only if the week-6 exit criteria are met)
+### Stretch (only if the Week 11 MVP is done)
 
-- Interactive reviewer console (Next.js) replacing the static report
-- Comparing support-verifier approaches (NLI model vs LLM judge) as a published ablation
+- Interactive reviewer console replacing the static report
+- Paid-model comparison for extraction or judging
 
-### Scope cut ladder
+### Scope-cut ladder
 
-If the week-3 gate slips, cut in this order. Decide it now so nobody debates it at the time.
+If the Week 7 gate (Oct 27) is missed, cut in this order without debate:
 
 1. Criteria 10 → 6
-2. Gold set 120 → 80 (gold holdout stays at 40; lean harder on silver)
-3. Managed deploy → Docker Compose plus a recorded demo
-4. Subgroup audit → descriptive table, no statistical testing
-5. Support verifier fine-tune → off-the-shelf NLI model, no fine-tuning
-6. Support verifier: LLM judge only, no NLI comparison
+2. Gold set 120 → 80 (gold holdout stays at 40)
+3. Azure deployment → Docker Compose plus a recorded demo
+4. Subgroup audit → descriptive table only
+5. Fine-tuned verifier → off-the-shelf NLI model
+6. Stage 2 → LLM judge only, no NLI comparison
 
-**Never cut:** the holdout set, both stages of citation verification, or the CI eval gate. Those are the project.
+**Never cut:** the frozen holdouts, both verification stages, or the CI evaluation gate.
 
 ---
 
-## 4. Architecture
+## 4. Team and ownership
+
+Owners don't rotate. Every PR is reviewed by someone from **another** track, and nobody merges their own metric.
+
+| Track | Owner | Owns | Steward role (governance) |
+|---|---|---|---|
+| **A: Policy, criteria & serving** | Sri Sai Teja Mettu Srinivas | LCD ingestion and offsets, criteria tree, criterion typing and routing rules, PAS mapping, FastAPI, static review report, Docker, Azure deploy | **Policy steward:** version pinning, license compliance, tree correctness |
+| **B: Data & ground truth** | Devadarshini Pazhanivel Thenmozhi | Synthea module and cohort, FHIR canonical rendering, note generator, difficulty injection, manifests, case files, splits, labeling tools, gold labels, κ, silver audit, clinician outreach, datasheet | **Data steward:** generation parameters, injection taxonomy, gold composition, holdout membership |
+| **C: Models, verification & evaluation** | Ishan Biswas | Repo, tooling and CI, schemas, LLM client and cache, retrieval, span extraction, both verifier stages, verifier fine-tuning, aggregation, confidence, baselines, the eval harness, all heavy runs, both holdout reads | **Evaluation steward:** metric definitions, holdout access, what counts as a reportable result |
+
+**Heavy compute** runs on the Track C machine (D-013): embeddings, reranking, fine-tuning, full evaluation runs, and holdout reads. Others work against cached artifacts and the CI fast subset.
+
+**Default reviewer:** A's PRs go to B, B's to C, and C's to A. Schema, PLAN.md and CLAUDE.md changes need every affected owner. Metric PRs from C are reviewed by A or B.
+
+**Fallbacks:** if Track C slips, decision aggregation (C10.1) can move to whichever of A or B is ahead. Training and heavy runs stay with C.
+
+---
+
+## 5. Architecture
 
 ```
-                    ┌─────────────────────┐
-  Payer policy ───▶ │  Policy ingestion   │ ──▶ criteria_tree.json
-  (PDF, public)     │  (offline, 1×/ver)  │     (human-verified)
-                    └─────────────────────┘
-                                                      │
-  Patient bundle ──▶ ┌─────────────────────┐          │
-  (FHIR + notes)     │ Evidence retrieval  │ ◀────────┘
-                     │ hybrid + rerank     │
-                     └──────────┬──────────┘
-                                ▼
-                     ┌─────────────────────┐
-                     │ Verifier stage 1    │  span exists verbatim? (deterministic)
-                     │ Span verification   │  fail → reject
-                     └──────────┬──────────┘
-                                ▼
-                     ┌─────────────────────┐
-                     │ Verifier stage 2    │  does span support the claim?
-                     │ Support verification│  (NLI / LLM judge, different model family)
-                     └──────────┬──────────┘
-                                ▼
-                     ┌─────────────────────┐
-                     │ Decision aggregator │  structural confidence
-                     └──────────┬──────────┘
-                                ▼
-              AUTO_APPROVE · ESCALATE · INSUFFICIENT_DOCUMENTATION
+ OFFLINE · once per policy version                 PER CASE · synthetic patient chart
+ ┌──────────────────┐    ┌───────────────────┐     ┌───────────────────────────────────┐
+ │ LCD L34220        │──▶│ Criteria tree     │     │ Synthea FHIR ─▶ canonical text     │
+ │ text + offsets    │   │ typed leaves +    │     │ notes (Gemma 4 31B) + manifest     │
+ └──────────────────┘    │ claims; verified  │     └─────────────────┬─────────────────┘
+                         └─────────┬─────────┘                       │ documents
+            queries · claims · tree│                                 │
+                                   ▼                                 ▼
+   ① Retrieval        BM25 + BGE-M3 dense → reciprocal rank fusion → bge-reranker-v2-m3
+   ② Span extraction  Nemotron 3 Super → EvidenceCandidate (quote + stance), all criteria per call
+   ③ Stage 1          quote == text[start:end] in a document of THIS case      fail → rejected, logged
+   ④ Stage 2          claim vs span (+ minimal context) → ENTAILED / NOT_ENTAILED / CONTRADICTED
+                      verifiers: DeBERTa-v3-large NLI · fine-tuned DeBERTa-v3-base · Inkling Small judge
+   ⑤ Aggregation      AND/OR tree · criterion-type routing · structural confidence · dev-set threshold
+                                   ▼
+            AUTO_APPROVE · ESCALATE · INSUFFICIENT_DOCUMENTATION        (no DENY exists anywhere)
 ```
 
-### Repository layout
+| Stage | Module | Owner | Model / method | Trained? |
+|---|---|---|---|---|
+| Policy parse | `policylens/ingest/` | A | Docling (Unstructured fallback), offset-preserving | no |
+| Criteria extraction | `policylens/criteria/` | A | LLM draft → human verification of every node | no |
+| FHIR rendering | `policylens/fhir/` | B | deterministic canonical text (D-015) | no |
+| Note generation | `policylens/data/notes/` | B | Gemma 4 31B via OpenRouter | no |
+| Retrieval | `policylens/retrieval/` | C | BM25 + BGE-M3 + RRF + bge-reranker-v2-m3 | no |
+| Span extraction | `policylens/extract/` | C | Nemotron 3 Super via OpenRouter | no |
+| Stage 1 | `policylens/verify/span.py` | C | deterministic exact match + same-case check | no |
+| Stage 2 | `policylens/verify/support.py` | C | NLI / fine-tuned verifier / LLM judge | **yes** (DeBERTa-v3-base) |
+| Aggregation | `policylens/decide/` | C (routing rules from A) | deterministic tree walk | no |
+| Serving | `policylens/api/`, `web/` | A | FastAPI + static HTML, serving precomputed results | no |
+
+### Decision rules
+
+Track C finalizes these in C10.1 and records them as an ADR.
+
+- **Leaf criterion results:**
+  - `MET` requires ≥1 `SUPPORTS` span with `span_verified` and `ENTAILED`, and no verified, `ENTAILED` `REFUTES` span.
+  - `NOT_MET` requires a verified, `ENTAILED` `REFUTES` span and no qualifying support.
+  - Qualifying evidence on both sides makes the criterion `NEEDS_JUDGMENT`.
+  - No surviving evidence makes it `NOT_DOCUMENTED`.
+  - `JUDGMENT` and `UNRESOLVABLE` leaves are always `NEEDS_JUDGMENT` (they may carry evidence for the reviewer).
+- **Tree:** `AND` needs all children satisfied; `OR` needs any.
+- **Outcome precedence:**
+  1. If the tree is satisfied using only `MET` leaves, the decision clears the threshold, and every span on the satisfying path passed both stages → `AUTO_APPROVE`.
+  2. Otherwise, if any `NOT_MET` or `NEEDS_JUDGMENT` blocks every satisfying path → `ESCALATE`.
+  3. Otherwise, if the only blockers are `NOT_DOCUMENTED` → `INSUFFICIENT_DOCUMENTATION`, with the missing criteria listed.
+  4. A below-threshold confidence turns a would-be approval into `ESCALATE`.
+- **Structural confidence (D-005),** never self-reported, combines:
+  - the share of `OBJECTIVE`/`TEMPORAL` leaves on the path;
+  - BM25-only vs dense-only retrieval agreement;
+  - self-consistency across 3 extraction samples;
+  - all spans passing stage 1;
+  - the minimum stage-2 support score.
+
+---
+
+## 6. Repository layout
+
+The repo root is this folder (`github.com/OneTrickBreach/Policy-Lens`, branch `main`). This is the **target** layout: create directories only when the task that owns them starts, never as empty scaffolding.
 
 ```
-policylens/
-├── CLAUDE.md                  # Claude Code project context, keep short
-├── PLAN.md                    # this file
+Policy-Lens/
+├── PLAN.md                     # this file (all; PR reviewed by all three)
+├── README.md                   # public overview (all)
+├── CLAUDE.md                   # hard rules for Claude Code (C; all review)
+├── pyproject.toml, uv.lock     # Python 3.12, uv; extras: track-c (torch etc.)      C · C5.1
+├── .python-version, .env.example                                                     C · C5.1
+├── .gitattributes, .gitignore  # LF everywhere; secrets/caches/weights/coursework ignored
+├── .github/
+│   ├── workflows/ci.yml        # ruff + pytest + fast eval gate                       C · C5.3 / C9.2
+│   └── pull_request_template.md                                                      C · C5.3
 ├── .claude/
-│   ├── settings.json          # permissions + hooks
-│   ├── skills/                # §9
-│   └── agents/                # §9
+│   ├── settings.json           # permissions + hooks (§15)                            C · C5.2
+│   ├── hooks/                  # guard_holdout.py, guard_secrets.py, ruff_post.py, stop_tests.py
+│   ├── skills/                 # criteria-extraction (A), synthetic-notes (B), evidence-citation (C), eval-protocol (C)
+│   └── agents/                 # clinical-reviewer, citation-auditor, eval-skeptic, scope-guard
 ├── docs/
-│   ├── decisions/             # ADRs, one file per decision
-│   ├── failure-taxonomy.md    # LIVING DOC, append weekly
-│   ├── criterion-taxonomy.md  # the four criterion types
-│   └── specs/                 # per-module specs written before coding
+│   ├── decisions/              # ADRs D-NNN (index in README.md there)
+│   ├── criterion-taxonomy.md   # four criterion types + L34220 examples              A
+│   ├── difficulty-taxonomy.md  # injection types, rates, near-miss templates          B · B5.2
+│   ├── labeling-guide.md       # how to label a (case, criterion)                     B · B5.3
+│   ├── failure-taxonomy.md     # living log, appended weekly                           all
+│   ├── specs/                  # one short spec per module, written before coding
+│   ├── datasheet.md            # PolicyLens-LBP datasheet                              B · B12.1
+│   └── model-card.md           # system + verifier model card                          C (+B data) · C14.1
 ├── policylens/
-│   ├── ingest/  criteria/  retrieval/  verify/  decide/  eval/  api/
-│   ├── verify/
-│   │   ├── span.py            # stage 1, deterministic
-│   │   └── support.py         # stage 2, support check
+│   ├── config.py               # paths, HF_HOME=.cache/hf, env loading                 C · C5.1
+│   ├── schemas/                # THE CONTRACT LAYER (§7)                               C · C5.4
+│   │   ├── spans.py  documents.py  criteria.py  evidence.py
+│   │   ├── results.py  case.py  manifest.py (+B)  labels.py (+B)  pas.py (+A)
+│   ├── text/                   # offset-preserving normalization helpers              A · A6.1
+│   ├── ingest/                 # lcd.py (fetch + pin), parse.py (text + offsets)      A · A5.1 / A6.1
+│   ├── criteria/               # extract.py, verify_cli.py, routing.py, tree.py        A · A6.2 / A7.1 / A8.1
+│   ├── fhir/                   # render.py (canonical text, versioned)                 B · B6.2
 │   ├── data/
-│   │   ├── synthea/           # generation scripts, not outputs
-│   │   └── notes/             # note generator + difficulty injection + manifest
-│   └── schemas/               # Pydantic models, the contract layer
+│   │   ├── synthea/            # custom LBP module JSON + run scripts (no outputs)     B · B6.1
+│   │   ├── notes/              # generator.py, injections.py, templates.py            B · B6.3
+│   │   ├── cases.py            # assemble PARequest records                            B · B6.4
+│   │   └── splits.py           # seeded patient-level holdout assignment               B · B6.4
+│   ├── labels/                 # sheets.py (export/import), agreement.py (κ), audit.py B · B6.5 / B7.2 / B8.1
+│   ├── llm/                    # client.py (OpenRouter), cache.py, models.py (pinned IDs), prompts/   C · C5.6
+│   ├── retrieval/              # chunk.py, bm25.py, dense.py, fuse.py, rerank.py       C · C6.1 / C8.1
+│   ├── extract/                # spans.py → EvidenceCandidate                          C · C7.1 / C8.2
+│   ├── verify/                 # span.py (stage 1), support.py, nli.py, judge.py       C · C6.3 / C8.3
+│   ├── decide/                 # aggregate.py, confidence.py, thresholds.py            C · C10.1 / C10.2
+│   ├── train/                  # verifier_data.py, finetune.py                         C · C10.3
+│   ├── baselines/              # b0_keywords.py, b1_naive.py                           C · C6.2 / C7.1
+│   ├── eval/                   # metrics.py, wilson.py, derive.py, runner.py, holdout.py, report.py   C · C5.7 / C9.1
+│   └── api/                    # app.py (FastAPI), pas.py (PAS mapping)                A · A9.1 / A10.1
+├── web/                        # static review report (templates, CSS, JS)             A · A8.2 / A11.1
+├── infra/                      # Dockerfile, compose.yaml, azure/ (Container Apps)     A · A11.2
+├── scripts/                    # thin CLI wrappers for repeatable runs                 all
 ├── data/
-│   ├── policies/              # pinned PDFs + retrieval dates
-│   ├── criteria/              # extracted + verified criteria trees
-│   ├── manifests/             # generator injection manifests (silver label source)
+│   ├── policies/               # manifest.json committed; the LCD document itself git-ignored
+│   ├── criteria/               # criteria_tree.vN.json (committed, versioned, hashed)
+│   ├── synthea/                # raw Synthea output: git-ignored, regenerated from seed
+│   ├── cases/
+│   │   ├── dev/                # case JSONL (documents incl. text) — committed (D-019)
+│   │   └── holdout/            # GUARDED: no automated reads or writes (D-008)
+│   ├── manifests/              # generator injection manifests (silver label source)
 │   └── gold/
-│       ├── dev.jsonl          # ~80 gold cases, iterate freely
-│       ├── silver_dev.jsonl   # generator-labeled, iterate freely
-│       ├── holdout.jsonl      # 40 gold, FROZEN, see D-008
-│       └── silver_holdout.jsonl  # ~200 silver, FROZEN, see D-008
-├── web/                       # static report (console is stretch)
-├── infra/                     # Docker Compose, deploy config
-├── tests/
-└── evals/
-    ├── suites/
-    └── results/               # committed run artifacts, for regression
+│       ├── dev.jsonl           # gold labels, dev (~80 cases)
+│       ├── silver_dev.jsonl    # silver labels derived from manifests, dev (~200)
+│       ├── holdout.jsonl       # GUARDED, frozen Week 9
+│       └── silver_holdout.jsonl  # GUARDED, frozen Week 9
+├── evals/
+│   ├── suites/                 # fast.yaml (CI subset IDs), full.yaml
+│   ├── cache/fast/             # committed LLM outputs for the CI subset
+│   ├── preregistration/        # claims written before each holdout read
+│   └── results/                # YYYY-MM-DD-<run>/: config, metrics.json, git SHA — committed
+├── notebooks/                  # exploration only; never imported by policylens/
+└── tests/                      # mirrors policylens/; fixtures/ holds hand-computed metric cases
 ```
 
-### Core schemas
+### What is committed and what is not
 
-Define these in week 1, in `policylens/schemas/`, before anyone writes feature code. They are the contract between workstreams.
+| Committed | Git-ignored |
+|---|---|
+| Code, tests, docs, ADRs | `.env`, any API key |
+| `data/policies/manifest.json` (ID, URL, version, SHA-256, retrieval date) | The LCD document itself, and every commercial guideline |
+| Criteria trees, case files (synthetic text), manifests, gold and silver labels | Raw Synthea output (`data/synthea/`), regenerated from seed |
+| `evals/results/`, `evals/cache/fast/`, preregistrations | `.cache/` (HF models, full LLM cache, embeddings), checkpoints, weights |
+| | Coursework files (handouts, IA files, proposal sources) and personal local notes |
+
+---
+
+## 7. Contracts: schemas and data formats
+
+All schemas live in `policylens/schemas/` (Pydantic v2, `extra="forbid"`), versioned by `SCHEMA_VERSION`. Every invariant below is enforced by a validator and has a test that rejects violations (C5.4).
+
+### 7.1 Offsets (D-016)
+
+- An offset is a **Python string index (Unicode code point)** into a document's `text`.
+- `text` is UTF-8 decoded, **NFC-normalized, with LF line endings**. Read files with `newline=""` and never re-normalize later.
+- Every text transform must carry an offset map, and offsets always refer to the stored `text`.
+- The JS report must convert code-point offsets to UTF-16 before highlighting.
+- `document_id = "<kind>:<owner_id>:<sha256 of text, first 12 hex>"`, so any change to the text changes the ID.
+
+### 7.2 Models
 
 ```python
-class CriterionType(str, Enum):
-    OBJECTIVE    = "objective"     # checkable from structured data or explicit text
-    TEMPORAL     = "temporal"      # requires duration reasoning
-    JUDGMENT     = "judgment"      # requires clinical judgment, always escalates
-    UNRESOLVABLE = "unresolvable"  # policy text too vague, always escalates
+SCHEMA_VERSION = "1.0.0"
 
-class SourceSpan(BaseModel):
+class CriterionType(str, Enum):
+    OBJECTIVE = "objective"        # checkable from structured data or explicit text
+    TEMPORAL = "temporal"          # needs duration/date reasoning
+    JUDGMENT = "judgment"          # needs clinical judgment → always escalates
+    UNRESOLVABLE = "unresolvable"  # policy text too vague → always escalates
+
+class SourceSpan(BaseModel):                  # frozen
     document_id: str
-    start_char: int
-    end_char: int
-    quote: str          # MUST equal document[start_char:end_char] exactly
+    start_char: int                           # >= 0
+    end_char: int                             # > start_char
+    quote: str                                # len == end_char - start_char; == document.text[start:end]
+
+class Document(BaseModel):
+    document_id: str
+    kind: Literal["policy", "note", "fhir_resource"]
+    case_id: str | None                       # None only for policy documents
+    text: str                                 # what offsets index
+    sha256: str                               # of text, UTF-8
+    source: str                               # policy URL, note type, or FHIR ref "Procedure/<id>"
+    renderer_version: str | None              # required for fhir_resource (D-015)
 
 class Criterion(BaseModel):
-    id: str
-    text: str                     # verbatim from policy
+    id: str                                   # e.g. "C4.conservative_mgmt"
+    text: str                                 # verbatim policy text
     policy_source: SourceSpan
-    type: CriterionType
     operator: Literal["AND", "OR", "LEAF"]
-    children: list["Criterion"]
+    type: CriterionType | None                # leaves only; None on AND/OR
+    claim: str | None                         # leaves only; human-verified hypothesis for stage 2
+    children: list["Criterion"] = []          # LEAF ⇔ empty; AND/OR ⇒ ≥ 2 children
 
-class Evidence(BaseModel):
+class NodeSignoff(BaseModel):
+    criterion_id: str; verified_by: str; verified_on: date; note: str = ""
+
+class CriteriaTree(BaseModel):
+    tree_version: str                         # "v1", "v2", …
+    policy_id: Literal["LCD L34220"]; policy_version: str; retrieved_on: date
+    policy_document_id: str
+    root: Criterion
+    signoffs: list[NodeSignoff]               # one per node before the tree is frozen
+
+class EvidenceCandidate(BaseModel):           # the ONLY shape an LLM may emit
+    criterion_id: str
+    document_id: str
+    quote: str
+    start_char: int | None = None             # model's claimed offsets, optional
+    end_char: int | None = None
+    stance: Literal["SUPPORTS", "REFUTES"]
+
+class Evidence(BaseModel):                    # produced by the verifier, never by a model
+    criterion_id: str
     span: SourceSpan
-    stance: Literal["SUPPORTS", "REFUTES"]   # what the retriever claims
-    span_verified: bool           # stage 1, set by verifier, never by the model
+    stance: Literal["SUPPORTS", "REFUTES"]
+    span_verified: bool                       # stage 1
     support_verdict: Literal["ENTAILED", "NOT_ENTAILED", "CONTRADICTED", "UNCHECKED"]
-    support_score: float | None   # stage 2 raw score, for thresholding and calibration
+    support_score: float | None               # [0, 1]; None ⇔ UNCHECKED
+    verifier: str | None                      # stage-2 model ID that produced the verdict
+
+class RejectedCandidate(BaseModel):           # kept for audit and the failure taxonomy
+    candidate: EvidenceCandidate
+    reason: Literal["not_found", "offset_mismatch", "wrong_case", "duplicate"]
 
 class CriterionResult(BaseModel):
     criterion_id: str
     status: Literal["MET", "NOT_MET", "NOT_DOCUMENTED", "NEEDS_JUDGMENT"]
-    evidence: list[Evidence]      # empty iff NOT_DOCUMENTED
+    evidence: list[Evidence]
+    rejected: list[RejectedCandidate] = []
+
+class ConfidenceComponents(BaseModel):
+    typed_fraction: float; retrieval_agreement: float; self_consistency: float
+    all_spans_verified: bool; min_support_score: float | None
+
+class MissingItem(BaseModel):
+    criterion_id: str; description: str       # human-readable request for records
+
+class Provenance(BaseModel):
+    schema_version: str; tree_version: str; tree_sha256: str; git_sha: str
+    models: dict[str, str]                    # role → pinned model ID
+    prompt_versions: dict[str, str]; created_at: datetime
 
 class Decision(BaseModel):
+    case_id: str
     outcome: Literal["AUTO_APPROVE", "ESCALATE", "INSUFFICIENT_DOCUMENTATION"]
     criterion_results: list[CriterionResult]
-    confidence: float             # structural, see D-005
-    missing_documentation: list[str]
+    confidence: float                         # [0, 1], structural (D-005)
+    confidence_components: ConfidenceComponents
+    missing_documentation: list[MissingItem]
+    provenance: Provenance
     # NOTE: there is no DENY outcome. Do not add one.
+
+class PARequest(BaseModel):                   # one case
+    case_id: str; patient_id: str
+    pool: Literal["gold", "silver", "adversarial"]; split: Literal["dev", "holdout"]
+    procedure: Literal["lumbar_spine_mri"]    # internal code; no CPT descriptors (AMA license)
+    requested_on: date
+    documents: list[Document]
+    generator: dict[str, str]                 # model ID, prompt version, seed
+
+class PlantedSpan(BaseModel):
+    span: SourceSpan
+    role: Literal["SUPPORTING", "REFUTING", "NEAR_MISS", "DISTRACTOR"]
+    injection: Literal["NONE", "NEGATION", "VAGUE_DURATION", "CONTRADICTION", "BURIED", "NEAR_MISS"]
+    template_id: str | None                   # near-miss template, for template-disjoint splits
+
+class ManifestCriterion(BaseModel):
+    criterion_id: str
+    intended_status: Literal["MET", "NOT_MET", "NOT_DOCUMENTED"]
+    planted: list[PlantedSpan]
+
+class InjectionManifest(BaseModel):
+    case_id: str; generator_model: str; prompt_version: str; seed: int
+    criteria: list[ManifestCriterion]
+
+class LabeledSpan(BaseModel):
+    span: SourceSpan; stance: Literal["SUPPORTS", "REFUTES"]
+    support: Literal["ENTAILED", "NOT_ENTAILED", "CONTRADICTED"]
+
+class GoldLabel(BaseModel):                   # criterion-level ONLY; no case-level field (D-007)
+    case_id: str; criterion_id: str
+    status: Literal["MET", "NOT_MET", "NOT_DOCUMENTED", "NEEDS_JUDGMENT"]
+    evidence: list[LabeledSpan]
+    annotator: str; labeled_on: date
+    adjudicated: bool = False; adjudicator: str | None = None; notes: str = ""
 ```
 
-**`NOT_MET` and `NOT_DOCUMENTED` are different and must never be collapsed.** See D-002.
+### 7.3 Invariants (each has a test)
 
-**A criterion can only be `MET` for auto-approval if every evidence span is `span_verified=True` and `support_verdict="ENTAILED"`.** Anything else routes to `ESCALATE`.
+- **`SourceSpan`:** `0 ≤ start < end`, and `len(quote) == end − start`.
+- **`Criterion`:**
+  - `LEAF` ⇔ no children; `AND`/`OR` have ≥ 2 children.
+  - `type` and `claim` appear on leaves only.
+  - IDs are unique across the tree.
+- **`Evidence`:**
+  - `UNCHECKED` ⇔ `support_score is None`.
+  - `span_verified == False` ⇒ `UNCHECKED`.
+  - Scores lie in [0, 1].
+  - **Verdict semantics:** `support_verdict` is judged against the claim the stance implies. For `SUPPORTS` that is the claim; for `REFUTES` it is its negation. So `ENTAILED` means "the span really does what its stance says."
+- **`CriterionResult`:**
+  - `NOT_DOCUMENTED` ⇒ no verified evidence.
+  - `MET` and `NOT_MET` ⇒ at least one verified, `ENTAILED` span of the matching stance.
+  - `NEEDS_JUDGMENT` may have empty evidence.
+- **`Decision`:**
+  - `INSUFFICIENT_DOCUMENTATION` ⇒ `missing_documentation` is non-empty.
+  - `AUTO_APPROVE` ⇒ every `MET` result's `SUPPORTS` spans are verified and `ENTAILED`.
+  - Confidence lies in [0, 1].
+- **D-001 guard test:** walks every `Literal` and `Enum` in `policylens.schemas` and fails on any DENY-like value (`DENY`, `DENIED`, `REJECT`, `NOT_CERTIFIED`).
+- **JSON Schema snapshot:** schemas are exported to `docs/specs/schemas/`, and a test fails on unreviewed drift.
 
----
+### 7.4 Files passed between tracks
 
-## 5. Data
-
-### Policy side: real, public, zero blockers
-
-| Source | Use |
-|---|---|
-| Payer medical policy PDFs | Primary criteria source. Pin the version, record retrieval date. |
-| CMS Medicare Coverage Database (NCD/LCD) | Cross-check. Free API. |
-| ACR Appropriateness Criteria | Clinical grounding for what "appropriate" means |
-
-### Patient side: synthetic, built by us
-
-**Layer 1, structured.** Synthea generates FHIR R4 bundles: encounters, conditions, medications, procedures, with coherent timelines.
-
-**Layer 2, free text.** Synthea's notes are too templated for our task, so we generate clinical notes conditioned on each patient's structured record.
-
-**Difficulty injection is a first-class deliverable, not preprocessing.** If our notes are clean, we score well on data that does not resemble a real chart. Inject:
-
-- negation (`"no red flag symptoms"`, `"denies radiculopathy"`)
-- vague duration (`"referred to PT in March"`, six weeks or two?)
-- note/structured contradictions
-- criteria simply not documented at all
-- relevant facts buried in long irrelevant notes
-- **near-miss support**: spans that mention the right concept but don't satisfy the criterion (`"started PT"` against "≥6 weeks of PT"). These exist specifically to test verifier stage 2.
-
-### Injection manifest (silver labels)
-
-The generator knows what it wrote. For every case it emits a manifest: for each criterion, the intended status (`MET` / `NOT_MET` / `NOT_DOCUMENTED`), the character offsets of the evidence it planted, and which difficulty injections it applied. That manifest is a **silver label**, generated for free.
-
-- Silver labels let the dev and holdout sets grow far beyond what we can hand-label.
-- **Silver labels only test whether the system recovers what the generator wrote.** They cannot catch cases where the generator's own text accidentally says something different from what it intended. That's why the gold set stays essential.
-- **Silver audit:** humans check a random 20% sample of silver cases against the actual note text. Report the silver label error rate. If it exceeds 5%, fix the generator before trusting silver numbers.
-
-### Model family separation
-
-**Notes are generated with one model family; the pipeline runs on a different one.** If the same model writes and reads the notes, shared phrasing inflates recall. See D-010.
-
----
-
-## 6. Evaluation: the actual deliverable
-
-### Gold set (hand-labeled)
-
-~120 cases, labeled at the **criterion level**, not the case level. *"Does this chart document ≥6 weeks of PT?"* is far easier to agree on than *"should this be approved?"* Gold labels also include, for each evidence span, whether it supports the criterion. That is the ground truth for verifier stage 2.
-
-Process:
-
-1. All three label the same 30 cases independently. Compute pairwise Cohen's κ. **If κ < 0.7, the criterion definitions are ambiguous; fix them before labeling more.**
-2. Split the remaining ~90 three ways.
-3. A clinician adjudicates the 25 hardest. **Ask them in week 1, not week 5.**
-4. Hold out 40 gold cases.
-
-### Silver set (generator-labeled)
-
-~200 dev + ~200 holdout cases from injection manifests (§5), audited at 20%.
-
-### Holdout rule
-
-Gold holdout (40) and silver holdout (~200) are frozen together and opened **twice only**:
-
-- **Read #1, end of week 5:** retrieval and citation metrics only (evidence recall, span validity, support precision). The decision aggregator doesn't exist yet, so no decision numbers come from this read.
-- **Read #2, end of week 8:** the full suite. This is the reported number.
-
-### Statistical honesty
-
-**Every rate is reported with a 95% confidence interval** (Wilson interval for proportions). With 40 gold cases, one error moves a rate by 2.5 points, so point estimates alone are misleading. Small-sample results are reported as what they are, not as targets met.
-
-### Metrics
-
-| Metric | Target | Why it matters |
-|---|---|---|
-| Decision accuracy, per class | report + CI | Baseline. Separately for each of the 3 outcomes. |
-| **Criterion-level evidence recall** | ≥ 0.85 | Did it find the right sentence? The headline metric. Almost nobody publishes this. |
-| **Span validity** (stage 1) | 1.00 by construction | Every surviving span exists verbatim. Anything less is a bug. |
-| **Support precision** (stage 2) | ≥ 0.95 | Of citations the verifier passes as `ENTAILED`, the fraction gold says actually support the criterion. This is what "citation precision" really means. |
-| **Support verifier recall** | report | Of non-supporting spans, the fraction stage 2 catches. Measured on near-miss injections + gold. |
-| Stage-2 ablation | report | Evidence recall and false approvals with and without the support check. Shows what stage 2 buys. |
-| Risk–coverage curve | report | The money chart: "X% auto-approved at Y% false-approval rate" |
-| False approval rate | report + CI; upper bound of CI is the number we discuss | The error that actually matters. Measured on gold + silver holdout combined, reported separately too. |
-| Escalation precision | ≥ 0.70 | Of escalated cases, the fraction where gold labels contain at least one criterion that is `NOT_MET`, `NEEDS_JUDGMENT`, or has conflicting evidence. Defined by labels, not opinion. |
-| Subgroup consistency | report | Approval/escalation rate across age, sex, race in the synthetic cohort |
-| Cost and latency per case | report | vs. the literature-reported 30–50 min manual baseline. We do not measure nurse time ourselves. |
-
-### CI gate
-
-A **fast eval subset** (small fixed dev slice, cached model outputs) runs in GitHub Actions on every PR. A PR that regresses support precision or evidence recall beyond threshold **fails the build**. The **full eval suite** is too heavy for CI runners and runs on Ishan's machine at least twice a week and before every milestone, with results committed to `evals/results/`. Non-negotiable; it is the discipline the whole project is about.
-
----
-
-## 7. Eight-week plan
-
-Three tracks, **one owner each**. Owners don't rotate; switching every two weeks costs too much context in an 8-week project. Instead, **every PR is reviewed by someone from a different track**, and each owner presents their track to the other two at the week-4 and week-7 syncs. That's how all three of us can explain the whole system in an interview.
-
-**Track A: Policy, criteria & serving.** Owner: `___`. Policy corpus, PDF parsing with offset tracking, criteria extraction, criterion typing, human verification of the tree. In week 7: FastAPI, PAS-shaped API, static review report, Docker Compose and deploy.
-
-**Track B: Data & ground truth.** Owner: `___`. Synthea cohort, note synthesis with difficulty injection, injection manifests and silver labels, gold set, inter-annotator agreement, clinician adjudication.
-
-**Track C: Models, training, verification & evaluation.** Owner: **Ishan** (compute and verification lead). Ishan has the strongest hardware on the team, so all compute-heavy work runs on his machine:
-
-- **Embedding and indexing:** dense embeddings over every patient record, the vector index, and BM25.
-- **Reranking:** running the local cross-encoder (bge-reranker-v2) across the dev and holdout sets.
-- **Support verifier training:** fine-tuning the local stage-2 support model (a small NLI-style classifier, e.g. a DeBERTa-class model) on silver support labels plus near-miss injections, then validating against gold support labels. This is the project's one training task.
-- **Heavy evaluation:** full eval runs, all ablations (retrieval variants, with vs without stage 2, LLM judge vs fine-tuned verifier), self-consistency sampling, and both holdout reads.
-- **Pipeline logic:** span extraction, both verifier stages, decision aggregation, structural confidence, and the risk–coverage curve.
-
-> Track C is the largest track by compute, so serving work (API, report, deploy) moved to Track A. Assign A and B in week 1 based on preference. If Track C falls behind, the decision aggregator in week 6 can move to whichever of A or B is ahead, but training and heavy eval runs stay with Ishan.
-
-**Shared by all three:** the eval harness. Whoever builds a component writes its metric, and someone else reviews it.
-
-| Wk | Dates | Focus | Exit criteria |
+| File | Schema | Producer → consumers | First version due |
 |---|---|---|---|
-| 1 | Oct 7–13 | Lock payer + 8–10 criteria. Repo, CI skeleton, CLAUDE.md. All Pydantic schemas (incl. `Evidence` and manifest schema) written and tested. Criterion taxonomy. Hand-label 10 cases on paper. **Ask the clinician.** Assign track owners. Pick generator vs pipeline model families. | Schemas frozen; scope + owners in `docs/decisions/` |
-| 2 | Oct 14–20 | PDF → text with char offsets. Synthea cohort (200+ patients). Note generator with difficulty injection **and manifest output**. Criteria tree extracted, every node human-verified. | `criteria_tree.json` signed off node by node; first manifests exist |
-| 3 | Oct 21–27 | 60 gold cases, 30 triple-labeled, κ computed. Silver dev set generated. Naive end-to-end baseline (no rerank, no verification). Eval harness v0. | ⚠️ **GATE: a baseline number exists in `evals/results/`** |
-| 4 | Oct 28–Nov 3 | Hybrid BM25 + dense retrieval. Cross-encoder rerank. Verbatim span extraction. **Verifier stage 1** (deterministic). **Verifier stage 2 v0** (LLM judge) plus an off-the-shelf local NLI baseline. Ablation: naive vs hybrid vs hybrid+rerank (run on Ishan's machine). | Span validity = 1.00; stage 2 running on dev |
-| 5 | Nov 4–10 | Full metric suite with CIs, each unit-tested against hand-computed fixtures. CI gate live. Gold set to 120; gold + silver holdouts frozen. Silver audit (20%). Clinician adjudicates 25. Stage 2 validated against gold support labels. Failure taxonomy ≥ 8 entries. | Evals block merges · **holdout read #1 (retrieval + citation only)** |
-| 6 | Nov 11–17 | Criterion aggregation over the AND/OR tree. Structural confidence. Abstention thresholds and risk–coverage curve. `INSUFFICIENT_DOCUMENTATION` producing specific missing-item lists. **Fine-tune the local support verifier** on silver support labels + near-misses; compare against the LLM judge and the off-the-shelf NLI model. Stage-2 ablation (with vs without support check). Cost/latency instrumentation. | Operating point chosen and justified; verifier comparison table exists |
-| 7 | Nov 18–24 | FastAPI, PAS-shaped request/response. **Static HTML review report**: criteria tree with evidence highlighted in source and verifier verdicts shown. Docker Compose, deploy to one managed host. Structured logging. *Console only if everything else is done.* | A URL a stranger can open and use |
-| 8 | Nov 25–Dec 1 | *(Thanksgiving week, plan light)* Subgroup consistency check. Robustness probes. Final ablation table. Model card, README with reproduction steps, demo video. | **Holdout read #2: this is the reported number** |
-
-**Week 3 is the checkpoint that matters.** No measured baseline by Oct 27 → execute the scope cut ladder immediately. Do not negotiate with this.
+| `data/policies/manifest.json` | id, url, version, sha256, retrieved_on | A → all | Oct 16 (A5.1) |
+| `data/criteria/criteria_tree.vN.json` | `CriteriaTree` | A → B, C | draft Oct 20 (A6.2); frozen v1 Oct 27 (A7.1) |
+| `data/cases/{dev,holdout}/*.jsonl` | `PARequest` | B → C | first 20 cases Oct 20 (B6.4) |
+| `data/manifests/*.jsonl` | `InjectionManifest` | B → C | with cases |
+| `data/gold/dev.jsonl` | `GoldLabel` | B (all label) → C | 60 cases by Oct 27 (B7.3) |
+| `data/gold/silver_dev.jsonl` | `GoldLabel` derived from manifests | B → C | Oct 27 (B7.1) |
+| `evals/results/<run>/decisions.jsonl` | `Decision` | C → A (report, API) | Oct 27 (C7.2) |
+| `policylens/llm` client + cache | Python API | C → B (generator) | Oct 16 (C5.6) |
+| `policylens/verify/span.py` | Python API | C → A (policy spans), B (label import) | Oct 20 (C6.3) |
 
 ---
 
 ## 8. Decisions already made
 
-Recorded so we do not relitigate them, and so Claude Code does not propose alternatives.
+Recorded so we don't relitigate them, and so Claude Code doesn't propose alternatives. Each one also has (or will have) a record in `docs/decisions/`.
 
-**D-001 · The system never denies.** Only `AUTO_APPROVE`, `ESCALATE`, `INSUFFICIENT_DOCUMENTATION`. Auto-approving a clearly qualifying case is pure upside. Auto-denying is a patient-safety and regulatory failure. This shapes thresholds, metrics, and loss.
+**D-001 · The system never denies.** The only outcomes are `AUTO_APPROVE`, `ESCALATE` and `INSUFFICIENT_DOCUMENTATION`. Auto-approving a clearly qualifying case is pure upside; auto-denying is a patient-safety and regulatory failure. The PAS mapping emits only certified or pended review actions.
 
-**D-002 · Absent documentation ≠ criterion not met.** If the chart is silent, emit `INSUFFICIENT_DOCUMENTATION` naming what is missing. Conflating the two penalizes patients for their provider's note-taking habits, which correlates with practice resources.
+**D-002 · Absent documentation ≠ criterion not met.** If the chart is silent, return `INSUFFICIENT_DOCUMENTATION` naming what's missing. Conflating the two penalizes patients for their provider's note-taking habits.
 
-**D-003 · Criteria come from policy text, not historical approvals.** Most PA automation learns from past decisions and inherits their bias. We extract from published policy, so the system applies the written rule and every output is explainable by construction.
+**D-003 · Criteria come from policy text, not historical approvals.** We apply the written rule, so every output is explainable by construction.
 
-**D-004 · Every quote is verified in two stages.** Stage 1: the model must return verbatim text; we string-match against the source and reject anything that fails. Track character offsets through every text transform from day one; retrofitting this is painful. Stage 2: a passing span is then checked for whether it actually supports the claim (see D-009). Existence is not support.
+**D-004 · Every quote is verified in two stages.**
+- Stage 1: the quote must exist verbatim at its offsets, in this case's documents.
+- Stage 2: it must support the claim.
+- Offsets are tracked through every transform from day one (D-016).
 
-**D-005 · Confidence is structural, not self-reported.** Never ask the model how confident it is. Derive it from: fraction of criteria that are `OBJECTIVE` vs `JUDGMENT`/`UNRESOLVABLE`, agreement between two independent retrieval passes, self-consistency across n=3 samples, whether every span passed stage 1, and stage-2 support scores.
+**D-005 · Confidence is structural, not self-reported.** Never ask a model how confident it is, and don't use models that report their own certainty as the decision signal.
 
-**D-006 · FHIR R4 + HL7 Da Vinci PAS for the API shape.** Costs ~3 days, makes the project instantly legible to anyone in health IT.
+**D-006 · FHIR R4 in, Da Vinci PAS-shaped out.** This makes the project legible to anyone in health IT.
 
-**D-007 · Criterion-level labels, not case-level.** Higher inter-annotator agreement, and it gives us the evidence-recall metric.
+**D-007 · Criterion-level labels, not case-level.** Agreement is higher, and it gives us the evidence-recall metric. Gold case outcomes are *derived* from criterion labels by `eval/derive.py`.
 
-**D-008 · Holdout opened twice.** Weeks of iteration against dev means we have fit it. The holdouts (gold + silver) are the only honest numbers. Read #1 covers retrieval and citation only.
+**D-008 · Holdouts are opened twice.**
+- Read #1 (Week 9) covers retrieval and citation metrics only; read #2 (Week 12) is the reported number.
+- The holdout label files and `data/cases/holdout/` are never read or written by automated tools.
 
-**D-009 · Support verification is independent of retrieval.** Stage 2 runs as a separate call with its own prompt, sees only the criterion text and the span (plus minimal surrounding context), and never sees the retriever's reasoning. It must be validated against gold support labels before its verdicts gate auto-approval.
+**D-009 · Support verification is independent of retrieval.** Stage 2 sees only the claim and the span (plus minimal context), never the retriever's reasoning. It must be validated against gold support labels before it gates approval.
 
-**D-010 · Different model families for generation and pipeline.** Notes are generated with one family; retrieval, extraction and verification run on another. This prevents shared phrasing from inflating results.
+**D-010 · Different model families for generation and the pipeline.** Notes come from Google's Gemma; extraction uses NVIDIA's Nemotron; the stage-2 judge uses Thinking Machines' Inkling. This keeps shared phrasing from inflating results.
 
-**D-011 · Silver labels supplement gold, never replace it.** Silver comes from injection manifests and is audited at 20%. Gold remains the reference for κ, clinician adjudication, and support labels. Results are reported separately on gold and silver.
+**D-011 · Silver labels supplement gold, never replace it.** Silver is audited at 20%, and results are always reported separately.
 
-**D-012 · All rates carry confidence intervals.** Wilson 95% intervals on every proportion. No hard target is claimed as "met" if the interval crosses it.
+**D-012 · All rates carry Wilson 95% intervals.** A target counts as met only if the whole interval clears it.
 
-**D-013 · Heavy compute and training run on Ishan's machine.** Ishan has the strongest hardware on the team, so he owns all local model work: embeddings and indexing, reranking, fine-tuning the support verifier, full eval runs, ablations, and holdout reads. The only fine-tuning in scope is that small verifier model; LLM fine-tuning stays out (§3). Everyone else works against cached artifacts and the fast CI eval subset.
+**D-013 · Heavy compute and training run on the Track C machine.** The only fine-tuning in scope is the small stage-2 verifier.
+
+**D-014 · The policy source is Medicare LCD L34220 (accepted Oct 12, 2026).** Commercial guidelines forbid AI use without written permission. We read them for comparison only and never feed them to a model. AMA-licensed CPT content stays out of the pipeline.
+
+**D-015 · Structured FHIR evidence is cited through a canonical text rendering** (accepted). One citation shape everywhere; the renderer is deterministic and versioned.
+
+**D-016 · Offset semantics** (accepted): code points into NFC, LF-normalized UTF-8 text; IDs carry a content hash (§7.1).
+
+**D-017 · All three LLM roles run on OpenRouter's free tier for now** (accepted Oct 12): Gemma 4 31B for notes, Nemotron 3 Super for extraction, Inkling Small for the judge. Exact model IDs are pinned at first use. If rate caps or quality hold us back, we add credits and move that role to a paid model.
+
+**D-018 · Deploy on Azure Container Apps** via Azure for Students (accepted Oct 12). All three members hold subscriptions, so hosting never depends on one account. The cloud service serves precomputed results and runs no local models.
+
+**D-019 · Generated case text is committed to git** (proposed). API models can't reproduce text bit for bit, and gold offsets index that exact text. Raw Synthea output is still regenerated from seed. *The proposal's governance appendix says generated data is "regenerated from seeds rather than committed"; the final report should state D-019 instead.*
 
 ---
 
-## 9. Claude Code setup for this repo
+## 9. Data
 
-Full guidance in `CLAUDE_CODE_GUIDE.md`. Repo-specific pieces:
+### 9.1 Policy: LCD L34220 (Track A)
 
-### Hooks (`.claude/settings.json`)
+The source is the CMS Medicare Coverage Database: `https://www.cms.gov/medicare-coverage-database/view/lcd.aspx?lcdid=34220&ver=40`.
+- Noridian jurisdictions JE and JF.
+- Original effective date Oct 1, 2015; revision effective Oct 23, 2025.
+- Pin it by SHA-256 and retrieval date in `data/policies/manifest.json`. Keep the document itself local (git-ignored).
+
+**Content to turn into criteria.** A5.2 must confirm all of this against the actual text before anything is locked.
+- **Red flags allow imaging at once:**
+  - suspected tumor or history of cancer
+  - infection (fever, chills, recent bacterial infection, IV drug use, immune suppression)
+  - major trauma, or minor trauma with possible osteoporosis
+  - unexplained weight loss
+  - pain worse supine or at night
+  - saddle anesthesia or perianal/perineal sensory loss
+  - recent bladder dysfunction or anal sphincter laxity
+  - significant or progressive lower-extremity neurologic deficit or motor weakness
+  - other nerve-root compromise
+- **Without a red flag:** imaging is generally not needed in the first month of symptoms. It is covered only if the patient has not responded to "a reasonable trial of conservative management lasting at least four weeks." The LCD **never defines** conservative management.
+- **Uncomplicated degenerative disc disease or disc herniation:** imaging is not medically necessary when surgery or another aggressive treatment (e.g., injection) is not under consideration. It is also not necessary when "the findings will not affect the treatment choices."
+- **Repeat imaging:** normally one MRI suffices. A second is allowed if the documentation shows comparative results are needed for a treatment decision.
+- **Documentation requirements:**
+  - a signed, dated order;
+  - clinical findings and relevant prior treatment documented;
+  - the referring record supports a contemplated diagnosis or treatment change.
+
+**Coverage check (A5.2, mandatory).** At least one approval path must consist only of `OBJECTIVE`/`TEMPORAL` leaves, for example "red flag documented AND signed order AND findings documented". Leaves like "will affect treatment" or "reasonable trial" are likely `JUDGMENT`. If such a leaf sits on every path, auto-approval is impossible by construction, and that must be known before Week 7.
+
+### 9.2 Patients: Synthea (Track B)
+
+- Synthea is Apache-2.0 licensed and produces no PHI.
+- **What it already has:** chronic low back pain (SNOMED 278860009) only inside its opioid-prescribing module, and PT as a CarePlan activity (91251008). It generates **no lumbar imaging**.
+- **We add a small custom module (B5.1 design, B6.1 build)** covering:
+  - LBP episodes;
+  - conservative care (PT, NSAIDs, home exercise) with dates;
+  - red-flag presentations at controlled rates;
+  - the MRI order that becomes the PA request.
+- **Cohort:** at least 600 patients to supply ~520 cases, skewed toward Medicare ages (≥65) since the policy is Medicare's. Record the seed and config; raw output is git-ignored.
+
+### 9.3 Notes and difficulty injection (Track B)
+
+- Gemma 4 31B writes 1–3 notes per case (PCP or physiatry visit, PT note, referral), conditioned on the structured record. This uses `policylens.llm` with caching.
+- **Difficulty injection is a deliverable, not preprocessing** (`docs/difficulty-taxonomy.md`):
+
+| Injection | Example | Tests |
+|---|---|---|
+| Negation | "denies radiculopathy", "no saddle anesthesia" | stage 2, retrieval |
+| Vague duration | "referred to PT in March" | temporal criteria |
+| Note–record contradiction | note says 6 weeks of PT, record shows 2 visits | conflict handling → `NEEDS_JUDGMENT` |
+| Undocumented criterion | care happened but isn't written | `NOT_DOCUMENTED` routing |
+| Buried in copy-forward text | the fact sits inside long repeated notes | retrieval recall |
+| Near-miss | "started PT last week" against ≥4 weeks | **stage 2 specifically**; every near-miss has a `template_id` |
+
+- Every planted span goes into the case's `InjectionManifest` with exact offsets, which the generator verifies with stage 1 before writing.
+- The silver label for a criterion comes from the manifest's `intended_status` plus its planted spans.
+
+### 9.4 Volumes and splits
+
+| Pool | Cases | Dev | Holdout | Labels |
+|---|---|---|---|---|
+| Gold | ~120 | ~80 | 40 | hand-labeled, blind to manifests |
+| Silver | ~400 | ~200 | ~200 | from manifests; 20% audited |
+| Adversarial (fragmented care) | ~40 | ~40 | 0 | derived from dev cases with documentation removed |
+
+- **Holdout membership is assigned at random at generation** (`data/splits.py`), seeded and patient-level, before anyone reads a case.
+- **Near-miss templates are disjoint** between silver dev and silver holdout.
+- **Holdout case text** goes to `data/cases/holdout/` and holdout labels to `data/gold/*holdout*.jsonl`. All of it is guarded.
+
+### 9.5 Labeling (Track B coordinates; all three label)
+
+1. Use the guide in `docs/labeling-guide.md`. Labeling is per (case, criterion): a status, plus each evidence span with its stance and support label.
+2. Export labeling sheets with `labels/sheets.py`. Import validates every quote with stage 1.
+3. All three label the **same 30 gold-dev cases** independently and compute pairwise Cohen's κ per criterion. Below 0.70, rewrite that criterion's instructions and relabel before continuing.
+4. Split the remaining ~90 gold cases three ways. Label holdout cases in separate sessions, and never debug the system on what you saw there.
+5. **Adjudication:** the 25 hardest cases are settled by a clinical reviewer if one is confirmed, otherwise by the three of us together, flagged `adjudicated` with a note.
+6. **Silver audit:** take a random 20% of silver cases and check manifest against text, with two people per case. If the error rate exceeds 5% (Wilson upper bound), fix the generator and regenerate **before** the Week 9 freeze.
+
+---
+
+## 10. Models, compute, and environment
+
+### 10.1 Local models (Track C machine)
+
+| Role | Model | Notes |
+|---|---|---|
+| Dense embeddings | `BAAI/bge-m3` | `bge-small-en-v1.5` for cheap CI runs |
+| Reranker | `BAAI/bge-reranker-v2-m3` | Apache-2.0 |
+| Stage 2, off the shelf | `MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli` | MIT; 3-way NLI maps 1:1 onto our verdicts |
+| Stage 2, fine-tune base | `MoritzLaurer/DeBERTa-v3-base-mnli-fever-anli` | start from the MNLI checkpoint, not raw `deberta-v3-base` |
+
+**Hardware:**
+- RTX 5070 Ti Laptop GPU (12 GB, Blackwell sm_120) with 32 GB RAM.
+- Torch must come from the **CUDA 12.8+ wheel index**, because older wheels fail on sm_120. Use bf16.
+- For long runs: AC power, performance mode, sleep off.
+- Others' machines and CI run CPU-only work.
+
+### 10.2 LLMs via OpenRouter (D-017)
+
+| Role | Model | Family | Used by |
+|---|---|---|---|
+| Note generator | Google Gemma 4 31B | Google | B (generation) |
+| Span extraction | NVIDIA Nemotron 3 Super (3.5 Lightning for fast dev loops) | NVIDIA | C |
+| Stage-2 LLM judge (comparison only) | Thinking Machines Inkling Small | Thinking Machines | C |
+
+- **Pin exact OpenRouter model IDs** (the `:free` variants) in `policylens/llm/models.py` on first use (C5.6), and record them in D-017. Free models get retired, which is why every response is cached.
+- **Free tier limits:** 20 requests/min and 50 requests/day. A one-time $10 credit purchase on an account permanently raises the daily cap to 1,000. Verify the current limits in C5.6.
+  - **Decision needed now (E5.2):** generating ~520 cases takes ~11 days at 50/day.
+  - **Recommendation:** put $10 on the two bulk accounts, B for generation and C for evaluation.
+- **Call budget:**
+  - generation: ~1 call per case;
+  - extraction: **all criteria of a case in one call** × 3 samples, so ~840 calls per full dev run;
+  - stage 2 runs on the local verifier, and the LLM judge sees only a sample.
+- **Cache:** key = SHA-256 of (model ID, prompt version, criterion set, document hashes, sample index). Store it in `.cache/llm/`. The CI subset's entries are exported to `evals/cache/fast/`.
+- **Retries:** exponential backoff. A single provider endpoint per free model means outages happen.
+- **Privacy:** free endpoints may log or train on prompts, so send only synthetic or public text (never commercial guideline text).
+
+### 10.3 Environment (C5.1 sets this up)
+
+- Python **3.12**, managed with **uv**.
+- **Setup:** `uv sync` (plus `--extra track-c` on the Track C machine), `cp .env.example .env` and add `OPENROUTER_API_KEY`, then `uv run pytest`.
+- `HF_HOME=.cache/hf`, set in `policylens/config.py`, never as a system-wide variable.
+- **LF line endings**, enforced by `.gitattributes`. The repo path contains spaces, so quote every path in scripts and hooks.
+- **Tooling:** ruff (format and lint), pytest (+ hypothesis for span properties), type hints on public functions.
+- **Budget:** $0 so far.
+  - Optional: a $10 OpenRouter unlock per bulk account.
+  - Azure for Students gives $100 of credit per person, expiring Oct 12, 2027. Set a $20 budget alert. Create no Azure resources before Week 11.
+
+---
+
+## 11. Evaluation
+
+### 11.1 Metrics
+
+Gold and silver results are always reported separately, and every proportion carries a Wilson 95% CI.
+
+| Metric | Definition | Target |
+|---|---|---|
+| **False-approval rate** | auto-approved cases whose gold-derived outcome is not `AUTO_APPROVE`-eligible | Wilson upper bound ≤ 5% |
+| **Coverage** (headline) | share of cases auto-approved at the dev-chosen threshold | report, with CI |
+| Evidence recall | gold evidence spans recovered, per criterion | ≥ 0.85 |
+| Span validity (stage 1) | surviving spans matching the source verbatim | 1.00 by construction |
+| Support precision (stage 2) | `ENTAILED` verdicts that gold confirms | ≥ 0.95 |
+| Near-miss catch rate | planted near-misses that stage 2 rejects | report |
+| Refuting-citation precision | `REFUTES` spans shown to reviewers that gold confirms | report |
+| Escalation precision | escalations where gold has an unmet, judgment, or conflicting criterion | ≥ 0.70 |
+| Decision accuracy | per outcome class, vs. B0 and B1 | report, with CI |
+| Red-flag false holds | red-flag cases not auto-approved | report separately |
+| Cost and latency | per case | report |
+
+- **Gold outcomes are derived** from criterion labels and the tree by `eval/derive.py`, written by C and reviewed by A or B.
+- **Baselines:**
+  - B0: keyword and rule matcher, no AI.
+  - B1: BM25 + LLM extraction, no rerank or verification.
+  - Published context: Clackett et al. 2026 (κ 0.76, best LLM 0.86); TrialGPT (Jin et al. 2024, 87.3% criterion-level).
+- **Ablations:**
+  - naive vs. hybrid vs. hybrid+rerank retrieval;
+  - stage 2 on/off;
+  - three stage-2 variants (off-the-shelf NLI, fine-tuned DeBERTa, Inkling judge);
+  - stratified by difficulty type and by Synthea's simulated age, sex and race (internal consistency only, not real-world disparity).
+- **Operating point:** chosen on dev from the risk–coverage curve, recorded in an ADR before holdout read #2.
+
+### 11.2 Gates and cadence
+
+- **CI fast subset** (`evals/suites/fast.yaml`): 20 fixed gold-dev case IDs, run with committed cached LLM outputs. It needs no API keys or GPU.
+  - **Fails the build** if span validity < 1.00, if evidence recall or support precision drops more than 0.03 absolute vs. the last `main` result, or on any schema or invariant test failure.
+  - A **cache miss fails** with a message to refresh the cache on the Track C machine.
+- **Full suite:** runs on the Track C machine every **Monday and Thursday** from Week 8, and before every milestone. Results are committed to `evals/results/YYYY-MM-DD-<run>/` with config, metrics, and git SHA.
+
+### 11.3 Holdout protocol (D-008)
+
+1. **Pre-register** the claims in `evals/preregistration/read-N.md`, merged by PR with all three approving.
+2. The evaluation steward (Ishan) runs the read **manually, outside Claude Code.** The guarded loader (`eval/holdout.py`) requires `POLICYLENS_HOLDOUT_READ=read-N` and appends to `evals/holdout_reads.log`.
+3. **Read #1** (by Nov 10) covers retrieval and citation metrics only. **Read #2** (by Dec 1) is the full suite and the reported numbers.
+4. Any change to the system after read #1 that was influenced by its results is noted in the report.
+
+---
+
+## 12. Phase-by-phase plan (Week 5 → Week 14)
+
+Weeks run Wednesday to Tuesday; each week ends at that Tuesday's class. **Done when** is the acceptance test, and a task isn't done until its PR is merged.
+
+| Wk | Dates | Phase | Course milestone (Tue) | Exit criteria |
+|---|---|---|---|---|
+| 5 | Oct 7–13 | 0 · Setup | Proposal due Oct 13 | Decisions made; setup tasks carried to Oct 16 |
+| 6 | Oct 14–20 | 1 · Pipelines | Interaction Walkthrough Oct 20 | Tooling, schemas, policy text, first 20 cases, retrieval |
+| 7 | Oct 21–27 | 2 · Baseline | Architecture Seminar + Midpoint Design Review Oct 27 | ⚠️ **GATE: baseline numbers in `evals/results/`** |
+| 8 | Oct 28–Nov 3 | 3 · Verification | Pipeline skeleton due Nov 3 | Hybrid retrieval, stage 1 + stage 2 v0 on dev |
+| 9 | Nov 4–10 | 4 · Metrics | Ethics and impact milestone Nov 10 | CI gate live; holdouts frozen; **read #1** |
+| 10 | Nov 11–17 | 5 · Decisions | — | Aggregation, confidence, operating point, verifier v1 |
+| 11 | Nov 18–24 | 6 · Serving | **MVP complete** Nov 24 | A stranger can open the URL and review a case |
+| 12 | Nov 25–Dec 1 | 7 · Final numbers | Thanksgiving week (light) | **Read #2**: the reported numbers |
+| 13 | Dec 2–8 | 8 · Showcase | Final Showcase Dec 8 | Demo, slides, video |
+| 14 | Dec 9–15 | 9 · Report | Final report + impact assessment Dec 15 | Repo public; report submitted |
+
+Check the course handout for what each milestone requires. Prep leads are named in each week below.
+
+Effort budget: 3 people × 15 hours/week × 8 build weeks (Weeks 5–12) ≈ 360 hours. Weeks 13–14 are the showcase and the report.
+
+### Week 5 · Oct 7–13 · Phase 0: Setup
+
+**Done:**
+- repo created and pushed (private) with README, CLAUDE.md, PLAN.md and ADRs;
+- policy (D-014), owners, LLMs (D-017) and deploy target (D-018) decided;
+- proposal finalized.
+
+The tasks below slipped. They are **due Fri Oct 16** and are the first priority of Week 6.
+
+**Track C (Ishan)**
+- **C5.1 Scaffold and environment.**
+  - `pyproject.toml` (Python 3.12, uv, ruff, pytest, hypothesis, pydantic v2; `track-c` extra with torch from the cu128+ index);
+  - `uv.lock`, `.python-version`, `.env.example`;
+  - `policylens/config.py` (`HF_HOME=.cache/hf`).
+  - *Done when* `uv sync && uv run pytest` passes on all three machines.
+- **C5.2 Claude Code hooks (§15)**, holdout guard first, with tests that replay recorded tool payloads (backslash, uppercase, relative paths, `cat`/`cp`/`python -c`, globs). *Done when* a Read or a Bash `cat` of a guarded path is blocked in a live session.
+- **C5.3 CI skeleton:** GitHub Actions (ruff + pytest on every PR), PR template, branch protection on `main` (PR + 1 cross-track approval + green CI). *Done when* a test PR shows green checks.
+- **C5.4 All schemas in §7** with validators and tests:
+  - the D-001 guard test;
+  - JSON Schema export plus snapshot test;
+  - a hypothesis property test for `SourceSpan`.
+  - *Done when* reviewed by A (pas, criteria) and B (manifest, labels).
+- **C5.5 Local model smoke test:** load the 4 models, run 8 hand pairs (including a near-miss and a negation), record VRAM, pairs/sec and latency to `evals/results/env/`. *Done when* the results file is committed.
+- **C5.6 LLM client:**
+  - `policylens/llm/` with an OpenRouter client, disk cache, retries and pinned model IDs;
+  - smoke-test all three models and verify the real rate limits;
+  - update D-017 with the IDs.
+  - *Done when* B can call `generate()` through the cache. **B is blocked on this.**
+- **C5.7 Eval skeleton:** `eval/wilson.py` with tests against hand-computed values, and metric function stubs with signatures.
+
+**Track A (Teja)**
+- **A5.1 Pin the policy:** fetch LCD L34220 v40 (HTML, plus PDF export if available), compute its SHA-256, and commit `data/policies/manifest.json`. *Done when* the hash is reproducible from the URL.
+- **A5.2 Lock the criteria:**
+  - draft 8–10 leaves from the actual LCD text, each with type, verbatim text, claim and AND/OR structure;
+  - run the **coverage check** (§9.1).
+  - *Done when* B and C agree on the list. It is written to `docs/criterion-taxonomy.md` with L34220 examples, and saved as `data/criteria/draft.md`.
+- **A5.3 Ingestion spec:** `docs/specs/ingest.md` covering how offsets survive parsing (Docling first).
+
+**Track B (Devadarshini)**
+- **B5.1 Synthea module design:** `docs/specs/synthea-lbp-module.md` covering states, codes, rates (red-flag share, conservative-care durations), the MRI order, and the Medicare-age skew.
+- **B5.2 Difficulty taxonomy:** `docs/difficulty-taxonomy.md` with injection types, target rates per type, and the near-miss template list with IDs. Manifest fields are agreed with C (schema in C5.4).
+- **B5.3 Labeling guide v0:** hand-label 10 paper cases against the A5.2 criteria, then write `docs/labeling-guide.md`.
+- **B5.4 Clinical reviewer outreach:** contact Bouvé faculty and the Fresenius contact, and log the status in §19. Repeat weekly until confirmed or Week 7.
+
+**Everyone**
+- **E5.1** Accept the repo invite, install uv and Python 3.12, create an OpenRouter account and key in `.env`, and confirm `uv run pytest` passes (once C5.1 lands).
+- **E5.2** Decide on the $10 OpenRouter unlock for B's and C's accounts (§10.2), and record it in §19.
+
+### Week 6 · Oct 14–20 · Phase 1: Pipelines
+
+*Interaction Walkthrough (Oct 20); prep lead: A.*
+
+**Track A (Teja)**
+- **A6.1 LCD → text with offsets:** `ingest/parse.py` plus `text/` helpers. *Done when* a property test shows every extracted span satisfies `text[start:end] == quote`, and the parsed policy is saved as a `Document`.
+- **A6.2 Criteria tree v0:** `criteria/extract.py` has an LLM draft the tree from the parsed text. Every `policy_source` is checked with stage 1 (C6.3). *Done when* `data/criteria/criteria_tree.v0.json` validates against `CriteriaTree`.
+- **A6.3 Interaction Walkthrough prep:** a review-flow sketch showing what the nurse sees per criterion (clause, highlighted span, two verdicts, override).
+
+**Track B (Devadarshini)**
+- **B6.1 Synthea module and cohort:** implement the module and generate ≥600 patients (seeded). Commit the module JSON and run script, not the output.
+- **B6.2 FHIR canonical renderer:** `fhir/render.py`, deterministic and versioned (D-015). *Done when* the same input gives a byte-identical rendering, with tests.
+- **B6.3 Note generator v1:** `data/notes/`, using Gemma 4 31B through `policylens.llm`. It applies the taxonomy injections and writes manifests whose planted spans pass stage 1. *Done when* 20 cases are generated with valid manifests.
+- **B6.4 Case assembly and splits:** `data/cases.py` and `data/splits.py` (seeded, patient-level, assigned at generation), writing to `data/cases/dev/` and `data/cases/holdout/`. *Done when* the first 20 dev cases are committed.
+- **B6.5 Labeling tooling:** `labels/sheets.py` (export sheets; import → `GoldLabel` validated with stage 1).
+
+**Track C (Ishan)**
+- **C6.1 Retrieval:** `retrieval/chunk.py`, `bm25.py`, `dense.py` (BGE-M3, embedding cache keyed by document hash), per-case only.
+- **C6.2 B0 baseline:** a keyword and rule matcher over the draft criteria.
+- **C6.3 Stage 1 verifier:** `verify/span.py` (exact match at offsets plus the same-case check, returning `RejectedCandidate` reasons). Delivered early because A6.2 and B6.5 use it. *Done when* the hypothesis tests pass.
+
+**Everyone**
+- **E6.1** First failure-taxonomy entries from manual inspection of the first 20 cases.
+- **E6.2** Weekly sync: is the Week 7 gate still reachable?
+
+### Week 7 · Oct 21–27 · Phase 2: Baseline ⚠️ GATE
+
+*Architecture Seminar and Midpoint Design Review (Oct 27); prep lead: C, with all three presenting their tracks.*
+
+**Track A (Teja)**
+- **A7.1 Verify and freeze tree v1:**
+  - human sign-off on every node and claim, as a `NodeSignoff` per node;
+  - coverage check re-confirmed;
+  - **freeze `criteria_tree.v1.json`** (hash recorded).
+  - *Done when* B and C have reviewed it. Any later change is a new version with an ADR.
+
+**Track B (Devadarshini)**
+- **B7.1 Generate all pools:** ~120 gold-pool, ~400 silver, assigned dev/holdout at generation. Write `silver_dev.jsonl` from the manifests.
+- **B7.2 Agreement:** coordinate triple labeling of 30 gold-dev cases, compute pairwise κ per criterion (`labels/agreement.py`), and rewrite the guide for criteria below 0.70.
+- **B7.3 Gold to 60:** the 30 triple-labeled cases plus 30 split three ways, in `data/gold/dev.jsonl`.
+
+**Track C (Ishan)**
+- **C7.1 B1 naive pipeline:** BM25 + Nemotron extraction (all criteria per call) + direct decision, schema-valid `Decision` output.
+- **C7.2 Eval harness v0:**
+  - evidence recall, span validity and decision accuracy, with Wilson CIs, on gold dev and silver dev;
+  - B0 and B1 results committed to `evals/results/`.
+- **C7.3 GATE check (Oct 27):** baseline numbers exist. **If not, execute scope-cut step 1 immediately.**
+
+**Everyone**
+- **E7.1** Each person labels the 30 shared cases, independently.
+- **E7.2** Midpoint review: each owner presents their own track.
+
+### Week 8 · Oct 28–Nov 3 · Phase 3: Retrieval and verification
+
+*Pipeline skeleton due (Nov 3); prep lead: C.*
+
+**Track A (Teja)**
+- **A8.1 Criterion-type routing:** `criteria/routing.py` (`JUDGMENT`/`UNRESOLVABLE` → `NEEDS_JUDGMENT`, plus missing-item descriptions per criterion) for C's aggregator.
+- **A8.2 Review report wireframe:** a static HTML mock rendered from a real `Decision` JSON from C7.2.
+
+**Track B (Devadarshini)**
+- **B8.1 Gold to 90;** the silver audit begins (`labels/audit.py`, a random 20% sample, two checkers per case).
+- **B8.2 Near-miss template catalog** finalized with IDs; template disjointness between silver dev and silver holdout verified by a test.
+
+**Track C (Ishan)**
+- **C8.1 Hybrid retrieval:** reciprocal rank fusion plus the bge-reranker-v2-m3 rerank.
+- **C8.2 Span extraction v1:** `extract/spans.py`, 3 samples per case, `EvidenceCandidate` only.
+- **C8.3 Stage 2 v0:** `verify/support.py` with the DeBERTa-v3-large NLI and the Inkling Small judge (sampled).
+- **C8.4 Retrieval ablation:** naive vs. hybrid vs. hybrid+rerank on dev, results committed. Full runs start (Mon/Thu).
+
+### Week 9 · Nov 4–10 · Phase 4: Metrics, CI gate, holdout read #1
+
+*Ethics and impact milestone (Nov 10); prep lead: B.*
+
+**Track A (Teja)**
+- **A9.1 PAS mapping:** `api/pas.py`, `Decision` → PAS-shaped response. The review actions are certified (A1) and pended (A4) only. A test proves "not certified" (A3) can never be emitted.
+
+**Track B (Devadarshini)**
+- **B9.1 Gold to 120** (≈80 dev / 40 holdout); the 25 hardest adjudicated (clinician or team).
+- **B9.2 Silver audit done:** error rate with CI. If above 5%, fix the generator and regenerate **before** B9.3.
+- **B9.3 Freeze the holdouts:** hash `holdout.jsonl`, `silver_holdout.jsonl` and `data/cases/holdout/`, and commit a freeze record.
+
+**Track C (Ishan)**
+- **C9.1 Full metric suite:** every §11.1 metric, unit-tested against hand-computed fixtures in `tests/fixtures/` and **reviewed by A or B**.
+- **C9.2 CI eval gate live** (§11.2).
+- **C9.3 Validate stage 2 against gold support labels:** if disagreement exceeds 10%, stage 2 becomes advisory (it can force escalation, never approve).
+- **C9.4 Holdout read #1** (retrieval and citation only), pre-registered and run per §11.3.
+
+**Everyone**
+- **E9.1** Ethics and impact milestone deliverable.
+- **E9.2** Failure taxonomy has at least 8 entries.
+
+### Week 10 · Nov 11–17 · Phase 5: Decisions and verifier training
+
+**Track A (Teja)**
+- **A10.1 FastAPI service:** `api/app.py` serves precomputed decisions in PAS shape, and can run the pipeline locally on the Track C machine.
+
+**Track B (Devadarshini)**
+- **B10.1 Adversarial fragmented-care subset:** ~40 dev cases with documentation removed.
+- **B10.2 Silver–gold gap** measured on cases that have both labels.
+
+**Track C (Ishan)**
+- **C10.1 Aggregation:** `decide/aggregate.py` implements the §5 rules plus missing-item lists. The rules are recorded in an ADR.
+- **C10.2 Confidence and threshold:** structural confidence, the risk–coverage curve, and an operating point chosen on dev (ADR).
+- **C10.3 Verifier fine-tune v1:** DeBERTa-v3-base on silver-dev pairs (template-disjoint), using the §10 grid and 3 seeds. Validated on gold dev.
+
+### Week 11 · Nov 18–24 · Phase 6: Serving and MVP ✅
+
+**Track A (Teja)**
+- **A11.1 Static HTML review report:**
+  - the criteria tree, with evidence highlighted in its source document;
+  - the two verdicts shown separately, plus a per-criterion override control (logged).
+- **A11.2 Deploy:** Dockerfile, `compose.yaml`, and **Azure Container Apps** (`infra/azure/`) serving precomputed results. *Done when* a stranger can open the URL and review a case.
+
+**Track B (Devadarshini)**
+- **B11.1 Stratified tables** (dev) by difficulty type and synthetic subgroup.
+
+**Track C (Ishan)**
+- **C11.1 Comparisons:** the three-way verifier comparison, the stage-2 ablation, and cost and latency instrumentation.
+
+**Everyone**
+- **E11.1 MVP complete:** end to end on dev, viewable at the URL.
+
+### Week 12 · Nov 25–Dec 1 · Phase 7: Final numbers (Thanksgiving week)
+
+**Track A (Teja)**
+- **A12.1** Robustness probes (reformatted notes, typos, reordered sections), and README reproduction steps tested on a clean machine.
+
+**Track B (Devadarshini)**
+- **B12.1** `docs/datasheet.md` and the data sections of the model card.
+
+**Track C (Ishan)**
+- **C12.1** Final ablation table, operating point locked (ADR), claims pre-registered, then **holdout read #2**. These are the reported numbers.
+
+### Week 13 · Dec 2–8 · Phase 8: Showcase
+
+*Final Showcase (Dec 8).*
+
+- **A13.1** Demo script and a live URL check (open it a minute early: the container may be cold).
+- **B13.1** Data and ethics slides.
+- **C13.1** Results slides (the headline sentence, §20).
+- **E13.1** Rehearsal and demo video. This week is also buffer for anything that slipped.
+
+### Week 14 · Dec 9–15 · Phase 9: Final report
+
+*Final report and impact assessment due (Dec 15).*
+
+- **A14.1** Choose a license, scrub-check the repo, and make it **public**.
+- **B14.1** Failure taxonomy finalized.
+- **C14.1** Impact assessment sections, model card finalized, results archived.
+- **E14.1** Final report written in LaTeX on Overleaf, with each owner writing their track's sections.
+
+---
+
+## 13. Person by person
+
+### Sri Sai Teja Mettu Srinivas · Track A: Policy, criteria & serving
+- **Owns:** `policylens/ingest/`, `text/`, `criteria/`, `api/`, `web/`, `infra/`, `data/policies/`, `data/criteria/`, `docs/criterion-taxonomy.md`, and the `criteria-extraction` skill.
+- **Steward:** the policy (version pin, license compliance, tree correctness, re-verification on any revision).
+- **Hands to others:** `criteria_tree` (draft Oct 20, frozen Oct 27), routing rules (Nov 3), the PAS mapping (Nov 10), the review report, and the deploy URL (Nov 24).
+- **Reviews:** Track B PRs by default.
+- **Milestone lead:** Interaction Walkthrough (Oct 20); demo at the Final Showcase.
+- **Tasks:** A5.1–A5.3 · A6.1–A6.3 · A7.1 · A8.1–A8.2 · A9.1 · A10.1 · A11.1–A11.2 · A12.1 · A13.1 · A14.1.
+
+### Devadarshini Pazhanivel Thenmozhi · Track B: Data & ground truth
+- **Owns:** `policylens/fhir/`, `data/` (the Python package), `labels/`, the `data/cases`, `data/manifests` and `data/gold` files, `docs/difficulty-taxonomy.md`, `docs/labeling-guide.md`, `docs/datasheet.md`, and the `synthetic-notes` skill.
+- **Steward:** the data (generation parameters, injection taxonomy, gold composition, holdout membership and freeze).
+- **Hands to others:** the first cases (Oct 20), all pools and 60 gold (Oct 27), 120 gold plus the frozen holdouts (Nov 10), and the adversarial subset (Nov 17).
+- **Reviews:** Track C PRs by default, including metric PRs.
+- **Standing duties:** clinician outreach until confirmed or Week 7; coordinating labeling sessions.
+- **Milestone lead:** Ethics and impact milestone (Nov 10).
+- **Tasks:** B5.1–B5.4 · B6.1–B6.5 · B7.1–B7.3 · B8.1–B8.2 · B9.1–B9.3 · B10.1–B10.2 · B11.1 · B12.1 · B13.1 · B14.1.
+
+### Ishan Biswas · Track C: Models, verification & evaluation
+- **Owns:** repo tooling (`pyproject`, CI, `.claude/`), `policylens/schemas/`, `config.py`, `llm/`, `retrieval/`, `extract/`, `verify/`, `decide/`, `train/`, `baselines/`, `eval/`, `evals/`, `docs/model-card.md`, and the `evidence-citation` and `eval-protocol` skills.
+- **Steward:** evaluation (metric definitions, holdout access, what is reportable). Runs both holdout reads by hand.
+- **Hands to others:** the LLM client (Oct 16), the stage-1 verifier (Oct 20), and decisions JSON for the report (from Oct 27).
+- **Reviews:** Track A PRs by default.
+- **Standing duties:** full eval runs every Mon and Thu from Week 8; keeping the CI cache fresh.
+- **Milestone lead:** Architecture Seminar and Midpoint Review (Oct 27); Pipeline skeleton (Nov 3).
+- **Tasks:** C5.1–C5.7 · C6.1–C6.3 · C7.1–C7.3 · C8.1–C8.4 · C9.1–C9.4 · C10.1–C10.3 · C11.1 · C12.1 · C13.1 · C14.1.
+
+### Everyone
+- Label gold cases.
+- Add failure-taxonomy entries weekly.
+- Review PRs within 24 hours.
+- Attend the weekly 30-minute sync (Tuesdays after class): what shipped, what's blocked, is the next gate reachable?
+- Present your own track at the midpoint review and the showcase.
+
+---
+
+## 14. Git and branch workflow
+
+- **`main` is protected:**
+  - changes go through PRs only;
+  - each PR needs a green CI and 1 approval from another track;
+  - squash merge.
+  - Schema, PLAN.md and CLAUDE.md changes need every affected owner's approval.
+- **Branches:** one task per branch, named `<track>/<TaskID>-<slug>`:
+  - `a/A6.1-lcd-offsets`, `b/B6.3-note-generator`, `c/C5.4-schemas`;
+  - `schema/<slug>` for contract changes;
+  - `docs/<slug>` for docs-only changes.
+- **Issues:** one GitHub issue per task ID, labeled `track-a`/`track-b`/`track-c` and `week-N`. The PR says `Closes #N`. Track status there, not by editing PLAN.md.
+- **PR description:**
+  - task ID and what changed;
+  - **metric impact** (or "no eval change");
+  - how it was tested;
+  - any contract touched.
+- **Keep PRs small** (under ~400 changed lines where possible), and rebase on `main` daily.
+- **Commit messages:** imperative mood ("Add stage-1 span verifier"); reference the task ID.
+- **Working with Claude Code on your branch:**
+  1. Start with: *"Read CLAUDE.md, PLAN.md §7, and task `<ID>` in §12. Propose a plan and wait for my OK."*
+  2. Claude works only inside your task's paths. If it needs another track's file or a contract change, it stops and flags it.
+  3. Claude never edits PLAN.md unless asked, and never touches guarded holdout paths.
+
+---
+
+## 15. Claude Code setup
+
+### Hooks (`.claude/settings.json`, task C5.2)
+
+Hooks are Python scripts in `.claude/hooks/`, so they work on every OS. Commands use quoted `"$CLAUDE_PROJECT_DIR"` paths.
 
 | Hook | Purpose |
 |---|---|
-| `PreToolUse` block writes to `data/gold/holdout.jsonl` and `data/gold/silver_holdout.jsonl` | **Most important hook in the repo.** A CLAUDE.md rule is advisory; a hook is a wall. |
-| `PreToolUse` block secret patterns | Keys never reach git |
-| `PostToolUse` ruff format + check | Formatting never reaches review |
-| `Stop` run `make test` | A turn cannot end on a red suite |
+| `PreToolUse` **guard_holdout** (Read, Write, Edit, MultiEdit, NotebookEdit, Grep, Glob, Bash) | Blocks any reference to `data/gold/holdout.jsonl`, `data/gold/silver_holdout.jsonl` or `data/cases/holdout/`, including in Bash strings and globs. It normalizes case, slashes and relative paths. **The most important hook in the repo.** Backed by `permissions.deny`. |
+| `PreToolUse` **guard_secrets** | Blocks API-key patterns (`sk-`, `sk-ant-`, `AKIA`, `hf_`, `ghp_`, `api_key=`) from being written or committed |
+| `PostToolUse` **ruff_post** | Runs `ruff format` + `ruff check --fix` on edited `.py` files |
+| `Stop` **stop_tests** | Runs `uv run pytest -q -m "not slow"`. Respects `stop_hook_active` and skips when no `.py` changed. |
 
-### Project skills (`.claude/skills/`)
+A Python script can still glob its way into the holdout, so `eval/holdout.py` is the second wall (§11.3).
 
-- `criteria-extraction`: the four-type taxonomy, tree schema, verification rules, worked examples from a real policy
-- `evidence-citation`: verbatim contract, offset invariants, both verifier stages, known hallucination and near-miss patterns
-- `synthetic-notes`: generation from FHIR bundles, the difficulty-injection taxonomy, manifest format, example notes per type
-- `eval-protocol`: metric definitions, CI computation, how to add a suite, what CI gates, gold vs silver, and the holdout rule
+### Skills (`.claude/skills/`)
+
+Each owner writes theirs when their first related task starts.
+- `criteria-extraction` (A): the four-type taxonomy, tree schema, verification rules, L34220 worked examples.
+- `synthetic-notes` (B): generation from FHIR, the injection taxonomy, manifest format, example notes.
+- `evidence-citation` (C): the verbatim contract, offset rules, both verifier stages, known near-miss patterns.
+- `eval-protocol` (C): metric definitions, CIs, adding a suite, the CI gate, gold vs. silver, the holdout rule.
 
 ### Subagents (`.claude/agents/`)
 
-- `clinical-reviewer`: checks whether a criterion interpretation is clinically plausible and whether absent documentation was correctly routed
-- `citation-auditor`: independently re-verifies quoted spans and support verdicts; deliberately duplicates both verifier stages
-- `eval-skeptic`: reviews eval code for leakage, holdout contamination, generator/pipeline model overlap, missing CIs, and metrics that look better than they are
-- `scope-guard`: given a diff, checks it against §3 and flags anything out of scope
+- `clinical-reviewer`: checks a criterion interpretation for clinical plausibility and for absent-documentation routing.
+- `citation-auditor`: independently re-checks quoted spans and support verdicts.
+- `eval-skeptic`: reviews eval code for leakage, holdout contamination, model-family overlap, missing CIs, and too-good metrics.
+- `scope-guard`: checks a diff against §3 and flags anything out of scope.
 
 ---
 
-## 10. Risks and mitigations
+## 16. Risks and mitigations
 
 | Risk | Signal | Response |
 |---|---|---|
-| **Policy prose will not decompose into logic.** Nested conditionals, cross-references, undefined terms ("failure of conservative therapy": how long?). | >30% of criteria land in `UNRESOLVABLE` | That is a finding, not a failure. Document it, route those to escalate, keep going. |
-| **Synthetic notes too clean.** | Evidence recall >0.95 on first attempt | Your data is wrong, not your system. Harden the generator. |
-| **Gold labeling too slow; none of us is a clinician.** | <25 cases/week | Lean on silver labels for volume; keep gold for κ, support labels, and the hard cases. Drop to 6 criteria if needed. |
-| **Silver labels are wrong.** Generator text doesn't match its own manifest. | Silver audit error >5% | Fix the generator before trusting silver metrics. Report gold and silver separately always. |
-| **Annotator disagreement.** | κ < 0.7 | The criterion is underspecified. Rewrite the labeling instruction before labeling more. |
-| **Real but non-supporting citations.** Span exists verbatim but doesn't satisfy the criterion. String matching can't catch this. | Near-miss injections pass stage 1 | This is what stage 2 exists for (D-009). Track stage-2 recall on near-misses specifically. |
-| **Stage-2 verifier is itself unreliable.** | Disagreement with gold support labels >10% | Validate before letting it gate decisions; if weak, its verdicts force `ESCALATE` rather than enabling approval. |
-| **Offsets drift on normalization.** | Span validity <1.00 | Verbatim-only + offsets tracked from day one (D-004). |
-| **No principled auto-approve threshold.** | — | Risk–coverage curve, structural confidence, a human picks the operating point. |
-| **Small-sample metrics mislead.** | CIs wider than the differences we report | Report CIs (D-012); use silver holdout for volume; don't overclaim. |
-| **PDF parsing worse than expected.** Multi-column, table-heavy. | Offsets drift | Budget 3 days in week 2. Docling first, Unstructured as fallback, manual transcription for 1–2 policies if needed. |
-| **Eval-set overfitting.** | Dev climbing, holdout flat | Expected. Report both. |
-| **The UI eats the project.** Visible, fun, lowest learning-per-hour. | — | Static report is the plan; console is stretch only. Hard cap: week 7. |
-| **Policy revision invalidates the criteria tree.** | — | Pin versions, record retrieval dates, treat as a monitored failure mode. |
-
-**Budget:** ~$150–300 in LLM API spend `[confirm billing owner in week 1]`. Cache aggressively: hash the (criterion, chart) pair and never re-query. Use smaller models for bulk extraction and generation, and reserve the strongest model for hard reasoning and stage-2 verification.
-
----
-
-## 11. Working agreements
-
-- **`docs/decisions/` is an ADR log.** Every non-obvious choice gets 5 lines: context, decision, alternatives, consequence. You will be asked about these in the final presentation and in interviews.
-- **`docs/failure-taxonomy.md` is updated weekly**, not at the end. It is the highest-value artifact you will produce.
-- **Weekly 30-minute sync:** what shipped, what is blocked, is the week-3 gate still reachable.
-- **Every PR states its metric impact**, even if that is "no eval change."
-- **Every PR is reviewed by someone from a different track.**
-- **Nobody merges their own eval metric.** A metric that silently computes the wrong thing is the worst bug class in this project.
-- **Collaborate with the ClaimCheck team** on support verification: share near-miss patterns and compare verifier approaches. Dr Jon suggested this explicitly.
+| **Auto-approval impossible by construction**: a `JUDGMENT` leaf on every approval path | A5.2 coverage check fails | Find a path of `OBJECTIVE`/`TEMPORAL` leaves (e.g. red flags); if none exists, that is a reported finding and the headline becomes escalation quality |
+| Policy prose won't decompose (undefined "reasonable trial") | >30% of leaves `UNRESOLVABLE` | A finding, not a failure; route to escalate and document it |
+| **Free-tier rate caps** stall generation or eval | ~50 req/day per account | Batch all criteria per call; $10 unlock (E5.2); spread work across accounts; cache everything |
+| A free model is retired or changes | OpenRouter "going away" tag; output drift | IDs pinned; cache keeps results reproducible; switch that role to a paid model (D-017) |
+| Synthetic notes too clean | Evidence recall >0.95 on first try | The data is wrong, not the system; harden the injections |
+| **Verifier learns the generator's phrasing** | Silver ≫ gold support precision | Template-disjoint splits; gold is the real number; report both |
+| Silver labels wrong | Audit error >5% | Fix the generator **before** the Week 9 freeze |
+| Annotator disagreement | κ < 0.70 | The criterion is underspecified; rewrite the guide, then relabel |
+| No clinical reviewer | Still none by Week 7 | Team adjudication, flagged; the model card says no clinician reviewed labels |
+| Real-but-non-supporting citations | Near-misses pass stage 1 | This is what stage 2 is for; track the near-miss catch rate |
+| Stage 2 unreliable | >10% disagreement with gold support | Advisory mode: it can force escalation, never approve |
+| **Offset drift** (CRLF, normalization, PDF ligatures) | Span validity < 1.00 | LF via `.gitattributes`, `newline=""`, offset maps, property tests (D-016) |
+| Holdout contamination by tools | Guard hook fires; unexpected log entries | Hooks + guarded loader + read log; reads by hand only |
+| Small-sample metrics mislead | CIs wider than the differences | Wilson CIs; silver holdout for volume; don't overclaim |
+| Policy revision mid-project | New LCD version on the CMS site | Pinned v40 by hash; a revision is a monitored event, not a silent change |
+| Track C laptop failure late in the term | — | Everything reproducible from scripts + seeds + `uv.lock`; results committed to git; fine-tuning is hours, not days |
+| The UI eats the project | — | Static report only; console is stretch; hard cap Week 11 |
 
 ---
 
-## 12. Glossary
+## 17. Working agreements
 
-Domain terms. Claude Code will not know these; neither will your classmates.
+- **`docs/decisions/` is an ADR log.** Every non-obvious choice gets a short record: context, decision, alternatives, consequences.
+- **`docs/failure-taxonomy.md` is updated weekly**, not at the end.
+- **Weekly 30-minute sync** after Tuesday class.
+- **Every PR states its metric impact**, even if that's "no eval change."
+- **Every PR is reviewed by another track; nobody merges their own metric.**
+- **Specs before code** for every new module (`docs/specs/<module>.md`, half a page is fine).
+- **No personal information** in the repo, commits, or shared docs.
+- **Share near-miss patterns** with the ClaimCheck project team, as the instructor suggested. Exchange patterns only; never data or labels.
+
+---
+
+## 18. Glossary
 
 | Term | Meaning |
 |---|---|
-| **Prior authorization (PA)** | Insurer approval required before a service is delivered and paid for |
-| **Utilization management (UM)** | The department that runs PA review |
-| **UM nurse** | Primary reviewer. Can approve; cannot deny. |
-| **Adverse determination** | A denial. Regulations require a physician to sign it. |
-| **Medical policy** | The payer's published document stating coverage criteria for a service |
-| **LCD / NCD** | Local / National Coverage Determination, CMS's equivalent |
-| **FHIR R4** | HL7 standard for exchanging health data; our patient bundle format |
-| **Da Vinci PAS** | FHIR implementation guide for prior auth; our API shape |
-| **CMS-0057-F** | The rule driving all of this (decision windows + 2027 API mandate) |
-| **Synthea** | Open-source synthetic patient generator |
-| **Conservative therapy** | Non-surgical treatment (PT, meds, rest) usually required before imaging |
-| **Red flag symptoms** | Findings that bypass conservative-therapy requirements (cauda equina, progressive deficit, suspected malignancy) |
-| **Criterion tree** | Our structured representation of a policy's requirements |
-| **Evidence span** | The verbatim chart sentence supporting or refuting one criterion |
-| **Span verification** | Stage 1: proving a quoted span exists verbatim at its claimed offsets |
-| **Support verification** | Stage 2: checking that a verified span actually supports the claim about the criterion |
-| **Near-miss** | A span that mentions the right concept but doesn't satisfy the criterion |
-| **Gold / silver labels** | Hand-labeled ground truth / labels derived automatically from the generator's injection manifest |
-| **Injection manifest** | Per-case record of what the note generator planted, where, and which difficulty injections it applied |
+| Prior authorization (PA) | Insurer approval required before a service is delivered and paid for |
+| Utilization management (UM) | The department that runs PA review; UM nurses can approve but not deny |
+| Adverse determination | A denial; regulations require a physician to sign it |
+| LCD / NCD | Local / National Coverage Determination: Medicare's coverage criteria (L34220 is an LCD) |
+| MAC | Medicare Administrative Contractor (Noridian writes L34220 for jurisdictions JE/JF) |
+| Medicare Advantage (MA) | Private Medicare plans; they must follow applicable NCDs and LCDs (42 CFR §422.101(b)) |
+| FHIR R4 | HL7 standard for health data; our patient bundle format |
+| Da Vinci PAS | FHIR implementation guide for prior auth; our response shape (review actions A1 certified, A4 pended) |
+| CMS-0057-F | The 2024 rule setting PA decision windows and the 2027 API mandate |
+| Synthea | Open-source synthetic patient generator |
+| Conservative management | Non-surgical treatment (PT, medication, home exercise); L34220 requires ≥4 weeks but never defines it |
+| Red flag | A finding that bypasses the conservative-care requirement (suspected tumor, infection, cauda equina signs, progressive deficit, …) |
+| Criteria tree | Our structured, typed, human-verified representation of the policy |
+| Claim | One declarative sentence per leaf that stage 2 tests evidence against |
+| Evidence span | A verbatim chart quote with offsets that supports or refutes a criterion |
+| Stage 1 / Stage 2 | Span verification (exists verbatim) / support verification (actually supports) |
+| Near-miss | A span that mentions the right concept but doesn't satisfy the criterion |
+| Gold / silver labels | Hand labels / labels derived from the generator's injection manifest |
+| Injection manifest | Per-case record of what the generator planted, where, and how |
+| NLI | Natural language inference: entailment / neutral / contradiction classification |
+| RRF | Reciprocal rank fusion: merging BM25 and dense rankings |
+| Coverage | Share of cases auto-approved at the chosen threshold |
+| Wilson interval | Confidence interval for a proportion that behaves well at small n |
 
 ---
 
-## 13. Open questions: resolve in week 1
+## 19. Status log and open items
 
-- [ ] Confirm payer and exact policy document; pin the version
-- [ ] **Identify and ask the clinician adjudicator** (Bouvé faculty or a Fresenius contact). Week 1, not week 5.
-- [ ] Assign Track A and Track B owners
-- [ ] Confirm LLM providers (one family for generation, another for the pipeline), budget, and billing owner
-- [ ] Stage-2 verifier approach for v0: LLM judge (default) vs NLI model
-- [ ] Does the course require a research contribution or a working system? (Two-stage verification is our research contribution either way; this question shifts how much effort the report and API get.)
-- [ ] Deploy target: Azure Container Apps, Fly.io, and Render are all fine. Pick one and stop thinking about it.
-- [ ] Verify every figure in §2 against a source
-- [ ] Publish the gold set on HuggingFace? Recommended yes; it is the most citable artifact we will produce.
+| Date | Event |
+|---|---|
+| Oct 7 | Week 5 begins; plan drafted |
+| Oct 8 | Proposal v2 drafted; commercial guideline license problem found |
+| Oct 12 | Team meeting: LCD L34220, owners, OpenRouter models, Azure decided. Repo pushed (private). Proposal final. |
+| Oct 13 | Proposal due |
+
+**Open items**
+- [ ] **E5.2:** $10 OpenRouter unlock for B's and C's accounts? (owner: all, by Oct 14)
+- [ ] **Clinical reviewer** (B5.4): outreach to Bouvé faculty / Fresenius contact. Status: not started.
+- [ ] **D-019** (committing generated case text): team confirmation.
+- [ ] **Invites:** add Teja and Devadarshini as repo collaborators (owner: Ishan).
+- [ ] **License** for the public release (A14.1).
+- [ ] **Publish the gold set** on Hugging Face Datasets after read #2? Recommended; decide by Week 12.
 
 ---
 
-## 14. Definition of done
+## 20. Definition of done
 
 Not a demo. A sentence with real numbers and intervals in it, measured on the holdout:
 
 > *X% (95% CI: a–b) of lumbar MRI prior authorization cases can be auto-approved at a Y% false-approval rate (95% CI upper bound: c), with criterion-level evidence recall of Z% and support precision of W%. Two-stage citation verification caught V% of real-but-non-supporting citations that string matching alone would have passed. Every decision is traceable to a specific policy clause and chart sentence.*
 
-Plus: a public repo, a reproducible eval anyone can run, a stage-2 ablation, and a written failure taxonomy.
+Plus:
+- a public repo;
+- a reproducible eval anyone can run (CPU path on cached outputs);
+- a stage-2 ablation;
+- a datasheet and model card;
+- a written failure taxonomy.

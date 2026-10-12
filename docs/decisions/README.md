@@ -7,8 +7,12 @@ Every non-obvious choice gets a short record: context, decision, alternatives, c
 | ID | Decision | Status |
 |---|---|---|
 | D-001 – D-013 | The founding decisions (never deny, absence ≠ not met, two-stage verification, structural confidence, holdout read twice, …) | Frozen; recorded in [PLAN.md §8](../../PLAN.md#8-decisions-already-made) |
-| [D-014](D-014-policy-source-medicare-lcd.md) | Primary policy source: Medicare LCD L34220 instead of a commercial guideline | Proposed, awaiting team confirmation |
+| [D-014](D-014-policy-source-medicare-lcd.md) | Primary policy source: Medicare LCD L34220 instead of a commercial guideline | Accepted |
 | [D-015](D-015-fhir-evidence-as-canonical-text.md) | Structured FHIR evidence is cited through a canonical text rendering | Accepted |
+| [D-016](D-016-offset-semantics.md) | Offsets are code points into NFC, LF-normalized text; IDs carry a content hash | Accepted |
+| [D-017](D-017-llm-roles-openrouter.md) | LLM roles (notes, extraction, judge) on OpenRouter's free tier for now | Accepted |
+| [D-018](D-018-deploy-azure-container-apps.md) | Deploy on Azure Container Apps via Azure for Students | Accepted |
+| [D-019](D-019-commit-generated-case-text.md) | Generated case text is committed to git | Proposed |
 
 ## Adding a record
 

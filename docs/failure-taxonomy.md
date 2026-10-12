@@ -1,6 +1,6 @@
 # Failure taxonomy
 
-A living log of how PolicyLens fails, **appended weekly** rather than written at the end (PLAN.md §11). Target: at least 8 entries by Week 9.
+A living log of how PolicyLens fails, **appended weekly** rather than written at the end (PLAN.md §17). Target: at least 8 entries by Week 9.
 
 Each entry needs a real example (a case ID and span), the stage where the failure starts, and what we did about it. A failure we found and could not fix is still an entry.
 

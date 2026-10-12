@@ -1,0 +1,66 @@
+# ---- Python / uv ---------------------------------------------------------------
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+build/
+dist/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+
+# ---- Secrets: never commit keys -------------------------------------------------
+.env
+.env.*
+!.env.example
+
+# ---- Models, caches, training output ---------------------------------------------
+# Hugging Face cache lives in the project (HF_HOME=.cache/hf), never in git.
+.cache/
+checkpoints/
+*.safetensors
+*.ckpt
+*.pt
+*.onnx
+wandb/
+runs/
+mlruns/
+
+# ---- Data: policy text is referenced by manifest, generated data by seed ---------
+data/policies/**/*.pdf
+data/policies/**/*.html
+data/synthea/output/
+data/generated/
+
+# ---- Coursework: graded files, course handouts, teammates' drafts ----------------
+# These stay local. The team proposal's master copy lives on Overleaf.
+/IA#1.pdf
+/Project Proposal.pdf
+/IA1_*
+/PolicyLens_Project_Proposal_*.pdf
+/PolicyLens_Proposal_*.pdf
+/Workflow.jpeg
+/proposal/
+
+# ---- LaTeX build output -------------------------------------------------------------
+*.aux
+*.bbl
+*.bcf
+*.blg
+*.fdb_latexmk
+*.fls
+*.log
+*.out
+*.run.xml
+*.synctex.gz
+*.toc
+
+# ---- Editors, OS, local tool settings -----------------------------------------------
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini
+.claude/settings.local.json

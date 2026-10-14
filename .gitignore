@@ -35,16 +35,12 @@ data/synthea/output/
 data/generated/
 
 # ---- Local-only notes and coursework ----------------------------------------------
-# Personal context notes never go in the repo.
+# Course handouts, graded work, teammates' drafts and personal context notes live in
+# coursework/, which never goes in the repo. Course deliverables' master copies are on Overleaf.
+/coursework/
 /CONTEXT.md
-# Graded files, course handouts, teammates' drafts. The proposal's master copy is on Overleaf.
-/IA#1.pdf
-/Project Proposal.pdf
-/IA1_*
-/PolicyLens_Project_Proposal_*.pdf
-/PolicyLens_Proposal_*.pdf
-/Workflow.jpeg
-/proposal/
+# No PDF belongs at the repo root, so a handout dropped there by mistake is never committed.
+/*.pdf
 
 # ---- LaTeX build output -------------------------------------------------------------
 *.aux

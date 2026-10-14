@@ -1,0 +1,73 @@
+% Part 4 of the handout: the Development Contract. Appendix A (spec.tex) is part of it.
+\begin{center}
+{\LARGE\bfseries Development Contract\par}
+\vspace{4pt}
+{\large PolicyLens: auditable prior-authorization decision support for lumbar spine MRI\par}
+\vspace{6pt}
+{\normalsize Team: \TeamName\quad\textbullet\quad Project: PolicyLens\par}
+\vspace{1pt}
+{\small CS6170 AI Capstone, Northeastern University, Fall 2026\quad\textbullet\quad Version of \today\par}
+\end{center}
+
+\noindent\fbox{\parbox{\dimexpr\linewidth-2\fboxsep-2\fboxrule\relax}{\small
+\textbf{This submission contains,} in order: (1) this Development Contract, with the specification as Appendix A; (2) the Non-Disclosure Agreement; (3) the notes of the originator meeting; (4) the originator's written confirmation of those notes.}}
+
+\setcounter{section}{0}
+\section{Parties and roles}
+This contract is between the \emph{originator} of PolicyLens and the \emph{team} that builds it, for the CS6170 AI Capstone, Fall 2026.
+
+{\small\renewcommand{\arraystretch}{1.1}
+\begin{tabularx}{\linewidth}{@{}L{2.05in}L{0.75in}Y@{}}
+\toprule
+Name & Party & Role on the project\\
+\midrule
+\Originator & Originator & Proposed PolicyLens; also builds Track A (policy, criteria tree, review report, deployment); policy steward\\
+\MemberB & Team & Track B, data and ground truth; data steward\\
+\MemberC & Team & Track C, models, verification and evaluation; evaluation steward\\
+\bottomrule
+\end{tabularx}}
+
+As the course instructor directed on October 13, 2026, the originator signs this contract and the NDA as the originator only, not as a team member, and still builds Track A under the same plan.
+Because the originator therefore helps build work they also accept, acceptance is decided only by the testable criteria in Appendix A, Section~7, and the instructor settles any disagreement (Clause~6).
+
+\section{What the team will build}
+PolicyLens, as specified in Appendix A, which is part of this contract: decision support for prior-authorization review of lumbar spine MRI under Medicare's public policy LCD L34220.
+It cites the chart sentence that decides each policy criterion, checks every citation twice, and returns \out{AUTO\_APPROVE}, \out{ESCALATE} or \out{INSUFFICIENT\_DOCUMENTATION}. It never issues a denial.
+Appendix A takes precedence over the proposal, the team stakeholder map and the datasheet, and lists where it differs from them and why.
+
+\section{The originator's commitments}
+\begin{itemize}
+\item \lead{Data access.} The project uses only public and synthetic data, so the originator supplies none. The originator lets the team use the original project brief, and agrees that no confidential or licensed third-party material is sent to any model.
+\item \lead{Availability.} The originator answers the team's questions within two working days, in the team chat or by email, and attends the weekly sync.
+\item \lead{Feedback at each milestone.} Written feedback within three days of each milestone in Appendix A, Section~5: October 20 and 27, November 3, 10 and 24, December 1 and 8, 2026.
+\item \lead{Confirmations.} The originator confirms meeting notes and amendments in writing within two working days, and says what the brief intended when asked. The scoping conditions (Appendix A, Section~8) were set by the instructor; the originator cannot waive them.
+\end{itemize}
+
+\section{The team's commitments}
+\begin{itemize}
+\item \lead{Deliverables.} The team delivers what Appendix A, Section~5 lists, by the dates there.
+\item \lead{Acceptance.} At the Week~13 showcase (December 8, 2026) the team demonstrates every acceptance criterion in Appendix A, Section~7, or states in writing beforehand which one is not met and why.
+\item \lead{Contact schedule} \tbd{confirm in the meeting}: a 30-minute sync every Tuesday after class; questions in the team WhatsApp group, answered within one working day; task status on the repository's GitHub issues; a short written status note before each milestone.
+\item \lead{Honest reporting.} Every reported rate carries a Wilson 95\% interval, gold and silver results are reported separately, the holdouts are opened only at the two scheduled reads, and a result that misses its target is reported, not dropped.
+\item \lead{Confidentiality.} The team follows the attached NDA.
+\item \lead{Pre-agreed scope cuts.} If the Week~7 gate is missed (baseline numbers by October 27), the team applies the scope-cut ladder in Appendix A, Section~6, in order, and tells the originator in writing within one working day. These cuts need no amendment.
+\end{itemize}
+
+\section{Changing the scope}
+Either party asks for a change in writing (email, or a GitHub issue labeled \texttt{change-request}), stating what would change, why, and its effect on the deliverables, timeline and acceptance criteria.
+The parties discuss it at the next weekly sync, or within two working days if a milestone is less than a week away.
+An agreed change takes effect only as a numbered written amendment signed by the originator and every team member, attached to this contract, and recorded as a decision record in the repository.
+A change to a scoping condition also needs the instructor's written approval. Until an amendment is signed, Appendix A applies as signed.
+
+\section{Term, acceptance and disagreements}
+This contract runs from the last signature until the final report is submitted on December 15, 2026.
+The work is accepted when every criterion in Appendix A, Section~7 has been demonstrated at the showcase or checked in the repository; the originator confirms acceptance, or lists the criteria not met, in writing within three days of the showcase.
+A disagreement is raised first at the weekly sync; if it is not settled within a week, the course instructor decides.
+This is a course document for teaching, not legal advice or a binding legal contract.
+
+\section{Signatures}
+Signed by the originator and every team member. Electronic signatures are accepted.
+
+\signer{\Originator}{Originator}
+\signer{\MemberB}{Team member (Track B)}
+\signer{\MemberC}{Team member (Track C)}

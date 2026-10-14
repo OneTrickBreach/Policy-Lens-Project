@@ -1,0 +1,95 @@
+% PolicyLens: NDA and Development Contract (CS6170 AI Capstone team assignment, due Oct 19, 2026)
+%
+% The handout fixes the order: the Development Contract with the specification as
+% Appendix A, then the NDA, the meeting notes, and the originator's written confirmation.
+%
+% Build: pdflatex main.tex, run twice. There is no bibliography. Overleaf: compiler pdfLaTeX.
+% Before signing: fill every highlighted [bracket], resolve every "Open point" box,
+% set \draftfalse below, and rebuild.
+\documentclass[11pt,letterpaper]{article}
+
+% ---- Page, fonts, language -----------------------------------------------------
+\usepackage[letterpaper,margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{newtxtext,newtxmath}
+\usepackage[scaled=0.9]{helvet}
+\usepackage[varqu,scaled=0.95]{zi4}
+\usepackage{microtype}
+\usepackage[american]{babel}
+\usepackage{csquotes}
+
+% ---- Tables, lists, headers ----------------------------------------------------
+\usepackage{xcolor}
+\usepackage{booktabs,tabularx,array,xltabular}
+\usepackage{enumitem}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+\usepackage[colorlinks=true,linkcolor=black,urlcolor={blue!45!black}]{hyperref}
+\usepackage{xurl}
+
+\newif\ifdraft
+\drafttrue   % \draftfalse for the copy that gets signed
+
+% ---- House style (matches the proposal) ----------------------------------------
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{4pt}
+\titleformat{\section}{\large\bfseries}{\thesection}{0.6em}{}
+\titleformat{\subsection}{\normalsize\bfseries}{\thesubsection}{0.5em}{}
+\titlespacing*{\section}{0pt}{9pt}{3pt}
+\titlespacing*{\subsection}{0pt}{6pt}{2pt}
+\setlist{nosep,leftmargin=1.3em,topsep=2pt}
+\newcommand{\out}[1]{\texttt{\small #1}}           % system outputs and labels
+\newcommand{\lead}[1]{\textbf{#1}\enspace}          % run-in paragraph lead
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\headrulewidth}{0.3pt}
+\fancyhead[L]{\small PolicyLens: Development Contract and NDA}
+\fancyhead[R]{\small\ifdraft\textcolor{red!70!black}{\textbf{Draft for team review, not signed}}\else\TeamName\fi}
+\fancyfoot[C]{\small\thepage}
+
+% ---- Placeholders: every one must be gone before signing -----------------------
+\newcommand{\tbd}[1]{\colorbox{yellow!50}{\strut\small[#1]}}
+\newcommand{\openpoint}[1]{\par\smallskip\noindent
+  \fcolorbox{orange!75!black}{yellow!12}{\parbox{\dimexpr\linewidth-2\fboxsep-2\fboxrule\relax}{\small\textbf{Open point.} #1}}\par\smallskip}
+
+% ---- Parties -------------------------------------------------------------------
+\newcommand{\TeamName}{\tbd{team name}}
+\newcommand{\Originator}{Sri Sai Teja Mettu Srinivas}
+\newcommand{\MemberB}{Devadarshini Pazhanivel Thenmozhi}
+\newcommand{\MemberC}{Ishan Biswas}
+
+% One signature line: name and role under the line, date beside it.
+\newcommand{\signer}[2]{\par\vspace{16pt}\noindent
+  \begin{tabular}{@{}p{3.6in}@{\hspace{0.35in}}p{1.6in}@{}}
+  \hrulefill & \hrulefill\\[-1pt]
+  {\small #1, #2} & {\small Date}
+  \end{tabular}\par}
+
+% Blank lines for notes written by hand or typed in after the meeting.
+\makeatletter
+\newcount\pl@n
+\newcommand{\noteslines}[1]{\par\pl@n=#1\relax
+  \loop\ifnum\pl@n>0 \vspace{8pt}\noindent\rule{\linewidth}{0.3pt}\par\advance\pl@n by -1 \repeat}
+\makeatother
+\newcommand{\fillline}[1]{\par\vspace{4pt}\noindent #1\enspace\hrulefill\par}  % labeled blank line
+
+\begin{document}
+
+\input{contract.tex}
+
+\clearpage
+\input{spec.tex}
+
+\clearpage
+\input{nda.tex}
+
+\clearpage
+\input{meeting-notes.tex}
+
+\clearpage
+\input{confirmation.tex}
+
+\end{document}

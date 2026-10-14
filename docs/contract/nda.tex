@@ -1,0 +1,65 @@
+% Part 3 of the handout: the Non-Disclosure Agreement.
+\begin{center}
+{\LARGE\bfseries Non-Disclosure Agreement\par}
+\vspace{4pt}
+{\large PolicyLens\quad\textbullet\quad Team: \TeamName\par}
+\vspace{1pt}
+{\small CS6170 AI Capstone, Northeastern University, Fall 2026\par}
+\end{center}
+
+\setcounter{section}{0}
+\section{Parties}
+The originator, \Originator, who proposed PolicyLens, and the team members, \MemberB{} and \MemberC.
+Every party may both share and receive the items below, so this agreement binds all parties equally.
+As the course instructor directed on October 13, 2026, the originator signs as the originator only.
+
+\section{What is confidential}
+Only the items below. Anything already public, such as the text of LCD L34220, Synthea, or the repository once it is public, is not confidential.
+
+{\small\renewcommand{\arraystretch}{1.1}
+\begin{tabularx}{\linewidth}{@{}L{0.25in}YL{1.5in}L{1.35in}@{}}
+\toprule
+& Item & Where it is kept & Confidential until\\
+\midrule
+C1 & The originator's project brief and pitch from project selection, and any unpublished notes the originator shares about the project's purpose & The originator's files; shared by email or team chat & December 15, 2026, unless the originator agrees in writing to release it earlier\\
+C2 & Holdout data: the case files in \texttt{data/cases/holdout/}, the label files \texttt{data/gold/holdout.jsonl} and \texttt{data/gold/silver\_holdout.jsonl}, which cases are held out, and any result on them before it is reported & The project repository, behind the holdout guard; the evaluation steward's machine & The read-\#2 results are reported (by December 1, 2026)\\
+C3 & Development data before release: generated dev cases, injection manifests, gold and silver dev labels, labeling sheets; single examples may be shown as Section~4 allows & The project repository (private until Week~14) & The repository is made public in Week~14\\
+C4 & Credentials: OpenRouter API keys, Azure subscription and deployment credentials, GitHub tokens & Each member's untracked \texttt{.env} file or password manager & Always\\
+C5 & Licensed third-party material: commercial guidelines read for comparison (Carelon, UHC/eviCore, Aetna, Cigna, NICE) and AMA-licensed CPT content & The policy steward's machine only; never in the repository or sent to any model & Always; their own terms also apply\\
+C6 & The clinical reviewer's identity, contact details and unpublished comments, if a reviewer is confirmed & Email between the parties and the reviewer; never in the repository & Always, unless the reviewer agrees in writing to be named\\
+\bottomrule
+\end{tabularx}}
+
+\section{Who may access confidential material, and where it is stored}
+\begin{itemize}
+\item \lead{Access.} The three parties, plus the course instructor and teaching assistants for grading. Near-miss \emph{patterns}, but no data or labels, may be shared with the ClaimCheck project team, as the instructor suggested.
+\item \lead{Storage.} C2 and C3 live in the private GitHub repository \texttt{OneTrickBreach/Policy-Lens}, whose only collaborators are the three parties. C4 never goes in the repository, chat or any document.
+\item \lead{The holdout (C2).} Only the evaluation steward (\MemberC) opens it, by hand, at the two scheduled reads (by November 10 and December 1), after the claims are pre-registered. Repository hooks block automated tools, including AI coding assistants, from reading or writing it, and every read is logged. At the reads the pipeline sends holdout case text to its pinned OpenRouter models, which is allowed because the text is synthetic. No other confidential item is sent to any model or external service.
+\end{itemize}
+
+\section{What may be shown publicly}
+This covers the Interaction Walkthrough (October 20), the Midpoint Design Review (October 27), other class sessions, the Final Showcase (December 8), the final report and the public repository.
+\textbf{May be shown:} the architecture and code; the criteria tree and its citations of the public LCD; synthetic dev cases and their evidence; storyboards; dev results with their intervals; and, from December 1, the read-\#2 holdout results.
+\textbf{Must not be shown:} holdout cases, labels or results before read \#2 is reported; any credential; any commercial guideline text; the clinical reviewer's identity without their written consent.
+
+\section{When the project ends}
+\begin{itemize}
+\item \lead{C1:} kept by the originator; team members delete their copies after December 15, 2026, unless the originator agrees otherwise.
+\item \lead{C2 and C3:} released with the public repository in Week~14, after the policy steward's scrub check. Anything the parties agree in writing by Week~12 not to release is removed before the repository is made public.
+\item \lead{C4:} each member revokes their own API keys, and whoever hosts the deployment deletes the Azure resources and their credentials, by December 22, 2026.
+\item \lead{C5:} the policy steward deletes the local copies by December 22, 2026.
+\item \lead{C6:} kept only to credit the reviewer, if they agree; otherwise every party deletes it by December 22, 2026.
+\item Each party confirms in the team chat, by December 22, 2026, that their deletions are done.
+\end{itemize}
+
+\section{Term and breaches}
+This agreement runs from the last signature until December 15, 2026; the obligations for C4, C5 and C6 continue after it.
+A party who discloses a confidential item by mistake tells the others within one working day, and the instructor is told if grading or a third party is affected.
+This is a course document for teaching, not legal advice or a binding legal agreement.
+
+\section{Signatures}
+Signed by the originator and every team member. Electronic signatures are accepted.
+
+\signer{\Originator}{Originator}
+\signer{\MemberB}{Team member}
+\signer{\MemberC}{Team member}

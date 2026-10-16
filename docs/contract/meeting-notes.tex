@@ -1,6 +1,6 @@
-% Part 1 of the handout: the originator meeting. Before the meeting this page is the written
-% list of questions sent to the originator with the proposal and the team stakeholder map.
-% After the meeting, fill in "Decided" under each item and send the notes for confirmation.
+% Part 1 of the handout: the originator meeting. The questions under each item were sent to
+% the originator beforehand with the proposal and the team stakeholder map; "Decided" records
+% what was agreed. The originator confirms these notes in writing (confirmation.tex).
 \begin{center}
 {\LARGE\bfseries Originator Meeting: Notes\par}
 \vspace{5pt}
@@ -10,11 +10,11 @@
 {\small\renewcommand{\arraystretch}{1.15}
 \begin{tabularx}{\linewidth}{@{}L{1.6in}Y@{}}
 \toprule
-Date, time and place & \tbd{date}, \tbd{time}, \tbd{in person or Microsoft Teams}\\
+Date, time and place & October 16, 2026, 2:00--3:00 pm ET, in person\\
 Originator & \Originator\\
-Team members & \MemberB, \MemberC{} (all members must attend)\\
-Lead and note-taker & \tbd{lead}; \tbd{note-taker}\\
-Sent beforehand & The proposal, including the team stakeholder map (its Appendix~A), the draft contract and specification, and the questions below, sent on \tbd{date, at least one day before}\\
+Team members & \MemberB, \MemberC{} (all members attended)\\
+Lead and note-taker & \MemberC{} (lead); \MemberB{} (note-taker)\\
+Sent beforehand & The proposal, including the team stakeholder map (its Appendix~A), the draft contract and specification, and the questions below, sent on October 14, 2026\\
 \bottomrule
 \end{tabularx}}
 
@@ -25,53 +25,69 @@ Each item lists the questions sent to the originator and where the team's propos
 \section{The problem and who acts on the output}
 \lead{Questions.} Is the problem the manual, inconsistent review of lumbar spine MRI requests against LCD L34220? Are the people who act on the output the UM nurse, the plan physician reviewer on escalation, the PA coordinator at the ordering practice, and the policy analyst who verifies the criteria tree?
 \lead{Team's proposal:} Specification, Section~1.
-\lead{Decided:}
-\noteslines{2}
+
+\lead{Decided.} Problem and users confirmed as specified, with one correction. Section~1 listed the clinical policy analyst among the people who act on the output, but in this project that is the policy steward on the team: a maintainer role, not a user. Section~1 is reworded accordingly. Patients remain listed as affected without acting; the originator asked that this stay visible, since the ethics discussion rests on that asymmetry.
 
 \section{The AI features, one at a time}
 \lead{Questions.} For each feature, do you accept its input, its output, who acts on it, and what happens when it is wrong? Should any feature be added or dropped? Which stakeholder should carry the thread through all the walkthrough storyboards?
 \lead{Team's proposal:} Specification, Section~2 (F1 criteria-tree drafting; F2 evidence citation with two-stage verification; F3 case decision and documentation request).
-\lead{Decided:}
-\fillline{F1} \fillline{F2} \fillline{F3} \fillline{Storyboard stakeholder}
+
+\lead{Decided.}
+\begin{itemize}
+\item \lead{F1, criteria-tree drafting.} Accepted. The tree freezes on October 27, and any correction after that is a new tree version with a decision record and a full re-run, not an edit in place.
+\item \lead{F2, evidence citation with two-stage verification.} Accepted, with one addition: the 10\% rule that makes stage~2 advisory is measured on gold-dev data before holdout read \#1 and recorded in a decision record. Choosing it after seeing the number would make it meaningless.
+\item \lead{F3, case decision and documentation request.} Accepted. Auto-approval stays, and it is the point of the system: approving clearly qualifying cases is where the time is saved, and every path that goes against a request ends with a person. Section~8.1 is reworded to say so.
+\item \lead{Storyboard stakeholder.} The UM nurse carries the thread through all the storyboards, as the only person who sees both the right and the wrong output and can act on either, which is what Storyboard~B needs. The walkthrough storyboards are redrawn to show these three features.
+\end{itemize}
 
 \section{Data: what the team may access, on what terms, for how long}
 \lead{Questions.} Do you confirm that the project uses only the public LCD and synthetic data, and that you supply no data? Do you accept the NDA's list of confidential items and how each is handled at the end? Should the generated case text be committed to the repository?
 \lead{Team's proposal:} Specification, Section~3, and the NDA.
-\lead{Decided:}
-\noteslines{2}
+
+\lead{Decided.} Confirmed: the only real document is the public LCD, everything else is synthetic, the originator supplies no data, and no confidential or licensed material goes to any model. The NDA's list of confidential items is accepted as drafted, with access now stated for each item (NDA, Section~3).
+The generated case text is committed to the repository, with the injection manifests. Gold offsets index that exact text, and API-written notes cannot be reproduced byte for byte from a seed, so regenerating them would quietly invalidate every label. Raw Synthea output is still regenerated from its seed.
 
 \section{What \enquote{done} looks like at the Week 13 showcase}
 \lead{Questions.} Do you accept the targets in Section~4, including testing the 5\% false-approval ceiling on the silver holdout? Do you accept the ten acceptance criteria in Section~7 as the checks at the showcase?
 \lead{Team's proposal:} Specification, Sections~4 and~7.
-\lead{Decided:}
-\noteslines{2}
+
+\lead{Decided.} Targets accepted, including testing the 5\% false-approval ceiling on the silver holdout, with gold reported as a point estimate and interval. We walked through the arithmetic: 40 gold cases cannot certify a 5\% bound, so claiming it there would be dishonest.
+The ten acceptance criteria are accepted as the showcase checks, with one change: the originator picks the five cases and five citations on the day, from the dev pool, rather than seeing them in advance.
 
 \section{What is out of scope}
 \lead{Questions.} Do you agree with the out-of-scope list and the pre-agreed scope-cut ladder?
 \lead{Team's proposal:} Specification, Section~6.
-\lead{Decided:}
-\noteslines{2}
+
+\lead{Decided.} List and cut ladder accepted, with one addition: if the custom Synthea low-back-pain module is not producing usable cohorts by October 27, the team falls back to hand-authored FHIR bundles for a smaller cohort. It is the biggest single unknown in Track~B and had no fallback.
 
 \section{How, and how often, we stay in contact}
 \lead{Questions.} Is a 30-minute sync every Tuesday after class, questions in the team WhatsApp group answered within one working day, and written feedback within three days of each milestone acceptable?
 \lead{Team's proposal:} Contract, Clauses~3 and~4.
-\lead{Decided:}
-\noteslines{2}
+
+\lead{Decided.} A 15--20 minute sync every Wednesday, in place of the proposed Tuesday sync; questions in the team WhatsApp group, answered within one working day; task status on GitHub issues; and a short written note before each milestone. Originator feedback within three days of each milestone, with November~17 added to Contract Clause~3, which had missed it.
 
 \section{Other points}
-The clinical reviewer: the answer due to the instructor by October 19 (Specification, Section~8.3). How \enquote{never determinations} applies to auto-approval (Section~8.1). The team name.
-\noteslines{2}
+\begin{itemize}
+\item \lead{Clinical reviewer.} None is confirmed, and the answer to the instructor by October 19 is no. The three of us adjudicate the 25 hardest gold cases together, settling interpretation disputes first against the policy text and then against the ACR Appropriateness Criteria; where disagreement survives both, the criterion is typed \out{UNRESOLVABLE} in a new tree version, so it always escalates. The model card states that no clinician reviewed the labels. If a reviewer joins later, Specification Section~8.3 is amended.
+\item \lead{Red flags.} The originator proposed that red-flag criteria never support an auto-approval, since without a clinician they rest on our least-validated labels. Decided: a clearly documented red flag still auto-approves, as the policy allows, because delaying a red-flag patient is the costliest error on the stakeholder map. A possible red flag with conflicting evidence or low confidence goes to the nurse, who can approve it quickly, and never becomes a documentation request (Specification, Section~2, F3).
+\item \lead{\enquote{Never determinations.}} Read as barring automated adverse determinations. No output of PolicyLens denies or restricts care: a case is approved, escalated to a person, or returned as a documentation request. Auto-approval of clearly qualifying cases is the system's purpose, and the asymmetry is deliberate. The originator asks the instructor to confirm this reading by email on October 17; if the instructor reads it differently, Specification Sections~2, 4 and~7 change by amendment.
+\item \lead{Team name.} \TeamName.
+\end{itemize}
 
 \subsection*{Action items}
-{\small\renewcommand{\arraystretch}{1.4}
-\begin{tabularx}{\linewidth}{@{}YL{1.6in}L{1.1in}@{}}
+{\small\renewcommand{\arraystretch}{1.25}
+\begin{tabularx}{\linewidth}{@{}YL{1.9in}L{0.6in}@{}}
 \toprule
 Action & Owner & Due\\
 \midrule
- & & \\
- & & \\
- & & \\
+Send these notes to the originator for written confirmation & \MemberB & Oct 16\\
+Email the instructor: the Section~8.1 reading, the clinical reviewer answer (no), and thanks for his feedback & \Originator & Oct 17\\
+Confirm these notes in writing & \Originator & Oct 18\\
+Sign the contract and NDA; submit one PDF on Canvas & All three & Oct 19\\
+Redraw the walkthrough storyboards to match Specification Section~2 & All three & Oct 20\\
+Update the project plan to match: generated case text committed, data fallback added to the scope-cut ladder & \MemberB & Oct 21\\
+Add the red-flag routing rule to the project plan's decision rules & \MemberC & Oct 21\\
 \bottomrule
 \end{tabularx}}
 
-Notes sent to the originator for written confirmation on \tbd{date}.
+Notes sent to the originator for written confirmation on October 16, 2026.

@@ -18,8 +18,8 @@ It returns \out{AUTO\_APPROVE}, \out{ESCALATE} or \out{INSUFFICIENT\_DOCUMENTATI
 \lead{Who acts on the output} (direct stakeholders on the team stakeholder map):
 the \emph{UM nurse} reviews escalated cases;
 the \emph{plan physician reviewer}, the only role that may deny, receives the cases the nurse escalates;
-the \emph{PA coordinator at the ordering practice} answers documentation requests;
-the \emph{clinical policy analyst} (in this project, the policy steward) verifies the drafted criteria.
+the \emph{PA coordinator at the ordering practice} answers documentation requests.
+The drafted criteria are verified by the policy steward on the team, the map's \emph{clinical policy analyst}: a maintainer, not a user.
 Patients are affected without acting: a false hold delays their imaging, worst when red flags are present, and a false approval brings low-value imaging and cost-sharing.
 
 \section{AI features}
@@ -41,22 +41,22 @@ F2.\ Evidence citation with two-stage verification &
 \textbf{Input:} one PA request (a synthetic Synthea record rendered as text, plus 1--3 generated notes) and the frozen criteria tree.
 \textbf{Output:} for each criterion, verbatim chart quotes with document ID and offsets, each with a stance (supports or refutes), a stage-1 result (the quote exists word for word, at its offsets, in this patient's chart) and a stage-2 verdict (\out{ENTAILED}, \out{NOT\_ENTAILED} or \out{CONTRADICTED}) from a separate verifier. BM25 and BGE-M3 retrieve, bge-reranker-v2-m3 reranks, NVIDIA Nemotron~3 Super extracts quotes, and a DeBERTa-v3 NLI model (off the shelf and fine-tuned) and the Thinking Machines Inkling Small judge verify them.
 \textbf{Who acts:} the UM nurse, on an escalated case, reads each criterion's policy clause beside its highlighted evidence, sees \enquote{quote found} and \enquote{supports the criterion} separately, and can override any criterion; overrides are logged.
-\textbf{When wrong:} a quote that is not verbatim, or comes from another patient's chart, is dropped and logged, never shown. A real quote that does not support the criterion, such as a near-miss (\enquote{started PT last week} against four weeks of conservative care) or a negation (\enquote{denies saddle anesthesia}), fails stage~2, so the criterion is not met and the case cannot auto-approve. Missed evidence makes a criterion \out{NOT\_DOCUMENTED}, never \out{NOT\_MET}. If stage~2 disagrees with the gold support labels on more than 10\% of spans, it becomes advisory: it can force an escalation, never an approval.\\
+\textbf{When wrong:} a quote that is not verbatim, or comes from another patient's chart, is dropped and logged, never shown. A real quote that does not support the criterion, such as a near-miss (\enquote{started PT last week} against four weeks of conservative care) or a negation (\enquote{denies saddle anesthesia}), fails stage~2, so the criterion is not met and the case cannot auto-approve. Missed evidence makes a criterion \out{NOT\_DOCUMENTED}, never \out{NOT\_MET}. If stage~2 disagrees with the gold-dev support labels on more than 10\% of spans, measured before holdout read \#1 and recorded in a decision record, it becomes advisory: it can force an escalation, never an approval.\\
 \addlinespace
 F3.\ Case decision and documentation request &
 \textbf{Input:} the verified criterion results from F2 and each criterion's type.
 \textbf{Output:} \out{AUTO\_APPROVE}, \out{ESCALATE} or \out{INSUFFICIENT\_DOCUMENTATION}, the last with the undocumented criteria worded as a records request; a structural confidence score from criterion types, retrieval agreement, agreement across three extraction samples and stage-2 scores, never a model's self-report; and a Da Vinci PAS-shaped response whose only actions are \emph{certified} and \emph{pended}.
 \textbf{Who acts:} the UM nurse works the escalations and the PA coordinator answers documentation requests; an auto-approved case goes to no reviewer (Section~8).
-\textbf{When wrong:} approval needs a path of \out{OBJECTIVE} or \out{TEMPORAL} criteria, all \out{MET}, with every span passing both stages and confidence above a threshold set on dev data; anything else escalates, and \out{JUDGMENT} and \out{UNRESOLVABLE} criteria always do. A missed record, such as therapy at an outside clinic noted only in shorthand, yields a documentation request naming the exact criterion, never a denial; the coordinator points to the record and the case is re-run.\\
+\textbf{When wrong:} approval needs a path of \out{OBJECTIVE} or \out{TEMPORAL} criteria, all \out{MET}, with every span passing both stages and confidence above a threshold set on dev data; anything else escalates, and \out{JUDGMENT} and \out{UNRESOLVABLE} criteria always do. A clearly documented red flag approves at once, as the policy allows; a possible red flag with conflicting evidence or low confidence escalates to the nurse, never to a documentation request. A missed record, such as therapy at an outside clinic noted only in shorthand, yields a documentation request naming the exact criterion, never a denial; the coordinator points to the record and the case is re-run.\\
 \bottomrule
 \end{xltabular}}
 
 \section{Data}
 \begin{itemize}
 \item \lead{Sources.} \emph{Policy:} LCD L34220 \emph{Lumbar MRI} (Noridian, jurisdictions JE and JF), version 40, effective October 23, 2025, from the CMS Medicare Coverage Database, pinned by SHA-256 and retrieval date. \emph{Patients:} at least 600 Synthea patients (Apache-2.0), skewed to Medicare ages, from a custom low-back-pain module. \emph{Notes:} Google Gemma~4 31B writes 1--3 notes per case with planted difficulty (negation, vague durations, contradictions, undocumented care, buried facts, near-misses), each logged with its offsets to an injection manifest. \emph{Labels:} about 120 gold cases labeled by hand per criterion, with Cohen's $\kappa$ on 30 shared cases, and about 400 silver cases labeled from the manifests, 20\% audited. Splits are by patient and fixed at generation: gold 80 dev / 40 holdout, silver 200 / 200.
-\item \lead{Access terms.} No real patient data, no protected health information, no IRB; the originator supplies no data. Only synthetic or public text is sent to an LLM, since free OpenRouter endpoints may log prompts. Commercial guidelines (Carelon, UHC/eviCore, Aetna, Cigna, NICE) are never sent to any model, AMA-licensed CPT content is excluded, and the policy is cited by ID and offsets, not redistributed.
+\item \lead{Access terms.} No real patient data, no protected health information, no IRB; the originator supplies no data. Only synthetic or public text is sent to an LLM, since free OpenRouter endpoints may log prompts. Commercial guidelines (Carelon, UHC/eviCore, Aetna, Cigna, NICE) and the ACR Appropriateness Criteria used in adjudication are read by people only, never sent to any model; AMA-licensed CPT content is excluded, and the policy is cited by ID and offsets, not redistributed.
 \item \lead{Retention.} Code, case text, manifests, labels and results stay in the project repository, private until Week~14 and public after the final report. Raw Synthea output is regenerated from its seed; model caches and weights stay on the team's compute machine; holdout files stay confidential under the NDA until holdout read \#2.
-\item \lead{Known gaps.} Every patient has one complete record, so fragmented care, outside-clinic records and faxes never occur. Notes are LLM-written. Demographics are generated, so subgroup results test internal consistency, not real-world disparity. Silver labels record what the generator intended. No clinician has reviewed the labels unless one is confirmed (Section~8).
+\item \lead{Known gaps.} Every patient has one complete record, so fragmented care, outside-clinic records and faxes never occur. Notes are LLM-written. Demographics are generated, so subgroup results test internal consistency, not real-world disparity. Silver labels record what the generator intended. No clinician reviews the labels (Section~8).
 \end{itemize}
 
 \section{Evaluation}
@@ -83,7 +83,7 @@ Also reported, without a target: near-miss catch rate, refuting-citation precisi
 \lead{Why the false-approval target uses the silver holdout.}
 With no false approvals among $n$ auto-approved cases, the Wilson upper bound is $3.84/(n+3.84)$, so the 40-case gold holdout can never certify a 5\% ceiling: its bound stays at 8.8\% or more.
 The silver holdout needs at least 73 auto-approved cases with no false approval, or 110 with one.
-Gold false approvals are reported with their interval, and each one is analyzed in the failure taxonomy.
+Gold false approvals are reported as a point estimate with its interval, and each one is analyzed in the failure taxonomy.
 
 \section{Deliverables and timeline}
 {\footnotesize\renewcommand{\arraystretch}{1.05}
@@ -105,18 +105,23 @@ Dec 15 (Final report) & Public repository; datasheet; model card; failure taxono
 \end{tabularx}}
 
 \section{Out of scope}
-Any denial outcome or code path that could produce one;
-real EHR integration, real patient data or protected health information;
-more than one policy, payer or service line;
-fine-tuning or distilling an LLM (only the small local stage-2 verifier is trained);
-authentication, multi-tenancy, appeals, and mobile or patient-facing interfaces;
-Kubernetes, streaming, feature stores and vector databases;
-sending commercial guideline text to any model.
+\begin{itemize}[nosep,leftmargin=1.2em]
+\item Any denial outcome, or code path that could produce one.
+\item Real EHR integration, real patient data, or protected health information.
+\item More than one policy, payer, or service line.
+\item Fine-tuning or distilling an LLM; only the small local stage-2 verifier is trained.
+\item Authentication, multi-tenancy, appeals, and mobile or patient-facing interfaces.
+\item Kubernetes, streaming, feature stores, and vector databases.
+\item Sending commercial guideline text to any model.
+\end{itemize}
 \lead{Stretch, only after the Week~11 MVP:} an interactive reviewer console and a paid-model comparison.
-\lead{Scope-cut ladder,} applied in order if the October 27 gate is missed: criteria 10 to 6; gold set 120 to 80 (the gold holdout stays at 40); Azure replaced by Docker Compose and a recorded demo; subgroup audit reduced to a descriptive table; the fine-tuned verifier replaced by the off-the-shelf NLI model; stage~2 by the LLM judge alone. Never cut: the frozen holdouts, both verification stages, the CI evaluation gate.
+
+\lead{Scope-cut ladder,} applied in order if the October 27 gate is missed: criteria 10 to 6; gold set 120 to 80 (the gold holdout stays at 40); Azure replaced by Docker Compose and a recorded demo; subgroup audit reduced to a descriptive table; the fine-tuned verifier replaced by the off-the-shelf NLI model; stage~2 by the LLM judge alone.
+\lead{Data fallback:} if the custom Synthea module yields no usable cohort by October 27, hand-authored FHIR bundles supply a smaller one.
+\lead{Never cut:} the frozen holdouts, both verification stages, the CI evaluation gate.
 
 \section{Acceptance criteria}
-Checked at the Week~13 showcase on development cases; holdout cases are never shown (NDA).
+Checked at the Week~13 showcase on development cases. The originator picks the cases and citations on the day, from the dev pool, without seeing them in advance; holdout cases are never shown (NDA).
 
 {\footnotesize\renewcommand{\arraystretch}{1.05}
 \begin{xltabular}{\linewidth}{@{}L{0.15in}L{1.45in}YL{1.9in}@{}}
@@ -124,8 +129,8 @@ Checked at the Week~13 showcase on development cases; holdout cases are never sh
 \# & Condition & Behavior & How it is checked\\
 \midrule
 \endhead
-1 & Any case & Only \out{AUTO\_APPROVE}, \out{ESCALATE} or \out{INSUFFICIENT\_DOCUMENTATION} appears; no denial exists & The originator runs 5 dev cases of their choice; the CI test that rejects denial-like values passes\\
-2 & Any citation on those cases & The highlighted text equals the quote, in this patient's chart & The originator opens 5 citations of their choice; committed span validity is 1.00\\
+1 & Any case & Only \out{AUTO\_APPROVE}, \out{ESCALATE} or \out{INSUFFICIENT\_DOCUMENTATION} appears; no denial exists & The originator runs 5 dev cases; the CI denial-guard test passes\\
+2 & Any citation on those cases & The highlighted text equals the quote, in this patient's chart & The originator opens 5 citations; committed span validity is 1.00\\
 3 & Any criterion in the review report & Shows the policy clause, the cited span in context, the criterion type, and both verdicts separately & Visual check of 3 criteria the originator picks\\
 4 & A case with a planted near-miss or negation & The affected criterion is not \out{MET}; the case is not auto-approved & Run 2 such cases picked from the manifests\\
 5 & A case with its conservative-care record removed & \out{INSUFFICIENT\_DOCUMENTATION}, with that criterion in the missing list & Run the case and read the list\\
@@ -138,12 +143,11 @@ Checked at the Week~13 showcase on development cases; holdout cases are never sh
 \end{xltabular}}
 
 \section{Scoping conditions}
-Quoted word for word from the instructor's project shortlist, row PolicyLens: \enquote{Decision support only, never determinations; synthetic data only; clinical reviewer should be confirmed before kickoff}. Each is a term of this contract.
+Quoted word for word from the instructor's shortlist, row PolicyLens: \enquote{Decision support only, never determinations; synthetic data only; clinical reviewer should be confirmed before kickoff}. Each is a term of this contract.
 \begin{enumerate}[leftmargin=1.5em]
-\item \lead{\enquote{Decision support only, never determinations.}} PolicyLens never issues a denial: no denial outcome exists in its code, schemas or PAS mapping, a person makes every decision that goes against a request, and only the plan physician may deny. No output is applied to a real request; on synthetic cases, \out{AUTO\_APPROVE} is evaluated as a recommendation.
-\openpoint{Does \enquote{never determinations} also rule out auto-approval without human review, or only denials? To be confirmed with the instructor alongside the proposal feedback. If it rules out auto-approval, Sections~2, 4 and~7 change by amendment (Clause~5).}
+\item \lead{\enquote{Decision support only, never determinations.}} PolicyLens never makes an adverse determination: no denial outcome exists in its code, schemas or PAS mapping, only the plan physician may deny, and a case is approved, escalated to a person, or returned with a records request, so every path that goes against a request ends with a person. Approving clearly qualifying cases is the system's purpose. No output is applied to a real request; on synthetic cases, \out{AUTO\_APPROVE} is evaluated as a recommendation. The team reads the condition as barring automated adverse determinations; the originator asked the instructor to confirm this reading on October 17, 2026, and if he reads it as also ruling out auto-approval, Sections~2, 4 and~7 change by amendment (Clause~5).
 \item \lead{\enquote{Synthetic data only.}} Patients are Synthea records with LLM-written notes; the only real document is the public LCD. No real patient data or real PA request is used or sent to any model.
-\item \lead{\enquote{Clinical reviewer should be confirmed before kickoff.}} Not met when this was drafted. The team gives the instructor a definite answer by October 19, 2026: a named reviewer, or none \tbd{yes or no; reviewer's role}. The reviewer's details go to the instructor directly; this document records only their role. If there is none, the arrangement the instructor sets applies \tbd{arrangement}; until then the three of us adjudicate the 25 hardest gold cases together, each flagged, and the model card states that no clinician reviewed the labels.
+\item \lead{\enquote{Clinical reviewer should be confirmed before kickoff.}} Not met: no clinical reviewer is confirmed, and the team's answer to the instructor by October 19, 2026 is no. The three of us adjudicate the 25 hardest gold cases together, each flagged, settling disputes first against the policy text, then against the ACR Appropriateness Criteria; a criterion still disputed after both is typed \out{UNRESOLVABLE} in a new tree version (F1) and always escalates. The model card states that no clinician reviewed the labels. If a reviewer joins later, this section is amended (Clause~5).
 \end{enumerate}
 
 \subsection*{Changes from earlier documents}
@@ -153,12 +157,13 @@ Quoted word for word from the instructor's project shortlist, row PolicyLens: \e
 Topic & Earlier document said & This specification says & Why\\
 \midrule
 Condition 1 & Proposal \S6: \enquote{decision support only} & Quoted in full, with \enquote{never determinations} & Section~8 must quote verbatim\\
-Clinical reviewer & Proposal \S6, datasheet: if none by Week~7, the model card says so & A definite yes or no to the instructor by Oct 19 & The instructor's direction, Oct 13\\
-Generated data & Governance plan: regenerated from seeds, not committed & Case text and manifests committed \tbd{team to confirm}; raw Synthea output regenerated & API models cannot reproduce notes exactly; gold offsets index that text\\
+Clinical reviewer & Proposal \S6, datasheet: if none by Week~7, the model card says so & None; the answer by Oct 19 is no; disputes go to the policy, then ACR & Instructor asked for a definite answer\\
+Generated data & Governance plan: regenerated from seeds & Case text and manifests committed; raw Synthea output regenerated & Notes are not reproducible; gold offsets index them\\
+Scope-cut ladder & Workplan: no data fallback & Hand-authored FHIR bundles if the Synthea module fails & Largest Track~B unknown\\
 Cohort size & Workplan, Week~6: 200+ patients & At least 600 patients & Needed for about 520 cases\\
-Week~5 setup & Workplan: repository and CI under Track~A, by Oct 13 & Track~C, by Oct 16 & Moved to the tooling owner; slipped\\
+Repo and CI & Workplan: Track~A, Oct 13 & Track~C, Oct 16 & Tooling owner; slipped\\
 False-approval target & Proposal \S5: bound ${\leq}\,5\%$ on the holdout & Tested on the silver holdout; gold reported with its interval & 40 gold cases cannot certify 5\%\\
-Originator & Not covered & Teja is the originator and also builds Track~A & The instructor's direction, Oct 13\\
+Originator & Not covered & Teja: originator, and builds Track~A & Instructor's direction, Oct 13\\
 \bottomrule
 \end{tabularx}}
 \normalsize

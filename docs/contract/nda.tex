@@ -26,14 +26,14 @@ C2 & Holdout data: the case files in \texttt{data/cases/holdout/}, the label fil
 C3 & Development data before release: generated dev cases, injection manifests, gold and silver dev labels, labeling sheets; single examples may be shown as Section~4 allows & The project repository (private until Week~14) & The repository is made public in Week~14\\
 C4 & Credentials: OpenRouter API keys, Azure subscription and deployment credentials, GitHub tokens & Each member's untracked \texttt{.env} file or password manager & Always\\
 C5 & Licensed third-party material: commercial guidelines read for comparison (Carelon, UHC/eviCore, Aetna, Cigna, NICE) and AMA-licensed CPT content & The policy steward's machine only; never in the repository or sent to any model & Always; their own terms also apply\\
-C6 & The clinical reviewer's identity, contact details and unpublished comments, if a reviewer is confirmed & Email between the parties and the reviewer; never in the repository & Always, unless the reviewer agrees in writing to be named\\
+C6 & The clinical reviewer's identity, contact details and unpublished comments, if a reviewer joins later (none is confirmed) & Email between the parties and the reviewer; never in the repository & Always, unless the reviewer agrees in writing to be named\\
 \bottomrule
 \end{tabularx}}
 
 \section{Who may access confidential material, and where it is stored}
 \begin{itemize}
-\item \lead{Access.} The three parties, plus the course instructor and teaching assistants for grading. Near-miss \emph{patterns}, but no data or labels, may be shared with the ClaimCheck project team, as the instructor suggested.
-\item \lead{Storage.} C2 and C3 live in the private GitHub repository \texttt{OneTrickBreach/Policy-Lens}, whose only collaborators are the three parties. C4 never goes in the repository, chat or any document.
+\item \lead{Access.} C1, C2, C3 and C6: the three parties, plus the course instructor and teaching assistants for grading. C4: only the member who owns each credential. C5: only the policy steward (\Originator). If a clinical reviewer joins later, their details (C6) also go to the instructor directly. Near-miss \emph{patterns}, but no data or labels, may be shared with the ClaimCheck project team, as the instructor suggested.
+\item \lead{Storage.} C2 and C3 live in the private GitHub repository \texttt{OneTrickBreach/Policy-Lens-Project}, whose only collaborators are the three parties. C4 never goes in the repository, chat or any document.
 \item \lead{The holdout (C2).} Only the evaluation steward (\MemberC) opens it, by hand, at the two scheduled reads (by November 10 and December 1), after the claims are pre-registered. Repository hooks block automated tools, including AI coding assistants, from reading or writing it, and every read is logged. At the reads the pipeline sends holdout case text to its pinned OpenRouter models, which is allowed because the text is synthetic. No other confidential item is sent to any model or external service.
 \end{itemize}
 
@@ -55,7 +55,6 @@ This covers the Interaction Walkthrough (October 20), the Midpoint Design Review
 \section{Term and breaches}
 This agreement runs from the last signature until December 15, 2026; the obligations for C4, C5 and C6 continue after it.
 A party who discloses a confidential item by mistake tells the others within one working day, and the instructor is told if grading or a third party is affected.
-This is a course document for teaching, not legal advice or a binding legal agreement.
 
 \section{Signatures}
 Signed by the originator and every team member. Electronic signatures are accepted.

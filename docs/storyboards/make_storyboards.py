@@ -1,17 +1,29 @@
 """Build the PolicyLens Interaction Walkthrough storyboards (Week 6) as SVG.
 
 Run from the repository root:
-    uv run --no-project --python 3.12 docs/storyboards/make_storyboards.py
+    uv run --no-project --python 3.12 docs/storyboards/make_storyboards.py --png
 
-Each storyboard is one SVG: a header, row A (PolicyLens is right) and row B
-(PolicyLens is wrong). Every row has exactly five panels, each with a stage and
+The three storyboards follow the AI features in the Development Contract's
+specification (Appendix A, Section 2): F1 criteria-tree drafting, F2 evidence
+citation with two-stage verification, and F3 case decision and documentation
+request. Each storyboard is one SVG: a header, row A (PolicyLens is right) and
+row B (PolicyLens is wrong). Every row has five panels, each with a stage and
 Amershi et al. (2019) guideline tag on top and a one-sentence tagline below.
-Two bridge SVGs show Stages 6 and 7 between storyboards. Standard library only.
+Two bridge SVGs show Stages 6 and 7 between storyboards.
+
+The script also writes every row and bridge panel without taglines to rows/,
+for the slide deck (make_deck.py), which sets the taglines as editable text.
+With --png it renders each SVG to png/ at 2x with headless Chrome or Edge; set
+CHROME to the browser's path if it is not found. Standard library only.
 """
 
 from __future__ import annotations
 
 import math
+import os
+import shutil
+import subprocess
+import sys
 from html import escape
 from pathlib import Path
 
@@ -34,7 +46,6 @@ FONT = "'Segoe UI', 'Helvetica Neue', Arial, sans-serif"
 PW, PH = 288, 200  # panel size
 GAP, MX = 20, 40  # gap between panels, page margin
 W = 2 * MX + 5 * PW + 4 * GAP  # 1600
-ROW_A, ROW_B, H = 132, 448, 800  # panel tops and page height; taglines may run to four lines
 
 
 # ---- Text ------------------------------------------------------------------
@@ -364,389 +375,453 @@ def why_box(x, y, w, h, s, size=9.5):
     )
 
 
-# ---- Storyboard 1: evidence citation ----------------------------------------
-def f1_a1():
-    rows = [
-        (True, "Signed, dated order"),
-        (True, "Red flags: none found"),
-        (True, "4+ weeks of therapy"),
-        (False, "Will the MRI change treatment?"),
+def quote_mark(x, y, size=14):
+    """A pair of blue quotation marks: this rule carries its policy text."""
+    return t(x, y, "“”", size, "middle", 800, BLUE)
+
+
+# ---- Storyboard 1: criteria-tree drafting (F1) -------------------------------
+def s1_a1():
+    o = [
+        doc(12, 40, 76, 102, "LCD L34220", [None, None, None, None, None], size=9.5),
+        t(50, 160, "Medicare policy", 10, "middle", 600, MUTED),
+        t(102, 82, "AI", 11, "middle", 800, BLUE),
+        arrow(92, 94, 112, 94, BLUE, 2.2),
+        rect(116, 30, 164, 160, PAPER, INK, 1.6, 5),
+        rect(117, 31, 162, 20, BLUE_BG, BLUE_BG, 0, 4),
+        ln(117, 51, 279, 51, INK, 1),
+        t(124, 45, "Drafted checklist", 10.5, weight=700, fill=BLUE),
     ]
-    o = [rosa(), monitor(68, 26, 210, 150, "PolicyLens 1.0 · new case")]
-    o.append(t(78, 60, "Lumbar MRI request", 10, weight=700))
-    for i, (ok, label) in enumerate(rows):
-        y = 84 + i * 22
-        o.append(check(80, y - 3, 10) if ok else qmark(85, y - 4, 7))
-        o.append(t(98, y, label, 9.5, weight=400 if ok else 700, fill=INK if ok else AMBER))
-    o.append(t(98, y + 14, "needs your review", 9, fill=AMBER, italic=True))
+    for i, label in enumerate(["Red flag documented", "Signed, dated order", "4+ weeks of care", "Changes treatment?"]):
+        y = 74 + i * 30
+        o += [rect(124, y - 14, 148, 22, GREY_BG, FAINT, 1, 4), t(132, y + 1, label, 10.5, weight=600), quote_mark(262, y + 4)]
     return o
 
 
-def f1_a2():
-    rows = [
-        ("4+ weeks of therapy", "“Completed 6 weeks of PT.”", "Sep 30"),
-        ("Findings documented", "“Positive straight-leg raise.”", "Oct 2"),
-        ("Signed, dated order", "“MRI lumbar spine, signed.”", "Oct 6"),
+def s1_a2():
+    return [
+        rect(10, 30, 268, 60, BLUE_BG, BLUE, 1.6, 6),
+        t(20, 47, "Policy says", 10, weight=700, fill=BLUE),
+        tp(20, 64, "“a reasonable trial of conservative management lasting at least four weeks”", 250, 11, italic=True),
+        arrow(80, 94, 74, 112, INK, 1.8),
+        arrow(208, 94, 214, 112, INK, 1.8),
+        rect(10, 116, 128, 72, PAPER, BLUE, 1.6, 6),
+        t(20, 134, "Time check", 10, weight=700, fill=BLUE),
+        t(20, 154, "4+ weeks of", 11.5, weight=600),
+        t(20, 170, "conservative care", 11.5, weight=600),
+        rect(150, 116, 128, 72, AMBER_BG, AMBER, 1.6, 6),
+        qmark(166, 134, 8),
+        t(180, 138, "Nurse decides", 10.5, weight=800, fill=AMBER),
+        t(160, 158, "“reasonable” is", 10.5, fill=AMBER),
+        t(160, 173, "never defined", 10.5, fill=AMBER),
     ]
-    o = [monitor(12, 26, 264, 154, "PolicyLens 1.0 · sentence and date for each rule")]
-    for i, (rule, quote, date) in enumerate(rows):
-        y = 52 + i * 42
-        o += [card(20, y, 248, 36, BLUE), t(30, y + 14, rule, 9.5, weight=700)]
-        o += [t(30, y + 29, quote, 9.5, italic=True), datechip(214, y + 18, date)]
+
+
+def s1_a3():
+    return [
+        person(40, 100, "neutral", "policy analyst", reach="right"),
+        monitor(76, 26, 204, 152, "PolicyLens · sign-off"),
+        t(86, 56, "Policy text", 9.5, weight=700, fill=MUTED),
+        ln(88, 68, 166, 68, FAINT, 3),
+        rect(84, 76, 88, 30, HILITE, "none", 0, 3),
+        t(90, 88, "“…conservative", 9.5, italic=True),
+        t(90, 101, "management…”", 9.5, italic=True),
+        ln(88, 116, 160, 116, FAINT, 3),
+        ln(88, 128, 166, 128, FAINT, 3),
+        arrow(174, 92, 186, 92, INK, 1.6),
+        t(190, 56, "Drafted rule", 9.5, weight=700, fill=MUTED),
+        rect(188, 64, 84, 62, BLUE_BG, BLUE, 1.2, 4),
+        t(195, 82, "4+ weeks of", 10, weight=600),
+        t(195, 96, "conservative", 10, weight=600),
+        t(195, 110, "care", 10, weight=600),
+        button(108, 140, 140, 28, "Sign off", "selected", GREEN, 11, tick=True),
+        cursor(222, 156),
+    ]
+
+
+def s1_a4():
+    o = [rosa(), monitor(68, 26, 210, 152, "PolicyLens 1.0 · new case")]
+    for i, label in enumerate(["Signed, dated order", "Findings documented"]):
+        y = 60 + i * 24
+        o += [check(80, y - 4, 10), t(96, y, label, 10.5, weight=600), quote_mark(262, y + 3)]
+    o += [
+        check(80, 104, 10),
+        t(96, 108, "4+ weeks of conservative care", 10.5, weight=600),
+        rect(78, 116, 190, 52, BLUE_BG, BLUE, 1.2, 4),
+        t(86, 131, "“…a reasonable trial of conservative", 9.5, italic=True),
+        t(86, 145, "management lasting at least four", 9.5, italic=True),
+        t(86, 159, "weeks…”", 9.5, italic=True),
+        t(262, 159, "policy text", 9, "end", 700, BLUE),
+    ]
     return o
 
 
-def f1_a3():
+def s1_a5():
     return [
         rosa(reach="right"),
-        doc(84, 26, 180, 162, "Doctor's note · Sep 30", [None, None, "“Completed 6 weeks of PT,", "no improvement.”", None, None, None, None], hi=(2, 3)),
-        cursor(222, 84),
+        monitor(70, 26, 208, 152, "PolicyLens 1.0 · new case"),
+        qmark(88, 58, 8),
+        t(102, 62, "Will the MRI change", 10.5, weight=700, fill=AMBER),
+        t(102, 76, "treatment? Your call.", 10.5, weight=700, fill=AMBER),
+        button(84, 88, 86, 26, "Yes", "selected", GREEN, tick=True),
+        button(178, 88, 88, 26, "No"),
+        cursor(150, 106),
+        rect(84, 126, 182, 40, GREY_BG, MUTED, 1.2, 4),
+        t(92, 141, "Record", 9.5, weight=700, fill=MUTED),
+        t(92, 156, "decided by Rosa, with her note", 9.5),
     ]
 
 
-def f1_a4():
+def s1_b1():
     return [
-        rosa(mood="smile", reach="right"),
-        monitor(70, 26, 208, 150, "PolicyLens 1.0 · new case"),
-        check(84, 62, 13),
-        t(104, 64, "Everything matches", 11, weight=800, fill=GREEN),
-        t(104, 80, "every sentence found and dated", 9.5, fill=GREEN),
-        button(84, 104, 180, 32, "Approve MRI", "selected", GREEN, 11, tick=True),
-        cursor(236, 124),
+        person(40, 104, "neutral", "Mr. Diaz"),
+        doc(
+            86, 30, 194, 150, "Mr. Diaz · doctor's note",
+            [None, "“Six weeks of anti-inflammatories", "and home exercises.", "No formal physical therapy.”", None, None],
+            hi=(1, 2, 3), size=10,
+        ),
     ]
 
 
-def f1_a5():
+def s1_b2():
     return [
-        rect(10, 44, 126, 104, GREEN_BG, GREEN, 1.6, 6),
-        check(22, 68, 14),
-        t(44, 72, "Approved", 13, weight=800, fill=GREEN),
-        t(22, 98, "each rule's sentence", 9.5),
-        t(22, 113, "and its date go with it", 9.5),
-        envelope(146, 70, 30, 20),
-        arrow(142, 100, 186, 100, INK, 2),
-        office(200, 76),
+        rect(10, 32, 172, 58, BLUE_BG, BLUE, 1.6, 6),
+        t(20, 49, "Drafted rule", 10, weight=700, fill=BLUE),
+        t(20, 68, "4+ weeks of", 11.5, weight=600),
+        t(20, 83, "physical therapy", 11.5, weight=600),
+        arrow(96, 92, 96, 104, INK, 1.8),
+        rect(10, 108, 172, 34, RED_BG, RED, 1.6, 6),
+        cross(20, 120, 11),
+        t(40, 130, "Not met: no therapy", 11, weight=700, fill=RED),
+        t(96, 168, "no denial exists", 10, "middle", 600, MUTED, italic=True),
+        rect(206, 30, 74, 32, GREY_BG, MUTED, 1.2, 5, dash="4 3"),
+        t(243, 50, "Deny", 11, "middle", 700, MUTED),
+        ln(222, 46, 264, 46, MUTED, 1.6),
+        arrow(186, 112, 204, 62, MUTED, 1.6, "4 3"),
+        cross(190, 80, 10, RED, 2.4),
+        arrow(186, 130, 204, 140, AMBER, 2.2),
+        rect(206, 92, 74, 92, PAPER, INK, 1.4, 5),
+        t(243, 108, "Rosa's queue", 9, "middle", 700, MUTED),
+        rect(212, 116, 62, 30, AMBER_BG, AMBER, 1.4, 4),
+        t(243, 129, "Mr. Diaz", 9.5, "middle", 700, AMBER),
+        t(243, 141, "rule 4", 9, "middle", 400, AMBER),
+        ln(216, 160, 270, 160, FAINT, 4),
+        ln(216, 172, 258, 172, FAINT, 4),
     ]
 
 
-def f1_b1():
-    return [
-        doc(10, 28, 196, 160, "Mr. Diaz · progress note · Oct 1", [None, None], size=9.5),
-        rect(18, 84, 178, 62, GREY_BG, MUTED, 1.2, 4, dash="4 3"),
-        t(26, 99, "copied and pasted from March 12", 9, weight=700, fill=MUTED, italic=True),
-        t(26, 124, "“Has not started therapy.”", 11, weight=700, italic=True),
-        ln(26, 168, 180, 168, FAINT, 3),
-        calendar(220, 54, 58, 58, "MAR", "12", MUTED),
-        t(249, 130, "old text", 9.5, "middle", 700, MUTED),
+def s1_b3():
+    o = [
+        monitor(10, 26, 268, 154, "PolicyLens 1.0 · Mr. Diaz · rule 4"),
+        rect(20, 52, 122, 116, BLUE_BG, BLUE, 1.4, 5),
+        t(28, 68, "Policy says", 9.5, weight=700, fill=BLUE),
+        rect(24, 90, 114, 28, HILITE, "none", 0, 2),
     ]
-
-
-def f1_b2():
-    return [
-        doc(10, 30, 74, 62, "Mar 12", [None, None], size=9, color=MUTED),
-        t(14, 106, "copied", 9, weight=700, fill=MUTED, italic=True),
-        doc(10, 116, 74, 62, "Sep 28", [None, None], size=9),
-        arrow(88, 64, 104, 92, MUTED, 1.8),
-        arrow(88, 146, 104, 112, INK, 1.8),
-        policylens(106, 88),
-        qmark(204, 80, 9),
-        arrow(196, 102, 214, 102, AMBER, 2.2),
-        t(248, 62, "to Rosa", 9, "middle", 700, MUTED),
-        rect(216, 70, 64, 66, AMBER_BG, AMBER, 1.6, 5),
-        t(248, 90, "unsure", 11, "middle", 800, AMBER),
-        t(248, 106, "the notes", 9, "middle", 400, AMBER),
-        t(248, 120, "disagree", 9, "middle", 400, AMBER),
+    for i, line in enumerate(["“…a reasonable trial", "of conservative", "management lasting at", "least four weeks”"]):
+        o.append(t(28, 86 + i * 14, line, 10, italic=True))
+    o += [
+        rect(150, 52, 118, 116, AMBER_BG, AMBER, 1.4, 5),
+        t(158, 68, "Rule checks", 9.5, weight=700, fill=AMBER),
+        t(158, 92, "4+ weeks of", 11.5, weight=700),
+        t(158, 108, "physical", 11.5, weight=700),
+        t(158, 124, "therapy", 11.5, weight=700),
     ]
+    return o
 
 
-def f1_b3():
-    return [
-        monitor(10, 26, 268, 154, "PolicyLens 1.0 · Mr. Diaz · both notes"),
-        rect(20, 54, 120, 112, GREY_BG, MUTED, 1.4, 5),
-        datechip(28, 70, "Mar 12 · copied", MUTED, PAPER),
-        tp(28, 98, "“Has not started therapy.”", 104, 10.5, italic=True),
-        rect(148, 54, 120, 112, GREEN_BG, GREEN, 1.4, 5),
-        datechip(156, 70, "Sep 28 · newer", GREEN, PAPER),
-        tp(156, 98, "“Completed 6 weeks of PT, no improvement.”", 104, 10.5, italic=True),
-    ]
-
-
-def f1_b4():
-    return [
-        rosa(40, 100),
-        rect(86, 34, 192, 96, GREEN_BG, GREEN, 1.8, 6),
-        datechip(96, 52, "Sep 28 · newer note", GREEN, PAPER),
-        tp(96, 82, "“Completed 6 weeks of PT, no improvement.”", 172, 11.5, weight=600, italic=True),
-        rect(112, 142, 150, 34, GREY_BG, MUTED, 1.2, 4, opacity=0.55),
-        t(120, 163, "Mar 12, copied: not started", 9, fill=MUTED, italic=True),
-    ]
-
-
-def f1_b5():
+def s1_b4():
     return [
         rosa(reach="right"),
-        monitor(70, 26, 208, 150, "PolicyLens 1.0 · Mr. Diaz"),
-        t(80, 56, "4+ weeks of therapy", 10, weight=700),
+        monitor(70, 26, 208, 152, "PolicyLens 1.0 · Mr. Diaz"),
+        t(82, 56, "4+ weeks of physical therapy", 10.5, weight=700),
         button(82, 66, 86, 26, "Met", "selected", GREEN, tick=True),
         button(176, 66, 88, 26, "Not met"),
-        cursor(158, 86),
-        why_box(82, 102, 182, 58, "March text was copied forward; the Sep 28 note says PT is done.", 9),
+        cursor(156, 86),
+        why_box(82, 102, 182, 62, "Six weeks of medication and home exercise is conservative management.", 9.5),
     ]
 
 
-# ---- Storyboard 2: support check --------------------------------------------
-def f2_a1():
-    o = [rosa(), monitor(68, 26, 210, 150, "PolicyLens 1.1 · your queue")]
-    o += [rect(78, 50, 190, 40, BLUE_BG, BLUE, 1.4, 4), t(88, 66, "Mr. Lee · lumbar MRI", 10, weight=700), t(88, 81, "new case, just arrived", 9, fill=MUTED)]
-    o += [rect(78, 98, 190, 30, PAPER, FAINT, 1.2, 4), ln(88, 113, 230, 113, FAINT, 4)]
-    o += [rect(78, 134, 190, 30, PAPER, FAINT, 1.2, 4), ln(88, 149, 210, 149, FAINT, 4)]
-    o.append(cursor(240, 72))
+def s1_b5():
+    return [
+        rosa(34, 98),
+        rect(66, 34, 134, 74, PAPER, INK, 1.4, 4),
+        t(74, 50, "Rosa's note · rule 4", 9.5, weight=700, fill=MUTED),
+        tp(74, 67, "“The policy says conservative management, not only therapy.”", 120, 9.5, italic=True),
+        arrow(204, 72, 222, 82, INK, 2),
+        person(250, 98, "neutral", "policy analyst"),
+        arrow(224, 140, 204, 146, BLUE, 2),
+        rect(66, 126, 134, 44, BLUE_BG, BLUE, 1.4, 4),
+        t(74, 143, "Fix opened: rule 4", 10, weight=700, fill=BLUE),
+        t(74, 158, "for checklist version 2", 9.5, fill=BLUE),
+    ]
+
+
+# ---- Storyboard 2: evidence citation with two-stage verification (F2) --------
+def s2_a1():
+    rows = [(True, "Signed, dated order"), (True, "Findings documented"), (True, "4+ weeks of care"), (False, "Changes treatment?")]
+    o = [rosa(), monitor(68, 26, 210, 152, "PolicyLens 1.1 · Mr. Lee")]
+    for i, (ok, label) in enumerate(rows):
+        y = 60 + i * 26
+        if ok:
+            o += [check(80, y - 4, 10), t(96, y, label, 10.5, weight=600), quote_mark(262, y + 3)]
+        else:
+            o += [qmark(85, y - 4, 7), t(96, y, label, 10.5, weight=700, fill=AMBER)]
+    o.append(t(96, y + 15, "needs your judgment", 9.5, fill=AMBER, italic=True))
     return o
 
 
-def f2_a2():
+def s2_a2():
     return [
-        rect(10, 50, 118, 92, BLUE_BG, BLUE, 1.6, 6),
+        rect(10, 50, 118, 96, BLUE_BG, BLUE, 1.6, 6),
         t(20, 68, "Rule", 10, weight=700, fill=BLUE),
-        tp(20, 88, "“at least four weeks of therapy”", 100, 10.5, italic=True),
-        arrow(130, 96, 158, 96, AMBER, 2.2),
-        doc(162, 30, 116, 156, "PT note", [None, "“Completed six", "weeks of physical", "therapy.”", None, None], hi=(1, 2, 3)),
+        tp(20, 88, "“4+ weeks of conservative care”", 100, 11, italic=True),
+        arrow(130, 98, 158, 98, AMBER, 2.2),
+        doc(162, 30, 116, 158, "PT note", [None, "“Completed six", "weeks of physical", "therapy.”", None, None], hi=(1, 2, 3), size=10.5),
     ]
 
 
-def f2_a3():
+def s2_a3():
     return [
-        rect(14, 36, 262, 68, GREEN_BG, GREEN, 1.6, 6),
-        check(28, 70, 16),
-        t(54, 64, "Check 1: found", 11.5, weight=700, fill=GREEN),
-        t(54, 84, "word for word in Mr. Lee's chart", 10),
-        doc(96, 118, 56, 70, None, [None, None, None, None], hi=(2,), size=8),
-        lens(176, 148, 14),
-    ]
-
-
-def f2_a4():
-    return [
-        rect(14, 32, 262, 36, GREEN_BG, GREEN, 1.4, 6),
-        check(24, 51, 11),
-        t(44, 55, "Check 1: found in the chart", 10, weight=700, fill=GREEN),
-        rect(14, 78, 262, 106, GREEN_BG, GREEN, 1.8, 6),
-        check(26, 108, 15),
+        rect(14, 30, 262, 46, GREEN_BG, GREEN, 1.6, 6),
+        check(26, 54, 14),
+        t(50, 50, "Check 1: found", 11.5, weight=700, fill=GREEN),
+        t(50, 66, "word for word in Mr. Lee's chart", 10),
+        rect(14, 84, 262, 62, GREEN_BG, GREEN, 1.6, 6),
+        check(26, 112, 14),
         t(50, 104, "Check 2: proves the rule", 11.5, weight=700, fill=GREEN),
-        t(50, 122, "a separate verifier reads it", 10),
-        meter(50, 138, 170, 0.94, GREEN),
-        t(228, 146, "0.94", 10, weight=800, fill=GREEN),
-        t(50, 168, "support score: high", 9.5, weight=600, fill=MUTED),
+        t(50, 120, "a separate model reads it", 10),
+        meter(50, 130, 170, 0.94, GREEN),
+        t(228, 138, "0.94", 10, weight=800, fill=GREEN),
+        rect(14, 154, 262, 30, GREY_BG, MUTED, 1.2, 5, dash="4 3"),
+        cross(24, 164, 9, MUTED, 2),
+        t(42, 173, "1 quote from another chart: dropped", 10, weight=600, fill=MUTED),
     ]
 
 
-def f2_a5():
+def s2_a4():
     return [
-        rosa(42, 100, "smile", reach="right"),
-        monitor(84, 34, 190, 126, "PolicyLens 1.1 · Mr. Lee"),
-        check(96, 66, 11),
-        t(114, 69, "Both checks passed", 10, weight=700, fill=GREEN),
-        button(96, 82, 166, 32, "Approve MRI", "selected", GREEN, 11, tick=True),
-        cursor(236, 102),
-        t(96, 140, "sent to the office with both checks", 9, fill=MUTED),
+        rosa(reach="right"),
+        doc(84, 26, 184, 162, "Mr. Lee · PT note", [None, None, "“Completed six weeks of", "physical therapy.”", None, None, None, None], hi=(2, 3), size=10),
+        cursor(226, 96),
     ]
 
 
-def f2_b1():
+def s2_a5():
     return [
-        doc(12, 30, 174, 150, "PT note · Oct 9", [None, "“Started physical therapy", "last week.”", None, None, None], hi=(1, 2), size=10),
+        rosa(mood="smile", reach="right"),
+        monitor(70, 26, 208, 152, "PolicyLens 1.1 · Mr. Lee"),
+        check(84, 58, 11),
+        t(102, 62, "Changes treatment? Yes", 10.5, weight=700, fill=GREEN),
+        t(102, 76, "decided by Rosa", 9.5, fill=MUTED),
+        button(84, 90, 180, 32, "Approve MRI", "selected", GREEN, 11.5, tick=True),
+        cursor(236, 110),
+        t(84, 146, "sent with every sentence", 9.5, fill=MUTED),
+        t(84, 159, "it relied on", 9.5, fill=MUTED),
+    ]
+
+
+def s2_b1():
+    return [
+        doc(12, 30, 176, 152, "Mr. Park · PT note", [None, "“Started physical therapy", "last week.”", None, None, None], hi=(1, 2), size=10.5),
         calendar(206, 56, 66, 66, "OCT", "16"),
-        t(239, 140, "request sent", 9.5, "middle", 700, MUTED),
+        t(239, 140, "request sent", 10, "middle", 700, MUTED),
     ]
 
 
-def f2_b2():
+def s2_b2():
     return [
-        verifier_box(14, 36),
-        arrow(62, 68, 62, 84, INK, 1.8),
-        rect(14, 88, 166, 88, AMBER_BG, AMBER, 1.6, 6),
-        t(24, 106, "Leans: proves the rule", 10, weight=700, fill=AMBER),
-        meter(24, 120, 116, 0.41, AMBER),
-        t(146, 128, "0.41", 10, weight=800, fill=AMBER),
-        t(24, 150, "support score: low", 9.5, weight=600, fill=AMBER),
-        t(24, 166, "so it does not decide", 9.5, fill=AMBER, italic=True),
-        arrow(184, 132, 208, 132, AMBER, 2.2),
-        t(244, 76, "to Rosa", 9, "middle", 700, MUTED),
+        verifier_box(14, 32),
+        arrow(62, 64, 62, 80, INK, 1.8),
+        rect(14, 84, 168, 96, AMBER_BG, AMBER, 1.6, 6),
+        t(24, 103, "Leans: proves the rule", 10.5, weight=700, fill=AMBER),
+        meter(24, 116, 116, 0.41, AMBER),
+        t(146, 124, "0.41", 10.5, weight=800, fill=AMBER),
+        t(24, 146, "support score: low", 10, weight=600, fill=AMBER),
+        t(24, 164, "so it can't approve", 10, fill=AMBER, italic=True),
+        arrow(186, 132, 208, 132, AMBER, 2.2),
+        t(244, 76, "to Rosa", 10, "middle", 700, MUTED),
         rect(210, 84, 70, 92, PAPER, INK, 1.4, 5),
         rect(216, 92, 58, 34, AMBER_BG, AMBER, 1.4, 4),
-        t(245, 106, "low", 9.5, "middle", 800, AMBER),
-        t(245, 119, "score", 9.5, "middle", 800, AMBER),
+        t(245, 106, "low", 10, "middle", 800, AMBER),
+        t(245, 119, "score", 10, "middle", 800, AMBER),
         ln(220, 142, 270, 142, FAINT, 4),
         ln(220, 158, 260, 158, FAINT, 4),
     ]
 
 
-def f2_b3():
+def s2_b3():
     return [
-        monitor(10, 26, 268, 154, "PolicyLens 1.1 · Mr. Lee"),
-        rect(20, 52, 118, 66, BLUE_BG, BLUE, 1.4, 5),
+        monitor(10, 26, 268, 154, "PolicyLens 1.1 · Mr. Park"),
+        rect(20, 52, 118, 60, BLUE_BG, BLUE, 1.4, 5),
         t(28, 68, "Rule", 9.5, weight=700, fill=BLUE),
-        tp(28, 84, "“at least four weeks of therapy”", 104, 9.5, italic=True),
-        rect(150, 52, 118, 66, AMBER_BG, AMBER, 1.4, 5),
-        t(158, 68, "Sentence · score 0.41", 9, weight=700, fill=AMBER),
-        tp(158, 84, "“started physical therapy last week”", 104, 9.5, italic=True),
-        t(20, 136, "needed", 9, weight=700, fill=MUTED),
-        meter(64, 129, 204, 1.0, FAINT),
-        t(20, 156, "found", 9, weight=700, fill=AMBER),
-        meter(64, 149, 204, 0.25, AMBER),
-        t(64, 172, "1 week of 4", 9, weight=700, fill=AMBER),
+        tp(28, 86, "“4+ weeks of conservative care”", 104, 10, italic=True),
+        rect(150, 52, 118, 60, PAPER, INK, 1.2, 5),
+        t(158, 68, "Sentence", 9.5, weight=700, fill=MUTED),
+        tp(158, 86, "“started physical therapy last week”", 104, 10, italic=True),
+        rect(20, 118, 248, 24, GREEN_BG, GREEN, 1.2, 4),
+        check(28, 131, 10),
+        t(46, 134, "Check 1: found in Mr. Park's chart", 10, weight=600, fill=GREEN),
+        rect(20, 148, 248, 26, AMBER_BG, AMBER, 1.2, 4),
+        qmark(32, 161, 7),
+        t(46, 165, "Check 2: proves it? score 0.41, low", 10, weight=700, fill=AMBER),
     ]
 
 
-def f2_b4():
+def s2_b4():
     return [
         rosa(reach="right"),
-        monitor(70, 26, 208, 150, "PolicyLens 1.1 · Mr. Lee"),
-        t(80, 56, "4+ weeks of therapy", 10, weight=700),
+        monitor(70, 26, 208, 152, "PolicyLens 1.1 · Mr. Park"),
+        t(82, 56, "4+ weeks of conservative care", 10.5, weight=700),
         button(82, 66, 82, 26, "Met"),
         button(172, 66, 92, 26, "Not met", "selected", RED),
         cursor(250, 84),
-        why_box(82, 102, 182, 52, "One week of PT, not four."),
+        why_box(82, 102, 182, 56, "One week of therapy, not four."),
     ]
 
 
-def f2_b5():
+def s2_b5():
     return [
-        t(144, 42, "PolicyLens never denies; the physician decides.", 9, "middle", 600, MUTED, italic=True),
+        t(144, 42, "PolicyLens never denies; the physician decides.", 9.5, "middle", 600, MUTED, italic=True),
         rosa(38, 98),
         arrow(64, 124, 188, 124, INK, 2),
         rect(72, 62, 110, 48, PAPER, INK, 1.4, 4),
-        t(80, 80, "Mr. Lee · not met", 9.5, weight=700, fill=RED),
-        t(80, 96, "1 week of PT, not 4", 9, fill=INK),
+        t(80, 80, "Mr. Park · not met", 9.5, weight=700, fill=RED),
+        t(80, 96, "1 week of PT, not 4", 9.5),
         person(226, 98, "neutral", "physician reviewer"),
     ]
 
 
-# ---- Storyboard 3: case routing ---------------------------------------------
-def f3_a1():
-    return [
-        bubble(50, 22, 172, 50, "“The weakness in my foot is getting worse.”", 54, 84),
-        person(46, 104, "worried", "Ms. Chen"),
-        person(176, 104, "neutral", "doctor", reach="right"),
-        doc(206, 92, 74, 84, "Note", ["worsening", "weakness,", "left foot"], hi=(0, 1, 2), size=9),
-    ]
-
-
-def f3_a2():
-    return [
-        policylens(12, 62),
-        arrow(102, 76, 122, 70, INK, 1.8),
-        doc(126, 30, 152, 92, "Doctor's note", [None, "“worsening weakness", "in her left foot”", None], hi=(1, 2)),
-        arrow(202, 124, 202, 138, RED, 2),
-        rect(28, 142, 250, 40, RED_BG, RED, 1.6, 6),
-        t(153, 167, "Red flag found: worsening weakness", 10.5, "middle", 800, RED),
-    ]
-
-
-def f3_a3():
-    return [
-        rect(12, 44, 178, 84, GREEN_BG, GREEN, 1.8, 6),
-        check(26, 82, 18),
-        t(56, 80, "Approved", 15, weight=800, fill=GREEN),
-        t(56, 102, "urgent MRI", 12, weight=700, fill=GREEN),
-        t(26, 120, "red flag: no four-week wait", 9, fill=GREEN),
-        clock(240, 64, 22, 10, 2),
-        t(240, 104, "within minutes", 9.5, "middle", 600, MUTED),
-        scanner(84, 160, 20),
-    ]
-
-
-def f3_a4():
+# ---- Storyboard 3: case decision and documentation request (F3) --------------
+def s3_a1():
     return [
         rosa(),
-        monitor(68, 26, 210, 150, "PolicyLens 1.2 · audit sample"),
-        t(78, 52, "a random share of automatic approvals", 9, fill=MUTED, italic=True),
-        card(78, 60, 190, 90, GREEN),
-        t(88, 76, "Ms. Chen · approved: red flag", 9.5, weight=700),
-        tp(88, 98, "“worsening weakness in her left foot”", 172, 10, italic=True),
-        t(88, 140, "doctor's note, Oct 14", 8.5, fill=MUTED),
-        t(78, 168, "the safeguard our proposal recommends", 8.5, fill=MUTED, italic=True),
+        monitor(68, 26, 210, 152, "PolicyLens 1.2 · this morning"),
+        tray(78, 52, 190, 34, "Approved", "21", GREEN, GREEN_BG),
+        tray(78, 92, 190, 34, "Records requested", "6", BLUE, BLUE_BG),
+        tray(78, 132, 190, 34, "For you", "5", AMBER, AMBER_BG),
     ]
 
 
-def f3_a5():
+def s3_a2():
     return [
-        rosa(mood="smile", reach="right"),
-        monitor(72, 30, 206, 122, "PolicyLens 1.2 · audit sample"),
-        t(84, 64, "Was the system right?", 10.5, weight=700),
-        button(84, 78, 86, 30, "Yes", "selected", GREEN, tick=True),
-        button(178, 78, 86, 30, "No"),
-        cursor(150, 98),
-        pill(175, 182, "confirmation logged", GREEN_BG, GREEN, GREEN, 9.5),
+        rect(10, 32, 186, 120, GREEN_BG, GREEN, 1.8, 6),
+        check(22, 56, 16),
+        t(46, 60, "Approved", 13.5, weight=800, fill=GREEN),
+        t(22, 82, "urgent MRI · Ms. Chen", 10.5, weight=700),
+        tp(22, 100, "“worsening weakness in her left foot”", 164, 10.5, italic=True),
+        t(22, 140, "red flag: no four-week wait", 10, weight=600, fill=GREEN),
+        clock(242, 62, 22, 10, 2),
+        t(242, 102, "within minutes", 10, "middle", 600, MUTED),
+        scanner(240, 150, 18),
     ]
 
 
-def f3_b1():
+def s3_a3():
+    return [
+        rect(10, 30, 178, 128, PAPER, INK, 1.6, 5),
+        rect(11, 31, 176, 20, BLUE_BG, BLUE_BG, 0, 4),
+        ln(11, 51, 187, 51, INK, 1),
+        t(18, 45, "Records request · Mr. Ruiz", 10, weight=700, fill=BLUE),
+        t(18, 70, "Rule 4: 4+ weeks of", 11, weight=700),
+        t(18, 85, "conservative care", 11, weight=700),
+        t(18, 106, "Please send the record", 10),
+        t(18, 120, "of his therapy.", 10),
+        t(18, 144, "Nothing is denied.", 10, weight=700, fill=GREEN),
+        envelope(190, 60, 24, 16),
+        arrow(192, 104, 212, 104, INK, 2),
+        office(218, 92, 58, 46),
+    ]
+
+
+def s3_a4():
+    o = [rosa(), monitor(68, 26, 210, 152, "PolicyLens 1.2 · for you (5)")]
+    for i, (case, why) in enumerate([("Case 1042", "rule 5 needs your judgment"), ("Case 1047", "two sentences disagree"), ("Case 1051", "low support score")]):
+        y = 50 + i * 38
+        o += [rect(78, y, 190, 32, AMBER_BG, AMBER, 1.4, 4), t(86, y + 13, case, 10, weight=700), t(86, y + 26, why, 9.5, fill=AMBER)]
+    o += [t(86, 172, "+ 2 more", 9, fill=MUTED), cursor(252, 62)]
+    return o
+
+
+def s3_a5():
+    return [
+        person(40, 98, "smile", "PA coordinator", reach="right"),
+        doc(70, 44, 52, 66, None, [None, None, None, None], size=8),
+        t(96, 124, "therapy record", 9, "middle", 600, MUTED),
+        arrow(126, 78, 148, 78, INK, 2),
+        policylens(150, 64, 92, 28),
+        arrow(196, 96, 196, 112, GREEN, 2),
+        rect(140, 116, 140, 56, GREEN_BG, GREEN, 1.6, 6),
+        check(152, 140, 14),
+        t(176, 140, "Approved", 13, weight=800, fill=GREEN),
+        t(176, 158, "Mr. Ruiz · re-run", 10, fill=GREEN),
+    ]
+
+
+def s3_b1():
     return [
         person(38, 104, "worried", "Ms. Chen"),
-        doc(76, 36, 202, 128, "Ms. Chen · doctor's note", [None, "“No numbness; worsening", "weakness in her foot.”", None, None], size=10.5),
+        doc(76, 36, 202, 128, "Ms. Chen · doctor's note", [None, "“No numbness; worsening", "weakness in her foot.”", None, None], size=11),
     ]
 
 
-def f3_b2():
-    return [
-        rect(10, 34, 128, 104, RED_BG, RED, 1.6, 6),
-        t(20, 52, "Reading 1", 10, weight=800, fill=RED),
-        t(20, 72, "“no” covers both", 10),
-        t(20, 92, "numbness and weakness", 9.5),
-        t(20, 120, "no red flag", 11, weight=800, fill=RED),
-        cross(116, 110, 12, RED, 2.8),
-        rect(150, 34, 128, 104, PAPER, INK, 1.6, 6),
-        t(160, 52, "Reading 2", 10, weight=800),
-        t(160, 72, "“no” covers", 10),
-        t(160, 92, "numbness only", 9.5),
-        t(160, 120, "red flag", 11, weight=800),
-        qmark(30, 164, 10),
-        t(48, 168, "The two readings disagree", 11, weight=800, fill=AMBER),
-    ]
+def s3_b2():
+    o = []
+    readings = [("Reading 1", "both", "no red flag", True), ("Reading 2", "both", "no red flag", True), ("Reading 3", "numbness only", "red flag", False)]
+    for i, (label, scope, verdict, wrong) in enumerate(readings):
+        x = 10 + i * 92
+        color = RED if wrong else INK
+        o += [
+            rect(x, 34, 84, 96, RED_BG if wrong else PAPER, color, 1.6, 6),
+            t(x + 8, 52, label, 10, weight=800, fill=color),
+            t(x + 8, 72, "“no” covers", 9.5),
+            t(x + 8, 86, scope, 9.5),
+            t(x + 8, 114, verdict, 10.5, weight=800, fill=color),
+        ]
+    o += [qmark(30, 160, 10), t(48, 164, "The three readings disagree", 11.5, weight=800, fill=AMBER)]
+    return o
 
 
-def f3_b3():
+def s3_b3():
     return [
-        policylens(12, 94),
+        policylens(10, 94, 92, 28),
         qmark(108, 92, 10),
-        tray(196, 24, 84, 38, "Decided", "", MUTED, GREY_BG),
-        arrow(102, 100, 192, 48, MUTED, 1.8, "5 4"),
-        cross(140, 66, 12, RED, 2.8),
-        arrow(102, 116, 150, 128, AMBER, 2.2),
+        tray(190, 26, 90, 40, "Records", "", MUTED, GREY_BG, sub="request"),
+        arrow(104, 102, 186, 52, MUTED, 1.8, "5 4"),
+        cross(138, 70, 12, RED, 2.8),
+        arrow(104, 118, 150, 128, AMBER, 2.2),
         rect(154, 84, 126, 102, PAPER, INK, 1.6, 5),
-        t(162, 99, "Rosa's queue", 9.5, weight=700, fill=MUTED),
-        rect(160, 106, 114, 34, AMBER_BG, AMBER, 1.6, 4),
-        t(166, 120, "1st: unsure, urgent", 9.5, weight=700, fill=AMBER),
-        t(166, 133, "possible red flag", 9, fill=AMBER),
-        ln(166, 154, 266, 154, FAINT, 4),
-        ln(166, 170, 250, 170, FAINT, 4),
+        t(162, 100, "Rosa's queue", 10, weight=700, fill=MUTED),
+        rect(160, 108, 114, 36, AMBER_BG, AMBER, 1.6, 4),
+        t(166, 123, "Ms. Chen", 10, weight=700, fill=AMBER),
+        t(166, 137, "possible red flag", 9.5, fill=AMBER),
+        ln(166, 158, 266, 158, FAINT, 4),
+        ln(166, 172, 250, 172, FAINT, 4),
     ]
 
 
-def f3_b4():
+def s3_b4():
     return [
         rosa(mood="worried"),
-        monitor(68, 26, 210, 150, "PolicyLens 1.2 · Ms. Chen"),
+        monitor(68, 26, 210, 152, "PolicyLens 1.2 · Ms. Chen"),
         qmark(86, 56, 8),
-        t(100, 60, "Our two readings disagree", 10, weight=800, fill=AMBER),
+        t(100, 60, "Our readings disagree", 10.5, weight=800, fill=AMBER),
         rect(78, 72, 190, 58, PAPER, FAINT, 1.2, 4),
         t(86, 92, "“No numbness;", 11, italic=True),
         ln(86, 97, 168, 97, AMBER, 2.4),
         t(86, 115, "worsening weakness in her foot.”", 10.5, italic=True),
-        ln(86, 120, 220, 120, RED, 2.4),
-        t(78, 148, "Reading 1: no red flag", 9.5, fill=MUTED),
-        t(78, 164, "Reading 2: red flag", 9.5, weight=700, fill=RED),
+        ln(86, 120, 240, 120, RED, 2.4),
+        t(78, 148, "2 readings: no red flag", 10, fill=MUTED),
+        t(78, 164, "1 reading: red flag", 10, weight=700, fill=RED),
     ]
 
 
-def f3_b5():
+def s3_b5():
     return [
         rosa(reach="right"),
-        monitor(70, 26, 208, 150, "PolicyLens 1.2 · Ms. Chen"),
-        button(82, 48, 182, 32, "Approve urgent MRI", "selected", GREEN, 10.5, tick=True),
+        monitor(70, 26, 208, 152, "PolicyLens 1.2 · Ms. Chen"),
+        button(82, 48, 182, 32, "Approve urgent MRI", "selected", GREEN, 11, tick=True),
         cursor(246, 68),
-        why_box(82, 92, 182, 66, "“No” covers numbness only; the weakness is worsening, a red flag.", 9),
+        why_box(82, 92, 182, 70, "“No” covers numbness only; the weakness is worsening, a red flag.", 9.5),
     ]
 
 
@@ -754,21 +829,21 @@ def f3_b5():
 def bridge_1():
     return [
         person(70, 102, "smile", "Rosa", nurse=True),
-        calendar(112, 40, 56, 56, "LATER", "+2w", BLUE),
-        monitor(196, 26, 420, 150, "PolicyLens · what changed in version 1.1"),
-        t(212, 64, "When copied text disagrees with a newer note, it shows the newest first.", 11.5, weight=700),
-        t(212, 92, "•  Learned from 9 nurse corrections, including yours.", 11.5),
-        t(212, 116, "•  Tested on held-back cases before release.", 11.5),
-        t(212, 140, "•  See the corrections it learned from  ›", 11.5, fill=BLUE, weight=600),
+        calendar(112, 40, 56, 56, "LATER", "+1w", BLUE),
+        monitor(196, 26, 420, 152, "PolicyLens 1.1 · what changed in checklist version 2"),
+        tp(212, 64, "Rule 4 now reads “4+ weeks of conservative care”: therapy, medication or home exercise.", 360, 12, weight=700),
+        t(212, 112, "•  Prompted by your note on Mr. Diaz's case.", 11.5),
+        t(212, 134, "•  Every open case was re-run and checked before release.", 11.5),
+        t(212, 158, "•  See the decision record  ›", 11.5, fill=BLUE, weight=600),
     ]
 
 
 def bridge_2():
     return [
         person(70, 102, "smile", "Rosa", nurse=True),
-        monitor(130, 26, 486, 150, "PolicyLens · version 1.2 and your settings"),
-        t(146, 62, "The verifier now compares durations with the rule: one week is not four.", 11.5, weight=700),
-        t(146, 86, "•  Learned from 12 nurse notes, including yours; passed the test cases first.", 11),
+        monitor(130, 26, 486, 152, "PolicyLens 1.2 · what changed, and your settings"),
+        t(146, 62, "Now the verifier checks durations: one week is not four.", 12, weight=700),
+        t(146, 86, "•  Your correction on Mr. Park's case is now a test it had to pass.", 11.5),
         rect(146, 106, 456, 52, BLUE_BG, BLUE, 1.2, 5),
         toggle(160, 124),
         t(202, 137, "Always show me the support score beside each sentence", 12, weight=700, fill=BLUE),
@@ -780,76 +855,93 @@ READER = "Reader: Rosa, a utilization management (UM) nurse at a Medicare Advant
 
 STORYBOARDS = [
     {
-        "file": "storyboard-1-evidence-citation",
-        "title": "Storyboard 1 of 3 · Evidence citation",
-        "subtitle": f"AI feature: the system cites the chart sentence that decides each criterion, along with its date.   {READER}",
+        "file": "storyboard-1-criteria-drafting",
+        "feature": "F1",
+        "name": "Criteria-tree drafting",
+        "title": "Storyboard 1 of 3 · Criteria-tree drafting",
+        "summary": "A language model drafts Medicare's lumbar MRI policy into a checklist of rules, each quoting the policy word for word; the policy analyst signs off every rule.",
+        "subtitle": (
+            "AI feature (F1): a language model drafts Medicare's lumbar MRI policy (LCD L34220) into a checklist of rules, the criteria tree, "
+            f"each quoting the policy word for word. The plan's policy analyst checks and signs off every rule before it is used.   {READER}"
+        ),
+        "who_acts": "Who acts: the policy analyst signs off every rule (A3); Rosa decides the rules marked for a nurse's judgment (A5).",
         "A": [
-            (["S1 / G1"], "A case arrives on Rosa's screen. One rule still needs her review.", f1_a1, False),
-            (["S5 / G11"], "For each rule, the system shows the sentence it used and the date it was written.", f1_a2, False),
-            (["S2 / G4"], "Rosa clicks the sentence to see it in the full doctor's note.", f1_a3, True),
-            (["S1 / G2"], "Everything matches, so she approves the MRI.", f1_a4, False),
-            (["S7 / G16"], "The approval goes back to the doctor's office with each sentence and its date.", f1_a5, False),
+            (["S1 / G1"], "Before launch, the AI drafts Medicare's MRI policy into a checklist of rules, each quoting the policy word for word.", s1_a1, False),
+            (["S1 / G2"], "Where the policy is vague, like “a reasonable trial,” it marks the rule for a nurse's judgment.", s1_a2, False),
+            (["S5 / G11"], "The policy analyst checks every rule against its highlighted policy text and signs it off.", s1_a3, True),
+            (["S2 / G4"], "When Rosa opens a case, each rule shows the policy's own words beside it.", s1_a4, False),
+            (["S7 / G16"], "The judgment rule comes to Rosa, and the record shows she decided it.", s1_a5, False),
         ],
         "B": [
-            (["S2 / G4"], "Mr. Diaz's records have an old note, copied and pasted from March, saying he hasn't started therapy.", f1_b1, False),
-            (["S5 / G10"], "The system reads the old note, but notices a newer note says something different, so it warns Rosa it's unsure.", f1_b2, False),
-            (["S5 / G11"], "It shows her both notes, side by side, with their dates.", f1_b3, False),
-            (["S1 / G2"], "Rosa sees the newer note says therapy is done.", f1_b4, True),
-            (["S4 / G9", "S7 / G15"], "She marks the rule as met and writes down why.", f1_b5, False),
+            (["S2 / G4"], "Mr. Diaz did six weeks of medication and home exercise, but no formal physical therapy.", s1_b1, False),
+            (["S5 / G10"], "The AI drafted the rule as therapy only, so it reads “not met”; the system can't deny, so the case goes to Rosa.", s1_b2, False),
+            (["S5 / G11"], "Rosa's screen shows the policy's words beside the rule: the policy asks for conservative management, not just therapy.", s1_b3, True),
+            (["S4 / G9"], "Rosa marks the rule met for Mr. Diaz and writes why.", s1_b4, False),
+            (["S7 / G15"], "Her note reaches the policy analyst, who opens a fix to the rule itself.", s1_b5, False),
         ],
-        "stages": "B, Stage 4: G9, Rosa corrects the rule and writes why (B5).   Stage 5: G10, the system warns it is unsure (B2); G11, it shows both notes with their dates (B3).",
+        "stages": "B, Stage 4: G9, Rosa marks the rule met and writes why (B4).   Stage 5: G10, the system hands the case to Rosa instead of deciding (B2); G11, it shows the policy's words beside the rule (B3).",
         "datasheet": (
-            "Error from the datasheet (proposal Appendix B.3, collection): our copy-forward injection only buries the correct fact "
-            "inside repeated text; it never carries an outdated sentence forward under an old date, so the pipeline never learned "
-            "to prefer the newer note."
+            "Error from the datasheet (proposal Appendix B.3, collection): our custom Synthea module records conservative care mostly as "
+            "physical-therapy referrals, so a therapy-only rule passed every development case before sign-off."
         ),
     },
     {
-        "file": "storyboard-2-support-check",
-        "title": "Storyboard 2 of 3 · Support check",
-        "subtitle": f"AI feature: a separate verifier decides whether the cited sentence actually proves the criterion.   {READER}",
+        "file": "storyboard-2-evidence-citation",
+        "feature": "F2",
+        "name": "Evidence citation with two-stage verification",
+        "title": "Storyboard 2 of 3 · Evidence citation with two-stage verification",
+        "summary": "For each rule the system quotes the chart sentence that decides it, then checks the quote twice: it is really in this patient's chart, and a separate verifier agrees it supports the rule.",
+        "subtitle": (
+            "AI feature (F2): for each rule, the system quotes the chart sentence that decides it and checks the quote twice: it must appear word for word "
+            f"in this patient's chart, and a separate verifier must agree that it supports the rule.   {READER}"
+        ),
+        "who_acts": "Who acts: Rosa, on a case escalated to her, reads each quote in its note (A4) and decides the judgment rule (A5).",
         "A": [
-            (["S1 / G1"], "A case for Mr. Lee arrives on Rosa's screen.", f2_a1, False),
-            (["S2 / G4"], "The rule about four weeks of therapy shows the sentence “completed six weeks of physical therapy.”", f2_a2, False),
-            (["S5 / G11"], "The screen shows the first check: the sentence was found in Mr. Lee's chart.", f2_a3, False),
-            (["S1 / G2"], "And the second: a separate verifier says the sentence proves the rule.", f2_a4, True),
-            (["S7 / G16"], "Rosa approves the MRI.", f2_a5, False),
+            (["S1 / G1"], "Mr. Lee's case comes to Rosa because one rule needs her judgment; the others arrive with evidence.", s2_a1, False),
+            (["S2 / G4"], "Under the four-week rule, the system highlights the sentence it found: “completed six weeks of physical therapy.”", s2_a2, False),
+            (["S5 / G11"], "Two separate checks: the quote is word for word in Mr. Lee's chart, and a second model agrees it proves the rule.", s2_a3, False),
+            (["S1 / G2"], "Rosa clicks the sentence and reads it in the full note before relying on it.", s2_a4, True),
+            (["S7 / G16"], "She decides the judgment rule and approves; the approval carries every sentence it relied on.", s2_a5, False),
         ],
         "B": [
-            (["S2 / G4"], "A note says “started physical therapy last week.”", f2_b1, False),
-            (["S5 / G10"], "The verifier leans toward saying this proves the rule, but its score is low, so the case goes to Rosa.", f2_b2, False),
-            (["S5 / G11"], "The screen shows the rule (“at least four weeks of therapy”) next to the sentence, with the low score, so the gap is easy to see.", f2_b3, True),
-            (["S4 / G9", "S7 / G15"], "Rosa sees one week isn't four. She marks the rule as not met and writes down why.", f2_b4, False),
-            (["S7 / G16"], "She passes the case to the physician reviewer.", f2_b5, False),
+            (["S2 / G4"], "Mr. Park's newest note says “started physical therapy last week.”", s2_b1, False),
+            (["S5 / G10"], "The second check wrongly leans toward “proves the rule,” but its score is low, so the case goes to Rosa.", s2_b2, False),
+            (["S5 / G11"], "Her screen shows the rule beside the sentence, with “found” and “proves” as separate checks and the low score.", s2_b3, True),
+            (["S4 / G9", "S7 / G15"], "Rosa sees one week isn't four, marks the rule not met, and writes why.", s2_b4, False),
+            (["S7 / G16"], "She passes the case to the physician reviewer, the only one who can deny.", s2_b5, False),
         ],
-        "stages": "B, Stage 4: G9, Rosa marks the rule not met and writes why (B4).   Stage 5: G10, the low score sends the case to Rosa (B2); G11, the rule and the sentence side by side (B3).",
+        "stages": "B, Stage 4: G9, Rosa marks the rule not met and writes why (B4).   Stage 5: G10, the low score keeps the case from being approved automatically (B2); G11, the rule, the sentence and both checks side by side (B3).",
         "datasheet": (
             "Error from the datasheet (proposal Appendix B.2, errors and noise): silver labels record what the generator meant, not "
             "what it wrote; where a planted near-miss was labeled as support, the verifier learned to lean toward “proves.”"
         ),
     },
     {
-        "file": "storyboard-3-case-routing",
-        "title": "Storyboard 3 of 3 · Case routing",
+        "file": "storyboard-3-case-decision",
+        "feature": "F3",
+        "name": "Case decision and documentation request",
+        "title": "Storyboard 3 of 3 · Case decision and documentation request",
+        "summary": "From the checked rules, the system approves a clearly qualifying case, sends it to a nurse, or asks the doctor's office for the exact missing record. It never denies.",
         "subtitle": (
-            "AI feature: the aggregator combines the results for all criteria and decides whether to approve, escalate to Rosa, "
-            f"or request more documents. Red-flag cases are approved for urgent imaging right away.   {READER}"
+            "AI feature (F3): from the checked rules, the system approves a clearly qualifying case, sends it to a nurse, or asks the doctor's office "
+            f"for the exact missing record. It never denies; only a physician can.   {READER}"
         ),
+        "who_acts": "Who acts: Rosa works the cases sent to her (A4); the PA coordinator at the doctor's office answers the records request (A5).",
         "A": [
-            (["S2 / G4"], "Ms. Chen tells her doctor the weakness in her foot is getting worse, a red flag.", f3_a1, False),
-            (["S5 / G11"], "The system finds that sentence.", f3_a2, False),
-            (["S2 / G3"], "It approves an urgent MRI immediately.", f3_a3, False),
-            (["S1 / G2"], "Later, in the plan's audit sample of automatic approvals, Rosa sees this approval with its cited sentence.", f3_a4, True),
-            (["S7 / G15"], "She confirms the system was right.", f3_a5, False),
+            (["S1 / G1"], "Overnight, the system sorts new MRI requests: approved, waiting for records, or waiting for a nurse.", s3_a1, False),
+            (["S2 / G3"], "Ms. Chen's worsening foot weakness is a clear red flag, so her MRI is approved at once.", s3_a2, False),
+            (["S5 / G11"], "Mr. Ruiz's chart shows no therapy, so instead of denying, the system asks his doctor's office for that record.", s3_a3, False),
+            (["S1 / G2"], "Rosa's queue holds only the cases that need her, each with the open rule and why.", s3_a4, True),
+            (["S7 / G16"], "When the office sends Mr. Ruiz's therapy record, the case re-runs and is approved.", s3_a5, False),
         ],
         "B": [
-            (["S2 / G4"], "Ms. Chen's note says “no numbness; worsening weakness in her foot.”", f3_b1, False),
-            (["S5 / G10"], "The system wrongly lets the “no” cover both findings, but its two ways of reading the chart disagree.", f3_b2, False),
-            (["S2 / G3"], "So instead of deciding, it sends the case to Rosa as unsure.", f3_b3, False),
-            (["S5 / G11"], "The screen shows Rosa the sentence and flags that the system's two readings disagree.", f3_b4, True),
-            (["S4 / G9", "S7 / G15"], "Rosa sees the worsening weakness is real, approves the urgent MRI, and writes down why.", f3_b5, False),
+            (["S2 / G4"], "Ms. Chen's note says “No numbness; worsening weakness in her foot.”", s3_b1, False),
+            (["S5 / G10"], "The system wrongly lets the “no” cover both findings, but its three readings of the chart disagree.", s3_b2, False),
+            (["S2 / G3"], "A possible red flag never becomes a records request, so the case goes straight to Rosa, marked as one.", s3_b3, False),
+            (["S5 / G11"], "Rosa's screen shows the sentence and says the readings disagree.", s3_b4, True),
+            (["S4 / G9", "S7 / G15"], "Rosa sees the weakness is real, approves the urgent MRI, and writes why.", s3_b5, False),
         ],
-        "stages": "B, Stage 4: G9, Rosa approves the urgent MRI and writes why (B5).   Stage 5: G10, the readings disagree, so it does not decide (B2); G11, it flags the disagreement (B4).",
+        "stages": "B, Stage 4: G9, Rosa approves the urgent MRI and writes why (B5).   Stage 5: G10, the readings disagree, so it does not decide (B2); G11, it shows the sentence and the disagreement (B4).",
         "datasheet": (
             "Error from the datasheet (proposal Appendix B.3, collection): negation is planted as one short clause, such as "
             "“denies radiculopathy,” so a “no” followed by a separate finding in the same sentence never appears."
@@ -857,25 +949,32 @@ STORYBOARDS = [
     },
 ]
 
+BRIDGE_NOTE = "The same person carries the thread: what Rosa logged in the last B becomes a change she can see and control before the next A."
+
 BRIDGES = [
     {
         "file": "bridge-1-to-2",
         "title": "Between storyboards 1 and 2 · Stages 6 and 7",
         "tags": ["S6 / G14", "S7 / G18"],
-        "tagline": "Two weeks later, PolicyLens tells Rosa what changed, which corrections it learned from, and that it was tested before release.",
+        "tagline": "A week later, the fix ships as checklist version 2: every case is re-run first, and Rosa is told what changed and why.",
         "draw": bridge_1,
     },
     {
         "file": "bridge-2-to-3",
         "title": "Between storyboards 2 and 3 · Stages 6 and 7",
         "tags": ["S6 / G13", "S7 / G17"],
-        "tagline": "Rosa's notes shape the next release, and a new setting lets her always see the support score beside each sentence.",
+        "tagline": "Rosa's correction becomes a test case the next verifier must pass, and a new setting shows her the support score.",
         "draw": bridge_2,
     },
 ]
 
 
 # ---- Assembly ---------------------------------------------------------------
+TAG_SIZE, TAG_LH = 13, 1.27
+BRIDGE_W = 640
+ROW_W, ROW_H = 5 * PW + 4 * GAP + 8, PH + 16  # caption-free rows for the deck: 1528 x 216
+
+
 def svg_doc(w, h, body):
     return (
         f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}" '
@@ -884,6 +983,7 @@ def svg_doc(w, h, body):
 
 
 def panel(x, y, w, h, index, tag_list, tagline, draw, calib=False):
+    """One panel; tagline=None leaves the caption out (the deck sets it as text)."""
     o = [rect(x, y, w, h, PAPER, INK, 2, 6)]
     o.append(f'<g transform="translate({x},{y})">{"".join(draw())}</g>')
     o.append(t(x + 9, y + 20, index, 10, weight=800, fill=MUTED))
@@ -894,46 +994,122 @@ def panel(x, y, w, h, index, tag_list, tagline, draw, calib=False):
     for tag, tw in zip(tag_list, widths):
         o.append(pill(cx + tw / 2, y, tag, TAG_BG, TAG_LINE, INK, 10))
         cx += tw + 8
-    o.append(tp(x + w / 2, y + h + 20, tagline, w - 6, 13, "middle", 500, INK, 1.27))
+    if tagline is not None:
+        o.append(tp(x + w / 2, y + h + 20, tagline, w - 6, TAG_SIZE, "middle", 500, INK, TAG_LH))
     return "".join(o)
 
 
+def caption_depth(rows):
+    """Height a row's taglines need below the panels, from the longest one."""
+    lines = max(len(wrap(tagline, PW - 6, TAG_SIZE)) for _, tagline, _, _ in rows)
+    return 20 + (lines - 1) * TAG_SIZE * TAG_LH
+
+
 def storyboard(sb):
-    o = [
-        t(MX, 42, sb["title"], 24, weight=800),
-        tp(MX, 68, sb["subtitle"], W - 2 * MX, 13, fill=MUTED, lh=1.35),
-    ]
-    rows = (("A", "A · PolicyLens is right", GREEN, GREEN_BG, ROW_A), ("B", "B · PolicyLens is wrong", RED, RED_BG, ROW_B))
+    """The full storyboard and its height: header, rows A and B with taglines, then the footer."""
+    sub_lines = len(wrap(sb["subtitle"], W - 2 * MX, 13))
+    row_a = round(68 + (sub_lines - 1) * 13 * 1.35 + 64)
+    row_b = round(row_a + PH + caption_depth(sb["A"]) + 52)
+    foot = round(row_b + PH + caption_depth(sb["B"]) + 34)
+    o = [t(MX, 42, sb["title"], 24, weight=800), tp(MX, 68, sb["subtitle"], W - 2 * MX, 13, fill=MUTED, lh=1.35)]
+    rows = (("A", "A · PolicyLens is right", GREEN, GREEN_BG, row_a), ("B", "B · PolicyLens is wrong", RED, RED_BG, row_b))
     for row, label, color, bg, y in rows:
         o.append(pill(MX + 92, y - 22, label, bg, color, color, 12))
         for i, (tags, tagline, draw, calib) in enumerate(sb[row]):
-            x = MX + i * (PW + GAP)
-            o.append(panel(x, y, PW, PH, f"{row}{i + 1}", tags, tagline, draw, calib))
-    o.append(t(MX, H - 54, sb["stages"], 12.5, weight=700))
-    o.append(tp(MX, H - 32, sb["datasheet"], W - 2 * MX, 12.5, fill=MUTED, lh=1.3))
-    return svg_doc(W, H, "\n".join(o))
+            o.append(panel(MX + i * (PW + GAP), y, PW, PH, f"{row}{i + 1}", tags, tagline, draw, calib))
+    stage_lines = wrap(sb["stages"], W - 2 * MX - 120, 12.5)
+    o.append(tp(MX, foot, sb["stages"], W - 2 * MX - 120, 12.5, weight=700, lh=1.3))
+    ds_y = foot + len(stage_lines) * 16.25 + 6
+    o.append(tp(MX, ds_y, sb["datasheet"], W - 2 * MX, 12.5, fill=MUTED, lh=1.3))
+    h = round(ds_y + (len(wrap(sb["datasheet"], W - 2 * MX, 12.5)) - 1) * 16.25 + 26)
+    return svg_doc(W, h, "\n".join(o)), h
+
+
+def storyboard_row(sb, row):
+    """One row's five panels with tags but no taglines, for the deck."""
+    body = "".join(
+        panel(4 + i * (PW + GAP), 12, PW, PH, f"{row}{i + 1}", tags, None, draw, calib)
+        for i, (tags, _, draw, calib) in enumerate(sb[row])
+    )
+    return svg_doc(ROW_W, ROW_H, body)
+
+
+BRIDGE_H = 360
 
 
 def bridge(br):
-    h, pw = 360, 640
-    x, y = (W - pw) / 2, 100
+    x, y = (W - BRIDGE_W) / 2, 100
     o = [
         t(MX, 42, br["title"], 22, weight=800),
-        tp(MX, 66, "The same person carries the thread: a correction Rosa made in the last B becomes a change she can see and control before the next A.", W - 2 * MX, 13, fill=MUTED),
-        panel(x, y, pw, PH, "", br["tags"], br["tagline"], br["draw"]),
+        tp(MX, 66, BRIDGE_NOTE, W - 2 * MX, 13, fill=MUTED),
+        panel(x, y, BRIDGE_W, PH, "", br["tags"], br["tagline"], br["draw"]),
     ]
-    return svg_doc(W, h, "\n".join(o))
+    return svg_doc(W, BRIDGE_H, "\n".join(o))
 
 
-def main():
+def bridge_panel(br):
+    return svg_doc(BRIDGE_W + 8, ROW_H, panel(4, 12, BRIDGE_W, PH, "", br["tags"], None, br["draw"]))
+
+
+# ---- PNG rendering ------------------------------------------------------------
+def find_browser():
+    candidates = [
+        os.environ.get("CHROME"),
+        r"C:\Program Files\Google\Chrome\Application\chrome.exe",
+        r"C:\Program Files (x86)\Google\Chrome\Application\chrome.exe",
+        r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
+        "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+        shutil.which("google-chrome"),
+        shutil.which("chromium"),
+        shutil.which("chromium-browser"),
+    ]
+    for c in candidates:
+        if c and Path(c).exists():
+            return c
+    sys.exit("No Chrome or Edge found for --png; set CHROME to the browser's path.")
+
+
+def render(browser, svg, png, w, h, scale=2):
+    """Screenshot one SVG at its own size, scale x, with a headless browser."""
+    png.parent.mkdir(parents=True, exist_ok=True)
+    subprocess.run(
+        [
+            browser, "--headless=new", "--disable-gpu", "--hide-scrollbars",
+            f"--window-size={w},{h}", f"--force-device-scale-factor={scale}",
+            f"--screenshot={png}", svg.resolve().as_uri(),
+        ],
+        check=True, capture_output=True,
+    )
+
+
+def main(argv):
+    rows_dir, png_dir = OUT / "rows", OUT / "png"
+    rows_dir.mkdir(exist_ok=True)
+    jobs = []  # (svg, png, width, height)
     for sb in STORYBOARDS:
         for row in ("A", "B"):
             assert len(sb[row]) == 5, f"{sb['file']} row {row} must have exactly five panels"
-        (OUT / f"{sb['file']}.svg").write_text(storyboard(sb), encoding="utf-8", newline="\n")
+            svg = rows_dir / f"{sb['file']}-{row}.svg"
+            svg.write_text(storyboard_row(sb, row), encoding="utf-8", newline="\n")
+            jobs.append((svg, png_dir / "rows" / f"{svg.stem}.png", ROW_W, ROW_H))
+        text, h = storyboard(sb)
+        svg = OUT / f"{sb['file']}.svg"
+        svg.write_text(text, encoding="utf-8", newline="\n")
+        jobs.append((svg, png_dir / f"{svg.stem}.png", W, h))
     for br in BRIDGES:
-        (OUT / f"{br['file']}.svg").write_text(bridge(br), encoding="utf-8", newline="\n")
-    print(f"wrote {len(STORYBOARDS)} storyboards and {len(BRIDGES)} bridges to {OUT}")
+        svg = OUT / f"{br['file']}.svg"
+        svg.write_text(bridge(br), encoding="utf-8", newline="\n")
+        jobs.append((svg, png_dir / f"{svg.stem}.png", W, BRIDGE_H))
+        svg = rows_dir / f"{br['file']}.svg"
+        svg.write_text(bridge_panel(br), encoding="utf-8", newline="\n")
+        jobs.append((svg, png_dir / "rows" / f"{svg.stem}.png", BRIDGE_W + 8, ROW_H))
+    print(f"wrote {len(STORYBOARDS)} storyboards, {len(BRIDGES)} bridges and their deck rows to {OUT}")
+    if "--png" in argv:
+        browser = find_browser()
+        for svg, png, w, h in jobs:
+            render(browser, svg, png, w, h)
+        print(f"rendered {len(jobs)} PNGs to {png_dir}")
 
 
 if __name__ == "__main__":
-    main()
+    main(sys.argv[1:])

@@ -851,7 +851,41 @@ def bridge_2():
 
 
 # ---- Content ----------------------------------------------------------------
-READER = "Reader: Rosa, a utilization management (UM) nurse at a Medicare Advantage plan."
+# Each panel is (tags, story sentence, tagline, drawing, calibration panel?). A row's five story
+# sentences are its written story, one per panel; the tagline is the short caption under the panel.
+READER = "Rosa, a utilization management (UM) nurse at a Medicare Advantage plan"
+
+PATH = "Path 1: three AI features, each storyboarded as an A and B pair, six storyboards in all."
+STAKEHOLDERS = (
+    "Rosa, the UM nurse from our stakeholder map, is the reader of every storyboard. Also appearing: the policy analyst (F1), "
+    "the physician reviewer (F2), the PA coordinator at the doctor's office (F3), and the patients. All are fictional."
+)
+YANG_NOTE = (
+    "No feature keeps learning after deployment: capability changes only when a tested release ships, "
+    "which the bridges between storyboards show."
+)
+
+STRANGER_TEST = {
+    "feedback": "Label the diagrams properly.",
+    "changes": [
+        "Every panel now has a short tagline and its guideline tag, and each storyboard opens with its reader and its written story.",
+        "Every person is named under their figure, and every screen, note and request carries a title.",
+        "Each row is marked A (right) or B (wrong), and the calibration panel says so.",
+        "Our Week 5 pair, a PA coordinator facing a missed outside-clinic record, became Storyboard 3: "
+        "the records request now names the exact rule, and Rosa carries the thread through all three features.",
+    ],
+}
+
+TRADEOFFS = [
+    ("G3 vs. G10", "Act fast, or hold back when unsure?",
+     "A clear red flag is approved at once (G3); a doubtful one goes to Rosa instead (G10). Speed where it is safe, a person where it is not."),
+    ("G2 vs. G11", "Show a score, or show the evidence?",
+     "A support score says how sure the verifier is (G2), but a bare number invites overtrust. It never appears without the sentence and the rule (G11)."),
+    ("G10 vs. G1", "Escalate more, or keep Rosa's queue short?",
+     "Every escalation costs Rosa time. Her queue says why each case is there, so she works the open rule, not the whole chart."),
+    ("G13 vs. G14", "Learn from Rosa, or change cautiously?",
+     "Her corrections become test cases (G13), and a new version ships only after passing them, with a notice of what changed (G14, G18)."),
+]
 
 STORYBOARDS = [
     {
@@ -859,27 +893,39 @@ STORYBOARDS = [
         "feature": "F1",
         "name": "Criteria-tree drafting",
         "title": "Storyboard 1 of 3 · Criteria-tree drafting",
-        "summary": "A language model drafts Medicare's lumbar MRI policy into a checklist of rules, each quoting the policy word for word; the policy analyst signs off every rule.",
+        "what": "A language model drafts the policy into a checklist of rules, each quoting the policy; the policy analyst signs every rule off.",
+        "yang": "Level 2: a fixed, pinned language model whose output, a drafted checklist, is open-ended.",
         "subtitle": (
             "AI feature (F1): a language model drafts Medicare's lumbar MRI policy (LCD L34220) into a checklist of rules, the criteria tree, "
-            f"each quoting the policy word for word. The plan's policy analyst checks and signs off every rule before it is used.   {READER}"
+            f"each quoting the policy word for word. The plan's policy analyst checks and signs off every rule before it is used.   Reader: {READER}."
         ),
-        "who_acts": "Who acts: the policy analyst signs off every rule (A3); Rosa decides the rules marked for a nurse's judgment (A5).",
+        "acts_A": "A3 (the policy analyst signs off) and A5 (Rosa decides the judgment rule)",
+        "acts_B": "B4 (Rosa marks the rule met)",
         "A": [
-            (["S1 / G1"], "Before launch, the AI drafts Medicare's MRI policy into a checklist of rules, each quoting the policy word for word.", s1_a1, False),
-            (["S1 / G2"], "Where the policy is vague, like “a reasonable trial,” it marks the rule for a nurse's judgment.", s1_a2, False),
-            (["S5 / G11"], "The policy analyst checks every rule against its highlighted policy text and signs it off.", s1_a3, True),
-            (["S2 / G4"], "When Rosa opens a case, each rule shows the policy's own words beside it.", s1_a4, False),
-            (["S7 / G16"], "The judgment rule comes to Rosa, and the record shows she decided it.", s1_a5, False),
+            (["S1 / G1"], "Before launch, the AI drafts Medicare's MRI policy into a checklist of rules, each quoting the policy word for word.",
+             "The AI drafts the policy into quoted rules.", s1_a1, False),
+            (["S1 / G2"], "Where the policy is vague, like “a reasonable trial,” it marks the rule for a nurse's judgment.",
+             "A vague rule is marked for a nurse to judge.", s1_a2, False),
+            (["S5 / G11"], "The policy analyst checks every rule against its highlighted policy text and signs it off.",
+             "The analyst checks every rule and signs off.", s1_a3, True),
+            (["S2 / G4"], "When Rosa opens a case, each rule shows the policy's own words beside it.",
+             "Rosa sees the policy's words beside each rule.", s1_a4, False),
+            (["S7 / G16"], "The judgment rule comes to Rosa, and the record shows she decided it.",
+             "Rosa decides the judgment rule, on record.", s1_a5, False),
         ],
         "B": [
-            (["S2 / G4"], "Mr. Diaz did six weeks of medication and home exercise, but no formal physical therapy.", s1_b1, False),
-            (["S5 / G10"], "The AI drafted the rule as therapy only, so it reads “not met”; the system can't deny, so the case goes to Rosa.", s1_b2, False),
-            (["S5 / G11"], "Rosa's screen shows the policy's words beside the rule: the policy asks for conservative management, not just therapy.", s1_b3, True),
-            (["S4 / G9"], "Rosa marks the rule met for Mr. Diaz and writes why.", s1_b4, False),
-            (["S7 / G15"], "Her note reaches the policy analyst, who opens a fix to the rule itself.", s1_b5, False),
+            (["S2 / G4"], "Mr. Diaz did six weeks of medication and home exercise, but no formal physical therapy.",
+             "Mr. Diaz had medication and exercise, not PT.", s1_b1, False),
+            (["S5 / G10"], "The AI drafted the rule as therapy only, so it reads “not met”; the system can't deny, so the case goes to Rosa.",
+             "Therapy-only rule: “not met,” so Rosa gets it.", s1_b2, False),
+            (["S5 / G11"], "Rosa's screen shows the policy's words beside the rule: the policy asks for conservative management, not just therapy.",
+             "The policy's words: the rule is too narrow.", s1_b3, True),
+            (["S4 / G9"], "Rosa marks the rule met for Mr. Diaz and writes why.",
+             "Rosa marks it met and writes why.", s1_b4, False),
+            (["S7 / G15"], "Her note reaches the policy analyst, who opens a fix to the rule itself.",
+             "Her note sends the analyst a fix to make.", s1_b5, False),
         ],
-        "stages": "B, Stage 4: G9, Rosa marks the rule met and writes why (B4).   Stage 5: G10, the system hands the case to Rosa instead of deciding (B2); G11, it shows the policy's words beside the rule (B3).",
+        "stages": "Stage 4: G9, Rosa marks the rule met and writes why (B4).   Stage 5: G10, the system hands the case to Rosa instead of deciding (B2); G11, it shows the policy's words beside the rule (B3).",
         "datasheet": (
             "Error from the datasheet (proposal Appendix B.3, collection): our custom Synthea module records conservative care mostly as "
             "physical-therapy referrals, so a therapy-only rule passed every development case before sign-off."
@@ -890,27 +936,39 @@ STORYBOARDS = [
         "feature": "F2",
         "name": "Evidence citation with two-stage verification",
         "title": "Storyboard 2 of 3 · Evidence citation with two-stage verification",
-        "summary": "For each rule the system quotes the chart sentence that decides it, then checks the quote twice: it is really in this patient's chart, and a separate verifier agrees it supports the rule.",
+        "what": "For each rule, the system quotes the chart sentence that decides it and checks the quote twice.",
+        "yang": "Level 2: open-ended quotes from a fixed model; the separate verifier on top returns one of three verdicts.",
         "subtitle": (
             "AI feature (F2): for each rule, the system quotes the chart sentence that decides it and checks the quote twice: it must appear word for word "
-            f"in this patient's chart, and a separate verifier must agree that it supports the rule.   {READER}"
+            f"in this patient's chart, and a separate verifier must agree that it supports the rule.   Reader: {READER}."
         ),
-        "who_acts": "Who acts: Rosa, on a case escalated to her, reads each quote in its note (A4) and decides the judgment rule (A5).",
+        "acts_A": "A4 (Rosa reads the quote in its note) and A5 (she decides and approves)",
+        "acts_B": "B4 (Rosa marks the rule not met) and B5 (she passes the case on)",
         "A": [
-            (["S1 / G1"], "Mr. Lee's case comes to Rosa because one rule needs her judgment; the others arrive with evidence.", s2_a1, False),
-            (["S2 / G4"], "Under the four-week rule, the system highlights the sentence it found: “completed six weeks of physical therapy.”", s2_a2, False),
-            (["S5 / G11"], "Two separate checks: the quote is word for word in Mr. Lee's chart, and a second model agrees it proves the rule.", s2_a3, False),
-            (["S1 / G2"], "Rosa clicks the sentence and reads it in the full note before relying on it.", s2_a4, True),
-            (["S7 / G16"], "She decides the judgment rule and approves; the approval carries every sentence it relied on.", s2_a5, False),
+            (["S1 / G1"], "Mr. Lee's case comes to Rosa because one rule needs her judgment; the others arrive with evidence.",
+             "Mr. Lee's case needs one judgment call.", s2_a1, False),
+            (["S2 / G4"], "Under the four-week rule, the system highlights the sentence it found: “completed six weeks of physical therapy.”",
+             "The four-week rule's sentence, highlighted.", s2_a2, False),
+            (["S5 / G11"], "Two separate checks: the quote is word for word in Mr. Lee's chart, and a second model agrees it proves the rule.",
+             "Two checks: in his chart, and proves the rule.", s2_a3, False),
+            (["S1 / G2"], "Rosa clicks the sentence and reads it in the full note before relying on it.",
+             "Rosa reads the sentence in the full note.", s2_a4, True),
+            (["S7 / G16"], "She decides the judgment rule and approves; the approval carries every sentence it relied on.",
+             "She approves; the cited sentences go along.", s2_a5, False),
         ],
         "B": [
-            (["S2 / G4"], "Mr. Park's newest note says “started physical therapy last week.”", s2_b1, False),
-            (["S5 / G10"], "The second check wrongly leans toward “proves the rule,” but its score is low, so the case goes to Rosa.", s2_b2, False),
-            (["S5 / G11"], "Her screen shows the rule beside the sentence, with “found” and “proves” as separate checks and the low score.", s2_b3, True),
-            (["S4 / G9", "S7 / G15"], "Rosa sees one week isn't four, marks the rule not met, and writes why.", s2_b4, False),
-            (["S7 / G16"], "She passes the case to the physician reviewer, the only one who can deny.", s2_b5, False),
+            (["S2 / G4"], "Mr. Park's newest note says “started physical therapy last week.”",
+             "Mr. Park: “started PT last week.”", s2_b1, False),
+            (["S5 / G10"], "The second check wrongly leans toward “proves the rule,” but its score is low, so the case goes to Rosa.",
+             "The verifier leans “proves,” but scores low.", s2_b2, False),
+            (["S5 / G11"], "Her screen shows the rule beside the sentence, with “found” and “proves” as separate checks and the low score.",
+             "Rule, sentence and both checks, side by side.", s2_b3, True),
+            (["S4 / G9", "S7 / G15"], "Rosa sees one week isn't four, marks the rule not met, and writes why.",
+             "One week isn't four: Rosa marks it not met.", s2_b4, False),
+            (["S7 / G16"], "She passes the case to the physician reviewer, the only one who can deny.",
+             "Only a physician can deny; it goes there.", s2_b5, False),
         ],
-        "stages": "B, Stage 4: G9, Rosa marks the rule not met and writes why (B4).   Stage 5: G10, the low score keeps the case from being approved automatically (B2); G11, the rule, the sentence and both checks side by side (B3).",
+        "stages": "Stage 4: G9, Rosa marks the rule not met and writes why (B4).   Stage 5: G10, the low score keeps the case from being approved automatically (B2); G11, the rule, the sentence and both checks side by side (B3).",
         "datasheet": (
             "Error from the datasheet (proposal Appendix B.2, errors and noise): silver labels record what the generator meant, not "
             "what it wrote; where a planted near-miss was labeled as support, the verifier learned to lean toward “proves.”"
@@ -921,33 +979,50 @@ STORYBOARDS = [
         "feature": "F3",
         "name": "Case decision and documentation request",
         "title": "Storyboard 3 of 3 · Case decision and documentation request",
-        "summary": "From the checked rules, the system approves a clearly qualifying case, sends it to a nurse, or asks the doctor's office for the exact missing record. It never denies.",
+        "what": "The system approves a clearly qualifying case, sends it to a nurse, or asks for the missing record. It never denies.",
+        "yang": "Level 1: a fixed capability with three possible outcomes.",
         "subtitle": (
             "AI feature (F3): from the checked rules, the system approves a clearly qualifying case, sends it to a nurse, or asks the doctor's office "
-            f"for the exact missing record. It never denies; only a physician can.   {READER}"
+            f"for the exact missing record. It never denies; only a physician can.   Reader: {READER}."
         ),
-        "who_acts": "Who acts: Rosa works the cases sent to her (A4); the PA coordinator at the doctor's office answers the records request (A5).",
+        "acts_A": "A4 (Rosa works her queue) and A5 (the PA coordinator sends the record)",
+        "acts_B": "B5 (Rosa approves the urgent MRI)",
         "A": [
-            (["S1 / G1"], "Overnight, the system sorts new MRI requests: approved, waiting for records, or waiting for a nurse.", s3_a1, False),
-            (["S2 / G3"], "Ms. Chen's worsening foot weakness is a clear red flag, so her MRI is approved at once.", s3_a2, False),
-            (["S5 / G11"], "Mr. Ruiz's chart shows no therapy, so instead of denying, the system asks his doctor's office for that record.", s3_a3, False),
-            (["S1 / G2"], "Rosa's queue holds only the cases that need her, each with the open rule and why.", s3_a4, True),
-            (["S7 / G16"], "When the office sends Mr. Ruiz's therapy record, the case re-runs and is approved.", s3_a5, False),
+            (["S1 / G1"], "Overnight, the system sorts new MRI requests: approved, waiting for records, or waiting for a nurse.",
+             "Overnight, new requests are sorted three ways.", s3_a1, False),
+            (["S2 / G3"], "Ms. Chen's worsening foot weakness is a clear red flag, so her MRI is approved at once.",
+             "Ms. Chen's clear red flag: approved at once.", s3_a2, False),
+            (["S5 / G11"], "Mr. Ruiz's chart shows no therapy, so instead of denying, the system asks his doctor's office for that record.",
+             "No therapy record: the office is asked for it.", s3_a3, False),
+            (["S1 / G2"], "Rosa's queue holds only the cases that need her, each with the open rule and why.",
+             "Rosa's queue holds only cases needing her.", s3_a4, True),
+            (["S7 / G16"], "When the office sends Mr. Ruiz's therapy record, the case re-runs and is approved.",
+             "The record arrives; the re-run approves.", s3_a5, False),
         ],
         "B": [
-            (["S2 / G4"], "Ms. Chen's note says “No numbness; worsening weakness in her foot.”", s3_b1, False),
-            (["S5 / G10"], "The system wrongly lets the “no” cover both findings, but its three readings of the chart disagree.", s3_b2, False),
-            (["S2 / G3"], "A possible red flag never becomes a records request, so the case goes straight to Rosa, marked as one.", s3_b3, False),
-            (["S5 / G11"], "Rosa's screen shows the sentence and says the readings disagree.", s3_b4, True),
-            (["S4 / G9", "S7 / G15"], "Rosa sees the weakness is real, approves the urgent MRI, and writes why.", s3_b5, False),
+            (["S2 / G4"], "Ms. Chen's note says “No numbness; worsening weakness in her foot.”",
+             "Ms. Chen: “No numbness; worsening weakness.”", s3_b1, False),
+            (["S5 / G10"], "The system wrongly lets the “no” cover both findings, but its three readings of the chart disagree.",
+             "The “no” is misread; the readings disagree.", s3_b2, False),
+            (["S2 / G3"], "A possible red flag never becomes a records request, so the case goes straight to Rosa, marked as one.",
+             "Possible red flag: to Rosa, never a request.", s3_b3, False),
+            (["S5 / G11"], "Rosa's screen shows the sentence and says the readings disagree.",
+             "Rosa sees the sentence and the disagreement.", s3_b4, True),
+            (["S4 / G9", "S7 / G15"], "Rosa sees the weakness is real, approves the urgent MRI, and writes why.",
+             "Rosa approves the urgent MRI and writes why.", s3_b5, False),
         ],
-        "stages": "B, Stage 4: G9, Rosa approves the urgent MRI and writes why (B5).   Stage 5: G10, the readings disagree, so it does not decide (B2); G11, it shows the sentence and the disagreement (B4).",
+        "stages": "Stage 4: G9, Rosa approves the urgent MRI and writes why (B5).   Stage 5: G10, the readings disagree, so it does not decide (B2); G11, it shows the sentence and the disagreement (B4).",
         "datasheet": (
             "Error from the datasheet (proposal Appendix B.3, collection): negation is planted as one short clause, such as "
             "“denies radiculopathy,” so a “no” followed by a separate finding in the same sentence never appears."
         ),
     },
 ]
+
+
+def story(sb, row):
+    """A row's written story: its five panel sentences, in order."""
+    return " ".join(sentence for _, sentence, _, _, _ in sb[row])
 
 BRIDGE_NOTE = "The same person carries the thread: what Rosa logged in the last B becomes a change she can see and control before the next A."
 
@@ -970,7 +1045,7 @@ BRIDGES = [
 
 
 # ---- Assembly ---------------------------------------------------------------
-TAG_SIZE, TAG_LH = 13, 1.27
+TAG_SIZE, TAG_LH = 14, 1.27
 BRIDGE_W = 640
 ROW_W, ROW_H = 5 * PW + 4 * GAP + 8, PH + 16  # caption-free rows for the deck: 1528 x 216
 
@@ -1001,35 +1076,46 @@ def panel(x, y, w, h, index, tag_list, tagline, draw, calib=False):
 
 def caption_depth(rows):
     """Height a row's taglines need below the panels, from the longest one."""
-    lines = max(len(wrap(tagline, PW - 6, TAG_SIZE)) for _, tagline, _, _ in rows)
+    lines = max(len(wrap(tagline, PW - 6, TAG_SIZE)) for _, _, tagline, _, _ in rows)
     return 20 + (lines - 1) * TAG_SIZE * TAG_LH
 
 
+def footer_lines(sb):
+    """The three footer notes: who acts in each row, B's Stage 4 and 5 panels, and B's datasheet entry."""
+    return [
+        (f"A person acts on the output in A: {sb['acts_A']}; in B: {sb['acts_B']}.", 700, INK),
+        (f"B, {sb['stages']}", 700, INK),
+        (sb["datasheet"], 400, MUTED),
+    ]
+
+
 def storyboard(sb):
-    """The full storyboard and its height: header, rows A and B with taglines, then the footer."""
-    sub_lines = len(wrap(sb["subtitle"], W - 2 * MX, 13))
-    row_a = round(68 + (sub_lines - 1) * 13 * 1.35 + 64)
-    row_b = round(row_a + PH + caption_depth(sb["A"]) + 52)
-    foot = round(row_b + PH + caption_depth(sb["B"]) + 34)
-    o = [t(MX, 42, sb["title"], 24, weight=800), tp(MX, 68, sb["subtitle"], W - 2 * MX, 13, fill=MUTED, lh=1.35)]
-    rows = (("A", "A · PolicyLens is right", GREEN, GREEN_BG, row_a), ("B", "B · PolicyLens is wrong", RED, RED_BG, row_b))
-    for row, label, color, bg, y in rows:
-        o.append(pill(MX + 92, y - 22, label, bg, color, color, 12))
-        for i, (tags, tagline, draw, calib) in enumerate(sb[row]):
-            o.append(panel(MX + i * (PW + GAP), y, PW, PH, f"{row}{i + 1}", tags, tagline, draw, calib))
-    stage_lines = wrap(sb["stages"], W - 2 * MX - 120, 12.5)
-    o.append(tp(MX, foot, sb["stages"], W - 2 * MX - 120, 12.5, weight=700, lh=1.3))
-    ds_y = foot + len(stage_lines) * 16.25 + 6
-    o.append(tp(MX, ds_y, sb["datasheet"], W - 2 * MX, 12.5, fill=MUTED, lh=1.3))
-    h = round(ds_y + (len(wrap(sb["datasheet"], W - 2 * MX, 12.5)) - 1) * 16.25 + 26)
-    return svg_doc(W, h, "\n".join(o)), h
+    """The full storyboard and its height: header; per row its label, story, panels and taglines; then the footer."""
+    width = W - 2 * MX
+    sub_lines = len(wrap(sb["subtitle"], width, 13))
+    y = round(68 + (sub_lines - 1) * 13 * 1.35 + 46)  # first row label
+    o = [t(MX, 42, sb["title"], 24, weight=800), tp(MX, 68, sb["subtitle"], width, 13, fill=MUTED, lh=1.35)]
+    rows = (("A", "A · PolicyLens is right", GREEN, GREEN_BG), ("B", "B · PolicyLens is wrong", RED, RED_BG))
+    for row, label, color, bg in rows:
+        o.append(pill(MX + 92, y, label, bg, color, color, 12))
+        text = f"Story: {story(sb, row)}"
+        o.append(tp(MX + 200, y + 4.5, text, width - 200, 13, fill=MUTED, lh=1.35))
+        top = round(y + 4.5 + (len(wrap(text, width - 200, 13)) - 1) * 13 * 1.35 + 30)
+        for i, (tags, _, tagline, draw, calib) in enumerate(sb[row]):
+            o.append(panel(MX + i * (PW + GAP), top, PW, PH, f"{row}{i + 1}", tags, tagline, draw, calib))
+        y = round(top + PH + caption_depth(sb[row]) + 42)
+    y -= 8
+    for line, weight, fill in footer_lines(sb):
+        o.append(tp(MX, y, line, width, 12.5, weight=weight, fill=fill, lh=1.3))
+        y += len(wrap(line, width, 12.5)) * 16.25 + 4
+    return svg_doc(W, round(y + 10), "\n".join(o)), round(y + 10)
 
 
 def storyboard_row(sb, row):
     """One row's five panels with tags but no taglines, for the deck."""
     body = "".join(
         panel(4 + i * (PW + GAP), 12, PW, PH, f"{row}{i + 1}", tags, None, draw, calib)
-        for i, (tags, _, draw, calib) in enumerate(sb[row])
+        for i, (tags, _, _, draw, calib) in enumerate(sb[row])
     )
     return svg_doc(ROW_W, ROW_H, body)
 

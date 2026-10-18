@@ -1,52 +1,77 @@
 # Interaction Walkthrough storyboards (Week 6)
 
-These are the storyboards and slide deck for the Interaction Walkthrough on Oct 20. The handout says the walkthrough presents the AI features named in Section 2 of our signed specification (Development Contract, Appendix A), so there is one storyboard per feature:
+These are the storyboards and slide deck for the Interaction Walkthrough. The handout is "Team Assignment: Storyboards for the Interaction Walkthrough":
+- **Presentation:** Tue Oct 20, 12 to 15 minutes.
+- **Materials due:** Wed Oct 21, 11:30 pm.
 
-- F1, criteria-tree drafting;
-- F2, evidence citation with two-stage verification;
-- F3, case decision and documentation request.
+The handout says the AI features to storyboard are the ones in Section 2 of our signed specification (Development Contract, Appendix A).
 
-Each storyboard has an A row (PolicyLens is right) and a B row (PolicyLens is wrong). Each row has five panels, and every panel carries a stage and guideline tag (Amershi et al., 2019) and a one-sentence tagline. One person carries the thread through all three, and Stages 6 and 7 appear between the storyboards.
+**Team Policy Lens · Project: PolicyLens**
 
-**Reader and golden thread:** Rosa, a utilization management (UM) nurse at a Medicare Advantage plan. Rosa, the policy analyst and the patients (Mr. Diaz, Mr. Lee, Mr. Park, Mr. Ruiz, Ms. Chen) are fictional, and every case is synthetic.
+- **Path 1:** three AI features, each storyboarded as an A and B pair, six storyboards in all.
+- **AI features and their Yang et al. level:**
+  - **F1, criteria-tree drafting.** Level 2: a fixed, pinned language model whose output, a drafted checklist, is open-ended.
+  - **F2, evidence citation with two-stage verification.** Level 2: open-ended quotes from a fixed model; the separate verifier on top returns one of three verdicts.
+  - **F3, case decision and documentation request.** Level 1: a fixed capability with three possible outcomes.
+  - No feature keeps learning after deployment. Capability changes only when a tested release ships, which the bridges between storyboards show.
+- **Stakeholders who appear:**
+  - **Reader of every storyboard:** Rosa, the UM nurse from our stakeholder map.
+  - **Also appearing:** the policy analyst (F1), the physician reviewer (F2), the PA coordinator at the doctor's office (F3), and the patients (Mr. Diaz, Mr. Lee, Mr. Park, Mr. Ruiz, Ms. Chen).
+  - All of them are fictional, and every case is synthetic.
 
-**Slide deck:** [`PolicyLens_Interaction_Walkthrough.pptx`](PolicyLens_Interaction_Walkthrough.pptx) has 11 slides for the 15-minute slot:
+## The slide deck
 
-1. Title
-2. What PolicyLens does: the high-level workflow, with F1 to F3 marked
-3. to 10. One slide per storyboard row (A, then B), with a bridge slide after storyboards 1 and 2
-11. Where each feature fails, and who catches it
+[`PolicyLens_Interaction_Walkthrough.pptx`](PolicyLens_Interaction_Walkthrough.pptx) has 13 slides:
 
-On the storyboard slides the panels are images and the taglines are editable text. Speaker notes carry each row's full story.
+1. **First page:** team, project, path, features with Yang levels, stakeholders
+2. **What PolicyLens does:** the high-level workflow, with F1 to F3 marked
+3. **to 10. One slide per storyboard, A then B, with a bridge slide after storyboards 1 and 2.** Each storyboard slide carries:
+   - its title (feature, and A or B) and its reader;
+   - its five-sentence story;
+   - the panels, with tags and short taglines;
+   - the panels where a person acts on the output.
+
+   Each B slide also names its Stage 4 and Stage 5 panels and its datasheet entry.
+11. **Guideline trade-offs we made**
+12. **What we changed after the Week 5 stranger test**
+13. **Where each feature fails, and who catches it**
+
+The panels are images, and the taglines are editable text. Speaker notes carry each story.
 
 ## The three AI features
 
 | # | AI feature (spec §2) | What the model produces | Who acts on it | Yang et al. level |
 |---|---|---|---|---|
-| F1 | Criteria-tree drafting | A checklist of 8 to 10 rules, each with its verbatim policy clause, a type and a claim | The policy analyst signs off every rule; Rosa decides the rules typed for judgment | Level 2: fixed capability, open-ended drafts |
-| F2 | Evidence citation with two-stage verification | The chart sentence for each rule, checked twice: found word for word, then judged by a separate verifier, with a support score | Rosa, on an escalated case, reads each quote in context and can override any rule | Level 2: open-ended quotes; the verifier itself is Level 1 (three verdicts) |
-| F3 | Case decision and documentation request | Approve, send to a nurse, or request a named missing record. There is no denial outcome | Rosa works her queue; the PA coordinator answers records requests | Level 1: three outcomes |
-
-Capability is fixed between releases. The bridges show what changes when a new version ships.
+| F1 | Criteria-tree drafting | A checklist of 8 to 10 rules, each with its verbatim policy clause, a type and a claim | The policy analyst signs off every rule; Rosa decides the rules typed for judgment | Level 2 |
+| F2 | Evidence citation with two-stage verification | The chart sentence for each rule, checked twice: found word for word, then judged by a separate verifier, with a support score | Rosa, on an escalated case, reads each quote in context and can override any rule | Level 2 (the verifier itself is Level 1) |
+| F3 | Case decision and documentation request | Approve, send to a nurse, or request a named missing record. There is no denial outcome | Rosa works her queue; the PA coordinator answers records requests | Level 1 |
 
 ## Storyboard 1: criteria-tree drafting (F1)
 
 ![Storyboard 1](png/storyboard-1-criteria-drafting.png)
 
-| Panel | Tag | Story |
-|---|---|---|
-| A1 | S1 / G1 | Before launch, the AI drafts Medicare's MRI policy into a checklist of rules, each quoting the policy word for word. |
-| A2 | S1 / G2 | Where the policy is vague, like “a reasonable trial,” it marks the rule for a nurse's judgment. |
-| A3 | S5 / G11 | The policy analyst checks every rule against its highlighted policy text and signs it off. *(calibration panel)* |
-| A4 | S2 / G4 | When Rosa opens a case, each rule shows the policy's own words beside it. |
-| A5 | S7 / G16 | The judgment rule comes to Rosa, and the record shows she decided it. |
-| B1 | S2 / G4 | Mr. Diaz did six weeks of medication and home exercise, but no formal physical therapy. |
-| B2 | S5 / G10 | The AI drafted the rule as therapy only, so it reads “not met”; the system can't deny, so the case goes to Rosa. |
-| B3 | S5 / G11 | Rosa's screen shows the policy's words beside the rule: the policy asks for conservative management, not just therapy. *(calibration panel)* |
-| B4 | S4 / G9 | Rosa marks the rule met for Mr. Diaz and writes why. |
-| B5 | S7 / G15 | Her note reaches the policy analyst, who opens a fix to the rule itself. |
+**F1 A story:** Before launch, the AI drafts Medicare's MRI policy into a checklist of rules, each quoting the policy word for word. Where the policy is vague, like “a reasonable trial,” it marks the rule for a nurse's judgment. The policy analyst checks every rule against its highlighted policy text and signs it off. When Rosa opens a case, each rule shows the policy's own words beside it. The judgment rule comes to Rosa, and the record shows she decided it.
 
-**Datasheet entry behind B** (proposal Appendix B.3, collection): our custom Synthea module records conservative care mostly as physical-therapy referrals, so a therapy-only rule passed every development case before sign-off.
+| Panel | Tag | Tagline |
+|---|---|---|
+| A1 | S1 / G1 | The AI drafts the policy into quoted rules. |
+| A2 | S1 / G2 | A vague rule is marked for a nurse to judge. |
+| A3 | S5 / G11 | The analyst checks every rule and signs off. *(calibration panel)* |
+| A4 | S2 / G4 | Rosa sees the policy's words beside each rule. |
+| A5 | S7 / G16 | Rosa decides the judgment rule, on record. |
+
+**F1 B story:** Mr. Diaz did six weeks of medication and home exercise, but no formal physical therapy. The AI drafted the rule as therapy only, so it reads “not met”; the system can't deny, so the case goes to Rosa. Rosa's screen shows the policy's words beside the rule: the policy asks for conservative management, not just therapy. Rosa marks the rule met for Mr. Diaz and writes why. Her note reaches the policy analyst, who opens a fix to the rule itself.
+
+| Panel | Tag | Tagline |
+|---|---|---|
+| B1 | S2 / G4 | Mr. Diaz had medication and exercise, not PT. |
+| B2 | S5 / G10 | Therapy-only rule: “not met,” so Rosa gets it. |
+| B3 | S5 / G11 | The policy's words: the rule is too narrow. *(calibration panel)* |
+| B4 | S4 / G9 | Rosa marks it met and writes why. |
+| B5 | S7 / G15 | Her note sends the analyst a fix to make. |
+
+- **A person acts:** A3 (the policy analyst signs off) and A5 (Rosa decides the judgment rule); B4 (Rosa marks the rule met).
+- **Datasheet entry behind B** (proposal Appendix B.3, collection): our custom Synthea module records conservative care mostly as physical-therapy referrals, so a therapy-only rule passed every development case before sign-off.
 
 ## Between storyboards 1 and 2: Stages 6 and 7
 
@@ -58,20 +83,28 @@ Capability is fixed between releases. The bridges show what changes when a new v
 
 ![Storyboard 2](png/storyboard-2-evidence-citation.png)
 
-| Panel | Tag | Story |
-|---|---|---|
-| A1 | S1 / G1 | Mr. Lee's case comes to Rosa because one rule needs her judgment; the others arrive with evidence. |
-| A2 | S2 / G4 | Under the four-week rule, the system highlights the sentence it found: “completed six weeks of physical therapy.” |
-| A3 | S5 / G11 | Two separate checks: the quote is word for word in Mr. Lee's chart, and a second model agrees it proves the rule. |
-| A4 | S1 / G2 | Rosa clicks the sentence and reads it in the full note before relying on it. *(calibration panel)* |
-| A5 | S7 / G16 | She decides the judgment rule and approves; the approval carries every sentence it relied on. |
-| B1 | S2 / G4 | Mr. Park's newest note says “started physical therapy last week.” |
-| B2 | S5 / G10 | The second check wrongly leans toward “proves the rule,” but its score is low, so the case goes to Rosa. |
-| B3 | S5 / G11 | Her screen shows the rule beside the sentence, with “found” and “proves” as separate checks and the low score. *(calibration panel)* |
-| B4 | S4 / G9, S7 / G15 | Rosa sees one week isn't four, marks the rule not met, and writes why. |
-| B5 | S7 / G16 | She passes the case to the physician reviewer, the only one who can deny. |
+**F2 A story:** Mr. Lee's case comes to Rosa because one rule needs her judgment; the others arrive with evidence. Under the four-week rule, the system highlights the sentence it found: “completed six weeks of physical therapy.” Two separate checks: the quote is word for word in Mr. Lee's chart, and a second model agrees it proves the rule. Rosa clicks the sentence and reads it in the full note before relying on it. She decides the judgment rule and approves; the approval carries every sentence it relied on.
 
-**Datasheet entry behind B** (proposal Appendix B.2, errors and noise): silver labels record what the generator meant, not what it wrote. Where a planted near-miss was labeled as support, the verifier learned to lean toward “proves.”
+| Panel | Tag | Tagline |
+|---|---|---|
+| A1 | S1 / G1 | Mr. Lee's case needs one judgment call. |
+| A2 | S2 / G4 | The four-week rule's sentence, highlighted. |
+| A3 | S5 / G11 | Two checks: in his chart, and proves the rule. |
+| A4 | S1 / G2 | Rosa reads the sentence in the full note. *(calibration panel)* |
+| A5 | S7 / G16 | She approves; the cited sentences go along. |
+
+**F2 B story:** Mr. Park's newest note says “started physical therapy last week.” The second check wrongly leans toward “proves the rule,” but its score is low, so the case goes to Rosa. Her screen shows the rule beside the sentence, with “found” and “proves” as separate checks and the low score. Rosa sees one week isn't four, marks the rule not met, and writes why. She passes the case to the physician reviewer, the only one who can deny.
+
+| Panel | Tag | Tagline |
+|---|---|---|
+| B1 | S2 / G4 | Mr. Park: “started PT last week.” |
+| B2 | S5 / G10 | The verifier leans “proves,” but scores low. |
+| B3 | S5 / G11 | Rule, sentence and both checks, side by side. *(calibration panel)* |
+| B4 | S4 / G9, S7 / G15 | One week isn't four: Rosa marks it not met. |
+| B5 | S7 / G16 | Only a physician can deny; it goes there. |
+
+- **A person acts:** A4 (Rosa reads the quote in its note) and A5 (she decides and approves); B4 (Rosa marks the rule not met) and B5 (she passes the case on).
+- **Datasheet entry behind B** (proposal Appendix B.2, errors and noise): silver labels record what the generator meant, not what it wrote. Where a planted near-miss was labeled as support, the verifier learned to lean toward “proves.”
 
 ## Between storyboards 2 and 3: Stages 6 and 7
 
@@ -83,31 +116,61 @@ Capability is fixed between releases. The bridges show what changes when a new v
 
 ![Storyboard 3](png/storyboard-3-case-decision.png)
 
-| Panel | Tag | Story |
+**F3 A story:** Overnight, the system sorts new MRI requests: approved, waiting for records, or waiting for a nurse. Ms. Chen's worsening foot weakness is a clear red flag, so her MRI is approved at once. Mr. Ruiz's chart shows no therapy, so instead of denying, the system asks his doctor's office for that record. Rosa's queue holds only the cases that need her, each with the open rule and why. When the office sends Mr. Ruiz's therapy record, the case re-runs and is approved.
+
+| Panel | Tag | Tagline |
 |---|---|---|
-| A1 | S1 / G1 | Overnight, the system sorts new MRI requests: approved, waiting for records, or waiting for a nurse. |
-| A2 | S2 / G3 | Ms. Chen's worsening foot weakness is a clear red flag, so her MRI is approved at once. |
-| A3 | S5 / G11 | Mr. Ruiz's chart shows no therapy, so instead of denying, the system asks his doctor's office for that record. |
-| A4 | S1 / G2 | Rosa's queue holds only the cases that need her, each with the open rule and why. *(calibration panel)* |
-| A5 | S7 / G16 | When the office sends Mr. Ruiz's therapy record, the case re-runs and is approved. |
-| B1 | S2 / G4 | Ms. Chen's note says “No numbness; worsening weakness in her foot.” |
-| B2 | S5 / G10 | The system wrongly lets the “no” cover both findings, but its three readings of the chart disagree. |
-| B3 | S2 / G3 | A possible red flag never becomes a records request, so the case goes straight to Rosa, marked as one. |
-| B4 | S5 / G11 | Rosa's screen shows the sentence and says the readings disagree. *(calibration panel)* |
-| B5 | S4 / G9, S7 / G15 | Rosa sees the weakness is real, approves the urgent MRI, and writes why. |
+| A1 | S1 / G1 | Overnight, new requests are sorted three ways. |
+| A2 | S2 / G3 | Ms. Chen's clear red flag: approved at once. |
+| A3 | S5 / G11 | No therapy record: the office is asked for it. |
+| A4 | S1 / G2 | Rosa's queue holds only cases needing her. *(calibration panel)* |
+| A5 | S7 / G16 | The record arrives; the re-run approves. |
 
-**Datasheet entry behind B** (proposal Appendix B.3, collection): negation is planted as one short clause, such as “denies radiculopathy,” so a “no” followed by a separate finding in the same sentence never appears.
+**F3 B story:** Ms. Chen's note says “No numbness; worsening weakness in her foot.” The system wrongly lets the “no” cover both findings, but its three readings of the chart disagree. A possible red flag never becomes a records request, so the case goes straight to Rosa, marked as one. Rosa's screen shows the sentence and says the readings disagree. Rosa sees the weakness is real, approves the urgent MRI, and writes why.
 
-The A row's records request follows the team's in-class sketches from Week 5: instead of denying, PolicyLens asks for the missing record, and the case is approved once it arrives.
+| Panel | Tag | Tagline |
+|---|---|---|
+| B1 | S2 / G4 | Ms. Chen: “No numbness; worsening weakness.” |
+| B2 | S5 / G10 | The “no” is misread; the readings disagree. |
+| B3 | S2 / G3 | Possible red flag: to Rosa, never a request. |
+| B4 | S5 / G11 | Rosa sees the sentence and the disagreement. *(calibration panel)* |
+| B5 | S4 / G9, S7 / G15 | Rosa approves the urgent MRI and writes why. |
 
-## Checks against the Week 5 rubric
+- **A person acts:** A4 (Rosa works her queue) and A5 (the PA coordinator sends the record); B5 (Rosa approves the urgent MRI).
+- **Datasheet entry behind B** (proposal Appendix B.3, collection): negation is planted as one short clause, such as “denies radiculopathy,” so a “no” followed by a separate finding in the same sentence never appears.
 
-- **Every B shows Stage 4 and Stage 5.**
-  - Stage 4 is G9 each time: Rosa corrects the output.
-  - Stage 5 is G10 (the system holds back) and G11 (it shows why).
-- **No oracle, no missing human.** A person acts in every row, and every row has a calibration panel.
-- **Guidelines covered:** G1 to G4, G9 to G11, and G13 to G18. G5 to G8 and G12 are not used.
-- **Time cues appear only where timing matters:** the calendar in storyboard 2 B (one week of therapy, not four) and the clock in storyboard 3 A (an urgent MRI within minutes).
+## What we changed after the Week 5 stranger test
+
+The other team's feedback was: **“Label the diagrams properly.”** All six storyboards are new since Week 5, and each one answers that:
+
+- Every panel has a short tagline and its guideline tag, and each storyboard opens with its reader and its written story.
+- Every person is named under their figure, and every screen, note and request carries a title.
+- Each row is marked A (right) or B (wrong), and the calibration panel says so.
+- Our Week 5 pair, a PA coordinator facing a missed outside-clinic record, became Storyboard 3. The records request now names the exact rule, and Rosa carries the thread through all three features.
+
+## Guideline trade-offs we made
+
+| Trade-off | The tension | How the storyboards settle it |
+|---|---|---|
+| G3 vs. G10 | Act fast, or hold back when unsure? | A clear red flag is approved at once (G3); a doubtful one goes to Rosa instead (G10). |
+| G2 vs. G11 | Show a score, or show the evidence? | The support score (G2) never appears without the sentence and the rule (G11), so a bare number can't invite overtrust. |
+| G10 vs. G1 | Escalate more, or keep Rosa's queue short? | Every escalation costs Rosa time, so her queue says why each case is there and she works only the open rule. |
+| G13 vs. G14 | Learn from Rosa, or change cautiously? | Her corrections become test cases (G13), and a new version ships only after passing them, with a notice of what changed (G14, G18). |
+
+## Checklist against the handout
+
+| The handout asks for | Where it is |
+|---|---|
+| Path, AI features, Yang level for each, stakeholders, team and project name on the first page | Slide 1; the top of this README |
+| Three to five panels, one per sentence of a written story | Five panels and five story sentences per storyboard |
+| A named reader | "Reader:" on every storyboard slide, and in each PNG's subtitle |
+| A short tagline under each panel | Under every panel, at most about 46 characters |
+| A guideline tag on every panel | Every panel; the stage is added (for example S5 / G10) |
+| A panel where a person acts on the output | Named on every storyboard slide ("A person acts on the output") |
+| Each B: a Stage 5 panel, a Stage 4 panel, and the datasheet entry | The footer of every B slide and PNG |
+| Stages 6 and 7 between storyboards (Path 1, one reader) | The two bridge slides |
+| What changed after the Week 5 stranger test | Slide 12 |
+| Each storyboard's title (feature, and A or B), reader, story, then panels | Each storyboard slide, in that order |
 
 ## How the storyboards match the specification
 
@@ -124,8 +187,8 @@ The A row's records request follows the team's in-class sketches from Week 5: in
 ## Open points for the team
 
 1. **Conservative care in the Synthea module (B5.1, Track B).** Storyboard 1 B depends on the module planting conservative care beyond physical therapy (medication, home exercise). If it doesn't, a therapy-only rule would pass every dev case, as the B shows.
-2. **"The readings disagree" is structural confidence:** agreement across the three extraction samples (D-005). It never means asking a model how sure it is. The red-flag routing rule in storyboard 3 B is now in the spec (F3) and still has to be added to PLAN.md §5 (C10.1).
-3. **The support score is the local verifier's probability,** not an LLM's self-reported confidence (D-005). That is why the captions say "score."
+2. **"The readings disagree" is structural confidence:** agreement across the three extraction samples (D-005). It never means asking a model how sure it is.
+3. **The support score is the local verifier's probability,** not an LLM's self-reported confidence (D-005).
 4. **The review report (A11.1)** needs:
    - the policy clause beside each rule (acceptance criterion 3);
    - met and not-met controls with a logged reason (criterion 7).
@@ -134,7 +197,7 @@ The A row's records request follows the team's in-class sketches from Week 5: in
 5. **What is envisioned rather than built:**
    - The release notes in both bridges.
    - The support-score setting.
-   - Corrections becoming verifier test cases. In this project the verifier is retrained offline and validated on gold dev.
+   - Corrections becoming verifier test cases.
    - Checklist version 2 itself is real: tree versions with decision records and full re-runs are in the spec.
 6. **Counts and case numbers** in 3 A1 and 3 A4 are illustrative.
 
@@ -147,8 +210,8 @@ uv run --no-project --python 3.12 docs/storyboards/make_storyboards.py --png
 uv run --no-project --python 3.12 --with python-pptx==1.0.2 docs/storyboards/make_deck.py
 ```
 
-The first command does two things:
+`make_storyboards.py` holds all the content: stories, taglines, tags, readers, datasheet entries, the stranger-test changes and the trade-offs. The first command does two things:
 - It rewrites the SVGs next to this file, plus caption-free rows in `rows/` for the deck.
 - With `--png`, it renders all of them to `png/` at 2x with headless Chrome or Edge. Set `CHROME` to the browser's path if it isn't found.
 
-The second command builds the deck from `png/rows/`, and takes the taglines and footers from `make_storyboards.py`, so the two never drift apart. Edit the stories there, not in the SVGs or the deck.
+The second command builds the deck from `png/rows/` and the same content. Edit the stories in `make_storyboards.py`, never in the SVGs or the deck.

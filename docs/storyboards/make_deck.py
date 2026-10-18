@@ -153,20 +153,25 @@ def card(slide, x, y, w, h, title, body, tag=None, fill=GREY_BG, line=LINE, titl
 
 
 # ---- Slides ------------------------------------------------------------------
-def title_slide(prs):
-    slide = new_slide(prs, "PolicyLens", dark=True, size=54)
-    slide.shapes.title.top, slide.shapes.title.height = Inches(1.9), Inches(1.1)
-    text(slide, MARGIN + 0.1, 3.0, 11.5, 0.6, "Interaction Walkthrough: three AI features, each shown right and wrong", 24, color=ICE)
-    text(slide, MARGIN + 0.1, 3.6, 11.5, 0.5, "Auditable decision support for prior authorization of lumbar spine MRI", 18, color=WHITE)
-    x = MARGIN + 0.1
-    for label in ["F1 · Criteria-tree drafting", "F2 · Evidence citation", "F3 · Case decision"]:
-        w = text_width(label, 15) + 0.5
-        pill(slide, x, 4.55, label, size=15, w=w, h=0.44)
-        x += w + 0.25
-    text(slide, MARGIN + 0.1, 6.35, 11.5, 0.4, "Team Policy Lens · CS6170 AI Capstone, Northeastern University · October 20, 2026", 14, color=ICE)
+def first_page(prs):
+    """The handout's first page: team and project, the path, each AI feature with its Yang level, and the stakeholders."""
+    slide = new_slide(prs, "PolicyLens · Interaction Walkthrough", dark=True, size=38)
+    text(slide, MARGIN + 0.1, 1.05, 12.3, 0.4,
+         "Team Policy Lens · Project: PolicyLens · CS6170 AI Capstone, Northeastern University · October 20, 2026", 15, color=ICE)
+    text(slide, MARGIN + 0.1, 1.6, 12.3, 0.45, sb.PATH, 20, True, WHITE)
+    w, gap, y, h = 3.95, 0.25, 2.2, 2.8
+    for i, s in enumerate(sb.STORYBOARDS):
+        x = MARGIN + 0.1 + i * (w + gap)
+        box(slide, x, y, w, h, WHITE, name=f"Card: {s['feature']}")
+        pill(slide, x + 0.2, y + 0.22, s["feature"], size=13, w=0.55, h=0.34)
+        text(slide, x + 0.88, y + 0.17, w - 1.05, 0.75, s["name"], 15, True, NAVY)
+        text(slide, x + 0.2, y + 0.95, w - 0.4, 0.95, s["what"], 13, color=MUTED)
+        text(slide, x + 0.2, y + 1.95, w - 0.4, 0.8, [("Yang et al. ", True, BLUE), (s["yang"], False, NAVY)], 13)
+    text(slide, MARGIN + 0.1, 5.15, 12.3, 0.4, sb.YANG_NOTE, 13, color=ICE, italic=True)
+    text(slide, MARGIN + 0.1, 5.7, 12.3, 1.0, [("Stakeholders who appear:  ", True, WHITE), (sb.STAKEHOLDERS, False, ICE)], 15)
     slide.notes_slide.notes_text_frame.text = (
-        "Three AI features from our signed specification (Appendix A, Section 2). Each has a storyboard where PolicyLens is right (A) "
-        "and one where it is wrong (B). Rosa, a UM nurse, carries the thread through all three."
+        "Path 1: our signed specification (Appendix A, Section 2) lists three AI features, and each has a storyboard where PolicyLens is "
+        "right (A) and one where it is wrong (B). Rosa, a UM nurse, carries the thread through all three."
     )
 
 
@@ -213,23 +218,26 @@ def row_slide(prs, s, row):
     slide = new_slide(prs, f"{s['feature']} · {s['name']}")
     label = "A · PolicyLens is right" if right else "B · PolicyLens is wrong"
     pill(slide, SLIDE_W - MARGIN - 2.9, 0.52, label, GREEN_BG if right else RED_BG, GREEN if right else RED, GREEN if right else RED, 14, w=2.8, h=0.4)
-    text(slide, MARGIN + 0.1, 1.05, 12.3, 0.6, s["summary"], 15, color=MUTED)
+    story = sb.story(s, row)
+    text(slide, MARGIN + 0.1, 1.05, 12.3, 0.35, [("Reader: ", True, NAVY), (sb.READER, False, NAVY)], 15)
+    text(slide, MARGIN + 0.1, 1.42, 12.3, 0.95, [("Story: ", True, MUTED), (story, False, MUTED)], 13)
     img_w = SLIDE_W - 2 * MARGIN
     scale = img_w / sb.ROW_W  # inches per pixel of the row image
-    top = 1.85
+    top = 2.45
     slide.shapes.add_picture(str(ROWS / f"{s['file']}-{row}.png"), Inches(MARGIN), Inches(top), width=Inches(img_w))
     cap_top = top + (12 + sb.PH) * scale + 0.1
-    for i, (_, tagline, _, _) in enumerate(s[row]):
+    for i, (_, _, tagline, _, _) in enumerate(s[row]):
         x = MARGIN + (4 + i * (sb.PW + sb.GAP)) * scale
-        text(slide, x, cap_top, sb.PW * scale, 1.75, tagline, 16, align=PP_ALIGN.CENTER, name=f"Tagline {row}{i + 1}")
+        text(slide, x, cap_top, sb.PW * scale, 0.85, tagline, 16, align=PP_ALIGN.CENTER, name=f"Tagline {row}{i + 1}")
+    acts = s["acts_A"] if right else s["acts_B"]
     if right:
-        text(slide, MARGIN + 0.1, 5.9, 12.3, 0.5, s["who_acts"], 15, True)
-        text(slide, MARGIN + 0.1, 6.4, 12.3, 0.5,
+        text(slide, MARGIN + 0.1, 5.4, 12.3, 0.45, f"A person acts on the output: {acts}.", 15, True)
+        text(slide, MARGIN + 0.1, 5.9, 12.3, 0.45,
              "Calibration panel: where the person decides whether to rely on the output.", 13, color=MUTED, italic=True)
     else:
-        text(slide, MARGIN + 0.1, 5.65, 12.3, 0.75, s["stages"].replace("   ", "  "), 14, True)
-        text(slide, MARGIN + 0.1, 6.35, 12.3, 0.8, s["datasheet"], 13, color=MUTED)
-    story = " ".join(tagline for _, tagline, _, _ in s[row])
+        text(slide, MARGIN + 0.1, 5.35, 12.3, 0.4, f"A person acts on the output: {acts}.", 14, True)
+        text(slide, MARGIN + 0.1, 5.73, 12.3, 0.7, s["stages"].replace("   ", "  "), 14, True)
+        text(slide, MARGIN + 0.1, 6.43, 12.3, 0.75, s["datasheet"], 13, color=MUTED)
     notes = f"Story {row}: {story}"
     if not right:
         notes += f"\n\n{s['datasheet']}"
@@ -245,6 +253,34 @@ def bridge_slide(prs, br):
     img_h = img_w * sb.ROW_H / (sb.BRIDGE_W + 8)
     text(slide, x, 1.85 + img_h + 0.2, img_w, 1.0, br["tagline"], 20, align=PP_ALIGN.CENTER)
     slide.notes_slide.notes_text_frame.text = br["tagline"]
+
+
+def tradeoffs_slide(prs):
+    slide = new_slide(prs, "Guideline trade-offs we made")
+    text(slide, MARGIN + 0.1, 1.05, 12.3, 0.45, "Where two Amershi et al. guidelines pull apart, and how the storyboards settle it.", 16, color=MUTED)
+    w, h, gap = 6.05, 2.25, 0.25
+    for i, (tag, question, answer) in enumerate(sb.TRADEOFFS):
+        x = MARGIN + 0.1 + (i % 2) * (w + gap)
+        y = 1.7 + (i // 2) * (h + gap)
+        box(slide, x, y, w, h, GREY_BG, LINE, name=f"Card: {tag}")
+        pill(slide, x + 0.2, y + 0.2, tag, size=13, h=0.34)
+        text(slide, x + 0.2, y + 0.65, w - 0.4, 0.4, question, 16, True)
+        text(slide, x + 0.2, y + 1.1, w - 0.4, h - 1.2, answer, 14, color=MUTED)
+    slide.notes_slide.notes_text_frame.text = " ".join(f"{tag}: {answer}" for tag, _, answer in sb.TRADEOFFS)
+
+
+def stranger_test_slide(prs):
+    slide = new_slide(prs, "What we changed after the Week 5 stranger test")
+    box(slide, MARGIN + 0.1, 1.35, 4.0, 4.6, NAVY, name="Card: feedback")
+    text(slide, MARGIN + 0.4, 1.65, 3.4, 0.4, "The other team's feedback", 15, True, ICE)
+    text(slide, MARGIN + 0.4, 2.2, 3.4, 2.0, f"“{sb.STRANGER_TEST['feedback']}”", 30, True, WHITE)
+    text(slide, MARGIN + 0.4, 4.6, 3.4, 1.2, "Applied to all six storyboards, which are new since Week 5.", 14, color=ICE)
+    x, w = MARGIN + 4.45, SLIDE_W - MARGIN - 0.1 - (MARGIN + 4.45)
+    for i, change in enumerate(sb.STRANGER_TEST["changes"]):
+        y = 1.35 + i * 1.18
+        pill(slide, x, y + 0.05, str(i + 1), size=14, w=0.46, h=0.4)
+        text(slide, x + 0.65, y, w - 0.65, 1.1, change, 16)
+    slide.notes_slide.notes_text_frame.text = f"Feedback: {sb.STRANGER_TEST['feedback']} " + " ".join(sb.STRANGER_TEST["changes"])
 
 
 def closing_slide(prs):
@@ -282,13 +318,15 @@ def main():
     props.subject, props.keywords, props.comments, props.category = "CS6170 AI Capstone, Week 6", "", "", ""
     props.revision = 1
     props.created = props.modified = datetime.now()  # the template's own dates are from 2013
-    title_slide(prs)
+    first_page(prs)
     context_slide(prs)
     for i, s in enumerate(sb.STORYBOARDS):
         row_slide(prs, s, "A")
         row_slide(prs, s, "B")
         if i < len(sb.BRIDGES):
             bridge_slide(prs, sb.BRIDGES[i])
+    tradeoffs_slide(prs)
+    stranger_test_slide(prs)
     closing_slide(prs)
     prs.save(OUT)
     print(f"wrote {len(prs.slides)} slides to {OUT}")

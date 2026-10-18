@@ -14,7 +14,7 @@
 
 \setcounter{section}{0}
 \section{Parties and roles}
-This contract is between the \emph{originator} of PolicyLens and the \emph{team} that builds it, for the CS6170 AI Capstone, Fall 2026.
+This contract is between the \emph{originator} of PolicyLens and the \emph{team} that builds it for the CS6170 AI Capstone, Fall 2026.
 
 {\small\renewcommand{\arraystretch}{1.1}
 \begin{tabularx}{\linewidth}{@{}L{2.05in}L{0.75in}Y@{}}
@@ -27,13 +27,15 @@ Name & Party & Role on the project\\
 \bottomrule
 \end{tabularx}}
 
-As the course instructor directed on October 13, 2026, the originator signs this contract and the NDA as the originator only, not as a team member, and still builds Track A under the same plan.
-Because the originator therefore helps build work they also accept, acceptance is decided only by the testable criteria in Appendix A, Section~7, and the instructor settles any disagreement (Clause~6).
+As the course instructor directed on October 13, 2026, the originator signs this contract and the NDA as the originator only, not as a team member, and still builds Track A under the same plan. The Originator both helps build the system and decides whether it is accepted. To keep this fair, acceptance depends only on the testable criteria in Appendix A, Section~7, and if the Parties disagree, the instructor decides (Clause~7).
 
-\section{What the team will build}
-PolicyLens, as specified in Appendix A, which is part of this contract: decision support for prior-authorization review of lumbar spine MRI under Medicare's public policy LCD L34220.
-It cites the chart sentence that decides each policy criterion, checks every citation twice, and returns \out{AUTO\_APPROVE}, \out{ESCALATE} or \out{INSUFFICIENT\_DOCUMENTATION}. It never issues a denial.
+\section{Scope of Work}
+The Team will build PolicyLens as described in the Specification (Appendix A, which forms part of this Contract): decision support for prior-authorization review of lumbar spine MRI under Medicare’s public policy LCD L34220. It cites the chart sentence that decides each criterion, checks every citation
+twice, and returns \out{AUTO\_APPROVE}, \out{ESCALATE} or \out{INSUFFICIENT\_DOCUMENTATION} .It never issues a denial.
 Appendix A takes precedence over the proposal, the team stakeholder map and the datasheet, and lists where it differs from them and why.
+
+
+
 
 \section{The originator's commitments}
 \begin{itemize}
@@ -49,25 +51,35 @@ Appendix A takes precedence over the proposal, the team stakeholder map and the 
 \item \lead{Acceptance.} At the Week~13 showcase (December 8, 2026) the team demonstrates every acceptance criterion in Appendix A, Section~7, or states in writing beforehand which one is not met and why.
 \item \lead{Contact schedule,} as agreed in the originator meeting: a 15--20 minute sync every Wednesday; questions in the team WhatsApp group, answered within one working day; task status on the repository's GitHub issues; a short written status note before each milestone.
 \item \lead{Honest reporting.} Every reported rate carries a Wilson 95\% interval, gold and silver results are reported separately, the holdouts are opened only at the two scheduled reads, and a result that misses its target is reported, not dropped.
-\item \lead{Confidentiality.} The team follows the attached NDA.
 \item \lead{Pre-agreed scope cuts.} If the Week~7 gate is missed (baseline numbers by October 27), the team applies the scope-cut ladder in Appendix A, Section~6, in order, and tells the originator in writing within one working day. These cuts need no amendment.
 \end{itemize}
 
+\section{Confidentiality}
+Every Party, the Originator included, follows the attached NDA.
+
 \section{Changing the scope}
-Either party asks for a change in writing (email, or a GitHub issue labeled \texttt{change-request}), stating what would change, why, and its effect on the deliverables, timeline and acceptance criteria.
-The parties discuss it at the next weekly sync, or within two working days if a milestone is less than a week away.
-An agreed change takes effect only as a numbered written amendment signed by the originator and every team member, attached to this contract, and recorded as a decision record in the repository.
-A change to a scoping condition also needs the instructor's written approval. Until an amendment is signed, Appendix A applies as signed.
+\begin{itemize}
+\item \lead{Request.} Either party asks for a change in writing (email, or a GitHub issue labeled \texttt{change-request}), stating what would change, why, and its effect on the deliverables, timeline and acceptance criteria.
+\item \lead{Discussion.} The parties discuss it at the next weekly sync, or within two working days if a milestone is less than a week away.
+\item \lead{Amendment.} An agreed change takes effect only as a numbered written amendment signed by the originator and every team member, attached to this contract and recorded as a decision record in the repository. A change to a scoping condition also needs the instructor's written approval.
+\item \lead{Until then,} Appendix A applies as signed.
+\end{itemize}
 
 \section{Term, acceptance and disagreements}
-This contract runs from the last signature until the final report is submitted on December 15, 2026.
-The work is accepted when every criterion in Appendix A, Section~7 has been demonstrated at the showcase or checked in the repository; the originator confirms acceptance, or lists the criteria not met, in writing within three days of the showcase.
-A disagreement is raised first at the weekly sync; if it is not settled within a week, the course instructor decides.
-This is a course document for teaching, not legal advice or a binding legal contract.
+\begin{itemize}
+\item \lead{Term.} This contract runs from the last signature until the final report is submitted on December 15, 2026.
+\item \lead{Acceptance.} The work is accepted when every criterion in Appendix A, Section~7 has been demonstrated at the showcase or checked in the repository. The originator confirms acceptance, or lists the criteria not met, in writing within three days of the showcase.
+\item \lead{Disagreements.} A disagreement is raised first at the weekly sync; if it is not settled within a week, the course instructor decides.
+\item \lead{Status.} This is a course document for teaching, not legal advice or a binding legal contract.
+\end{itemize}
 
 \section{Signatures}
 Signed by the originator and every team member. Electronic signatures are accepted.
 
-\signer{\Originator}{Originator}
-\signer{\MemberB}{Team member (Track B)}
-\signer{\MemberC}{Team member (Track C)}
+\vspace{22pt}
+\noindent{\small
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.31\linewidth}@{\hspace{0.035\linewidth}}>{\raggedright\arraybackslash}p{0.31\linewidth}@{\hspace{0.035\linewidth}}>{\raggedright\arraybackslash}p{0.31\linewidth}@{}}
+\rule{\linewidth}{0.4pt} & \rule{\linewidth}{0.4pt} & \rule{\linewidth}{0.4pt}\\[-2pt]
+\Originator, Originator & \MemberB, Team member (Track B) & \MemberC, Team member (Track C)\\[16pt]
+Date: \rule{0.7\linewidth}{0.4pt} & Date: \rule{0.7\linewidth}{0.4pt} & Date: \rule{0.7\linewidth}{0.4pt}
+\end{tabular}}

@@ -2,15 +2,15 @@
 % Draws on: the proposal (Sections 1-6), the team stakeholder map (proposal Appendix A),
 % the datasheet (proposal Appendix B), the governance plan (C) and the workplan (D).
 \begin{center}
-{\Large\bfseries Appendix A.\enspace Specification\par}
+{\phantomsection\label{spec:top}\Large\bfseries Appendix A.\enspace Specification\par}
 \vspace{1pt}
-{\small Part of the Development Contract for PolicyLens. Changes from earlier documents are listed at the end.\par}
+{\small Part of the Development Contract for PolicyLens. Changes from earlier documents are \hyperref[spec:changes]{listed at the end}.\par}
 \end{center}
 
 \small
 \setlength{\parskip}{3pt}
 \setcounter{section}{0}
-\section{Problem and users}
+\section{Problem and users}\label{spec:problem}
 A health plan's utilization-management (UM) nurse reviewing a prior-authorization (PA) request for a lumbar spine MRI reads the coverage policy and searches the patient's chart by hand for every criterion. It is slow, reviewers disagree on the same case, and the reasoning is rarely written down where the provider or patient can check it.
 PolicyLens turns Medicare's \emph{Lumbar MRI} policy, LCD L34220, into a tree of 8--10 typed criteria, cites for each one the chart sentence that decides it, and checks every citation twice: the quote must appear word for word at its stated position, and a separate verifier must agree that it supports the criterion.
 It returns \out{AUTO\_APPROVE}, \out{ESCALATE} or \out{INSUFFICIENT\_DOCUMENTATION}, and never denies.
@@ -22,7 +22,7 @@ the \emph{PA coordinator at the ordering practice} answers documentation request
 The drafted criteria are verified by the policy steward on the team, the map's \emph{clinical policy analyst}: a maintainer, not a user.
 Patients are affected without acting: a false hold delays their imaging, worst when red flags are present, and a false approval brings low-value imaging and cost-sharing.
 
-\section{AI features}
+\section{AI features}\label{spec:features}
 An AI feature is one where a model produces an output and a person acts on it. PolicyLens has three; policy parsing, FHIR rendering and the tree walk are deterministic. Storyboards A (system right) and B (system wrong) for each feature are presented at the Interaction Walkthrough on October 20.
 
 {\footnotesize\renewcommand{\arraystretch}{1.1}
@@ -31,7 +31,7 @@ An AI feature is one where a model produces an output and a person acts on it. P
 Feature & Specification\\
 \midrule
 \endhead
-F1.\ Criteria-tree drafting &
+\phantomsection\label{spec:f1}F1.\ Criteria-tree drafting &
 \textbf{Input:} the pinned text of LCD L34220 version 40, with character offsets.
 \textbf{Output:} an LLM-drafted AND/OR tree of 8--10 leaf criteria, each with its verbatim policy clause and offsets, a type (\out{OBJECTIVE}, \out{TEMPORAL}, \out{JUDGMENT} or \out{UNRESOLVABLE}) and a one-sentence claim about the patient.
 \textbf{Who acts:} the policy steward checks and signs off every node before the tree is frozen on October 27.
@@ -43,26 +43,26 @@ F2.\ Evidence citation with two-stage verification &
 \textbf{Who acts:} the UM nurse, on an escalated case, reads each criterion's policy clause beside its highlighted evidence, sees \enquote{quote found} and \enquote{supports the criterion} separately, and can override any criterion; overrides are logged.
 \textbf{When wrong:} a quote that is not verbatim, or comes from another patient's chart, is dropped and logged, never shown. A real quote that does not support the criterion, such as a near-miss (\enquote{started PT last week} against four weeks of conservative care) or a negation (\enquote{denies saddle anesthesia}), fails stage~2, so the criterion is not met and the case cannot auto-approve. Missed evidence makes a criterion \out{NOT\_DOCUMENTED}, never \out{NOT\_MET}. If stage~2 disagrees with the gold-dev support labels on more than 10\% of spans, measured before holdout read \#1 and recorded in a decision record, it becomes advisory: it can force an escalation, never an approval.\\
 \addlinespace
-F3.\ Case decision and documentation request &
+\phantomsection\label{spec:f3}F3.\ Case decision and documentation request &
 \textbf{Input:} the verified criterion results from F2 and each criterion's type.
 \textbf{Output:} \out{AUTO\_APPROVE}, \out{ESCALATE} or \out{INSUFFICIENT\_DOCUMENTATION}, the last with the undocumented criteria worded as a records request; a structural confidence score from criterion types, retrieval agreement, agreement across three extraction samples and stage-2 scores, never a model's self-report; and a Da Vinci PAS-shaped response whose only actions are \emph{certified} and \emph{pended}.\\
 % F3 continues in a second row so the table can break across the page here.
 &
-\textbf{Who acts:} the UM nurse works the escalations and the PA coordinator answers documentation requests; an auto-approved case goes to no reviewer (Section~8).
+\textbf{Who acts:} the UM nurse works the escalations and the PA coordinator answers documentation requests; an auto-approved case goes to no reviewer (\hyperref[spec:conditions]{Section~8}).
 \textbf{When wrong:} approval needs a path of \out{OBJECTIVE} or \out{TEMPORAL} criteria, all \out{MET}, with every span passing both stages and confidence above a threshold set on dev data; anything else escalates, and \out{JUDGMENT} and \out{UNRESOLVABLE} criteria always do. A clearly documented red flag approves at once, as the policy allows; a possible red flag with conflicting evidence or low confidence escalates to the nurse, never to a documentation request. A missed record, such as therapy at an outside clinic noted only in shorthand, yields a documentation request naming the exact criterion, never a denial; the coordinator points to the record and the case is re-run.\\
 \bottomrule
 \end{xltabular}}
 
-\section{Data}
+\section{Data}\label{spec:data}
 \begin{itemize}
 \item \lead{Sources.} \emph{Policy:} LCD L34220 \emph{Lumbar MRI} (Noridian, jurisdictions JE and JF), version 40, effective October 23, 2025, from the CMS Medicare Coverage Database, pinned by SHA-256 and retrieval date. \emph{Patients:} at least 600 Synthea patients (Apache-2.0), skewed to Medicare ages, from a custom low-back-pain module. \emph{Notes:} Google Gemma~4 31B writes 1--3 notes per case with planted difficulty (negation, vague durations, contradictions, undocumented care, buried facts, near-misses), each logged with its offsets to an injection manifest. \emph{Labels:} about 120 gold cases labeled by hand per criterion, with Cohen's $\kappa$ on 30 shared cases, and about 400 silver cases labeled from the manifests, 20\% audited. Splits are by patient and fixed at generation: gold 80 dev / 40 holdout, silver 200 / 200.
 \item \lead{Access terms.} No real patient data, no protected health information, no IRB; the originator supplies no data. Only synthetic or public text is sent to an LLM, since free OpenRouter endpoints may log prompts. Commercial guidelines (Carelon, UHC/eviCore, Aetna, Cigna, NICE) and the ACR Appropriateness Criteria cited in the labeling rubric are read by people only, never sent to any model; AMA-licensed CPT content is excluded, and the policy is cited by ID and offsets, not redistributed.
 \item \lead{Retention.} Code, case text, manifests, labels and results stay in the project repository, private until Week~14 and public after the final report. Raw Synthea output is regenerated from its seed; model caches and weights stay on the team's compute machine; holdout files stay confidential under the NDA until holdout read \#2.
-\item \lead{Known gaps.} Every patient has one complete record, so fragmented care, outside-clinic records and faxes never occur. Notes are LLM-written. Demographics are generated, so subgroup results test internal consistency, not real-world disparity. Silver labels record what the generator intended. No clinician reviews the labels (Section~8).
+\item \lead{Known gaps.} Every patient has one complete record, so fragmented care, outside-clinic records and faxes never occur. Notes are LLM-written. Demographics are generated, so subgroup results test internal consistency, not real-world disparity. Silver labels record what the generator intended. No clinician reviews the labels (\hyperref[spec:conditions]{Section~8}).
 \end{itemize}
 
-\section{Evaluation}
-The benchmark is PolicyLens-LBP (Section~3), scored per criterion against B0 (a keyword and rule matcher, no AI) and B1 (BM25 plus LLM extraction, no reranking or verification).
+\section{Evaluation}\label{spec:eval}
+The benchmark is PolicyLens-LBP (\hyperref[spec:data]{Section~3}), scored per criterion against B0 (a keyword and rule matcher, no AI) and B1 (BM25 plus LLM extraction, no reranking or verification).
 Every rate carries a Wilson 95\% interval, a target counts as met only if the whole interval clears it, and gold and silver results are reported separately.
 The holdouts are opened twice, each time with claims pre-registered: read \#1 (by November 10) for retrieval and citation, read \#2 (by December 1) for the reported numbers.
 
@@ -87,7 +87,7 @@ With no false approvals among $n$ auto-approved cases, the Wilson upper bound is
 The silver holdout needs at least 73 auto-approved cases with no false approval, or 110 with one.
 Gold false approvals are reported as a point estimate with its interval, and each one is analyzed in the failure taxonomy.
 
-\section{Deliverables and timeline}
+\section{Deliverables and timeline}\label{spec:timeline}
 {\footnotesize\renewcommand{\arraystretch}{1.05}
 \begin{tabularx}{\linewidth}{@{}L{1.45in}Y@{}}
 \toprule
@@ -101,12 +101,12 @@ Nov 10 (Ethics and impact) & 120 gold cases; silver audit; holdouts frozen; full
 Nov 17 & Decision aggregation, confidence and operating point; fine-tuned verifier v1; API service; fragmented-care subset\\
 Nov 24 (MVP) & Static review report on Azure Container Apps: a stranger can open the URL and review a case\\
 Dec 1 & Holdout read \#2, the reported numbers; final ablation table\\
-Dec 8 (Final Showcase) & Live demonstration of every acceptance criterion (Section~7); slides; demo video\\
+Dec 8 (Final Showcase) & Live demonstration of every acceptance criterion (\hyperref[spec:accept]{Section~7}); slides; demo video\\
 Dec 15 (Final report) & Public repository; datasheet; model card; failure taxonomy; final report and impact assessment\\
 \bottomrule
 \end{tabularx}}
 
-\section{Out of scope}
+\section{Out of scope}\label{spec:scope}
 \begin{itemize}[nosep,leftmargin=1.2em]
 \item Any denial outcome, or code path that could produce one.
 \item Real EHR integration, real patient data, or protected health information.
@@ -122,8 +122,8 @@ Dec 15 (Final report) & Public repository; datasheet; model card; failure taxono
 \lead{Data fallback:} if the custom Synthea module yields no usable cohort by October 27, hand-authored FHIR bundles supply a smaller one.
 \lead{Never cut:} the frozen holdouts, both verification stages, the CI evaluation gate.
 
-\section{Acceptance criteria}
-Checked at the Week~13 showcase on development cases. The originator picks the cases and citations on the day, from the dev pool, without seeing them in advance; holdout cases are never shown (NDA).
+\section{Acceptance criteria}\label{spec:accept}
+Checked at the Week~13 showcase on development cases. The originator picks the cases and citations on the day, from the dev pool, without seeing them in advance; holdout cases are never shown (\hyperref[nda:public]{NDA}).
 
 {\footnotesize\renewcommand{\arraystretch}{1.05}
 \begin{xltabular}{\linewidth}{@{}L{0.15in}L{1.45in}YL{1.9in}@{}}
@@ -138,27 +138,27 @@ Checked at the Week~13 showcase on development cases. The originator picks the c
 5 & A case with its conservative-care record removed & \out{INSUFFICIENT\_DOCUMENTATION}, with that criterion in the missing list & Run the case and read the list\\
 6 & A \out{JUDGMENT} or \out{UNRESOLVABLE} criterion & Always \out{NEEDS\_JUDGMENT}; a case that depends on it escalates & Inspect the frozen tree; run 1 such case\\
 7 & The reviewer overrides a criterion & The override and its reason appear in the review log & The originator enters one and reads the log\\
-8 & The final numbers & Every Section~4 metric is committed with its interval, gold and silver separately, after a merged pre-registration & Open the results folder; compare commit dates\\
+8 & The final numbers & Every \hyperref[spec:eval]{Section~4} metric is committed with its interval, gold and silver separately, after a merged pre-registration & Open the results folder; compare commit dates\\
 9 & The deployed demo & Someone outside the team reviews a case at the URL without help & A classmate tries it at the showcase\\
 10 & A machine with no GPU & The evaluation re-runs from cached model outputs and matches the committed dev metrics & Follow the README on a member's laptop\\
 \bottomrule
 \end{xltabular}}
 
-\section{Scoping conditions}
+\section{Scoping conditions}\label{spec:conditions}
 Quoted word for word from the instructor's shortlist, row PolicyLens: \enquote{Decision support only, never determinations; synthetic data only; clinical reviewer should be confirmed before kickoff}. Each is a term of this contract.
 \begin{enumerate}[leftmargin=1.5em]
-\item \lead{\enquote{Decision support only, never determinations.}} PolicyLens never makes an adverse determination: no denial outcome exists in its code, schemas or PAS mapping, only the plan physician may deny, and a case is approved, escalated to a person, or returned with a records request, so every path that goes against a request ends with a person. Approving clearly qualifying cases is the system's purpose. No output is applied to a real request; on synthetic cases, \out{AUTO\_APPROVE} is evaluated as a recommendation. The team reads the condition as barring automated adverse determinations; the originator asked the instructor to confirm this reading on October 17, 2026, and if he reads it as also ruling out auto-approval, Sections 2, 4 and 7 change by amendment (Clause~6).
+\item \phantomsection\label{spec:sc1}\lead{\enquote{Decision support only, never determinations.}} PolicyLens never makes an adverse determination: no denial outcome exists in its code, schemas or PAS mapping, only the plan physician may deny, and a case is approved, escalated to a person, or returned with a records request, so every path that goes against a request ends with a person. Approving clearly qualifying cases is the system's purpose. No output is applied to a real request; on synthetic cases, \out{AUTO\_APPROVE} is evaluated as a recommendation. The team reads the condition as barring automated adverse determinations; the originator asked the instructor to confirm this reading on October 16, 2026, and if he reads it as also ruling out auto-approval, Sections \hyperref[spec:features]{2}, \hyperref[spec:eval]{4} and \hyperref[spec:accept]{7} change by amendment (\hyperref[con:changes]{Clause~6}).
 \item \lead{\enquote{Synthetic data only.}} Patients are Synthea records with LLM-written notes; the only real document is the public LCD. No real patient data or real PA request is used or sent to any model.
-\item \lead{\enquote{Clinical reviewer should be confirmed before kickoff.}} Not met: no clinical reviewer is confirmed, and the team's answer to the instructor by October 19, 2026 is no. Interpretation is instead settled once per criterion, not per case: at tree freeze (October 27) the team writes a rubric for each criterion stating what counts as \out{MET} and as \out{NOT\_DOCUMENTED}, with worked examples including its likeliest near-miss, and its authority (the LCD clause where explicit, the ACR Appropriateness Criteria where the LCD is silent). A labeling disagreement, including on the 25 hardest gold cases, means the rubric is underspecified, so the team fixes it and relabels. A criterion whose rubric needs clinical judgment is typed \out{JUDGMENT} or \out{UNRESOLVABLE} (F1) and always escalates. The model card states that no clinician reviewed the labels.
+\item \phantomsection\label{spec:sc3}\lead{\enquote{Clinical reviewer should be confirmed before kickoff.}} Not met: no clinical reviewer is confirmed, and the team's answer to the instructor by October 19, 2026 is no. Interpretation is instead settled once per criterion, not per case: at tree freeze (October 27) the team writes a rubric for each criterion stating what counts as \out{MET} and as \out{NOT\_DOCUMENTED}, with worked examples including its likeliest near-miss, and its authority (the LCD clause where explicit, the ACR Appropriateness Criteria where the LCD is silent). A labeling disagreement, including on the 25 hardest gold cases, means the rubric is underspecified, so the team fixes it and relabels. A criterion whose rubric needs clinical judgment is typed \out{JUDGMENT} or \out{UNRESOLVABLE} (\hyperref[spec:f1]{F1}) and always escalates. The model card states that no clinician reviewed the labels.
 \end{enumerate}
 
-\subsection*{Changes from earlier documents}
+\subsection*{Changes from earlier documents}\phantomsection\label{spec:changes}
 {\footnotesize\renewcommand{\arraystretch}{1.05}
 \begin{tabularx}{\linewidth}{@{}L{0.95in}L{1.7in}YL{1.5in}@{}}
 \toprule
 Topic & Earlier document said & This specification says & Why\\
 \midrule
-Condition 1 & Proposal \S6: \enquote{decision support only} & Quoted in full, with \enquote{never determinations} & Section~8 must quote verbatim\\
+Condition 1 & Proposal \S6: \enquote{decision support only} & Quoted in full, with \enquote{never determinations} & \hyperref[spec:conditions]{Section~8} must quote verbatim\\
 Clinical reviewer & Proposal \S6, datasheet: if none by Week~7, the model card says so & None; the answer by Oct 19 is no; a per-criterion rubric citing the LCD, then ACR & Instructor asked for a definite answer\\
 Generated data & Governance plan: regenerated from seeds & Case text and manifests committed; raw Synthea output regenerated & Notes are not reproducible; gold offsets index them\\
 Scope-cut ladder & Workplan: no data fallback & Hand-authored FHIR bundles if the Synthea module fails & Largest Track~B unknown\\

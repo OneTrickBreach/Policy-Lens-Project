@@ -2,7 +2,7 @@
 % the originator beforehand with the proposal and the team stakeholder map; "Decided" records
 % what was agreed. The originator confirms these notes in writing (confirmation.tex).
 \begin{center}
-{\LARGE\bfseries Originator Meeting: Notes\par}
+{\phantomsection\label{notes:top}\LARGE\bfseries Originator Meeting: Notes\par}
 \vspace{5pt}
 {\large PolicyLens\quad\textbullet\quad Team: \TeamName\par}
 \end{center}
@@ -24,53 +24,53 @@ Each item lists the questions sent to the originator and where the team's propos
 \setcounter{section}{0}
 \section{The problem and who acts on the output}
 \lead{Questions.} Is the problem the manual, inconsistent review of lumbar spine MRI requests against LCD L34220? Are the people who act on the output the UM nurse, the plan physician reviewer on escalation, the PA coordinator at the ordering practice, and the policy analyst who verifies the criteria tree?
-\lead{Team's proposal:} Specification, Section~1.
+\lead{Team's proposal:} \hyperref[spec:problem]{Specification, Section~1}.
 
-\lead{Decided.} Problem and users confirmed as specified, with one correction. Section~1 listed the clinical policy analyst among the people who act on the output, but in this project that is the policy steward on the team: a maintainer role, not a user. Section~1 is reworded accordingly. Patients remain listed as affected without acting; the originator asked that this stay visible, since the ethics discussion rests on that asymmetry.
+\lead{Decided.} Problem and users confirmed as specified, with one correction. \hyperref[spec:problem]{Section~1} listed the clinical policy analyst among the people who act on the output, but in this project that is the policy steward on the team: a maintainer role, not a user. \hyperref[spec:problem]{Section~1} is reworded accordingly. Patients remain listed as affected without acting; the originator asked that this stay visible, since the ethics discussion rests on that asymmetry.
 
 \section{The AI features, one at a time}
 \lead{Questions.} For each feature, do you accept its input, its output, who acts on it, and what happens when it is wrong? Should any feature be added or dropped? Which stakeholder should carry the thread through all the walkthrough storyboards?
-\lead{Team's proposal:} Specification, Section~2 (F1 criteria-tree drafting; F2 evidence citation with two-stage verification; F3 case decision and documentation request).
+\lead{Team's proposal:} \hyperref[spec:features]{Specification, Section~2} (F1 criteria-tree drafting; F2 evidence citation with two-stage verification; F3 case decision and documentation request).
 
 \lead{Decided.}
 \begin{itemize}
 \item \lead{F1, criteria-tree drafting.} Accepted. The tree freezes on October 27, and any correction after that is a new tree version with a decision record and a full re-run, not an edit in place.
 \item \lead{F2, evidence citation with two-stage verification.} Accepted, with one addition: the 10\% rule that makes stage~2 advisory is measured on gold-dev data before holdout read \#1 and recorded in a decision record. Choosing it after seeing the number would make it meaningless.
-\item \lead{F3, case decision and documentation request.} Accepted. Auto-approval stays, and it is the point of the system: approving clearly qualifying cases is where the time is saved, and every path that goes against a request ends with a person. Section~8.1 is reworded to say so.
+\item \lead{F3, case decision and documentation request.} Accepted. Auto-approval stays, and it is the point of the system: approving clearly qualifying cases is where the time is saved, and every path that goes against a request ends with a person. \hyperref[spec:sc1]{Section~8.1} is reworded to say so.
 \item \lead{Storyboard stakeholder.} The UM nurse carries the thread through all the storyboards, as the only person who sees both the right and the wrong output and can act on either, which is what Storyboard~B needs. The walkthrough storyboards are redrawn to show these three features.
 \end{itemize}
 
 \section{Data: what the team may access, on what terms, for how long}
 \lead{Questions.} Do you confirm that the project uses only the public LCD and synthetic data, and that you supply no data? Do you accept the NDA's list of confidential items and how each is handled at the end? Should the generated case text be committed to the repository?
-\lead{Team's proposal:} Specification, Section~3, and the NDA.
+\lead{Team's proposal:} \hyperref[spec:data]{Specification, Section~3}, and the \hyperref[nda:top]{NDA}.
 
-\lead{Decided.} Confirmed: the only real document is the public LCD, everything else is synthetic, the originator supplies no data, and no confidential or licensed material goes to any model. The NDA's list of confidential items is accepted as drafted, with access now stated for each item (NDA, Section~3).
+\lead{Decided.} Confirmed: the only real document is the public LCD, everything else is synthetic, the originator supplies no data, and no confidential or licensed material goes to any model. The NDA's list of confidential items is accepted as drafted, with access now stated for each item (\hyperref[nda:access]{NDA, Section~3}).
 The generated case text is committed to the repository, with the injection manifests. Gold offsets index that exact text, and API-written notes cannot be reproduced byte for byte from a seed, so regenerating them would quietly invalidate every label. Raw Synthea output is still regenerated from its seed.
 
 \section{What \enquote{done} looks like at the Week 13 showcase}
-\lead{Questions.} Do you accept the targets in Section~4, including testing the 5\% false-approval ceiling on the silver holdout? Do you accept the ten acceptance criteria in Section~7 as the checks at the showcase?
-\lead{Team's proposal:} Specification, Sections~4 and~7.
+\lead{Questions.} Do you accept the targets in \hyperref[spec:eval]{Section~4}, including testing the 5\% false-approval ceiling on the silver holdout? Do you accept the ten acceptance criteria in \hyperref[spec:accept]{Section~7} as the checks at the showcase?
+\lead{Team's proposal:} Specification, Sections~\hyperref[spec:eval]{4} and~\hyperref[spec:accept]{7}.
 
 \lead{Decided.} Targets accepted, including testing the 5\% false-approval ceiling on the silver holdout, with gold reported as a point estimate and interval. We walked through the arithmetic: 40 gold cases cannot certify a 5\% bound, so claiming it there would be dishonest.
 The ten acceptance criteria are accepted as the showcase checks, with one change: the originator picks the five cases and five citations on the day, from the dev pool, rather than seeing them in advance.
 
 \section{What is out of scope}
 \lead{Questions.} Do you agree with the out-of-scope list and the pre-agreed scope-cut ladder?
-\lead{Team's proposal:} Specification, Section~6.
+\lead{Team's proposal:} \hyperref[spec:scope]{Specification, Section~6}.
 
 \lead{Decided.} List and cut ladder accepted, with one addition: if the custom Synthea low-back-pain module is not producing usable cohorts by October 27, the team falls back to hand-authored FHIR bundles for a smaller cohort. It is the biggest single unknown in Track~B and had no fallback.
 
 \section{How, and how often, we stay in contact}
 \lead{Questions.} Is a 30-minute sync every Tuesday after class, questions in the team WhatsApp group answered within one working day, and written feedback within three days of each milestone acceptable?
-\lead{Team's proposal:} Contract, Clauses~3 and~4.
+\lead{Team's proposal:} Contract, Clauses~\hyperref[con:originator]{3} and~\hyperref[con:team]{4}.
 
-\lead{Decided.} A 15--20 minute sync every Wednesday, in place of the proposed Tuesday sync; questions in the team WhatsApp group, answered within one working day; task status on GitHub issues; and a short written note before each milestone. Originator feedback within three days of each milestone, with November~17 added to Contract Clause~3, which had missed it.
+\lead{Decided.} A 15--20 minute sync every Wednesday, in place of the proposed Tuesday sync; questions in the team WhatsApp group, answered within one working day; task status on GitHub issues; and a short written note before each milestone. Originator feedback within three days of each milestone, with November~17 added to \hyperref[con:originator]{Contract Clause~3}, which had missed it.
 
 \section{Other points}
 \begin{itemize}
-\item \lead{Clinical reviewer.} None is confirmed, and the answer to the instructor by October 19 is no. A clinician would add two things: judgment on hard cases, and validation of how we read the policy. The first is reading comprehension the three of us can do; the second is 8--10 decisions, made once. So interpretation is settled per criterion, not per case: at tree freeze (October 27) the team writes a labeling rubric for each criterion, stating what counts as \out{MET} and as \out{NOT\_DOCUMENTED}, with two or three worked examples including the likeliest near-miss, and its authority (the LCD clause where explicit, the ACR Appropriateness Criteria where the LCD is silent). A disagreement during labeling means the rubric is underspecified, so the team fixes it and relabels. A criterion whose rubric needs clinical judgment is typed \out{JUDGMENT} or \out{UNRESOLVABLE} and always escalates, so no auto-approval depends on it. Cohen's $\kappa$ is reported per criterion, so weak criteria stay visible. The model card states plainly that no clinician reviewed the labels. 
-\item \lead{Red flags.} The originator proposed that red-flag criteria never support an auto-approval, since without a clinician they rest on our least-validated labels. Decided: a clearly documented red flag still auto-approves, as the policy allows, because delaying a red-flag patient is the costliest error on the stakeholder map. A possible red flag with conflicting evidence or low confidence goes to the nurse, who can approve it quickly, and never becomes a documentation request (Specification, Section~2, F3).
-\item \lead{\enquote{Never determinations.}} Read as barring automated adverse determinations. No output of PolicyLens denies or restricts care: a case is approved, escalated to a person, or returned as a documentation request. Auto-approval of clearly qualifying cases is the system's purpose, and the asymmetry is deliberate. The originator asks the instructor to confirm this reading by email on October 17; if the instructor reads it differently, Specification Sections~2, 4 and~7 change by amendment.
+\item \lead{Clinical reviewer.} None is confirmed. A clinician would add two things: judgment on hard cases, and validation of how we read the policy. The first is reading comprehension the three of us can do; the second is 8--10 decisions, made once. So interpretation is settled per criterion, not per case: at tree freeze (October 27) the team writes a labeling rubric for each criterion, stating what counts as \out{MET} and as \out{NOT\_DOCUMENTED}, with two or three worked examples including the likeliest near-miss, and its authority (the LCD clause where explicit, the ACR Appropriateness Criteria where the LCD is silent). A disagreement during labeling means the rubric is underspecified, so the team fixes it and relabels. A criterion whose rubric needs clinical judgment is typed \out{JUDGMENT} or \out{UNRESOLVABLE} and always escalates, so no auto-approval depends on it. Cohen's $\kappa$ is reported per criterion, so weak criteria stay visible. The model card states plainly that no clinician reviewed the labels. 
+\item \lead{Red flags.} The originator proposed that red-flag criteria never support an auto-approval, since without a clinician they rest on our least-validated labels. Decided: a clearly documented red flag still auto-approves, as the policy allows, because delaying a red-flag patient is the costliest error on the stakeholder map. A possible red flag with conflicting evidence or low confidence goes to the nurse, who can approve it quickly, and never becomes a documentation request (\hyperref[spec:features]{Specification, Section~2}, \hyperref[spec:f3]{F3}).
+\item \lead{\enquote{Never determinations.}} Read as barring automated adverse determinations. No output of PolicyLens denies or restricts care: a case is approved, escalated to a person, or returned as a documentation request. Auto-approval of clearly qualifying cases is the system's purpose, and the asymmetry is deliberate. The originator asks the instructor to confirm this reading by email on October 16; if the instructor reads it differently, Specification Sections~\hyperref[spec:features]{2}, \hyperref[spec:eval]{4} and~\hyperref[spec:accept]{7} change by amendment.
 \item \lead{Team name.} \TeamName.
 \end{itemize}
 
@@ -80,11 +80,7 @@ The ten acceptance criteria are accepted as the showcase checks, with one change
 \toprule
 Action & Owner & Due\\
 \midrule
-Send these notes to the originator for written confirmation & \MemberB & Oct 16\\
-Email the instructor: the Section~8.1 reading, the clinical reviewer answer (no), and thanks for his feedback & \Originator & Oct 17\\
-Confirm these notes in writing & \Originator & Oct 18\\
-Sign the contract and NDA; submit one PDF on Canvas & All three & Oct 19\\
-Redraw the walkthrough storyboards to match Specification Section~2 & All three & Oct 20\\
+Email the instructor: the \hyperref[spec:sc1]{Section~8.1} reading, the clinical reviewer answer (no), and thanks for his feedback & \Originator & Oct 16\\
 Update the project plan to match: generated case text committed, data fallback added to the scope-cut ladder & \MemberB & Oct 21\\
 Add the red-flag routing rule to the project plan's decision rules & \MemberC & Oct 21\\
 Write the labeling rubric for each criterion, with worked examples and cited authority & All three & Oct 27\\

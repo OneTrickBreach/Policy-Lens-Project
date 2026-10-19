@@ -24,7 +24,7 @@
 \usepackage{enumitem}
 \usepackage{titlesec}
 \usepackage{fancyhdr}
-\usepackage[colorlinks=true,linkcolor=black,urlcolor={blue!45!black}]{hyperref}
+\usepackage[colorlinks=true,linkcolor={blue!45!black},urlcolor={blue!45!black}]{hyperref}
 \usepackage{xurl}
 
 \newif\ifdraft
@@ -78,15 +78,19 @@
 
 \begin{document}
 
+\renewcommand{\theHsection}{contract.\arabic{section}}% unique link targets per part
 \input{contract.tex}
 
 \clearpage
+\renewcommand{\theHsection}{spec.\arabic{section}}
 \input{spec.tex}
 
 \clearpage
+\renewcommand{\theHsection}{nda.\arabic{section}}
 \input{nda.tex}
 
 \clearpage
+\renewcommand{\theHsection}{notes.\arabic{section}}
 \input{meeting-notes.tex}
 
 \clearpage

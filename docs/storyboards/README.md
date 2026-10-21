@@ -36,7 +36,7 @@ The handout says the AI features to storyboard are the ones in Section 2 of our 
 12. **What we changed after the Week 5 stranger test**
 13. **Where each feature fails, and who catches it**
 
-The panels are images, and the taglines are editable text. Speaker notes carry each story; the F1 slides also carry the speaking script for them.
+The panels are images, and the taglines are editable text. The submitted deck has no speaker notes: each story is on its slide.
 
 ## The three AI features
 

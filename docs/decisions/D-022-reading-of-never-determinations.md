@@ -12,13 +12,13 @@
 - **We read the condition as barring automated adverse determinations.**
   - No output denies or restricts care. A case is approved, escalated to a person, or returned with a records request, and only the plan physician may deny.
   - Auto-approval of clearly qualifying cases stays; it is the system's purpose.
-- **Teja asks the instructor to confirm this reading by email on Oct 17.**
+- **Teja asked the instructor to confirm this reading by email on Oct 16.**
 
 ## Alternatives considered
 - **No auto-approval at all:** this makes coverage, our headline metric, zero by design. Every case would need a nurse.
 
 ## Consequences
 - If the instructor confirms, this record becomes Accepted.
-- If he reads the condition as also ruling out auto-approval, the contract is amended (Clause 5; Sections 2, 4 and 7):
+- If he reads the condition as also ruling out auto-approval, the specification is amended (Contract Clause 6; Appendix A, Sections 2, 4 and 7):
   - escalation quality and the citation metrics become the headline;
   - `AUTO_APPROVE` is evaluated only as a recommendation.

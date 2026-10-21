@@ -8,17 +8,17 @@ Timeline: course Week 5 (Oct 7) to Week 14 (Dec 15, 2026)
 
 > **This file is the single source of truth** for scope, contracts, architecture, the week-by-week plan, and who does what. It is written for the team *and* for Claude Code sessions. If something here is wrong, fix this file first (by PR, reviewed by all three), then the code.
 
-> **The Development Contract fixes what we deliver.** Its specification (Appendix A, in [`docs/contract/`](docs/contract/)) is what the originator agreed to on Oct 16 and checks at the showcase. This file stays the source of truth for *how* we build it, and must agree with the specification. A change to the specification needs a signed amendment first (Contract Clause 5); then this file changes to match.
+> **The Development Contract fixes what we deliver.** Its specification (Appendix A, in [`docs/contract/`](docs/contract/)) is what the originator agreed to on Oct 16 and checks at the showcase. This file stays the source of truth for *how* we build it, and must agree with the specification. A change to the specification needs a signed amendment first (Contract Clause 6); then this file changes to match.
 
-**Status (Oct 16, 2026):** Week 6; no code yet.
+**Status (Oct 21, 2026):** Week 7 begins; no code yet. The Week 7 gate is Oct 27.
 - **Done:**
   - repo created;
   - proposal finalized (Oct 13);
   - policy, owners, models and deploy target decided;
-  - originator meeting held (Oct 16): NDA and Development Contract agreed, due Oct 19.
-- **Next:**
-  - the Week 5 setup tasks (§12), due Fri Oct 16;
-  - the Interaction Walkthrough, Oct 20 (storyboards and deck in [`docs/storyboards/`](docs/storyboards/)).
+  - originator meeting held (Oct 16);
+  - NDA and Development Contract signed and submitted (Oct 19), in [`docs/contract/`](docs/contract/);
+  - Interaction Walkthrough presented (Oct 20) and its materials submitted (Oct 21), in [`docs/storyboards/`](docs/storyboards/).
+- **Next:** the slipped Week 5 and Week 6 tasks (§12) come first, then the Week 7 gate tasks.
 
 ---
 
@@ -539,7 +539,7 @@ Recorded so we don't relitigate them, and so Claude Code doesn't propose alterna
 **D-019 · Generated case text is committed to git** (accepted Oct 16, at the originator meeting). API models can't reproduce text bit for bit, and gold offsets index that exact text. Case text and injection manifests are committed; raw Synthea output is still regenerated from seed. *The proposal's governance appendix says generated data is "regenerated from seeds rather than committed"; the contract's specification and the final report state D-019 instead.*
 
 **D-020 · A labeling rubric per criterion, instead of a clinical reviewer** (accepted Oct 16).
-- **The answer on the clinical reviewer is no.** It goes to the instructor by Oct 19.
+- **The answer on the clinical reviewer is no.** It went to the instructor in Teja's Oct 16 email.
 - **Interpretation is settled once per criterion, not case by case.** At tree freeze (Oct 27) each criterion gets a rubric:
   - what counts as `MET` and as `NOT_DOCUMENTED`;
   - two or three worked examples, including the likeliest near-miss;
@@ -557,7 +557,7 @@ Recorded so we don't relitigate them, and so Claude Code doesn't propose alterna
 **D-022 · How we read "decision support only, never determinations"** (proposed; awaiting the instructor).
 - The scoping condition is read as barring automated *adverse* determinations.
 - No output denies or restricts care, and auto-approval of clearly qualifying cases stays.
-- Teja asks the instructor to confirm this reading on Oct 17. If he reads it as also ruling out auto-approval, the contract is amended (Sections 2, 4 and 7) and this plan changes with it.
+- Teja asked the instructor to confirm this reading on Oct 16. If he reads it as also ruling out auto-approval, the specification is amended (Appendix A, Sections 2, 4 and 7; Contract Clause 6) and this plan changes with it.
 
 ---
 
@@ -814,7 +814,7 @@ The tasks below slipped. They are **due Fri Oct 16** and are the first priority 
 - **B5.1 Synthea module design:** `docs/specs/synthea-lbp-module.md` covering states, codes, rates (red-flag share, conservative-care durations), the MRI order, and the Medicare-age skew.
 - **B5.2 Difficulty taxonomy:** `docs/difficulty-taxonomy.md` with injection types, target rates per type, and the near-miss template list with IDs. Manifest fields are agreed with C (schema in C5.4).
 - **B5.3 Labeling guide v0:** hand-label 10 paper cases against the A5.2 criteria, then write `docs/labeling-guide.md`.
-- **B5.4 Clinical reviewer outreach:** *superseded by D-020.* The answer to the instructor is no (by Oct 19). From Oct 27, ask for a smaller review instead: about 20 minutes in November on the written rubric. Log the status in §19.
+- **B5.4 Clinical reviewer outreach:** *superseded by D-020.* The answer to the instructor is no (sent Oct 16). From Oct 27, ask for a smaller review instead: about 20 minutes in November on the written rubric. Log the status in §19.
 
 **Everyone**
 - **E5.1** Accept the repo invite, install uv and Python 3.12, create an OpenRouter account and key in `.env`, and confirm `uv run pytest` passes (once C5.1 lands).
@@ -846,7 +846,7 @@ The tasks below slipped. They are **due Fri Oct 16** and are the first priority 
 - **E6.2** Weekly sync: is the Week 7 gate still reachable?
 - **E6.3 NDA and Development Contract** (`docs/contract/`).
   - Originator meeting held Oct 16.
-  - Teja emails the instructor on Oct 17: the D-022 reading and the clinical reviewer answer.
+  - Teja emailed the instructor on Oct 16: the D-022 reading and the clinical reviewer answer.
   - All three sign; one PDF goes to Canvas by Oct 19.
 - **E6.4 Interaction Walkthrough** (Oct 20): storyboards A and B for the three AI features in the specification's Section 2, with Rosa the UM nurse as the thread, plus the deck (`docs/storyboards/`).
 
@@ -969,7 +969,7 @@ The tasks below slipped. They are **due Fri Oct 16** and are the first priority 
 - **B13.1** Data and ethics slides.
 - **C13.1** Results slides (the headline sentence, §20).
 - **E13.1** Rehearsal and demo video. This week is also buffer for anything that slipped.
-- **E13.2 Acceptance** (Contract Clause 6):
+- **E13.2 Acceptance** (Contract Clause 7):
   - demonstrate the ten acceptance criteria in the specification's §7, on dev cases and citations the originator picks on the day;
   - anything not met is stated in writing beforehand;
   - the originator confirms acceptance in writing within three days.
@@ -1099,8 +1099,8 @@ Each owner writes theirs when their first related task starts.
 | **Verifier learns the generator's phrasing** | Silver ≫ gold support precision | Template-disjoint splits; gold is the real number; report both |
 | Silver labels wrong | Audit error >5% | Fix the generator **before** the Week 9 freeze |
 | Annotator disagreement | κ < 0.70 | The criterion is underspecified; rewrite the guide, then relabel |
-| No clinical reviewer | Confirmed: none (answer to the instructor, Oct 19) | Labeling rubric per criterion with cited authority (D-020); κ per criterion reported; the model card says no clinician reviewed labels; keep asking for a 20-minute review in November |
-| The instructor reads "never determinations" as ruling out auto-approval | Reply to Teja's Oct 17 email (D-022) | Amend the contract (Clause 5): escalation quality and citation metrics become the headline instead of coverage |
+| No clinical reviewer | Confirmed: none (answer sent to the instructor, Oct 16) | Labeling rubric per criterion with cited authority (D-020); κ per criterion reported; the model card says no clinician reviewed labels; keep asking for a 20-minute review in November |
+| The instructor reads "never determinations" as ruling out auto-approval | Reply to Teja's Oct 16 email (D-022) | Amend the contract (Clause 6): escalation quality and citation metrics become the headline instead of coverage |
 | Custom Synthea module not usable | No usable cohort by Oct 27 | Hand-authored FHIR bundles for a smaller cohort (§3) |
 | Real-but-non-supporting citations | Near-misses pass stage 1 | This is what stage 2 is for; track the near-miss catch rate |
 | Stage 2 unreliable | >10% disagreement with gold support | Advisory mode: it can force escalation, never approve |
@@ -1122,7 +1122,7 @@ Each owner writes theirs when their first related task starts.
   - questions in the team WhatsApp group, answered within one working day;
   - task status on GitHub issues;
   - a short written status note before each milestone.
-- **Scope changes go through the contract** (Clause 5):
+- **Scope changes go through the contract** (Clause 6):
   - Ask in writing, by email or a GitHub issue labeled `change-request`, saying what changes, why, and its effect on deliverables, dates and acceptance criteria.
   - Discuss it at the next sync.
   - It takes effect only as a numbered amendment signed by all three and recorded as an ADR.
@@ -1182,16 +1182,19 @@ Each owner writes theirs when their first related task starts.
 | Oct 13 | Proposal due. Instructor, after class: Teja is the originator; a definite clinical-reviewer answer is due Oct 19 |
 | Oct 14 | Draft NDA and Development Contract shared with the team |
 | Oct 15 | Repo moved to `OneTrickBreach/Policy-Lens-Project` |
-| Oct 16 | Originator meeting. Decided: D-019, D-020, D-021 and the D-022 reading; a Wednesday sync; the Synthea data fallback; no clinical reviewer |
+| Oct 16 | Originator meeting. Decided: D-019, D-020, D-021 and the D-022 reading; a Wednesday sync; the Synthea data fallback; no clinical reviewer. Teja emailed the instructor the D-022 reading and the clinical-reviewer answer |
+| Oct 19 | NDA and Development Contract signed by all three and submitted on Canvas |
+| Oct 20 | Interaction Walkthrough presented. Instructor feedback: larger diagrams, fewer words, and storyboard 1 B should show the same activity as 1 A |
+| Oct 21 | Walkthrough materials submitted, with storyboard 1 B redrawn to mirror 1 A. The contract, storyboard and plan branches merged to `main` |
 
 **Open items**
-- [ ] **E5.2:** $10 OpenRouter unlock for B's and C's accounts? (owner: all, by Oct 14)
+- [ ] **E5.2:** $10 OpenRouter unlock. Decided Oct 21: Ishan adds $10 to the new OpenRouter account.
 - [x] **Clinical reviewer** (B5.4): the answer is no (D-020). Next: ask for a 20-minute review in November, from Oct 27 (Devadarshini).
 - [x] **D-019** (committing generated case text): accepted Oct 16.
-- [ ] **D-022:** the instructor's reading of "never determinations" (Teja emails Oct 17).
-- [ ] **NDA and Development Contract** signed by all three and submitted on Canvas (Oct 19).
-- [ ] **Interaction Walkthrough** storyboards and deck presented (Oct 20).
-- [ ] **Invites:** add Teja and Devadarshini as repo collaborators (owner: Ishan).
+- [ ] **D-022:** the instructor's reading of "never determinations" (Teja emailed Oct 16; awaiting his reply).
+- [x] **NDA and Development Contract** signed by all three and submitted on Canvas (Oct 19).
+- [x] **Interaction Walkthrough** storyboards and deck presented (Oct 20) and submitted (Oct 21).
+- [x] **Invites:** Teja and Devadarshini are repo collaborators.
 - [ ] **License** for the public release (A14.1).
 - [ ] **Publish the gold set** on Hugging Face Datasets after read #2? Recommended; decide by Week 12.
 

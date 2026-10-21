@@ -417,9 +417,10 @@ def s1_a2():
     ]
 
 
-def s1_a3():
-    return [
-        person(40, 100, "neutral", "policy analyst", reach="right"),
+def signoff(rule_label, rule_lines, fill, stroke, action, mood="neutral"):
+    """The analyst's sign-off screen: the policy clause beside a drafted rule. A3, B3 and B4 share it."""
+    o = [
+        person(40, 100, mood, "policy analyst", reach="right"),
         monitor(76, 26, 204, 152, "PolicyLens · sign-off"),
         t(86, 56, "Policy text", 9.5, weight=700, fill=MUTED),
         ln(88, 68, 166, 68, FAINT, 3),
@@ -429,14 +430,16 @@ def s1_a3():
         ln(88, 116, 160, 116, FAINT, 3),
         ln(88, 128, 166, 128, FAINT, 3),
         arrow(174, 92, 186, 92, INK, 1.6),
-        t(190, 56, "Drafted rule", 9.5, weight=700, fill=MUTED),
-        rect(188, 64, 84, 62, BLUE_BG, BLUE, 1.2, 4),
-        t(195, 82, "4+ weeks of", 10, weight=600),
-        t(195, 96, "conservative", 10, weight=600),
-        t(195, 110, "care", 10, weight=600),
-        button(108, 140, 140, 28, "Sign off", "selected", GREEN, 11, tick=True),
-        cursor(222, 156),
+        t(190, 56, rule_label, 9.5, weight=700, fill=MUTED),
+        rect(188, 64, 84, 62, fill, stroke, 1.2, 4),
     ]
+    o += [t(195, 82 + i * 14, line, 10, weight=600) for i, line in enumerate(rule_lines)]
+    return o + action
+
+
+def s1_a3():
+    return signoff("Drafted rule", ["4+ weeks of", "conservative", "care"], BLUE_BG, BLUE,
+                   [button(108, 140, 140, 28, "Sign off", "selected", GREEN, 11, tick=True), cursor(222, 156)])
 
 
 def s1_a4():
@@ -473,46 +476,13 @@ def s1_a5():
 
 
 def s1_b1():
-    return [
-        person(40, 104, "neutral", "Mr. Diaz"),
-        doc(
-            86, 30, 194, 150, "Mr. Diaz · doctor's note",
-            [None, "“Six weeks of anti-inflammatories", "and home exercises.", "No formal physical therapy.”", None, None],
-            hi=(1, 2, 3), size=10,
-        ),
-    ]
+    """The same drafting step as A1: B fails at drafting, not at review."""
+    return s1_a1()
 
 
 def s1_b2():
-    return [
-        rect(10, 32, 172, 58, BLUE_BG, BLUE, 1.6, 6),
-        t(20, 49, "Drafted rule", 10, weight=700, fill=BLUE),
-        t(20, 68, "4+ weeks of", 11.5, weight=600),
-        t(20, 83, "physical therapy", 11.5, weight=600),
-        arrow(96, 92, 96, 104, INK, 1.8),
-        rect(10, 108, 172, 34, RED_BG, RED, 1.6, 6),
-        cross(20, 120, 11),
-        t(40, 130, "Not met: no therapy", 11, weight=700, fill=RED),
-        t(96, 168, "no denial exists", 10, "middle", 600, MUTED, italic=True),
-        rect(206, 30, 74, 32, GREY_BG, MUTED, 1.2, 5, dash="4 3"),
-        t(243, 50, "Deny", 11, "middle", 700, MUTED),
-        ln(222, 46, 264, 46, MUTED, 1.6),
-        arrow(186, 112, 204, 62, MUTED, 1.6, "4 3"),
-        cross(190, 80, 10, RED, 2.4),
-        arrow(186, 130, 204, 140, AMBER, 2.2),
-        rect(206, 92, 74, 92, PAPER, INK, 1.4, 5),
-        t(243, 108, "Rosa's queue", 9, "middle", 700, MUTED),
-        rect(212, 116, 62, 30, AMBER_BG, AMBER, 1.4, 4),
-        t(243, 129, "Mr. Diaz", 9.5, "middle", 700, AMBER),
-        t(243, 141, "rule 4", 9, "middle", 400, AMBER),
-        ln(216, 160, 270, 160, FAINT, 4),
-        ln(216, 172, 258, 172, FAINT, 4),
-    ]
-
-
-def s1_b3():
     o = [
-        monitor(10, 26, 268, 154, "PolicyLens 1.0 · Mr. Diaz · rule 4"),
+        monitor(10, 26, 268, 154, "PolicyLens · drafted rule 4"),
         rect(20, 52, 122, 116, BLUE_BG, BLUE, 1.4, 5),
         t(28, 68, "Policy says", 9.5, weight=700, fill=BLUE),
         rect(24, 90, 114, 28, HILITE, "none", 0, 2),
@@ -521,7 +491,7 @@ def s1_b3():
         o.append(t(28, 86 + i * 14, line, 10, italic=True))
     o += [
         rect(150, 52, 118, 116, AMBER_BG, AMBER, 1.4, 5),
-        t(158, 68, "Rule checks", 9.5, weight=700, fill=AMBER),
+        t(158, 68, "AI's draft", 9.5, weight=700, fill=AMBER),
         t(158, 92, "4+ weeks of", 11.5, weight=700),
         t(158, 108, "physical", 11.5, weight=700),
         t(158, 124, "therapy", 11.5, weight=700),
@@ -529,31 +499,35 @@ def s1_b3():
     return o
 
 
+def s1_b3():
+    """A3's screen, opposite outcome: the analyst rejects the narrow rule, with a reason."""
+    return signoff("Drafted rule", ["4+ weeks of", "physical", "therapy"], AMBER_BG, AMBER,
+                   [button(100, 140, 156, 28, "Reject: too narrow", "selected", RED, 10.5), cursor(232, 156)])
+
+
 def s1_b4():
-    return [
-        rosa(reach="right"),
-        monitor(70, 26, 208, 152, "PolicyLens 1.0 · Mr. Diaz"),
-        t(82, 56, "4+ weeks of physical therapy", 10.5, weight=700),
-        button(82, 66, 86, 26, "Met", "selected", GREEN, tick=True),
-        button(176, 66, 88, 26, "Not met"),
-        cursor(156, 86),
-        why_box(82, 102, 182, 62, "Six weeks of medication and home exercise is conservative management.", 9.5),
-    ]
+    return signoff("Redrafted rule", ["4+ weeks of", "conservative", "care"], BLUE_BG, BLUE,
+                   [button(108, 140, 140, 28, "Sign off", "selected", GREEN, 11, tick=True), cursor(222, 156)], mood="smile")
 
 
 def s1_b5():
-    return [
-        rosa(34, 98),
-        rect(66, 34, 134, 74, PAPER, INK, 1.4, 4),
-        t(74, 50, "Rosa's note · rule 4", 9.5, weight=700, fill=MUTED),
-        tp(74, 67, "“The policy says conservative management, not only therapy.”", 120, 9.5, italic=True),
-        arrow(204, 72, 222, 82, INK, 2),
-        person(250, 98, "neutral", "policy analyst"),
-        arrow(224, 140, 204, 146, BLUE, 2),
-        rect(66, 126, 134, 44, BLUE_BG, BLUE, 1.4, 4),
-        t(74, 143, "Fix opened: rule 4", 10, weight=700, fill=BLUE),
-        t(74, 158, "for checklist version 2", 9.5, fill=BLUE),
+    o = [
+        rect(14, 30, 170, 150, PAPER, INK, 2, 6),
+        rect(15, 31, 168, 20, GREEN_BG, GREEN_BG, 0, 5),
+        ln(15, 51, 183, 51, INK, 1),
+        t(24, 45, "Checklist v1 · signed off", 10, weight=700, fill=GREEN),
     ]
+    for i in range(4):
+        y = 74 + i * 27
+        o += [check(26, y - 3, 10), ln(44, y - 4, 146, y - 4, FAINT, 4), quote_mark(166, y + 2, 13)]
+    o += [
+        arrow(188, 104, 200, 104, GREEN, 2),
+        rect(204, 60, 76, 88, GREEN_BG, GREEN, 1.6, 8),
+        t(242, 92, "Live", 15, "middle", 800, GREEN),
+        t(242, 114, "0 cases", 10.5, "middle", 700, GREEN),
+        t(242, 128, "affected", 10.5, "middle", 700, GREEN),
+    ]
+    return o
 
 
 # ---- Storyboard 2: evidence citation with two-stage verification (F2) --------
@@ -827,15 +801,31 @@ def s3_b5():
 
 # ---- Bridges: Stages 6 and 7 between storyboards ----------------------------
 def bridge_1():
-    return [
-        person(70, 102, "smile", "Rosa", nurse=True),
-        calendar(112, 40, 56, 56, "LATER", "+1w", BLUE),
-        monitor(196, 26, 420, 152, "PolicyLens 1.1 · what changed in checklist version 2"),
-        tp(212, 64, "Rule 4 now reads “4+ weeks of conservative care”: therapy, medication or home exercise.", 360, 12, weight=700),
-        t(212, 112, "•  Prompted by your note on Mr. Diaz's case.", 11.5),
-        t(212, 134, "•  Every open case was re-run and checked before release.", 11.5),
-        t(212, 158, "•  See the decision record  ›", 11.5, fill=BLUE, weight=600),
+    """If a narrow rule ever slips past sign-off: Mr. Diaz's case reaches Rosa, and her note becomes version 2."""
+    o = [person(40, 100, "neutral", "Mr. Diaz")]
+    for i, (label, ok) in enumerate([("Medication", True), ("Home exercise", True), ("No PT", False)]):
+        y = 40 + i * 38
+        o += [rect(70, y, 120, 28, GREEN_BG if ok else RED_BG, GREEN if ok else RED, 1.4, 6),
+              check(80, y + 14, 11) if ok else cross(78, y + 8, 11),
+              t(100, y + 19, label, 10.5, weight=700, fill=GREEN if ok else RED)]
+    o += [
+        arrow(196, 100, 220, 100, INK, 2.2),
+        person(250, 100, "neutral", "Rosa", nurse=True, reach="right"),
+        monitor(276, 30, 150, 140, "Rule 4 · Mr. Diaz"),
+        t(286, 62, "Rule says: not met", 10, weight=700, fill=RED),
+        button(286, 72, 62, 24, "Met", "selected", GREEN, 10, tick=True),
+        button(354, 72, 64, 24, "Not met", size=10),
+        rect(286, 106, 132, 52, PAPER, INK, 1.2, 4),
+        t(292, 121, "Why:", 9.5, weight=700, fill=MUTED),
+        tp(292, 136, "medication and exercise count", 120, 9.5),
+        arrow(432, 100, 456, 100, INK, 2.2),
+        monitor(460, 30, 170, 140, "Checklist version 2"),
+        t(470, 64, "Rule 4 fixed", 12, weight=800, fill=GREEN),
+        t(470, 92, "•  every case re-run", 10.5),
+        t(470, 114, "•  Rosa told what changed", 10.5),
+        t(470, 136, "•  decision record ›", 10.5, fill=BLUE, weight=600),
     ]
+    return o
 
 
 def bridge_2():
@@ -900,7 +890,7 @@ STORYBOARDS = [
             f"each quoting the policy word for word. The plan's policy analyst checks and signs off every rule before it is used.   Reader: {READER}."
         ),
         "acts_A": "A3 (the policy analyst signs off) and A5 (Rosa decides the judgment rule)",
-        "acts_B": "B4 (Rosa marks the rule met)",
+        "acts_B": "B3 (the analyst rejects the rule) and B4 (the analyst approves the fix)",
         "A": [
             (["S1 / G1"], "Before launch, the AI drafts Medicare's MRI policy into a checklist of rules, each quoting the policy word for word.",
              "The AI drafts the policy into quoted rules.", s1_a1, False),
@@ -914,21 +904,22 @@ STORYBOARDS = [
              "Rosa decides the judgment rule, on record.", s1_a5, False),
         ],
         "B": [
-            (["S2 / G4"], "Mr. Diaz did six weeks of medication and home exercise, but no formal physical therapy.",
-             "Mr. Diaz had medication and exercise, not PT.", s1_b1, False),
-            (["S5 / G10"], "The AI drafted the rule as therapy only, so it reads “not met”; the system can't deny, so the case goes to Rosa.",
-             "Therapy-only rule: “not met,” so Rosa gets it.", s1_b2, False),
-            (["S5 / G11"], "Rosa's screen shows the policy's words beside the rule: the policy asks for conservative management, not just therapy.",
-             "The policy's words: the rule is too narrow.", s1_b3, True),
-            (["S4 / G9"], "Rosa marks the rule met for Mr. Diaz and writes why.",
-             "Rosa marks it met and writes why.", s1_b4, False),
-            (["S7 / G15"], "Her note reaches the policy analyst, who opens a fix to the rule itself.",
-             "Her note sends the analyst a fix to make.", s1_b5, False),
+            (["S1 / G1"], "The AI drafts the rules from the policy, just as in A.",
+             "The AI drafts the rules from the policy.", s1_b1, False),
+            (["S5 / G11"], "One rule says “physical therapy,” but the policy beside it says “conservative management.”",
+             "One rule says “physical therapy”; the policy says “conservative management.”", s1_b2, False),
+            (["S4 / G9"], "The analyst reads the rule against the policy and rejects it, with a reason.",
+             "The analyst reads it against the policy and rejects it.", s1_b3, True),
+            (["S5 / G10"], "The AI redrafts the rule, and nothing ships until the analyst approves the correction.",
+             "The AI redrafts; the analyst approves the corrected rule.", s1_b4, False),
+            (["S7 / G16"], "The checklist ships right, and no patient ever saw the bad rule.",
+             "The checklist ships right. No patient saw the bad rule.", s1_b5, False),
         ],
-        "stages": "Stage 4: G9, Rosa marks the rule met and writes why (B4).   Stage 5: G10, the system hands the case to Rosa instead of deciding (B2); G11, it shows the policy's words beside the rule (B3).",
+        "stages": "Stage 4: G9, the analyst rejects the rule in one click, with a reason (B3).   Stage 5: G11, the policy's words beside the rule make the gap visible (B2); G10, nothing ships until a person approves it (B4).",
         "datasheet": (
             "Error from the datasheet (proposal Appendix B.3, collection): our custom Synthea module records conservative care mostly as "
-            "physical-therapy referrals, so a therapy-only rule passed every development case before sign-off."
+            "physical-therapy referrals, so “physical therapy” is exactly the narrowing the AI would make, and a therapy-only rule would "
+            "have passed every development case."
         ),
     },
     {
@@ -1031,7 +1022,8 @@ BRIDGES = [
         "file": "bridge-1-to-2",
         "title": "Between storyboards 1 and 2 · Stages 6 and 7",
         "tags": ["S6 / G14", "S7 / G18"],
-        "tagline": "A week later, the fix ships as checklist version 2: every case is re-run first, and Rosa is told what changed and why.",
+        "note": "A second catch: a rule that slips past sign-off still meets Rosa, and her note becomes a change she can see and control.",
+        "tagline": "If a rule ever slips past sign-off, Rosa catches it, and the fix ships as checklist version 2, with every case re-run and Rosa told what changed.",
         "draw": bridge_1,
     },
     {
@@ -1127,7 +1119,7 @@ def bridge(br):
     x, y = (W - BRIDGE_W) / 2, 100
     o = [
         t(MX, 42, br["title"], 22, weight=800),
-        tp(MX, 66, BRIDGE_NOTE, W - 2 * MX, 13, fill=MUTED),
+        tp(MX, 66, br.get("note", BRIDGE_NOTE), W - 2 * MX, 13, fill=MUTED),
         panel(x, y, BRIDGE_W, PH, "", br["tags"], br["tagline"], br["draw"]),
     ]
     return svg_doc(W, BRIDGE_H, "\n".join(o))

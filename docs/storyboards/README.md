@@ -36,7 +36,7 @@ The handout says the AI features to storyboard are the ones in Section 2 of our 
 12. **What we changed after the Week 5 stranger test**
 13. **Where each feature fails, and who catches it**
 
-The panels are images, and the taglines are editable text. Speaker notes carry each story.
+The panels are images, and the taglines are editable text. Speaker notes carry each story; the F1 slides also carry the speaking script for them.
 
 ## The three AI features
 
@@ -60,24 +60,29 @@ The panels are images, and the taglines are editable text. Speaker notes carry e
 | A4 | S2 / G4 | Rosa sees the policy's words beside each rule. |
 | A5 | S7 / G16 | Rosa decides the judgment rule, on record. |
 
-**F1 B story:** Mr. Diaz did six weeks of medication and home exercise, but no formal physical therapy. The AI drafted the rule as therapy only, so it reads “not met”; the system can't deny, so the case goes to Rosa. Rosa's screen shows the policy's words beside the rule: the policy asks for conservative management, not just therapy. Rosa marks the rule met for Mr. Diaz and writes why. Her note reaches the policy analyst, who opens a fix to the rule itself.
+B mirrors A panel for panel: the same activity and the same sign-off screen, with the opposite outcome. No patient appears in F1; Mr. Diaz, the case a bad rule would hurt, is in the bridge that follows.
+
+**F1 B story:** The AI drafts the rules from the policy, just as in A. One rule says “physical therapy,” but the policy beside it says “conservative management.” The analyst reads the rule against the policy and rejects it, with a reason. The AI redrafts the rule, and nothing ships until the analyst approves the correction. The checklist ships right, and no patient ever saw the bad rule.
 
 | Panel | Tag | Tagline |
 |---|---|---|
-| B1 | S2 / G4 | Mr. Diaz had medication and exercise, not PT. |
-| B2 | S5 / G10 | Therapy-only rule: “not met,” so Rosa gets it. |
-| B3 | S5 / G11 | The policy's words: the rule is too narrow. *(calibration panel)* |
-| B4 | S4 / G9 | Rosa marks it met and writes why. |
-| B5 | S7 / G15 | Her note sends the analyst a fix to make. |
+| B1 | S1 / G1 | The AI drafts the rules from the policy. |
+| B2 | S5 / G11 | One rule says “physical therapy”; the policy says “conservative management.” |
+| B3 | S4 / G9 | The analyst reads it against the policy and rejects it. *(calibration panel)* |
+| B4 | S5 / G10 | The AI redrafts; the analyst approves the corrected rule. |
+| B5 | S7 / G16 | The checklist ships right. No patient saw the bad rule. |
 
-- **A person acts:** A3 (the policy analyst signs off) and A5 (Rosa decides the judgment rule); B4 (Rosa marks the rule met).
-- **Datasheet entry behind B** (proposal Appendix B.3, collection): our custom Synthea module records conservative care mostly as physical-therapy referrals, so a therapy-only rule passed every development case before sign-off.
+- **A person acts:** A3 (the policy analyst signs off) and A5 (Rosa decides the judgment rule); B3 (the analyst rejects the rule) and B4 (the analyst approves the fix).
+- **Stage 4 and Stage 5 in B:** G9, the analyst rejects the rule in one click, with a reason (B3); G11, the policy's words beside the rule make the gap visible (B2); G10, nothing ships until a person approves it (B4).
+- **Datasheet entry behind B** (proposal Appendix B.3, collection): our custom Synthea module records conservative care mostly as physical-therapy referrals, so “physical therapy” is exactly the narrowing the AI would make, and a therapy-only rule would have passed every development case.
 
 ## Between storyboards 1 and 2: Stages 6 and 7
 
 ![Bridge 1 to 2](png/bridge-1-to-2.png)
 
-**S6 / G14, S7 / G18.** A week later, the fix ships as checklist version 2: every case is re-run first, and Rosa is told what changed and why.
+**S6 / G14, S7 / G18.** If a rule ever slips past sign-off, Rosa catches it, and the fix ships as checklist version 2, with every case re-run and Rosa told what changed.
+
+This is the second catch. Mr. Diaz did six weeks of medication and home exercise but no physical therapy, so a narrow rule says not met. His chart was fine; the rule was wrong. The system can't deny, so the case goes to Rosa, who marks the rule met and writes why, and her note becomes the fix.
 
 ## Storyboard 2: evidence citation with two-stage verification (F2)
 
@@ -178,7 +183,8 @@ The other team's feedback was: **“Label the diagrams properly.”** All six st
 |---|---|
 | 1 A2, A5 | Doubt between `TEMPORAL` and `JUDGMENT` resolves to `JUDGMENT`, which always escalates; the proposal notes the LCD never defines “a reasonable trial of conservative management” |
 | 1 A3 | The policy steward checks and signs off every node before the tree is frozen |
-| 1 B, bridge 1 | A later fix is a new tree version with a decision record, and all results are re-run |
+| 1 B | A wrong type or claim is fixed at sign-off, before the tree is frozen |
+| Bridge 1 | A later fix is a new tree version with a decision record, and all results are re-run |
 | 2 A3 | Stage 1 (word for word, in this patient's chart) and stage 2 shown separately; a quote from another chart is dropped and logged, never shown |
 | 2 B2 | Approval needs confidence above a threshold set on dev data; a low support score sends the case to the nurse |
 | 2 B5, 3 A3 | No denial outcome exists; only the plan physician may deny; a missing record yields a documentation request naming the criterion |
@@ -186,14 +192,14 @@ The other team's feedback was: **“Label the diagrams properly.”** All six st
 
 ## Open points for the team
 
-1. **Conservative care in the Synthea module (B5.1, Track B).** Storyboard 1 B depends on the module planting conservative care beyond physical therapy (medication, home exercise). If it doesn't, a therapy-only rule would pass every dev case, as the B shows.
+1. **Conservative care in the Synthea module (B5.1, Track B).** Storyboard 1 B and bridge 1 depend on the module planting conservative care beyond physical therapy (medication, home exercise). If it doesn't, a therapy-only rule would pass every dev case, as the B shows.
 2. **"The readings disagree" is structural confidence:** agreement across the three extraction samples (D-005). It never means asking a model how sure it is.
 3. **The support score is the local verifier's probability,** not an LLM's self-reported confidence (D-005).
 4. **The review report (A11.1)** needs:
    - the policy clause beside each rule (acceptance criterion 3);
    - met and not-met controls with a logged reason (criterion 7).
 
-   Rosa's note reaching the policy analyst (1 B5) is that logged reason. It is not a new feature.
+   Rosa's note on Mr. Diaz's rule (bridge 1) is that logged reason. It is not a new feature.
 5. **What is envisioned rather than built:**
    - The release notes in both bridges.
    - The support-score setting.
@@ -214,4 +220,6 @@ uv run --no-project --python 3.12 --with python-pptx==1.0.2 docs/storyboards/mak
 - It rewrites the SVGs next to this file, plus caption-free rows in `rows/` for the deck.
 - With `--png`, it renders all of them to `png/` at 2x with headless Chrome or Edge. Set `CHROME` to the browser's path if it isn't found.
 
-The second command builds the deck from `png/rows/` and the same content. Edit the stories in `make_storyboards.py`, never in the SVGs or the deck.
+The second command builds the deck from `png/rows/` and the same content. Edit the stories in `make_storyboards.py`, never in the SVGs.
+
+The submitted deck was edited by hand after the build: the team redrew most panels and rewrote Storyboard 3 A in the deck itself. Running `make_deck.py` overwrites those edits, so change the submitted deck directly.

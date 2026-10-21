@@ -246,7 +246,7 @@ def row_slide(prs, s, row):
 
 def bridge_slide(prs, br):
     slide = new_slide(prs, br["title"].replace("Between storyboards", "Between"))
-    text(slide, MARGIN + 0.1, 1.05, 12.3, 0.5, sb.BRIDGE_NOTE, 15, color=MUTED)
+    text(slide, MARGIN + 0.1, 1.05, 12.3, 0.5, br.get("note", sb.BRIDGE_NOTE), 15, color=MUTED)
     img_w = 10.0
     x = (SLIDE_W - img_w) / 2
     slide.shapes.add_picture(str(ROWS / f"{br['file']}.png"), Inches(x), Inches(1.85), width=Inches(img_w))

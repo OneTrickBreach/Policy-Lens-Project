@@ -12,7 +12,10 @@ Every non-obvious choice gets a short record: context, decision, alternatives, c
 | [D-016](D-016-offset-semantics.md) | Offsets are code points into NFC, LF-normalized text; IDs carry a content hash | Accepted |
 | [D-017](D-017-llm-roles-openrouter.md) | LLM roles (notes, extraction, judge) on OpenRouter's free tier for now | Accepted |
 | [D-018](D-018-deploy-azure-container-apps.md) | Deploy on Azure Container Apps via Azure for Students | Accepted |
-| [D-019](D-019-commit-generated-case-text.md) | Generated case text is committed to git | Proposed |
+| [D-019](D-019-commit-generated-case-text.md) | Generated case text is committed to git | Accepted |
+| [D-020](D-020-labeling-rubric-instead-of-clinical-reviewer.md) | A labeling rubric per criterion, instead of a clinical reviewer | Accepted |
+| [D-021](D-021-red-flag-routing.md) | A clear red flag auto-approves; a doubtful one goes to the nurse, never to a records request | Accepted |
+| [D-022](D-022-reading-of-never-determinations.md) | "Never determinations" bars automated adverse determinations, not auto-approval | Proposed, awaiting the instructor |
 
 ## Adding a record
 

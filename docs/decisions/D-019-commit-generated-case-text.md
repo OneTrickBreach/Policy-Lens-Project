@@ -1,8 +1,8 @@
 # D-019: Generated case text is committed to git
 
-- **Status:** Proposed, awaiting team confirmation
-- **Date:** 2026-10-12
-- **Decided by:** proposed by Ishan Biswas (Track C)
+- **Status:** Accepted
+- **Date:** 2026-10-12 (proposed); 2026-10-16 (accepted at the originator meeting)
+- **Decided by:** proposed by Ishan Biswas (Track C); accepted by the team and the originator
 
 ## Context
 - Gold labels and manifests store character offsets into each case's note and rendered FHIR text.

@@ -8,9 +8,17 @@ Timeline: course Week 5 (Oct 7) to Week 14 (Dec 15, 2026)
 
 > **This file is the single source of truth** for scope, contracts, architecture, the week-by-week plan, and who does what. It is written for the team *and* for Claude Code sessions. If something here is wrong, fix this file first (by PR, reviewed by all three), then the code.
 
-**Status (Oct 12, 2026):** Week 5, planning done; no code yet.
-- **Done:** repo created, proposal finalized (due Tue Oct 13), policy, owners, models and deploy target decided.
-- **Next:** the Week 5 setup tasks (§12), which slipped into Week 6 and are due Fri Oct 16.
+> **The Development Contract fixes what we deliver.** Its specification (Appendix A, in [`docs/contract/`](docs/contract/)) is what the originator agreed to on Oct 16 and checks at the showcase. This file stays the source of truth for *how* we build it, and must agree with the specification. A change to the specification needs a signed amendment first (Contract Clause 6); then this file changes to match.
+
+**Status (Oct 21, 2026):** Week 7 begins; no code yet. The Week 7 gate is Oct 27.
+- **Done:**
+  - repo created;
+  - proposal finalized (Oct 13);
+  - policy, owners, models and deploy target decided;
+  - originator meeting held (Oct 16);
+  - NDA and Development Contract signed and submitted (Oct 19), in [`docs/contract/`](docs/contract/);
+  - Interaction Walkthrough presented (Oct 20) and its materials submitted (Oct 21), in [`docs/storyboards/`](docs/storyboards/).
+- **Next:** the slipped Week 5 and Week 6 tasks (§12) come first, then the Week 7 gate tasks.
 
 ---
 
@@ -22,7 +30,11 @@ Timeline: course Week 5 (Oct 7) to Week 14 (Dec 15, 2026)
   2. Tell Claude Code: *"Read PLAN.md §7 and the task `<ID>` in §12, plus CLAUDE.md. Propose a plan for `<ID>` and wait for my OK."*
 - **Contracts between tracks live in §7.** Tracks only talk to each other through those schemas and files. Changing a contract needs a separate PR reviewed by every affected owner.
 - **Frozen decisions live in §8.** Don't relitigate them; propose a new decision record instead.
-- **Course deliverables** (proposal, final report, impact assessment) are written in LaTeX on Overleaf, not in this repo. The repo holds the system, data tooling, evaluation, and docs.
+- **Course deliverables** (proposal, final report, impact assessment) are written in LaTeX on Overleaf, not in this repo. The repo holds the system, data tooling, evaluation, and docs. Two course documents live in the repo because the build depends on them:
+  - the NDA and Development Contract (`docs/contract/`);
+  - the walkthrough storyboards and deck (`docs/storyboards/`).
+
+  Signed copies go to Canvas only, never into git.
 
 ---
 
@@ -78,7 +90,7 @@ All figures below are verified; full references are in the proposal.
 |---|---|
 | Policy | **One:** Medicare LCD L34220 *Lumbar MRI* (Noridian, version 40, effective Oct 23, 2025). Pinned; never changes mid-project (D-014). |
 | Service line | Lumbar spine MRI for low back pain |
-| Criteria | **8–10 leaves**, locked in Week 5–6 (task A5.2), frozen by Oct 27 |
+| Criteria | **8–10 leaves**, locked in Week 5–6 (task A5.2), frozen by Oct 27 with a labeling rubric per criterion (D-020) |
 | Patient data | **Synthetic only:** Synthea plus generated notes. No PHI, no IRB. |
 | Labels | ~120 hand-labeled **gold** cases plus ~400 generator-labeled **silver** cases |
 | Holdout | 40 gold + 200 silver, assigned at generation, frozen in Week 9 |
@@ -117,6 +129,10 @@ If the Week 7 gate (Oct 27) is missed, cut in this order without debate:
 
 **Never cut:** the frozen holdouts, both verification stages, or the CI evaluation gate.
 
+**Data fallback** (agreed at the originator meeting, Oct 16): if the custom Synthea module isn't producing usable cohorts by Oct 27, a smaller cohort of hand-authored FHIR bundles replaces it. It is Track B's biggest single unknown.
+
+Cuts and the fallback need no contract amendment, but the originator is told in writing within one working day (Contract Clause 4).
+
 ---
 
 ## 4. Team and ownership
@@ -128,6 +144,11 @@ Owners don't rotate. Every PR is reviewed by someone from **another** track, and
 | **A: Policy, criteria & serving** | Sri Sai Teja Mettu Srinivas | LCD ingestion and offsets, criteria tree, criterion typing and routing rules, PAS mapping, FastAPI, static review report, Docker, Azure deploy | **Policy steward:** version pinning, license compliance, tree correctness |
 | **B: Data & ground truth** | Devadarshini Pazhanivel Thenmozhi | Synthea module and cohort, FHIR canonical rendering, note generator, difficulty injection, manifests, case files, splits, labeling tools, gold labels, κ, silver audit, clinician outreach, datasheet | **Data steward:** generation parameters, injection taxonomy, gold composition, holdout membership |
 | **C: Models, verification & evaluation** | Ishan Biswas | Repo, tooling and CI, schemas, LLM client and cache, retrieval, span extraction, both verifier stages, verifier fine-tuning, aggregation, confidence, baselines, the eval harness, all heavy runs, both holdout reads | **Evaluation steward:** metric definitions, holdout access, what counts as a reportable result |
+
+**Course roles (NDA and Development Contract).** As the instructor directed on Oct 13, Teja is the project's *originator*.
+- Teja signs both documents as originator only, and still owns Track A.
+- Devadarshini and Ishan sign as the team.
+- Because the originator also builds, acceptance rests only on the specification's testable criteria (Appendix A, §7), and the instructor settles any disagreement.
 
 **Heavy compute** runs on the Track C machine (D-013): embeddings, reranking, fine-tuning, full evaluation runs, and holdout reads. Others work against cached artifacts and the CI fast subset.
 
@@ -185,8 +206,10 @@ Track C finalizes these in C10.1 and records them as an ADR.
 - **Outcome precedence:**
   1. If the tree is satisfied using only `MET` leaves, the decision clears the threshold, and every span on the satisfying path passed both stages → `AUTO_APPROVE`.
   2. Otherwise, if any `NOT_MET` or `NEEDS_JUDGMENT` blocks every satisfying path → `ESCALATE`.
-  3. Otherwise, if the only blockers are `NOT_DOCUMENTED` → `INSUFFICIENT_DOCUMENTATION`, with the missing criteria listed.
-  4. A below-threshold confidence turns a would-be approval into `ESCALATE`.
+  3. Otherwise, if a red-flag leaf is uncertain → `ESCALATE`, never `INSUFFICIENT_DOCUMENTATION` (D-021). "Uncertain" means conflicting evidence, or the three extraction samples disagree.
+  4. Otherwise, if the only blockers are `NOT_DOCUMENTED` → `INSUFFICIENT_DOCUMENTATION`, with the missing criteria listed.
+  5. A below-threshold confidence turns a would-be approval into `ESCALATE`.
+- **Red flags (D-021):** a clearly documented red flag approves at once on its own path, under rule 1's conditions. There is no four-week wait. A doubtful one goes to the nurse.
 - **Structural confidence (D-005),** never self-reported, combines:
   - the share of `OBJECTIVE`/`TEMPORAL` leaves on the path;
   - BM25-only vs dense-only retrieval agreement;
@@ -198,10 +221,10 @@ Track C finalizes these in C10.1 and records them as an ADR.
 
 ## 6. Repository layout
 
-The repo root is this folder (`github.com/OneTrickBreach/Policy-Lens`, branch `main`). This is the **target** layout: create directories only when the task that owns them starts, never as empty scaffolding.
+The repo root is this folder (`github.com/OneTrickBreach/Policy-Lens-Project`, branch `main`). This is the **target** layout: create directories only when the task that owns them starts, never as empty scaffolding.
 
 ```
-Policy-Lens/
+Policy-Lens-Project/
 ├── PLAN.md                     # this file (all; PR reviewed by all three)
 ├── README.md                   # public overview (all)
 ├── CLAUDE.md                   # hard rules for Claude Code (C; all review)
@@ -218,6 +241,8 @@ Policy-Lens/
 │   └── agents/                 # clinical-reviewer, citation-auditor, eval-skeptic, scope-guard
 ├── docs/
 │   ├── decisions/              # ADRs D-NNN (index in README.md there)
+│   ├── contract/               # NDA + Development Contract, spec as Appendix A (LaTeX)  all
+│   ├── storyboards/            # walkthrough storyboards, generator, slide deck         all
 │   ├── criterion-taxonomy.md   # four criterion types + L34220 examples              A
 │   ├── difficulty-taxonomy.md  # injection types, rates, near-miss templates          B · B5.2
 │   ├── labeling-guide.md       # how to label a (case, criterion)                     B · B5.3
@@ -501,7 +526,7 @@ Recorded so we don't relitigate them, and so Claude Code doesn't propose alterna
 
 **D-013 · Heavy compute and training run on the Track C machine.** The only fine-tuning in scope is the small stage-2 verifier.
 
-**D-014 · The policy source is Medicare LCD L34220 (accepted Oct 12, 2026).** Commercial guidelines forbid AI use without written permission. We read them for comparison only and never feed them to a model. AMA-licensed CPT content stays out of the pipeline.
+**D-014 · The policy source is Medicare LCD L34220 (accepted Oct 12, 2026).** Commercial guidelines forbid AI use without written permission. We read them for comparison only and never feed them to a model. AMA-licensed CPT content stays out of the pipeline. The same rule covers the ACR Appropriateness Criteria that the labeling rubric cites (D-020): people read them, no model does.
 
 **D-015 · Structured FHIR evidence is cited through a canonical text rendering** (accepted). One citation shape everywhere; the renderer is deterministic and versioned.
 
@@ -511,7 +536,28 @@ Recorded so we don't relitigate them, and so Claude Code doesn't propose alterna
 
 **D-018 · Deploy on Azure Container Apps** via Azure for Students (accepted Oct 12). All three members hold subscriptions, so hosting never depends on one account. The cloud service serves precomputed results and runs no local models.
 
-**D-019 · Generated case text is committed to git** (proposed). API models can't reproduce text bit for bit, and gold offsets index that exact text. Raw Synthea output is still regenerated from seed. *The proposal's governance appendix says generated data is "regenerated from seeds rather than committed"; the final report should state D-019 instead.*
+**D-019 · Generated case text is committed to git** (accepted Oct 16, at the originator meeting). API models can't reproduce text bit for bit, and gold offsets index that exact text. Case text and injection manifests are committed; raw Synthea output is still regenerated from seed. *The proposal's governance appendix says generated data is "regenerated from seeds rather than committed"; the contract's specification and the final report state D-019 instead.*
+
+**D-020 · A labeling rubric per criterion, instead of a clinical reviewer** (accepted Oct 16).
+- **The answer on the clinical reviewer is no.** It went to the instructor in Teja's Oct 16 email.
+- **Interpretation is settled once per criterion, not case by case.** At tree freeze (Oct 27) each criterion gets a rubric:
+  - what counts as `MET` and as `NOT_DOCUMENTED`;
+  - two or three worked examples, including the likeliest near-miss;
+  - its authority: the LCD clause where it is explicit, the ACR Appropriateness Criteria where the LCD is silent.
+- **A labeling disagreement means the rubric is underspecified:** fix the rubric, then relabel.
+- **A criterion whose rubric needs clinical judgment** is typed `JUDGMENT` or `UNRESOLVABLE`, so it always escalates and no auto-approval depends on it.
+- **κ is reported per criterion.** The model card states plainly that no clinician reviewed the labels.
+- We keep asking for a smaller, later review: about 20 minutes in November on the written rubric. A yes amends the contract.
+
+**D-021 · Red-flag routing** (accepted Oct 16).
+- A clearly documented red flag auto-approves at once, as L34220 allows, because delaying a red-flag patient is the costliest error on the stakeholder map.
+- A possible red flag with conflicting evidence or low confidence escalates to the nurse and never becomes a documentation request.
+- The originator proposed that red flags never auto-approve; the team kept auto-approval, because a doubtful red flag already reaches a nurse quickly.
+
+**D-022 · How we read "decision support only, never determinations"** (proposed; awaiting the instructor).
+- The scoping condition is read as barring automated *adverse* determinations.
+- No output denies or restricts care, and auto-approval of clearly qualifying cases stays.
+- Teja asked the instructor to confirm this reading on Oct 16. If he reads it as also ruling out auto-approval, the specification is amended (Appendix A, Sections 2, 4 and 7; Contract Clause 6) and this plan changes with it.
 
 ---
 
@@ -587,11 +633,16 @@ The source is the CMS Medicare Coverage Database: `https://www.cms.gov/medicare-
 
 ### 9.5 Labeling (Track B coordinates; all three label)
 
-1. Use the guide in `docs/labeling-guide.md`. Labeling is per (case, criterion): a status, plus each evidence span with its stance and support label.
+1. Use the guide in `docs/labeling-guide.md`. Labeling is per (case, criterion): a status, plus each evidence span with its stance and support label. From tree freeze (Oct 27) the guide holds the **labeling rubric** for each criterion (D-020):
+   - what counts as `MET` and as `NOT_DOCUMENTED`;
+   - worked examples, including the likeliest near-miss;
+   - the authority: the LCD clause, or the ACR Appropriateness Criteria where the LCD is silent.
 2. Export labeling sheets with `labels/sheets.py`. Import validates every quote with stage 1.
-3. All three label the **same 30 gold-dev cases** independently and compute pairwise Cohen's κ per criterion. Below 0.70, rewrite that criterion's instructions and relabel before continuing.
+3. All three label the **same 30 gold-dev cases** independently and compute pairwise Cohen's κ per criterion. Below 0.70, rewrite that criterion's rubric and relabel before continuing. κ is reported per criterion in the results, not just overall.
 4. Split the remaining ~90 gold cases three ways. Label holdout cases in separate sessions, and never debug the system on what you saw there.
-5. **Adjudication:** the 25 hardest cases are settled by a clinical reviewer if one is confirmed, otherwise by the three of us together, flagged `adjudicated` with a note.
+5. **Adjudication (D-020):** no clinician reviews the labels. The 25 hardest cases are settled by the three of us together, against the rubric, and flagged `adjudicated` with a note.
+   - A disagreement means the rubric is underspecified: fix it and relabel.
+   - A criterion that can't be written down without clinical judgment is retyped `JUDGMENT` or `UNRESOLVABLE` in a new tree version.
 6. **Silver audit:** take a random 20% of silver cases and check manifest against text, with two people per case. If the error rate exceeds 5% (Wilson upper bound), fix the generator and regenerate **before** the Week 9 freeze.
 
 ---
@@ -650,11 +701,11 @@ The source is the CMS Medicare Coverage Database: `https://www.cms.gov/medicare-
 
 ### 11.1 Metrics
 
-Gold and silver results are always reported separately, and every proportion carries a Wilson 95% CI.
+Gold and silver results are always reported separately, and every proportion carries a Wilson 95% CI. The targets are the ones the originator accepted (Contract Appendix A, §4).
 
 | Metric | Definition | Target |
 |---|---|---|
-| **False-approval rate** | auto-approved cases whose gold-derived outcome is not `AUTO_APPROVE`-eligible | Wilson upper bound ≤ 5% |
+| **False-approval rate** | auto-approved cases whose gold-derived outcome is not `AUTO_APPROVE`-eligible | Wilson upper bound ≤ 5% **on the silver holdout**; gold reported as a point estimate with its CI |
 | **Coverage** (headline) | share of cases auto-approved at the dev-chosen threshold | report, with CI |
 | Evidence recall | gold evidence spans recovered, per criterion | ≥ 0.85 |
 | Span validity (stage 1) | surviving spans matching the source verbatim | 1.00 by construction |
@@ -664,7 +715,12 @@ Gold and silver results are always reported separately, and every proportion car
 | Escalation precision | escalations where gold has an unmet, judgment, or conflicting criterion | ≥ 0.70 |
 | Decision accuracy | per outcome class, vs. B0 and B1 | report, with CI |
 | Red-flag false holds | red-flag cases not auto-approved | report separately |
+| Inter-annotator agreement | pairwise Cohen's κ on the 30 shared gold cases, per criterion | report per criterion |
 | Cost and latency | per case | report |
+
+- **Why the false-approval target uses the silver holdout:**
+  - With no false approvals among *n* auto-approved cases, the Wilson upper bound is 3.84/(*n* + 3.84). So the 40-case gold holdout can never certify a 5% ceiling: its bound stays at 8.8% or more.
+  - The silver holdout needs at least 73 auto-approved cases with no false approval, or 110 with one.
 
 - **Gold outcomes are derived** from criterion labels and the tree by `eval/derive.py`, written by C and reviewed by A or B.
 - **Baselines:**
@@ -691,6 +747,7 @@ Gold and silver results are always reported separately, and every proportion car
 2. The evaluation steward (Ishan) runs the read **manually, outside Claude Code.** The guarded loader (`eval/holdout.py`) requires `POLICYLENS_HOLDOUT_READ=read-N` and appends to `evals/holdout_reads.log`.
 3. **Read #1** (by Nov 10) covers retrieval and citation metrics only. **Read #2** (by Dec 1) is the full suite and the reported numbers.
 4. Any change to the system after read #1 that was influenced by its results is noted in the report.
+5. Holdout cases, labels and results are confidential under the NDA (item C2) until the read #2 results are reported. They are never shown in class, and only the evaluation steward opens them.
 
 ---
 
@@ -757,7 +814,7 @@ The tasks below slipped. They are **due Fri Oct 16** and are the first priority 
 - **B5.1 Synthea module design:** `docs/specs/synthea-lbp-module.md` covering states, codes, rates (red-flag share, conservative-care durations), the MRI order, and the Medicare-age skew.
 - **B5.2 Difficulty taxonomy:** `docs/difficulty-taxonomy.md` with injection types, target rates per type, and the near-miss template list with IDs. Manifest fields are agreed with C (schema in C5.4).
 - **B5.3 Labeling guide v0:** hand-label 10 paper cases against the A5.2 criteria, then write `docs/labeling-guide.md`.
-- **B5.4 Clinical reviewer outreach:** contact Bouvé faculty and the Fresenius contact, and log the status in §19. Repeat weekly until confirmed or Week 7.
+- **B5.4 Clinical reviewer outreach:** *superseded by D-020.* The answer to the instructor is no (sent Oct 16). From Oct 27, ask for a smaller review instead: about 20 minutes in November on the written rubric. Log the status in §19.
 
 **Everyone**
 - **E5.1** Accept the repo invite, install uv and Python 3.12, create an OpenRouter account and key in `.env`, and confirm `uv run pytest` passes (once C5.1 lands).
@@ -787,6 +844,11 @@ The tasks below slipped. They are **due Fri Oct 16** and are the first priority 
 **Everyone**
 - **E6.1** First failure-taxonomy entries from manual inspection of the first 20 cases.
 - **E6.2** Weekly sync: is the Week 7 gate still reachable?
+- **E6.3 NDA and Development Contract** (`docs/contract/`).
+  - Originator meeting held Oct 16.
+  - Teja emailed the instructor on Oct 16: the D-022 reading and the clinical reviewer answer.
+  - All three sign; one PDF goes to Canvas by Oct 19.
+- **E6.4 Interaction Walkthrough** (Oct 20): storyboards A and B for the three AI features in the specification's Section 2, with Rosa the UM nurse as the thread, plus the deck (`docs/storyboards/`).
 
 ### Week 7 · Oct 21–27 · Phase 2: Baseline ⚠️ GATE
 
@@ -796,11 +858,12 @@ The tasks below slipped. They are **due Fri Oct 16** and are the first priority 
 - **A7.1 Verify and freeze tree v1:**
   - human sign-off on every node and claim, as a `NodeSignoff` per node;
   - coverage check re-confirmed;
-  - **freeze `criteria_tree.v1.json`** (hash recorded).
+  - **freeze `criteria_tree.v1.json`** (hash recorded);
+  - the **labeling rubric** for every criterion, written by all three (D-020).
   - *Done when* B and C have reviewed it. Any later change is a new version with an ADR.
 
 **Track B (Devadarshini)**
-- **B7.1 Generate all pools:** ~120 gold-pool, ~400 silver, assigned dev/holdout at generation. Write `silver_dev.jsonl` from the manifests.
+- **B7.1 Generate all pools:** ~120 gold-pool, ~400 silver, assigned dev/holdout at generation. Write `silver_dev.jsonl` from the manifests. If the Synthea module isn't producing usable cohorts, switch to the hand-authored FHIR fallback (§3) and tell the originator in writing.
 - **B7.2 Agreement:** coordinate triple labeling of 30 gold-dev cases, compute pairwise κ per criterion (`labels/agreement.py`), and rewrite the guide for criteria below 0.70.
 - **B7.3 Gold to 60:** the 30 triple-labeled cases plus 30 split three ways, in `data/gold/dev.jsonl`.
 
@@ -841,14 +904,14 @@ The tasks below slipped. They are **due Fri Oct 16** and are the first priority 
 - **A9.1 PAS mapping:** `api/pas.py`, `Decision` → PAS-shaped response. The review actions are certified (A1) and pended (A4) only. A test proves "not certified" (A3) can never be emitted.
 
 **Track B (Devadarshini)**
-- **B9.1 Gold to 120** (≈80 dev / 40 holdout); the 25 hardest adjudicated (clinician or team).
+- **B9.1 Gold to 120** (≈80 dev / 40 holdout); the 25 hardest adjudicated by the team against the rubric (D-020).
 - **B9.2 Silver audit done:** error rate with CI. If above 5%, fix the generator and regenerate **before** B9.3.
 - **B9.3 Freeze the holdouts:** hash `holdout.jsonl`, `silver_holdout.jsonl` and `data/cases/holdout/`, and commit a freeze record.
 
 **Track C (Ishan)**
 - **C9.1 Full metric suite:** every §11.1 metric, unit-tested against hand-computed fixtures in `tests/fixtures/` and **reviewed by A or B**.
 - **C9.2 CI eval gate live** (§11.2).
-- **C9.3 Validate stage 2 against gold support labels:** if disagreement exceeds 10%, stage 2 becomes advisory (it can force escalation, never approve).
+- **C9.3 Validate stage 2 against gold support labels:** if disagreement exceeds 10%, stage 2 becomes advisory (it can force escalation, never approve). This is measured on gold dev **before** holdout read #1 and recorded in an ADR, as the originator asked.
 - **C9.4 Holdout read #1** (retrieval and citation only), pre-registered and run per §11.3.
 
 **Everyone**
@@ -865,7 +928,7 @@ The tasks below slipped. They are **due Fri Oct 16** and are the first priority 
 - **B10.2 Silver–gold gap** measured on cases that have both labels.
 
 **Track C (Ishan)**
-- **C10.1 Aggregation:** `decide/aggregate.py` implements the §5 rules plus missing-item lists. The rules are recorded in an ADR.
+- **C10.1 Aggregation:** `decide/aggregate.py` implements the §5 rules plus missing-item lists, including red-flag routing (D-021). The rules are recorded in an ADR.
 - **C10.2 Confidence and threshold:** structural confidence, the risk–coverage curve, and an operating point chosen on dev (ADR).
 - **C10.3 Verifier fine-tune v1:** DeBERTa-v3-base on silver-dev pairs (template-disjoint), using the §10 grid and 3 seeds. Validated on gold dev.
 
@@ -874,7 +937,8 @@ The tasks below slipped. They are **due Fri Oct 16** and are the first priority 
 **Track A (Teja)**
 - **A11.1 Static HTML review report:**
   - the criteria tree, with evidence highlighted in its source document;
-  - the two verdicts shown separately, plus a per-criterion override control (logged).
+  - each criterion's verbatim policy clause and type beside its evidence (acceptance criterion 3);
+  - the two verdicts shown separately, plus a per-criterion override control with its reason (logged; acceptance criterion 7).
 - **A11.2 Deploy:** Dockerfile, `compose.yaml`, and **Azure Container Apps** (`infra/azure/`) serving precomputed results. *Done when* a stranger can open the URL and review a case.
 
 **Track B (Devadarshini)**
@@ -905,6 +969,10 @@ The tasks below slipped. They are **due Fri Oct 16** and are the first priority 
 - **B13.1** Data and ethics slides.
 - **C13.1** Results slides (the headline sentence, §20).
 - **E13.1** Rehearsal and demo video. This week is also buffer for anything that slipped.
+- **E13.2 Acceptance** (Contract Clause 7):
+  - demonstrate the ten acceptance criteria in the specification's §7, on dev cases and citations the originator picks on the day;
+  - anything not met is stated in writing beforehand;
+  - the originator confirms acceptance in writing within three days.
 
 ### Week 14 · Dec 9–15 · Phase 9: Final report
 
@@ -914,6 +982,12 @@ The tasks below slipped. They are **due Fri Oct 16** and are the first priority 
 - **B14.1** Failure taxonomy finalized.
 - **C14.1** Impact assessment sections, model card finalized, results archived.
 - **E14.1** Final report written in LaTeX on Overleaf, with each owner writing their track's sections.
+- **E14.2 End of project under the NDA** (§5 there):
+  - team members delete their copies of the originator's brief (C1) after Dec 15;
+  - dev and holdout data (C2, C3) are released with the public repo, after the policy steward's scrub check;
+  - each member revokes their own API keys, and whoever hosts the deployment deletes the Azure resources (C4), by Dec 22;
+  - the policy steward deletes the local licensed material (C5) by Dec 22;
+  - everyone confirms their deletions in the team chat by Dec 22.
 
 ---
 
@@ -921,7 +995,8 @@ The tasks below slipped. They are **due Fri Oct 16** and are the first priority 
 
 ### Sri Sai Teja Mettu Srinivas · Track A: Policy, criteria & serving
 - **Owns:** `policylens/ingest/`, `text/`, `criteria/`, `api/`, `web/`, `infra/`, `data/policies/`, `data/criteria/`, `docs/criterion-taxonomy.md`, and the `criteria-extraction` skill.
-- **Steward:** the policy (version pin, license compliance, tree correctness, re-verification on any revision).
+- **Steward:** the policy (version pin, license compliance, tree correctness, re-verification on any revision). The only member who keeps licensed third-party material (NDA C5), on their own machine.
+- **Course role:** originator on the NDA and Development Contract (signs as originator only); confirms meeting notes and amendments in writing within two working days, and gives written feedback within three days of each milestone.
 - **Hands to others:** `criteria_tree` (draft Oct 20, frozen Oct 27), routing rules (Nov 3), the PAS mapping (Nov 10), the review report, and the deploy URL (Nov 24).
 - **Reviews:** Track B PRs by default.
 - **Milestone lead:** Interaction Walkthrough (Oct 20); demo at the Final Showcase.
@@ -932,13 +1007,13 @@ The tasks below slipped. They are **due Fri Oct 16** and are the first priority 
 - **Steward:** the data (generation parameters, injection taxonomy, gold composition, holdout membership and freeze).
 - **Hands to others:** the first cases (Oct 20), all pools and 60 gold (Oct 27), 120 gold plus the frozen holdouts (Nov 10), and the adversarial subset (Nov 17).
 - **Reviews:** Track C PRs by default, including metric PRs.
-- **Standing duties:** clinician outreach until confirmed or Week 7; coordinating labeling sessions.
+- **Standing duties:** coordinating labeling sessions and the rubric (D-020); from Oct 27, the smaller clinical-review ask (20 minutes in November).
 - **Milestone lead:** Ethics and impact milestone (Nov 10).
 - **Tasks:** B5.1–B5.4 · B6.1–B6.5 · B7.1–B7.3 · B8.1–B8.2 · B9.1–B9.3 · B10.1–B10.2 · B11.1 · B12.1 · B13.1 · B14.1.
 
 ### Ishan Biswas · Track C: Models, verification & evaluation
 - **Owns:** repo tooling (`pyproject`, CI, `.claude/`), `policylens/schemas/`, `config.py`, `llm/`, `retrieval/`, `extract/`, `verify/`, `decide/`, `train/`, `baselines/`, `eval/`, `evals/`, `docs/model-card.md`, and the `evidence-citation` and `eval-protocol` skills.
-- **Steward:** evaluation (metric definitions, holdout access, what is reportable). Runs both holdout reads by hand.
+- **Steward:** evaluation (metric definitions, holdout access, what is reportable). Runs both holdout reads by hand, and is the only member who opens the holdout (NDA C2).
 - **Hands to others:** the LLM client (Oct 16), the stage-1 verifier (Oct 20), and decisions JSON for the report (from Oct 27).
 - **Reviews:** Track A PRs by default.
 - **Standing duties:** full eval runs every Mon and Thu from Week 8; keeping the CI cache fresh.
@@ -949,7 +1024,7 @@ The tasks below slipped. They are **due Fri Oct 16** and are the first priority 
 - Label gold cases.
 - Add failure-taxonomy entries weekly.
 - Review PRs within 24 hours.
-- Attend the weekly 30-minute sync (Tuesdays after class): what shipped, what's blocked, is the next gate reachable?
+- Attend the weekly 15–20 minute sync (Wednesdays): what shipped, what's blocked, is the next gate reachable?
 - Present your own track at the midpoint review and the showcase.
 
 ---
@@ -1024,7 +1099,9 @@ Each owner writes theirs when their first related task starts.
 | **Verifier learns the generator's phrasing** | Silver ≫ gold support precision | Template-disjoint splits; gold is the real number; report both |
 | Silver labels wrong | Audit error >5% | Fix the generator **before** the Week 9 freeze |
 | Annotator disagreement | κ < 0.70 | The criterion is underspecified; rewrite the guide, then relabel |
-| No clinical reviewer | Still none by Week 7 | Team adjudication, flagged; the model card says no clinician reviewed labels |
+| No clinical reviewer | Confirmed: none (answer sent to the instructor, Oct 16) | Labeling rubric per criterion with cited authority (D-020); κ per criterion reported; the model card says no clinician reviewed labels; keep asking for a 20-minute review in November |
+| The instructor reads "never determinations" as ruling out auto-approval | Reply to Teja's Oct 16 email (D-022) | Amend the contract (Clause 6): escalation quality and citation metrics become the headline instead of coverage |
+| Custom Synthea module not usable | No usable cohort by Oct 27 | Hand-authored FHIR bundles for a smaller cohort (§3) |
 | Real-but-non-supporting citations | Near-misses pass stage 1 | This is what stage 2 is for; track the near-miss catch rate |
 | Stage 2 unreliable | >10% disagreement with gold support | Advisory mode: it can force escalation, never approve |
 | **Offset drift** (CRLF, normalization, PDF ligatures) | Span validity < 1.00 | LF via `.gitattributes`, `newline=""`, offset maps, property tests (D-016) |
@@ -1040,7 +1117,21 @@ Each owner writes theirs when their first related task starts.
 
 - **`docs/decisions/` is an ADR log.** Every non-obvious choice gets a short record: context, decision, alternatives, consequences.
 - **`docs/failure-taxonomy.md` is updated weekly**, not at the end.
-- **Weekly 30-minute sync** after Tuesday class.
+- **Contact schedule** (Contract Clause 4):
+  - a 15–20 minute sync every Wednesday;
+  - questions in the team WhatsApp group, answered within one working day;
+  - task status on GitHub issues;
+  - a short written status note before each milestone.
+- **Scope changes go through the contract** (Clause 6):
+  - Ask in writing, by email or a GitHub issue labeled `change-request`, saying what changes, why, and its effect on deliverables, dates and acceptance criteria.
+  - Discuss it at the next sync.
+  - It takes effect only as a numbered amendment signed by all three and recorded as an ADR.
+  - Changing a scoping condition also needs the instructor's written approval.
+- **The NDA decides what is shown publicly** (class sessions, the showcase, the report, the public repo). Never show:
+  - holdout cases, labels or results before read #2 is reported;
+  - any credential;
+  - any commercial guideline text;
+  - a clinical reviewer's identity without their consent.
 - **Every PR states its metric impact**, even if that's "no eval change."
 - **Every PR is reviewed by another track; nobody merges their own metric.**
 - **Specs before code** for every new module (`docs/specs/<module>.md`, half a page is fine).
@@ -1066,6 +1157,8 @@ Each owner writes theirs when their first related task starts.
 | Conservative management | Non-surgical treatment (PT, medication, home exercise); L34220 requires ≥4 weeks but never defines it |
 | Red flag | A finding that bypasses the conservative-care requirement (suspected tumor, infection, cauda equina signs, progressive deficit, …) |
 | Criteria tree | Our structured, typed, human-verified representation of the policy |
+| Labeling rubric | Per criterion: what counts as met or not documented, worked examples, and the authority it rests on (D-020) |
+| Originator | For the course NDA and contract, the person who submitted the project brief: Teja |
 | Claim | One declarative sentence per leaf that stage 2 tests evidence against |
 | Evidence span | A verbatim chart quote with offsets that supports or refutes a criterion |
 | Stage 1 / Stage 2 | Span verification (exists verbatim) / support verification (actually supports) |
@@ -1086,13 +1179,22 @@ Each owner writes theirs when their first related task starts.
 | Oct 7 | Week 5 begins; plan drafted |
 | Oct 8 | Proposal v2 drafted; commercial guideline license problem found |
 | Oct 12 | Team meeting: LCD L34220, owners, OpenRouter models, Azure decided. Repo pushed (private). Proposal final. |
-| Oct 13 | Proposal due |
+| Oct 13 | Proposal due. Instructor, after class: Teja is the originator; a definite clinical-reviewer answer is due Oct 19 |
+| Oct 14 | Draft NDA and Development Contract shared with the team |
+| Oct 15 | Repo moved to `OneTrickBreach/Policy-Lens-Project` |
+| Oct 16 | Originator meeting. Decided: D-019, D-020, D-021 and the D-022 reading; a Wednesday sync; the Synthea data fallback; no clinical reviewer. Teja emailed the instructor the D-022 reading and the clinical-reviewer answer |
+| Oct 19 | NDA and Development Contract signed by all three and submitted on Canvas |
+| Oct 20 | Interaction Walkthrough presented. Instructor feedback: larger diagrams, fewer words, and storyboard 1 B should show the same activity as 1 A |
+| Oct 21 | Walkthrough materials submitted, with storyboard 1 B redrawn to mirror 1 A. The contract, storyboard and plan branches merged to `main` |
 
 **Open items**
-- [ ] **E5.2:** $10 OpenRouter unlock for B's and C's accounts? (owner: all, by Oct 14)
-- [ ] **Clinical reviewer** (B5.4): outreach to Bouvé faculty / Fresenius contact. Status: not started.
-- [ ] **D-019** (committing generated case text): team confirmation.
-- [ ] **Invites:** add Teja and Devadarshini as repo collaborators (owner: Ishan).
+- [ ] **E5.2:** $10 OpenRouter unlock. Decided Oct 21: Ishan adds $10 to the new OpenRouter account.
+- [x] **Clinical reviewer** (B5.4): the answer is no (D-020). Next: ask for a 20-minute review in November, from Oct 27 (Devadarshini).
+- [x] **D-019** (committing generated case text): accepted Oct 16.
+- [ ] **D-022:** the instructor's reading of "never determinations" (Teja emailed Oct 16; awaiting his reply).
+- [x] **NDA and Development Contract** signed by all three and submitted on Canvas (Oct 19).
+- [x] **Interaction Walkthrough** storyboards and deck presented (Oct 20) and submitted (Oct 21).
+- [x] **Invites:** Teja and Devadarshini are repo collaborators.
 - [ ] **License** for the public release (A14.1).
 - [ ] **Publish the gold set** on Hugging Face Datasets after read #2? Recommended; decide by Week 12.
 
@@ -1104,7 +1206,10 @@ Not a demo. A sentence with real numbers and intervals in it, measured on the ho
 
 > *X% (95% CI: a–b) of lumbar MRI prior authorization cases can be auto-approved at a Y% false-approval rate (95% CI upper bound: c), with criterion-level evidence recall of Z% and support precision of W%. Two-stage citation verification caught V% of real-but-non-supporting citations that string matching alone would have passed. Every decision is traceable to a specific policy clause and chart sentence.*
 
+The false-approval bound is certified on the silver holdout; gold is reported with its interval (§11.1).
+
 Plus:
+- every acceptance criterion in the contract's specification (Appendix A, §7) demonstrated at the showcase, or reported in writing beforehand as not met;
 - a public repo;
 - a reproducible eval anyone can run (CPU path on cached outputs);
 - a stage-2 ablation;

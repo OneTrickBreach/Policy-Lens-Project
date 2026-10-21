@@ -12,9 +12,10 @@ PolicyLens: auditable prior-authorization decision support for lumbar spine MRI 
 - **Never read or write `data/gold/holdout.jsonl`, `data/gold/silver_holdout.jsonl`, or anything under `data/cases/holdout/`.** They are opened twice, by people, at the scheduled reads (D-008).
 - **Quotes are verbatim, with character offsets** into NFC, LF-normalized text. Track offsets through every transform (D-004, D-016).
 - **Generator and pipeline use different model families** (D-010, D-017).
-- **Never run commercial guideline text (Carelon, UHC/eviCore, Aetna, Cigna, NICE) through an LLM.** Their terms forbid it. Use the public Medicare policy (D-014).
+- **Never run commercial guideline text (Carelon, UHC/eviCore, Aetna, Cigna, NICE) through an LLM.** Their terms forbid it. Use the public Medicare policy (D-014). The ACR Appropriateness Criteria the labeling rubric cites are read by people only, too (D-020).
 - **No personal information** in code, docs, commits, or PRs.
 - PLAN.md §8 decisions are frozen. Flag anything outside §3 scope instead of building it.
+- **The signed Development Contract's specification** (`docs/contract/`, Appendix A) fixes what we deliver and how it is accepted. Flag any task that would change it; that needs a signed amendment first.
 
 ## How to work here
 

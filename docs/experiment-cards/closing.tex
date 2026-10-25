@@ -1,0 +1,66 @@
+% Person-with-AI check, roles, and changes from earlier documents.
+\bigskip
+\section{Person-with-AI check, planned for F2}\label{sec:person}
+\textbf{Question:} does a reviewer decide criteria better with F2's evidence view than with the chart and the policy alone? The check is planned now and run in Week~9.
+\begin{itemize}
+\item \lead{Participants.} Four to six classmates from outside the team, acting as UM nurses, each after a one-paragraph consent script. We record only an anonymous code (P1--P6), their answers and their times. They are not nurses, and that limits what the result can mean.
+\item \lead{Materials.} Six validation cases (never dev-test or holdout), each with three target criteria, including one planted near-miss and one negation.
+\item \lead{Conditions.} \emph{Without AI:} the chart and the policy text. \emph{With AI:} the review-report mock-up (task A8.2), which shows each clause beside its highlighted quote, \enquote{quote found} and \enquote{supports the criterion} as separate checks, and the score. One with-AI case shows a real verifier error taken from validation, so we see whether the participant catches it, as the nurse does in Storyboard~2~B.
+\item \lead{Design.} Within subjects. Each participant does three cases in each condition, with the pairing of cases to conditions rotated so every case is seen both ways, and the order of conditions alternated.
+\item \lead{Measures.} Accuracy on the target criteria against gold (the near-miss criteria first), minutes per case, and whether the planted verifier error was caught.
+\item \lead{What counts as better:} higher accuracy with the evidence view, in no more time. With six people we report counts, not significance.
+\item \lead{Owner:} Teja, who owns the review report; all three of us run the sessions.
+\end{itemize}
+
+\section{Roles}\label{sec:roles}
+Each member owns one row in each table: they choose the specific model, build it in Weeks~8 and~9, and report its results. The team as a whole owns the partitions, the metrics, the Storyboard~B slices and the decision rules, so no row owner can change them alone.
+
+\begin{table}[ht]
+\centering\footnotesize
+\caption{Row owners. Ishan owns both of F2's and F3's deep and foundation rows, which run on the team's compute laptop.}
+\label{tab:owners}
+\begin{tabularx}{\linewidth}{@{}L{1.4in}YYY@{}}
+\toprule
+Card & Baseline row & Classical row & Deep or foundation row\\
+\midrule
+F1 Criteria-tree drafting & Ishan: rule-based transcription & Devadarshini: logistic regression & Teja: Nemotron~3 Super draft\\
+F2 Evidence citation (presented) & Teja: zero-shot NLI & Devadarshini: logistic regression & Ishan: fine-tuned DeBERTa-v3-base; Inkling Small judge\\
+F3 Case decision & Teja: B0 rules & Devadarshini: logistic regression & Ishan: B1; PolicyLens\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Changes from earlier documents}\label{sec:changes}
+The handout asks each card to say where it disagrees with an earlier document, which one changed, and why. None of these changes alters a deliverable or an acceptance criterion in the signed specification; any that would, goes through a signed amendment first (Contract Clause~6).
+
+{\footnotesize\renewcommand{\arraystretch}{1.1}
+\begin{xltabular}{\linewidth}{@{}L{0.95in}L{1.65in}YL{1.45in}@{}}
+\toprule
+Topic & Earlier document said & The cards say & Why\\
+\midrule
+\endhead
+Partitions & PLAN \S9.4 and datasheet B.2: dev and holdout only & Each dev pool is divided, by patient, into train, validation and dev-test (Section~\ref{sec:splits}); the holdouts are unchanged & A test set used once, and error analysis we are allowed to look at (D-008)\\
+\addlinespace
+Classical candidates & Spec \S2 names the DeBERTa-v3 verifiers and the Inkling judge; spec \S6: only the stage-2 verifier is trained & A logistic regression on every card & The handout requires a classical row. They are experiment arms; selecting one needs an amendment\\
+\addlinespace
+Baselines & Spec \S4: B0 and B1 are the benchmark's baselines & B0 and B1 are rows of F3; F2's baseline is the off-the-shelf NLI model; F1's is rule-based transcription & Each feature needs the simplest method a practitioner would deploy for its own output\\
+\addlinespace
+Choosing on the holdout & D-008: two holdout reads & Candidates are chosen on dev-test, once; the holdouts confirm the selected ones & Choosing on the holdout would bias the numbers reported from it\\
+\addlinespace
+Row ownership & PLAN \S4: Track~C owns baselines, training and evaluation & One row per member on every card (Section~\ref{sec:roles}) & The handout's roles\\
+\addlinespace
+Schedule & PLAN \S12: fine-tuned verifier, aggregation and confidence in Week~10 & Needed for the Week~9 tables & The course fills every row in Week~9\\
+\addlinespace
+Compound negation & Datasheet B.3: negation is one short clause & Compound-negation templates, in dev-test and holdout only & F3's slice (Storyboard~3~B)\\
+\addlinespace
+Conservative care & Datasheet B.3: mostly physical-therapy referrals & Care without therapy planted in every partition & F1's check (Storyboard~1~B)\\
+\addlinespace
+Generator input & Not stated & The note generator never sees claim text & Claim wording would leak into the notes (F1, field~12)\\
+\addlinespace
+Calibration & Spec \S4 lists no calibration measure & ECE for F2 and F3, Brier for F2, AURC for F3 & The nurse sees these scores; reporting more needs no amendment\\
+\addlinespace
+F1 target & Spec \S4 sets none & Proposed: zero dangerous typing errors and a faithful-leaf rate ${\geq}\,0.80$ & A card states a target; this one awaits the originator's written acceptance\\
+\addlinespace
+Person-with-AI check & Not planned & A Week~9 walkthrough for F2 (Section~\ref{sec:person}) & The handout requires one\\
+\bottomrule
+\end{xltabular}}

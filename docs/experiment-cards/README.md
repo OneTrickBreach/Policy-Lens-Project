@@ -93,4 +93,4 @@ To rebuild the deck:
 uv run --no-project --python 3.12 --with python-pptx==1.0.2 docs/experiment-cards/make_deck.py
 ```
 
-Rerunning `make_deck.py` overwrites any edits made by hand in PowerPoint. If you edit the deck by hand, stop regenerating it.
+A rebuild keeps the speaker notes already in the deck; pass `--fresh-notes` to reset them to the script's version. Any other edit made by hand in PowerPoint is overwritten, so make slide changes in `make_deck.py`.

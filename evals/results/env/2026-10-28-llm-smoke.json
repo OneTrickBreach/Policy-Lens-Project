@@ -1,0 +1,93 @@
+{
+  "date": "2026-10-28",
+  "account": {
+    "is_free_tier": false,
+    "limit": 10,
+    "limit_remaining": 10,
+    "limit_reset": null,
+    "usage": 0,
+    "rate_limit": {
+      "requests": -1,
+      "interval": "10s",
+      "note": "This field is deprecated and safe to ignore."
+    }
+  },
+  "models": {
+    "generator": {
+      "model": "google/gemma-4-31b-it:free",
+      "error": "LLMError: google/gemma-4-31b-it:free failed after 7 attempts; last: HTTP 429: Provider returned error"
+    },
+    "extraction": {
+      "model": "nvidia/nemotron-3-super-120b-a12b",
+      "skipped": "paid"
+    },
+    "extraction_free_candidate": {
+      "model": "nvidia/nemotron-3.5-super-vl:free",
+      "model_served": "nvidia/nemotron-3.5-super-vl:free",
+      "provider": "Nvidia",
+      "reply": "ready",
+      "finish_reason": "stop",
+      "usage": {
+        "prompt_tokens": 23,
+        "completion_tokens": 24,
+        "total_tokens": 47,
+        "cost": 0,
+        "is_byok": false,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "cache_write_tokens": 0,
+          "audio_tokens": 0,
+          "video_tokens": 0
+        },
+        "cost_details": {
+          "upstream_inference_cost": 0,
+          "upstream_inference_prompt_cost": 0,
+          "upstream_inference_completions_cost": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 21,
+          "image_tokens": 0,
+          "audio_tokens": 0
+        }
+      },
+      "seconds": 0.44,
+      "cached": false
+    },
+    "extraction_fast": {
+      "model": "nvidia/nemotron-3.5-lightning:free",
+      "model_served": "nvidia/nemotron-3.5-lightning:free",
+      "provider": "Nvidia",
+      "reply": "ready",
+      "finish_reason": "stop",
+      "usage": {
+        "prompt_tokens": 23,
+        "completion_tokens": 243,
+        "total_tokens": 266,
+        "cost": 0,
+        "is_byok": false,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "cache_write_tokens": 0,
+          "audio_tokens": 0,
+          "video_tokens": 0
+        },
+        "cost_details": {
+          "upstream_inference_cost": 0,
+          "upstream_inference_prompt_cost": 0,
+          "upstream_inference_completions_cost": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 240,
+          "image_tokens": 0,
+          "audio_tokens": 0
+        }
+      },
+      "seconds": 3.06,
+      "cached": false
+    },
+    "judge": {
+      "model": "thinkingmachines/inkling-small:free",
+      "error": "LLMError: OpenRouter returned 403 for thinkingmachines/inkling-small:free: thinkingmachines/inkling-small:free is only available on agentic harnesses. Try plugging it into a coding agent or productivity app listed on https://openrouter.ai/apps"
+    }
+  }
+}

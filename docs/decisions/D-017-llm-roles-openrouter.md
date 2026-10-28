@@ -32,4 +32,18 @@ We need three LLM roles from three different model families (D-010): note genera
 - **Privacy:** free endpoints may log prompts, so only synthetic or public text is ever sent.
 
 ## Pinned model IDs
-*To be filled in by C5.6.*
+Pinned in `policylens/llm/models.py` by C5.6 and checked against OpenRouter's live model list on 2026-10-28. The smoke run is in `evals/results/env/2026-10-28-llm-smoke.json`.
+
+| Role | Pinned ID | Free endpoint on Oct 28 | Paid endpoint |
+|---|---|---|---|
+| Note generator | `google/gemma-4-31b-it:free` | Rate-limited upstream: one provider, a pool shared by every OpenRouter user (HTTP 429, 8 tries) | `google/gemma-4-31b-it`, 16 providers, about $0.10/M in, $0.34/M out |
+| Span extraction | `nvidia/nemotron-3-super-120b-a12b` (paid) | **None exists** | $0.30/M in, $2.40/M out, about $4 per full dev run |
+| Extraction, fast dev loops | `nvidia/nemotron-3.5-lightning:free` | Works (3 s) | — |
+| Extraction, free candidate | `nvidia/nemotron-3.5-super-vl:free` | Works (0.4 s) | — |
+| Stage-2 LLM judge | `thinkingmachines/inkling-small:free` | **Refused** (HTTP 403: free Inkling is "only available on agentic harnesses") | `thinkingmachines/inkling-small`, $0.45/M in, $1.20/M out |
+
+The account has the $10 unlock (`is_free_tier: false`, so 1,000 free requests a day) and a $10 credit limit on the key. The client refuses a paid ID unless the caller passes `allow_paid=True`.
+
+**Open (a team decision, not made here):**
+- whether to use the paid Gemma and Inkling endpoints (same models, so the contract is unchanged, and about $1 each for the project);
+- whether extraction pays for Nemotron 3 Super, or the contract's specification (Appendix A, F2 names "Nemotron 3 Super") is amended to the free Nemotron 3.5 Super. That change needs a signed amendment (Contract Clause 6) and a new decision record.

@@ -1,0 +1,5 @@
+# ripgrep, and Claude Code's Grep tool, skip these paths: holdout files are never searched
+# (D-008). The guard hook also blocks any Grep glob that would re-include them.
+/data/gold/holdout.jsonl
+/data/gold/silver_holdout.jsonl
+/data/cases/holdout/

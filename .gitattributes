@@ -15,6 +15,12 @@
 *.html     text eol=lf
 *.csv      text eol=lf
 
+# Holdout content never shows in git diff, show, log -p or grep (D-008): git treats it as
+# binary for diffs, so a tool reviewing commits sees "Binary files differ", not case text.
+data/gold/holdout.jsonl         -diff
+data/gold/silver_holdout.jsonl  -diff
+data/cases/holdout/**           -diff
+
 *.pdf      binary
 *.png      binary
 *.jpg      binary

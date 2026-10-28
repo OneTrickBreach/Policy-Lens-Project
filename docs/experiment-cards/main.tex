@@ -32,6 +32,8 @@
 \usepackage{fancyhdr}
 \usepackage[colorlinks=true,linkcolor={blue!45!black},citecolor=black,urlcolor={blue!45!black}]{hyperref}
 \usepackage{xurl}
+% The uncaptioned field tables are longtables, which step the table counter; each one is
+% followed by \addtocounter{table}{-1} so the captioned tables are numbered 1, 2, 3, ...
 
 % ---- House style (matches the proposal and the contract) -------------------------
 \setlength{\parindent}{0pt}
@@ -82,11 +84,11 @@
 % ================================================================================
 \section{Overview}\label{sec:overview}
 PolicyLens reads Medicare's \emph{Lumbar MRI} policy (LCD L34220) against a synthetic patient chart, cites the chart sentence that decides each criterion, checks every citation twice, and returns \out{AUTO\_APPROVE}, \out{ESCALATE} or \out{INSUFFICIENT\_DOCUMENTATION}. It never denies.
-Section~2 of our signed specification lists three AI features, and each gets a card below. \textbf{The list has not changed since the Week~6 walkthrough}, and each card's Storyboard~B is the one we presented on October~20.
+Our signed specification lists three AI features in its \S2, and each gets a card below. \textbf{The list has not changed since the Week~6 walkthrough}, and each card's Storyboard~B is the one we presented on October~20. We presented card F2 in depth at the seminar on October~27.
 
-Each card states the handout's twelve fields and ends with its comparison table. The rows, columns, units and decision rule are fixed now, and every cell is empty: the baseline rows are filled in Week~8 and the rest in Week~9.
-Section~\ref{sec:design} sets out the design all three cards share, so the cards refer to it instead of repeating it.
-\textbf{No experiment in these cards has run.} The decision rules were written on October~25, and the commit that adds this document to our repository records that date.
+Each card states the handout's twelve fields, plus the labeling items the handout asks of teams that build their own labels, and ends with its comparison table. The rows, columns, units and decision rule are fixed, and every cell is empty: the baseline rows are filled in Week~8 and the rest in Week~9.
+Section~\ref{sec:design} of this document sets out the design all three cards share, so the cards refer to it instead of repeating it.
+\textbf{No experiment in these cards has run.} The decision rules were written on October~25, and the commit that adds this document to our repository records that date. No changes were requested in class. Section~\ref{sec:since} lists what we tightened before this submission, after our own review.
 
 \begin{table}[ht]
 \centering\footnotesize
@@ -96,11 +98,11 @@ Section~\ref{sec:design} sets out the design all three cards share, so the cards
 \toprule
 Card & Task type & Candidates compared & Storyboard B slice & Selected on\\
 \midrule
-\hyperref[sec:f1]{F1} Criteria-tree drafting & Generation, scored as typing and claim scope & Rule-based transcription; logistic regression; Nemotron~3 Super & Broad-category clauses & Scope errors, with zero dangerous typing errors\\
+\hyperref[sec:f1]{F1} Criteria-tree drafting & Generation, scored as typing and claim scope & Rule-based transcription; logistic regression; Nemotron~3 Super & Broad-category clauses & Fewest unfaithful slice leaves, with zero dangerous typing errors\\
 \addlinespace
-\hyperref[sec:f2]{F2} Evidence citation with two-stage verification\newline\presentedtag & Classification (three verdicts) & Zero-shot NLI; logistic regression; fine-tuned DeBERTa-v3-base; Inkling Small judge & Planted near-misses & Near-miss catch rate, with support precision ${\geq}\,0.95$\\
+\hyperref[sec:f2]{F2} Evidence citation with two-stage verification\newline\presentedtag & Classification (three verdicts) & Zero-shot NLI; logistic regression; fine-tuned DeBERTa-v3-base; Inkling Small judge & Planted near-misses & Near-miss catch rate, with support precision's Wilson lower bound ${\geq}\,0.95$\\
 \addlinespace
-\hyperref[sec:f3]{F3} Case decision and documentation request & Classification with abstention & B0 rules; logistic regression; B1 (LLM, no verification); PolicyLens & Compound-negation red flags & Misroutes, with false approvals ${\leq}\,5\%$\\
+\hyperref[sec:f3]{F3} Case decision and documentation request & Classification with abstention & B0 rules; logistic regression; B1 (LLM, no verification); PolicyLens & Compound-negation red flags & Correct routing on the slice, with no dev-test false approval\\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -114,6 +116,7 @@ Every candidate on every card is trained, tuned and tested on PolicyLens-LBP, ou
 \item \lead{Patients.} At least 600 Synthea patients (Apache-2.0; \cite{walonoski2018}), skewed toward Medicare ages, from a custom low-back-pain module. It adds back-pain episodes, dated conservative care (physical therapy, medication, home exercise), red flags at controlled rates, and the MRI order behind each request.
 \item \lead{Notes.} Google's Gemma~4 31B writes one to three notes per case from the structured record, and we make them hard on purpose: negation, vague durations, notes that contradict the record, undocumented care, buried facts and near-misses. Every planted span is logged with its character offsets to an \emph{injection manifest} and checked word for word before it is written.
 \item \lead{Labels.} About 120 gold cases are labeled by hand per criterion; about 400 silver cases are labeled from the manifests (Section~\ref{sec:labels}).
+\item \lead{A stress mix, not a case mix.} Injection rates are set so that each Storyboard~B slice has enough cases to test: at least 40 near-miss spans and 30 compound-negation cases in dev-test. Overall rates therefore describe this deliberately hard mix, not the prevalence a health plan would see, and the datasheet records every rate. The holdouts are generated with the same mix, so dev-test predicts them. A hard mix also lowers coverage, which F3 must report against the 37\% the silver holdout needs.
 \item \lead{The only real document} is the public LCD L34220 version~40, pinned by its hash. No real patient data is used or sent to any model, and only synthetic or public text goes to an LLM. Commercial guidelines are never sent to a model.
 \end{itemize}
 
@@ -131,8 +134,8 @@ Partition & Gold & Silver & Used for & Opened\\
 \midrule
 Train & -- & 120 & Fitting learned candidates & Freely\\
 Validation & 40 & 40 & Every tuning trial, calibration fits, thresholds and operating points; the 30 shared cases for agreement & Freely\\
-Dev-test & 40 & 40 & The Week~9 comparison tables and every error analysis & Once, after the rules and configurations are frozen\\
-Holdout & 40 & 200 & Holdout reads \#1 and \#2 (D-008), which confirm the selected candidates only & Twice, by the evaluation steward only\\
+Dev-test & 40 & 40 & The Week~9 comparison tables and every error analysis & Scored once per candidate and seed, after the rules and configurations are frozen. In Week~8 only the baseline rows' numbers are read, and no dev-test error is inspected before every configuration is frozen\\
+Holdout & 40 & 200 & The reported numbers (reads \#1 and \#2, D-008); never used to choose between candidates & Labeled in separate sessions; scored twice, by the evaluation steward only\\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -140,28 +143,33 @@ Holdout & 40 & 200 & Holdout reads \#1 and \#2 (D-008), which confirm the select
 \begin{itemize}
 \item \lead{By person.} All of a patient's cases sit in one partition. Notes copy earlier text forward, so a random split by case or by sentence would put the same sentences in train and test.
 \item \lead{By source: templates.} Each near-miss and negation template belongs to exactly one partition, so no learned candidate is tested on a phrasing it was trained or tuned on.
-\item \lead{By source: model family.} The notes come from Google's Gemma, and no candidate uses a Google model (D-010), so shared phrasing cannot inflate a result.
+\item \lead{By source: model family.} The notes come from Google's Gemma, and no candidate uses a Google model (D-010), so shared phrasing should not inflate a result.
 \item \lead{By label.} Gold labelers never see the manifests, and learned candidates train on silver labels only, so the gold test also measures how labels that record the generator's intent carry over to hand labels.
 \item \lead{By time:} not applicable. Synthea's dates are simulated, and the policy is pinned at one version. A policy revision is a change in the world (each card's field~12), not a split.
+\item \lead{By people.} Each row owner freezes their rules, features and prompts before labeling any dev-test case. Few-shot examples and hand-built word lists come from silver-train and the train templates only.
 \end{itemize}
-Holdout cases are never inspected for error analysis or debugging. That is why the comparison runs on dev-test, and why the holdout is not used to choose between candidates: choosing on it would bias the numbers we report from it.
+Holdout cases are never inspected for error analysis or debugging. That is why the comparison runs on dev-test, and why the holdout is not used to choose between candidates: choosing on it would bias the numbers we report from it. Until Week~9, the continuous-integration subset and the twice-weekly full runs use train and validation cases only, so dev-test stays unread.
 
 \subsection{Controlled conditions}\label{sec:conditions}
 \begin{itemize}
 \item \lead{Same inputs.} Within a card, every candidate uses the same partitions, the same canonical chart text from the pinned renderer, the same frozen criteria tree (F2, F3), and the same metric code, unit-tested against hand-computed cases.
 \item \lead{Equal tuning.} Each candidate gets 12 trials, all scored on validation. A trial is one full validation run of one configuration: a hyperparameter set, a prompt version, or a revision of a rule set. Every candidate that outputs a score then gets the same Platt scaling, fit on validation \parencite{guo2017}.
 \item \lead{Test used once.} Dev-test is scored once per seed, after the configurations are frozen. The code version and the results are committed together.
-\item \lead{Seeds.} Each candidate is run three times: three training seeds or resamples for a learned model, three independent sampled runs for an LLM (at one temperature, fixed before tuning). A deterministic candidate reports a spread of zero rather than hiding it. A cell gives the mean over seeds, the spread column the standard deviation, and every proportion the Wilson 95\% interval of the median seed \parencite{wilson1927}.
+\item \lead{Seeds.} Each candidate is run three times: three training seeds or resamples for a learned model, three independent sampled runs for an LLM (at one temperature, fixed before tuning). A deterministic candidate reports a spread of zero rather than hiding it. A cell gives the mean over seeds, the spread column the standard deviation, and every proportion the Wilson 95\% interval of the median seed \parencite{wilson1927}. The median seed is taken by the card's slice metric, and it is the run McNemar's test and the error analysis use.
 \item \lead{Compute.} Each card states a budget per candidate. Local models run on the team's compute laptop (RTX 5070 Ti, 12~GB), where latency is also measured. LLMs run on OpenRouter's free tier, with every response cached, so a rerun costs nothing.
 \end{itemize}
 
 \subsection{How the decision rules work}\label{sec:rules}
 Every card's rule has the same four parts.
 \begin{enumerate}[label=(\alph*)]
-\item \lead{Eligibility.} The card lists the hard rules from the specification and the originator's targets a candidate must meet. On dev-test these are point estimates: a 40-case partition cannot certify a whole interval. The selected candidate then faces the full interval test at the holdout reads, as the specification requires.
-\item \lead{Selection on the Storyboard~B slice.} Candidates are taken in table order, simplest first. A later candidate replaces the earlier ones only if it beats every earlier eligible candidate on the slice, by McNemar's exact test on the same items at $p<0.05$ \parencite{mcnemar1947}.
-\item \lead{Foundation models.} An LLM-based candidate must also beat both the baseline and the smaller trained model on the slice, whether or not they are eligible.
-\item \lead{Ties} go to the simpler candidate.
+\item \lead{Eligibility.} The card lists the hard rules from the specification (its \S2 and the acceptance criteria in \S7) and the originator's targets that a candidate must meet. Each gate is set so that a candidate that passes it can still pass the holdout test.
+  \begin{itemize}
+  \item Where dev-test has enough items, a target is gated in the form the holdout will test it: F2's support precision, over hundreds of spans, must have a Wilson lower bound of at least 0.95.
+  \item Where it has not, the gate is the only result compatible with the target. F3, with 40 cases per pool, requires no false approval at all.
+  \end{itemize}
+\item \lead{Selection on the Storyboard~B slice.} Candidates are taken in table order, simplest first. A later candidate replaces the earlier ones only if it beats every earlier eligible candidate on the slice, by McNemar's exact test on the same items at $p<0.05$ \parencite{mcnemar1947}. Only items where the two candidates disagree count. So with 30--40 slice items, a win needs at least 6 such items all favoring the later candidate (or 8 to~1, or 10 to~2), and small differences leave the simpler candidate in place.
+\item \lead{Foundation models.} An LLM-based candidate must also beat both the baseline and the smaller trained models on the slice, whether or not they are eligible.
+\item \lead{Ties} go to the simpler candidate. The overall metric never breaks a tie.
 \end{enumerate}
 So an overall metric never selects a candidate on its own, and a more complex model has to earn its place on the slice where Storyboard~B failed.
 If a rule selects a candidate the specification does not name, it ships only after a signed amendment (Contract Clause~6).
@@ -170,7 +178,10 @@ If a rule selects a candidate the specification does not name, it ships only aft
 \subsection{Labeling plan}\label{sec:labels}
 \begin{itemize}
 \item \lead{Who labels.} All three team members, against a written rubric for each criterion. The rubric says what counts as \out{MET} and as \out{NOT\_DOCUMENTED}, and gives worked examples, including the likeliest near-miss. Its authority is the LCD clause, or the ACR Appropriateness Criteria where the LCD is silent; people read the ACR Criteria, never a model. No clinician reviews the labels, and the model card says so.
-\item \lead{How many.} 120 gold cases, about 1,000 criterion labels, with a stance and a support label on every evidence span; these support labels are F2's test labels. All three label the same 30 validation cases, and the other 90 cases are split three ways, with holdout cases labeled in separate sessions. About 400 silver cases are labeled from the manifests. For F1, the policy steward labels every sentence of the LCD's coverage and documentation text, and a second member labels it again independently. Two members also judge the scope of every leaf in every draft, without knowing which candidate wrote it.
+\item \lead{How many.} 120 gold cases, about 1,000 criterion labels, with a stance and a support label on every evidence span; these support labels are F2's test labels. All three label the same 30 validation cases, and the other 90 cases are split three ways, with holdout cases labeled in separate sessions.
+\item \lead{A second, blind pass.} Labelers mark the evidence they find, without seeing the manifests, so planted spans they skipped would be left unlabeled. So after the first pass, each gold validation and dev-test case gets a shuffled list of bare (claim, span) pairs: every planted span (near-miss, supporting, refuting, distractor), with its role hidden.
+  A labeler judges each pair against the criterion's claim: the span proves it, refutes it, or neither. Pairs are matched to the manifest by their offsets.
+  Pipeline output is never labeled. A pipeline span that matches no labeled or planted span counts as unconfirmed, so no one ever looks at the system's output on holdout cases. About 400 silver cases are labeled from the manifests. For F1, the policy steward labels every sentence of the LCD's coverage and documentation text, and a second member labels it again independently. Two members also judge the scope of every leaf in every draft, without knowing which candidate wrote it.
 \item \lead{How disagreement is measured.} Pairwise Cohen's $\kappa$ per criterion, and for the support labels, on the 30 shared cases \parencite{cohen1960}; $\kappa$ on F1's sentence labels and scope judgments; and a random 20\% of silver cases audited by two people.
 \item \lead{How it is resolved.} A $\kappa$ below 0.70 means that criterion's rubric is underspecified, so we rewrite it and relabel. The three of us settle the 25 hardest gold cases together, against the rubric, and flag them. A criterion that cannot be written down without clinical judgment is retyped \out{JUDGMENT} or \out{UNRESOLVABLE} in a new tree version, so it always escalates. If the silver audit's error rate is above 5\% (Wilson upper bound), the generator is fixed and the cases regenerated before the holdouts freeze.
 \end{itemize}

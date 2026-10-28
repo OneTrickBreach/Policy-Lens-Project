@@ -4,8 +4,8 @@
 \section{Card F1: Criteria-tree drafting}\label{sec:f1}
 
 \scoping{\emph{Decision support only, never determinations:} the draft is a proposal. The policy steward signs off every node, and nothing ships unsigned.
-\emph{Synthetic data only:} F1 reads only the public LCD, and its downstream check runs on synthetic development cases (Section~\ref{sec:data}).
-\emph{Clinical reviewer:} none is confirmed; the reference leaves follow the per-criterion rubric (Section~\ref{sec:labels}).}
+\emph{Synthetic data only:} F1's only input is the public LCD, the one real document the specification allows (\S8.2). Its downstream check runs on synthetic development cases: Synthea patients with notes written by Gemma~4 31B (Section~\ref{sec:data}).
+\emph{Clinical reviewer:} none is confirmed; the reference is written from the LCD's own text (task A5.2).}
 
 {\footnotesize\renewcommand{\arraystretch}{1.12}
 \begin{xltabular}{\linewidth}{@{}L{0.95in}Y@{}}
@@ -22,54 +22,55 @@ Field & Entry\\
 Generation of a structured tree, scored as three parts: clause selection (sequence labeling over the policy's sentences), typing (four-class classification), and claim writing (generation, judged for scope).\\
 \addlinespace
 \field{3. Architectures compared}{Datasheet; foundation-model policy} &
-\textbf{Baseline: rule-based transcription.} It makes one leaf per policy sentence that states a coverage condition, and types it with an ordered cue list written from our criterion taxonomy before any draft: judgment words (\enquote{reasonable}, \enquote{considered}, \enquote{will affect}) mean \out{JUDGMENT} and are checked first; durations and dates mean \out{TEMPORAL}; anything else is \out{OBJECTIVE}. The claim quotes the clause into a fixed template, and an OR goes wherever the policy lists alternatives.
-\emph{Why:} this is how an analyst turns an LCD into a checklist by hand. It never paraphrases, so it cannot narrow a category; it is fully inspectable and free. Its weakness is long, awkward claims that stage~2 must then test.
+\textbf{Baseline: rule-based transcription.} It makes one leaf per policy sentence that states a coverage condition, and types it with an ordered cue list written from our criterion taxonomy's definitions and the validation sections: judgment words (\enquote{reasonable}, \enquote{considered}, \enquote{will affect}) mean \out{JUDGMENT} and are checked first; durations and dates mean \out{TEMPORAL}; anything else is \out{OBJECTIVE}. The claim quotes the clause into a fixed template, and an OR goes wherever the policy lists alternatives.
+\emph{Why:} this is how an analyst turns an LCD into a checklist by hand. It never paraphrases, so it cannot narrow a category; it is fully inspectable and free. Its weaknesses are leaves it misses or mistypes, and long, awkward claims that stage~2 must then test.
 
 \textbf{Classical: logistic regression.} An L2-regularized model over TF-IDF word n-grams plus cue features (duration expressions, judgment and modal words, list position, section) labels each policy sentence as \enquote{not a criterion} or one of the four types. It trains by section-grouped cross-validation on the team's sentence labels; claims and structure come from the baseline.
 \emph{Why:} it tests whether typing, where the dangerous error lives, can be learned from surface cues. Its weights show which words push a sentence to \out{JUDGMENT}, and it trains in seconds on a CPU. It has only the policy's own sentences to learn from, and the card reports that as its limit.
 
-\textbf{Foundation: NVIDIA Nemotron~3 Super} through OpenRouter (exact free model ID pinned at first use). It is prompted with the criterion taxonomy and its rules (\enquote{when in doubt between \out{TEMPORAL} and \out{JUDGMENT}, choose \out{JUDGMENT}}) and returns the whole tree as JSON: clause offsets, types, claims and operators. Stage~1 rejects any clause that is not verbatim at its offsets.
-\emph{Why:} it is the only candidate that writes readable claims and proposes the AND/OR structure. The LCD is public, so sending it to a model breaks no terms (D-014). It is not from the note generator's model family (D-010). Because it paraphrases, it is also the candidate most able to make Storyboard~B's error.\\
+\textbf{Foundation: NVIDIA Nemotron~3 Super} through OpenRouter, on its free endpoint (the exact model ID is recorded at the first call). It is prompted with the criterion taxonomy and its rules (\enquote{when in doubt between \out{TEMPORAL} and \out{JUDGMENT}, choose \out{JUDGMENT}}) and returns the tree as JSON: clause offsets, types, claims and operators. Stage~1 rejects any clause that is not verbatim at its offsets.
+\emph{Why:} it is the only candidate that writes readable claims, and it proposes structure beyond the policy's own lists. The LCD is public, so sending it to a model breaks no terms (D-014). It is not from the note generator's model family (D-010). Because it paraphrases, it is also the candidate most able to make Storyboard~B's error.\\
 \addlinespace
 \field{4. Split design}{Datasheet} &
 \textbf{Items:} every sentence of the LCD's coverage and documentation text, grouped by topic: (1)~red flags, (2)~conservative management, (3)~degenerative disease and whether imaging would change treatment, (4)~repeat imaging, (5)~documentation.
 \textbf{Test:} groups~1--2. They hold most of the leaves and the broad-category clauses.
-\textbf{Validation:} groups~3--5. Every prompt, rule-list and hyperparameter trial is judged there, and the classical model trains there by grouped cross-validation.
+\textbf{Validation:} groups~3--5. Every prompt, rule-list and hyperparameter trial is judged there, and the classical model trains there by grouped cross-validation. During its trials, Nemotron's prompt contains only the validation groups' text. The full policy is drafted once per seed, after the prompt is frozen.
 \textbf{Reference:} the steward's criteria list (task A5.2) and sentence labels, written from the policy text before any candidate's draft is seen, then labeled again independently by a second member.
 \textbf{Leakage prevented:} \emph{by source}, at the level of policy topics: no candidate is tuned or trained on the sentences it is tested on. And \emph{anchoring}: a reference made by editing one candidate's draft would favor that candidate, so the reference comes before every draft.
-\textbf{What no split prevents:} the LCD is public, so Nemotron may have seen it in pretraining, and every team member has read it. With one policy, this comparison measures the steward's workload and dangerous errors, not how drafting generalizes to other policies, which are out of scope.\\
+\textbf{What no split prevents:} the LCD is public, so Nemotron may have seen it in pretraining, and every team member has read it. The taxonomy's own example of a judgment criterion (\enquote{a reasonable trial}) is taken from the policy. With one policy, this comparison measures the steward's workload and dangerous errors, not how drafting generalizes to other policies, which are out of scope.\\
 \addlinespace
 \field{5. Controlled conditions}{Section~\ref{sec:conditions}} &
 All three candidates get the same parsed text and offsets (task A6.1) and the same taxonomy.
 Each gets 12 validation trials: rule-list revisions; hyperparameters (regularization $C$ ${\times}$ class weight ${\times}$ n-gram range); or prompt versions. The test groups are scored once.
-\textbf{Seeds:} three cross-validation shuffles for the classical model and three sampled drafts for Nemotron; the baseline is deterministic (spread zero by construction).
+\textbf{Seeds:} three sampled drafts for Nemotron. The baseline and the classical model are deterministic (an L2 logistic regression on fixed groups), so their spread is zero by construction.
 \textbf{Compute budget:} baseline and classical, at most 0.5 CPU-hours each; foundation, at most 60 API calls.
-\textbf{Judging:} drafts are anonymized and shuffled, and two members judge each leaf's type and claim scope without knowing which candidate wrote it; their $\kappa$ is reported.\\
+\textbf{Judging:} two members, the steward and a second member, judge each leaf's type and claim scope in shuffled, anonymized drafts. Blinding is partial, because the baseline's template claims are recognizable. Where the judges disagree, the LCD's wording decides, and the disagreement is recorded; their $\kappa$ is reported. The steward wrote the reference and owns the Nemotron row, so where the wording does not settle a disagreement, the second judge's call stands.\\
 \addlinespace
 \field{6. Metric and target}{Spec \S4; Storyboard B} &
 \textbf{Faithful-leaf rate:} the share of reference leaves in the test groups that a draft reproduces with an overlapping clause (shared characters ${\geq}\,50\%$ of the two clauses' union), the same type, and a claim of the same scope, neither narrower nor broader.
-\textbf{Why it matches Storyboard~B:} in Storyboard~B the AI drafts \enquote{physical therapy} where the policy says \enquote{conservative management}. Every unfaithful leaf is one the steward must catch by hand. One that slips through fails every patient whose care was not therapy, as it would have failed Mr.~Diaz.
+\textbf{Why it matches Storyboard~B:} in Storyboard~B the AI drafts \enquote{physical therapy} where the policy says \enquote{conservative management}. Every unfaithful leaf is one the steward must catch by hand. One that slips through marks the criterion not met for every patient whose care was not therapy, and sends each of them to the nurse, as it would have done to Mr.~Diaz.
 \textbf{Also reported:} dangerous typing errors (a reference \out{JUDGMENT} or \out{UNRESOLVABLE} leaf typed \out{OBJECTIVE} or \out{TEMPORAL}, the direction that lets a case auto-approve), spurious leaves, and the steward's sign-off minutes.
-\textbf{Target:} specification \S4 sets none for F1. The originator accepted that every clause is verbatim at its offsets (checked automatically) and that every node is signed off. We propose, for the originator's written acceptance: zero dangerous typing errors and a faithful-leaf rate of at least 0.80 for the selected drafter.\\
+\textbf{Target:} specification \S4 sets none for F1. The originator accepted one on October~26: zero dangerous typing errors and a faithful-leaf rate of at least 0.80 for the selected drafter. It is a target for this experiment, not a contract acceptance criterion. It is read as a point estimate, since a test with about six leaves cannot support an interval.\\
 \addlinespace
 \field{7. Storyboard B slice}{Storyboard B; datasheet} &
-\textbf{Broad-category leaves:} reference leaves in the test groups whose clause names a category rather than a single item: \enquote{a reasonable trial of conservative management}, the red-flag list as a group, and \enquote{other nerve-root compromise}. The slice metric is claim-scope errors, summed over seeds.
+\textbf{Broad-category leaves:} reference leaves in the test groups whose clause names a category rather than a single item: \enquote{a reasonable trial of conservative management}, the red-flag list as a group, and \enquote{other nerve-root compromise}.
+\textbf{Slice metric:} unfaithful slice leaves (omitted, narrowed, broadened or mistyped), summed over seeds. An omitted leaf counts, so a candidate cannot score well by drafting less.
 \textbf{Datasheet gap} (proposal Appendix~B.3): our Synthea module records conservative care mostly as physical-therapy referrals, so a narrowed claim would pass every development case unnoticed. Track~B therefore also plants conservative care without therapy (medication and home exercise only) in every partition, for the check in field~9.\\
 \addlinespace
 \field{8. Calibration}{Storyboards A, B} &
 Not required. The sign-off screen shows the clause beside the draft, with no score, ranking or \enquote{did you mean} option, so the table has no calibration column.\\
 \addlinespace
 \field{9. Error analysis}{Storyboard B} &
-Every unfaithful and spurious leaf of every candidate, in all three seeds. A draft has about ten leaves, so we inspect every error. Each is tagged narrowed, broadened, mistyped (with its direction), wrong clause or wrong structure, and compared with Storyboard~B: is it a category replaced by its most common member?
-Each narrowed claim is also run through B0 on the validation cases with conservative care but no therapy, to count the patients it would have wrongly failed.\\
+Every unfaithful and spurious leaf of every candidate, in all three seeds. A draft has about ten leaves, so we inspect every error. Each is tagged omitted, narrowed, broadened, mistyped (with its direction), wrong clause or wrong structure, and compared with Storyboard~B: is it a category replaced by its most common member?
+Each narrowed claim is also checked by hand against the validation cases with conservative care but no therapy, to count the patients it would have sent to the nurse wrongly.\\
 \addlinespace
 \field{10. Decision rule}{Spec \S7; Section~\ref{sec:rules}} &
-Written October~25, before any draft.
-(a)~\emph{Eligible:} zero dangerous typing errors, in every seed.
-(b)~In order (baseline, classical, foundation), keep the earliest eligible candidate, unless a later one has fewer slice scope errors than every earlier eligible one and a faithful-leaf rate no lower. The slice has about three leaves and three seeds, too few for McNemar's test to have any power, so this rule asks for a strict improvement in counts instead.
-(c)~Nemotron can be selected only if it has fewer slice scope errors than both the baseline and the classical model, eligible or not.
+Written October~25, before any draft, and tightened after the seminar (Section~\ref{sec:since}).
+(a)~\emph{Eligible:} zero dangerous typing errors, in every seed, and a faithful-leaf rate of at least 0.80 (the accepted target). A mistyped judgment leaf is what would break acceptance criterion~6 (specification \S7), which requires every \out{JUDGMENT} or \out{UNRESOLVABLE} criterion to always be \out{NEEDS\_JUDGMENT}.
+(b)~In order (baseline, classical, foundation), keep the earliest eligible candidate, unless a later one has fewer unfaithful slice leaves than every earlier eligible one and a faithful-leaf rate no lower. The slice has about three leaves and three seeds, too few for McNemar's test to have any power, so this rule asks for a strict improvement in counts instead.
+(c)~Nemotron can be selected only if it has fewer unfaithful slice leaves than both the baseline and the classical model, eligible or not.
 (d)~Ties go to the simpler candidate.
-Tree~v1 is frozen on the specification's schedule, after full sign-off, from the A5.2 list and the planned draft. This rule chooses the drafter for every later version, such as a correction or a new LCD version.\\
+Tree~v1 is frozen from the A5.2 list and the planned draft after full sign-off, before labeling starts. This rule chooses the drafter for every later version, such as a correction or a new LCD version. Selecting the baseline or the classical model would replace the LLM drafting that specification \S2 describes, so it needs a signed amendment (Contract Clause~6).\\
 \addlinespace
 \field{11. Fallback}{Storyboard B} &
 If no candidate is eligible, narrow the scope: the steward writes every type and claim by hand, and the AI only proposes clause offsets for stage~1 to check. The sign-off screen marks every type and claim \enquote{set by the steward, not drafted}.\\
@@ -81,8 +82,13 @@ If no candidate is eligible, narrow the scope: the steward writes every type and
 \textbf{Overrides:} the nurse's corrections (the bridge after Storyboard~1) become new tree versions written by the steward. The drafter is never trained on them, so there is no feedback loop; prompts are frozen before the test, so corrected trees cannot tune it either.
 \textbf{Data dependency:} Nemotron is a free model that can change or be retired without notice. What ships is the signed tree, not the model.
 \textbf{Change in the world:} an LCD revision (a version~41) voids this test. The tree is then redrafted and signed off again.\\
+\addlinespace
+\field{Labels}{Handout: own labels} &
+\textbf{Who:} the policy steward labels every sentence of the LCD's coverage and documentation text, and a second member labels it again independently. The same two judge every draft leaf's scope.
+\textbf{How many:} every such sentence (the count is fixed when task A6.1 parses the policy), the 8--10 reference leaves, and every leaf of every draft.
+\textbf{Disagreement:} Cohen's $\kappa$ on the sentence labels and on the scope judgments; resolved against the LCD's wording, and recorded.\\
 \bottomrule
-\end{xltabular}}
+\end{xltabular}}\addtocounter{table}{-1}
 
 \noindent\begin{minipage}{\linewidth}
 \captionof{table}{Comparison table, F1. Rows, columns, units and the decision rule (field~10) are fixed; cells are filled in Weeks~8 and~9.}
@@ -90,7 +96,7 @@ If no candidate is eligible, narrow the scope: the steward writes every type and
 \scriptsize\renewcommand{\arraystretch}{1.15}
 \begin{tabularx}{\linewidth}{@{}L{1.5in}CCCCCCC@{}}
 \toprule
-Architecture (row owner) & Faithful-leaf rate, test groups (share) & Slice: scope errors (count, 3~seeds) & Spread across seeds (SD of faithful-leaf rate) & Gate: dangerous typing errors (count) & Training cost (CPU-h; API calls) & Inference latency (s per full draft) & Inspect\-ability (1--3)\\
+Architecture (row owner) & Faithful-leaf rate, test groups (share) & Slice: unfaithful leaves (count, 3~seeds) & Spread across seeds (SD of faithful-leaf rate) & Gate: dangerous typing errors (count) & Training cost (CPU-h; API calls) & Inference latency (s per full draft) & Inspect\-ability (1--3)\\
 \midrule
 Baseline: rule-based transcription (Ishan)& \rowgap & & & & & & \\
 \cmidrule[0.2pt]{1-8}
@@ -99,5 +105,5 @@ Classical: logistic regression, TF-IDF and cue features (Devadarshini)& \rowgap 
 Foundation: Nemotron~3 Super draft (Teja)& \rowgap & & & & & & \\
 \bottomrule
 \end{tabularx}
-\par\smallskip{\scriptsize The baseline is deterministic, so its spread is zero by construction. There is no calibration column: F1 shows no score (field~8).}
+\par\smallskip{\scriptsize The baseline and the classical model are deterministic, so their spread is zero by construction. There is no calibration column: F1 shows no score (field~8).}
 \end{minipage}

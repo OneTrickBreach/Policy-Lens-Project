@@ -1,0 +1,41 @@
+{
+  "additionalProperties": false,
+  "description": "`data/policies/manifest.json`: the pinned policy (PLAN.md \u00a77.4, D-014).",
+  "properties": {
+    "id": {
+      "const": "LCD L34220",
+      "title": "Id",
+      "type": "string"
+    },
+    "retrieved_on": {
+      "format": "date",
+      "title": "Retrieved On",
+      "type": "string"
+    },
+    "sha256": {
+      "pattern": "^[0-9a-f]{64}$",
+      "title": "Sha256",
+      "type": "string"
+    },
+    "url": {
+      "minLength": 1,
+      "title": "Url",
+      "type": "string"
+    },
+    "version": {
+      "minLength": 1,
+      "title": "Version",
+      "type": "string"
+    }
+  },
+  "required": [
+    "id",
+    "url",
+    "version",
+    "sha256",
+    "retrieved_on"
+  ],
+  "title": "PolicyManifest",
+  "type": "object",
+  "x-schema-version": "1.0.0"
+}

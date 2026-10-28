@@ -1,0 +1,138 @@
+{
+  "$defs": {
+    "Document": {
+      "additionalProperties": false,
+      "description": "A text that offsets index. `text` is NFC with LF line endings, stored once, never\nre-normalized (D-016).",
+      "properties": {
+        "case_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Case Id"
+        },
+        "document_id": {
+          "title": "Document Id",
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "policy",
+            "note",
+            "fhir_resource"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "renderer_version": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Renderer Version"
+        },
+        "sha256": {
+          "title": "Sha256",
+          "type": "string"
+        },
+        "source": {
+          "title": "Source",
+          "type": "string"
+        },
+        "text": {
+          "minLength": 1,
+          "title": "Text",
+          "type": "string"
+        }
+      },
+      "required": [
+        "document_id",
+        "kind",
+        "case_id",
+        "text",
+        "sha256",
+        "source",
+        "renderer_version"
+      ],
+      "title": "Document",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "One case: a synthetic patient's MRI request with every document in their chart.",
+  "properties": {
+    "case_id": {
+      "minLength": 1,
+      "title": "Case Id",
+      "type": "string"
+    },
+    "documents": {
+      "items": {
+        "$ref": "#/$defs/Document"
+      },
+      "minItems": 1,
+      "title": "Documents",
+      "type": "array"
+    },
+    "generator": {
+      "additionalProperties": {
+        "type": "string"
+      },
+      "title": "Generator",
+      "type": "object"
+    },
+    "patient_id": {
+      "minLength": 1,
+      "title": "Patient Id",
+      "type": "string"
+    },
+    "pool": {
+      "enum": [
+        "gold",
+        "silver",
+        "adversarial"
+      ],
+      "title": "Pool",
+      "type": "string"
+    },
+    "procedure": {
+      "const": "lumbar_spine_mri",
+      "title": "Procedure",
+      "type": "string"
+    },
+    "requested_on": {
+      "format": "date",
+      "title": "Requested On",
+      "type": "string"
+    },
+    "split": {
+      "enum": [
+        "dev",
+        "holdout"
+      ],
+      "title": "Split",
+      "type": "string"
+    }
+  },
+  "required": [
+    "case_id",
+    "patient_id",
+    "pool",
+    "split",
+    "procedure",
+    "requested_on",
+    "documents",
+    "generator"
+  ],
+  "title": "PARequest",
+  "type": "object",
+  "x-schema-version": "1.0.0"
+}

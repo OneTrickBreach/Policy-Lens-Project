@@ -1,0 +1,154 @@
+{
+  "$defs": {
+    "ManifestCriterion": {
+      "additionalProperties": false,
+      "properties": {
+        "criterion_id": {
+          "title": "Criterion Id",
+          "type": "string"
+        },
+        "intended_status": {
+          "enum": [
+            "MET",
+            "NOT_MET",
+            "NOT_DOCUMENTED"
+          ],
+          "title": "Intended Status",
+          "type": "string"
+        },
+        "planted": {
+          "items": {
+            "$ref": "#/$defs/PlantedSpan"
+          },
+          "title": "Planted",
+          "type": "array"
+        }
+      },
+      "required": [
+        "criterion_id",
+        "intended_status",
+        "planted"
+      ],
+      "title": "ManifestCriterion",
+      "type": "object"
+    },
+    "PlantedSpan": {
+      "additionalProperties": false,
+      "properties": {
+        "injection": {
+          "enum": [
+            "NONE",
+            "NEGATION",
+            "VAGUE_DURATION",
+            "CONTRADICTION",
+            "BURIED",
+            "NEAR_MISS"
+          ],
+          "title": "Injection",
+          "type": "string"
+        },
+        "role": {
+          "enum": [
+            "SUPPORTING",
+            "REFUTING",
+            "NEAR_MISS",
+            "DISTRACTOR"
+          ],
+          "title": "Role",
+          "type": "string"
+        },
+        "span": {
+          "$ref": "#/$defs/SourceSpan"
+        },
+        "template_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Template Id"
+        }
+      },
+      "required": [
+        "span",
+        "role",
+        "injection",
+        "template_id"
+      ],
+      "title": "PlantedSpan",
+      "type": "object"
+    },
+    "SourceSpan": {
+      "additionalProperties": false,
+      "description": "A verbatim quote at code-point offsets into a document's stored text (D-016).",
+      "properties": {
+        "document_id": {
+          "minLength": 1,
+          "title": "Document Id",
+          "type": "string"
+        },
+        "end_char": {
+          "title": "End Char",
+          "type": "integer"
+        },
+        "quote": {
+          "title": "Quote",
+          "type": "string"
+        },
+        "start_char": {
+          "minimum": 0,
+          "title": "Start Char",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "document_id",
+        "start_char",
+        "end_char",
+        "quote"
+      ],
+      "title": "SourceSpan",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "What the generator planted in one case. Silver labels are derived from it.",
+  "properties": {
+    "case_id": {
+      "title": "Case Id",
+      "type": "string"
+    },
+    "criteria": {
+      "items": {
+        "$ref": "#/$defs/ManifestCriterion"
+      },
+      "title": "Criteria",
+      "type": "array"
+    },
+    "generator_model": {
+      "title": "Generator Model",
+      "type": "string"
+    },
+    "prompt_version": {
+      "title": "Prompt Version",
+      "type": "string"
+    },
+    "seed": {
+      "title": "Seed",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "case_id",
+    "generator_model",
+    "prompt_version",
+    "seed",
+    "criteria"
+  ],
+  "title": "InjectionManifest",
+  "type": "object",
+  "x-schema-version": "1.0.0"
+}

@@ -1,0 +1,86 @@
+{
+  "$defs": {
+    "EvidenceCandidate": {
+      "additionalProperties": false,
+      "description": "The ONLY shape an LLM may emit. Nothing here is trusted until stage 1 checks it.",
+      "properties": {
+        "criterion_id": {
+          "title": "Criterion Id",
+          "type": "string"
+        },
+        "document_id": {
+          "title": "Document Id",
+          "type": "string"
+        },
+        "end_char": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "End Char"
+        },
+        "quote": {
+          "title": "Quote",
+          "type": "string"
+        },
+        "stance": {
+          "enum": [
+            "SUPPORTS",
+            "REFUTES"
+          ],
+          "title": "Stance",
+          "type": "string"
+        },
+        "start_char": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Start Char"
+        }
+      },
+      "required": [
+        "criterion_id",
+        "document_id",
+        "quote",
+        "stance"
+      ],
+      "title": "EvidenceCandidate",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Kept for audit and the failure taxonomy.",
+  "properties": {
+    "candidate": {
+      "$ref": "#/$defs/EvidenceCandidate"
+    },
+    "reason": {
+      "enum": [
+        "not_found",
+        "offset_mismatch",
+        "wrong_case",
+        "duplicate"
+      ],
+      "title": "Reason",
+      "type": "string"
+    }
+  },
+  "required": [
+    "candidate",
+    "reason"
+  ],
+  "title": "RejectedCandidate",
+  "type": "object",
+  "x-schema-version": "1.0.0"
+}

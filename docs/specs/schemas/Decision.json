@@ -1,0 +1,404 @@
+{
+  "$defs": {
+    "ConfidenceComponents": {
+      "additionalProperties": false,
+      "description": "The structural signals confidence is built from; never a model's self-report (D-005).",
+      "properties": {
+        "all_spans_verified": {
+          "title": "All Spans Verified",
+          "type": "boolean"
+        },
+        "min_support_score": {
+          "anyOf": [
+            {
+              "maximum": 1.0,
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Min Support Score"
+        },
+        "retrieval_agreement": {
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Retrieval Agreement",
+          "type": "number"
+        },
+        "self_consistency": {
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Self Consistency",
+          "type": "number"
+        },
+        "typed_fraction": {
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Typed Fraction",
+          "type": "number"
+        }
+      },
+      "required": [
+        "typed_fraction",
+        "retrieval_agreement",
+        "self_consistency",
+        "all_spans_verified",
+        "min_support_score"
+      ],
+      "title": "ConfidenceComponents",
+      "type": "object"
+    },
+    "CriterionResult": {
+      "additionalProperties": false,
+      "properties": {
+        "criterion_id": {
+          "title": "Criterion Id",
+          "type": "string"
+        },
+        "evidence": {
+          "items": {
+            "$ref": "#/$defs/Evidence"
+          },
+          "title": "Evidence",
+          "type": "array"
+        },
+        "rejected": {
+          "items": {
+            "$ref": "#/$defs/RejectedCandidate"
+          },
+          "title": "Rejected",
+          "type": "array"
+        },
+        "status": {
+          "enum": [
+            "MET",
+            "NOT_MET",
+            "NOT_DOCUMENTED",
+            "NEEDS_JUDGMENT"
+          ],
+          "title": "Status",
+          "type": "string"
+        }
+      },
+      "required": [
+        "criterion_id",
+        "status",
+        "evidence"
+      ],
+      "title": "CriterionResult",
+      "type": "object"
+    },
+    "Evidence": {
+      "additionalProperties": false,
+      "description": "Produced by the verifier, never by a model.\n\n`support_verdict` is judged against the claim the stance implies: the claim itself for\nSUPPORTS, its negation for REFUTES. ENTAILED means the span really does what its stance\nsays (PLAN.md \u00a77.3).",
+      "properties": {
+        "criterion_id": {
+          "title": "Criterion Id",
+          "type": "string"
+        },
+        "span": {
+          "$ref": "#/$defs/SourceSpan"
+        },
+        "span_verified": {
+          "title": "Span Verified",
+          "type": "boolean"
+        },
+        "stance": {
+          "enum": [
+            "SUPPORTS",
+            "REFUTES"
+          ],
+          "title": "Stance",
+          "type": "string"
+        },
+        "support_score": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Support Score"
+        },
+        "support_verdict": {
+          "enum": [
+            "ENTAILED",
+            "NOT_ENTAILED",
+            "CONTRADICTED",
+            "UNCHECKED"
+          ],
+          "title": "Support Verdict",
+          "type": "string"
+        },
+        "verifier": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Verifier"
+        }
+      },
+      "required": [
+        "criterion_id",
+        "span",
+        "stance",
+        "span_verified",
+        "support_verdict",
+        "support_score",
+        "verifier"
+      ],
+      "title": "Evidence",
+      "type": "object"
+    },
+    "EvidenceCandidate": {
+      "additionalProperties": false,
+      "description": "The ONLY shape an LLM may emit. Nothing here is trusted until stage 1 checks it.",
+      "properties": {
+        "criterion_id": {
+          "title": "Criterion Id",
+          "type": "string"
+        },
+        "document_id": {
+          "title": "Document Id",
+          "type": "string"
+        },
+        "end_char": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "End Char"
+        },
+        "quote": {
+          "title": "Quote",
+          "type": "string"
+        },
+        "stance": {
+          "enum": [
+            "SUPPORTS",
+            "REFUTES"
+          ],
+          "title": "Stance",
+          "type": "string"
+        },
+        "start_char": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Start Char"
+        }
+      },
+      "required": [
+        "criterion_id",
+        "document_id",
+        "quote",
+        "stance"
+      ],
+      "title": "EvidenceCandidate",
+      "type": "object"
+    },
+    "MissingItem": {
+      "additionalProperties": false,
+      "properties": {
+        "criterion_id": {
+          "title": "Criterion Id",
+          "type": "string"
+        },
+        "description": {
+          "minLength": 1,
+          "title": "Description",
+          "type": "string"
+        }
+      },
+      "required": [
+        "criterion_id",
+        "description"
+      ],
+      "title": "MissingItem",
+      "type": "object"
+    },
+    "Provenance": {
+      "additionalProperties": false,
+      "properties": {
+        "created_at": {
+          "format": "date-time",
+          "title": "Created At",
+          "type": "string"
+        },
+        "git_sha": {
+          "pattern": "^[0-9a-f]{7,40}$",
+          "title": "Git Sha",
+          "type": "string"
+        },
+        "models": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "title": "Models",
+          "type": "object"
+        },
+        "prompt_versions": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "title": "Prompt Versions",
+          "type": "object"
+        },
+        "schema_version": {
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "tree_sha256": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Tree Sha256",
+          "type": "string"
+        },
+        "tree_version": {
+          "title": "Tree Version",
+          "type": "string"
+        }
+      },
+      "required": [
+        "schema_version",
+        "tree_version",
+        "tree_sha256",
+        "git_sha",
+        "models",
+        "prompt_versions",
+        "created_at"
+      ],
+      "title": "Provenance",
+      "type": "object"
+    },
+    "RejectedCandidate": {
+      "additionalProperties": false,
+      "description": "Kept for audit and the failure taxonomy.",
+      "properties": {
+        "candidate": {
+          "$ref": "#/$defs/EvidenceCandidate"
+        },
+        "reason": {
+          "enum": [
+            "not_found",
+            "offset_mismatch",
+            "wrong_case",
+            "duplicate"
+          ],
+          "title": "Reason",
+          "type": "string"
+        }
+      },
+      "required": [
+        "candidate",
+        "reason"
+      ],
+      "title": "RejectedCandidate",
+      "type": "object"
+    },
+    "SourceSpan": {
+      "additionalProperties": false,
+      "description": "A verbatim quote at code-point offsets into a document's stored text (D-016).",
+      "properties": {
+        "document_id": {
+          "minLength": 1,
+          "title": "Document Id",
+          "type": "string"
+        },
+        "end_char": {
+          "title": "End Char",
+          "type": "integer"
+        },
+        "quote": {
+          "title": "Quote",
+          "type": "string"
+        },
+        "start_char": {
+          "minimum": 0,
+          "title": "Start Char",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "document_id",
+        "start_char",
+        "end_char",
+        "quote"
+      ],
+      "title": "SourceSpan",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "case_id": {
+      "title": "Case Id",
+      "type": "string"
+    },
+    "confidence": {
+      "maximum": 1.0,
+      "minimum": 0.0,
+      "title": "Confidence",
+      "type": "number"
+    },
+    "confidence_components": {
+      "$ref": "#/$defs/ConfidenceComponents"
+    },
+    "criterion_results": {
+      "items": {
+        "$ref": "#/$defs/CriterionResult"
+      },
+      "title": "Criterion Results",
+      "type": "array"
+    },
+    "missing_documentation": {
+      "items": {
+        "$ref": "#/$defs/MissingItem"
+      },
+      "title": "Missing Documentation",
+      "type": "array"
+    },
+    "outcome": {
+      "enum": [
+        "AUTO_APPROVE",
+        "ESCALATE",
+        "INSUFFICIENT_DOCUMENTATION"
+      ],
+      "title": "Outcome",
+      "type": "string"
+    },
+    "provenance": {
+      "$ref": "#/$defs/Provenance"
+    }
+  },
+  "required": [
+    "case_id",
+    "outcome",
+    "criterion_results",
+    "confidence",
+    "confidence_components",
+    "missing_documentation",
+    "provenance"
+  ],
+  "title": "Decision",
+  "type": "object",
+  "x-schema-version": "1.0.0"
+}

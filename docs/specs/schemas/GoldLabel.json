@@ -1,0 +1,140 @@
+{
+  "$defs": {
+    "LabeledSpan": {
+      "additionalProperties": false,
+      "properties": {
+        "span": {
+          "$ref": "#/$defs/SourceSpan"
+        },
+        "stance": {
+          "enum": [
+            "SUPPORTS",
+            "REFUTES"
+          ],
+          "title": "Stance",
+          "type": "string"
+        },
+        "support": {
+          "enum": [
+            "ENTAILED",
+            "NOT_ENTAILED",
+            "CONTRADICTED"
+          ],
+          "title": "Support",
+          "type": "string"
+        }
+      },
+      "required": [
+        "span",
+        "stance",
+        "support"
+      ],
+      "title": "LabeledSpan",
+      "type": "object"
+    },
+    "SourceSpan": {
+      "additionalProperties": false,
+      "description": "A verbatim quote at code-point offsets into a document's stored text (D-016).",
+      "properties": {
+        "document_id": {
+          "minLength": 1,
+          "title": "Document Id",
+          "type": "string"
+        },
+        "end_char": {
+          "title": "End Char",
+          "type": "integer"
+        },
+        "quote": {
+          "title": "Quote",
+          "type": "string"
+        },
+        "start_char": {
+          "minimum": 0,
+          "title": "Start Char",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "document_id",
+        "start_char",
+        "end_char",
+        "quote"
+      ],
+      "title": "SourceSpan",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Criterion-level ONLY; there is no case-level field (D-007). Case outcomes are derived\nfrom these labels and the tree by eval/derive.py.",
+  "properties": {
+    "adjudicated": {
+      "default": false,
+      "title": "Adjudicated",
+      "type": "boolean"
+    },
+    "adjudicator": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Adjudicator"
+    },
+    "annotator": {
+      "minLength": 1,
+      "title": "Annotator",
+      "type": "string"
+    },
+    "case_id": {
+      "title": "Case Id",
+      "type": "string"
+    },
+    "criterion_id": {
+      "title": "Criterion Id",
+      "type": "string"
+    },
+    "evidence": {
+      "items": {
+        "$ref": "#/$defs/LabeledSpan"
+      },
+      "title": "Evidence",
+      "type": "array"
+    },
+    "labeled_on": {
+      "format": "date",
+      "title": "Labeled On",
+      "type": "string"
+    },
+    "notes": {
+      "default": "",
+      "title": "Notes",
+      "type": "string"
+    },
+    "status": {
+      "enum": [
+        "MET",
+        "NOT_MET",
+        "NOT_DOCUMENTED",
+        "NEEDS_JUDGMENT"
+      ],
+      "title": "Status",
+      "type": "string"
+    }
+  },
+  "required": [
+    "case_id",
+    "criterion_id",
+    "status",
+    "evidence",
+    "annotator",
+    "labeled_on"
+  ],
+  "title": "GoldLabel",
+  "type": "object",
+  "x-schema-version": "1.0.0"
+}

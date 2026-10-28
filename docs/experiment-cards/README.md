@@ -59,7 +59,7 @@ Every rule has the same shape:
 5. **The spec's §6 says "only the stage-2 verifier is trained".** The cards read the classical models as experiment arms only. An amendment is needed only if one gets selected.
 6. **Schedule.**
    - Week 8 (Nov 3) needs the baseline rows from an end-to-end pipeline, and Week 9 (Nov 10) needs every row. That pulls the aggregation, confidence and fine-tuning work (C10.1–C10.3) forward from Week 10.
-   - The spec's own Oct 27 gate was missed: tree v1 frozen, all pools generated, 60 gold cases, and B0/B1 measured. The scope-cut ladder (spec §6) and the written notice to the originator (Contract Clause 4) apply. **Decide which steps to take:** step 1 cuts the criteria from 10 to 6, and step 2 cuts gold from 120 to 80. The cards assume full scope, and a cut changes only counts.
+   - The spec's own Oct 27 gate was missed: tree v1 frozen, all pools generated, 60 gold cases, and B0/B1 measured. The scope-cut ladder (spec §6) and the written notice to the originator (Contract Clause 4) apply. **Decided (Oct 28): keep full scope**, with no cut to 6 criteria or 80 gold cases. Put this in writing to the originator (Contract Clause 4): a short note in the team chat or an email is enough.
 7. **API budget:** about 7,100 calls for the Week 9 comparisons (F1 60, F2 2,000, F3 5,000). That needs the $10 OpenRouter unlock on two accounts (E5.2).
 8. **Labeling: a second, blind pass** (cards §2.5). Each gold case also gets its planted spans, plus the pipeline spans no labeler marked, as bare claim–span pairs to label. This makes F2's near-miss slice and its pipeline precision measurable.
 9. **Fragmented-care copies of the dev-test cases** (task B10.1, planned for Week 10) are needed by Week 9, for F3's acceptance-criterion-5 gate.

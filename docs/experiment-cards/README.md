@@ -61,7 +61,7 @@ Every rule has the same shape:
    - Week 8 (Nov 3) needs the baseline rows from an end-to-end pipeline, and Week 9 (Nov 10) needs every row. That pulls the aggregation, confidence and fine-tuning work (C10.1–C10.3) forward from Week 10.
    - The spec's own Oct 27 gate was missed: tree v1 frozen, all pools generated, 60 gold cases, and B0/B1 measured. The scope-cut ladder (spec §6) and the written notice to the originator (Contract Clause 4) apply. **Decided (Oct 28): keep full scope**, with no cut to 6 criteria or 80 gold cases. Put this in writing to the originator (Contract Clause 4): a short note in the team chat or an email is enough.
 7. **API budget:** about 7,100 calls for the Week 9 comparisons (F1 60, F2 2,000, F3 5,000). That needs the $10 OpenRouter unlock on two accounts (E5.2).
-8. **Labeling: a second, blind pass** (cards §2.5). Each gold case also gets its planted spans, plus the pipeline spans no labeler marked, as bare claim–span pairs to label. This makes F2's near-miss slice and its pipeline precision measurable.
+8. **Labeling: a second, blind pass** (cards §2.6). Each gold validation and dev-test case also gets its planted spans, roles hidden, as bare claim–span pairs to label. This makes F2's near-miss slice measurable. Pipeline output is never labeled: an unmatched pipeline span counts as unconfirmed.
 9. **Fragmented-care copies of the dev-test cases** (task B10.1, planned for Week 10) are needed by Week 9, for F3's acceptance-criterion-5 gate.
 10. **Freeze before labeling.** Each row owner commits their rules, features and prompts before labeling any dev-test case.
 
@@ -76,7 +76,8 @@ Every rule has the same shape:
 | Comparison table with rows, columns and units fixed, cells empty | Tables 3, 4 and 5 |
 | A row owner for each architecture | Every table row; §7 |
 | A scoping-condition line on every card | The blue box at the top of each card, including how the synthetic data is generated |
-| Labeling plan | §2.5, and the Labels row of each card |
+| Storyboard B slice, reported for every architecture | §2.5, and field 7 of each card |
+| Labeling plan | §2.6, and the Labels row of each card |
 | Incorporate the class feedback | §9 (none was requested; it lists what we tightened) |
 | A person-with-AI check for one feature | §6 (F2) |
 | One card marked as presented | F2, with the orange badge |

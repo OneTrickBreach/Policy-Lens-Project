@@ -175,6 +175,27 @@ So an overall metric never selects a candidate on its own, and a more complex mo
 If a rule selects a candidate the specification does not name, it ships only after a signed amendment (Contract Clause~6).
 \textbf{Inspectability} is scored 3 when every output traces to rules or weights a person can read, 2 for a local model whose token-level attributions we can compute, and 1 for an API model of which we see only the output.
 
+\subsection{The Storyboard~B slices}\label{sec:slices}
+A slice is the named subset of test items where a card's Storyboard~B failure lives, reported separately for every candidate. The decision rule uses it, so no candidate can win on an overall average while failing the case we storyboarded.
+
+{\footnotesize\renewcommand{\arraystretch}{1.08}
+\begin{tabularx}{\linewidth}{@{}L{0.35in}L{2.55in}L{0.85in}Y@{}}
+\toprule
+Card & Slice & Size & Slice metric\\
+\midrule
+F1 & Broad-category clauses (\enquote{conservative management}, the red-flag list, \enquote{other nerve-root compromise}) & about 3 leaves & Leaves drafted narrower, broader, omitted or mistyped\\
+F2 & Planted near-misses (\enquote{started physical therapy last week} against four weeks) & ${\geq}\,40$ pairs & Share not judged \out{ENTAILED}\\
+F3 & Red flags sharing a sentence with a negation (\enquote{No numbness; worsening weakness in her foot.}) & ${\geq}\,30$ cases & Share routed to the gold outcome\\
+\bottomrule
+\end{tabularx}}
+
+We plant the F2 and F3 slice items on purpose, from templates that belong to the dev-test and holdout partitions only, so no learned candidate has trained on their phrasing. The F1 slice comes from the policy itself.
+The slices are small because every slice item needs a hand label, and the gold set is 120 cases. That has two consequences, both deliberate:
+\begin{itemize}
+\item A more complex candidate wins on the F2 or F3 slice only if it is right on at least 6 more of the items where the two disagree (Section~\ref{sec:rules}). So a small real improvement can lose to the simpler candidate.
+\item F1's slice is too small for any test, so its rule compares counts.
+\end{itemize}
+
 \subsection{Labeling plan}\label{sec:labels}
 \begin{itemize}
 \item \lead{Who labels.} All three team members, against a written rubric for each criterion. The rubric says what counts as \out{MET} and as \out{NOT\_DOCUMENTED}, and gives worked examples, including the likeliest near-miss. Its authority is the LCD clause, or the ACR Appropriateness Criteria where the LCD is silent; people read the ACR Criteria, never a model. No clinician reviews the labels, and the model card says so.

@@ -83,6 +83,10 @@ BLOCKED_COMMANDS = [
     "echo 'two\nlines' && cat data/gold/holdout.jsonl",
     'git commit data/gold/holdout.jsonl -m "Update labels"',
     "cat < data/gold/silver_holdout.jsonl",
+    "python -c \"import glob\nfor f in glob.glob('data/gold/*'): print(open(f).read())\"",
+    'cat "D:/Python/Python Sem 4/AI Capstone/data/gold/"*',
+    "cat data/gold/[hH]oldout.jsonl",
+    "cat data/gold/[!d]*.jsonl",
 ]
 
 
@@ -135,6 +139,20 @@ ALLOWED = [
     ("Bash", {"command": "ls -la"}),
     ("PowerShell", {"command": r"Get-Content .\data\gold\dev.jsonl -TotalCount 3"}),
     ("PowerShell", {"command": "git log --oneline -5"}),
+    # A python -c script whose dict literal `{..., ...}` once read as a brace glob (Oct 28).
+    (
+        "Bash",
+        {
+            "command": 'uv run python -I -c "\nimport json, sys\n'
+            "data = {m['id']: m for m in json.load(open(sys.argv[1], encoding='utf-8'))['data']}\n"
+            "for mid in ['google/gemma-4-31b-it:free']:\n"
+            "    p = data[mid]['pricing']\n"
+            "    print(mid, '| in $/M', round(float(p['prompt'])*1e6, 3))\n"
+            '" "C:/x/or_models.json"'
+        },
+    ),
+    # ...and one whose empty list `[]` once read as a glob that matches anything.
+    ("Bash", {"command": "uv run python -c \"m = {}; print(m.get('params', []), m)\""}),
 ]
 
 

@@ -45,6 +45,7 @@ RECURSIVE_WITH_FLAG = {
 }  # fmt: skip
 RECURSIVE_ALWAYS = {"tar", "zip", "7z", "rsync", "robocopy", "xcopy", "scp"}
 FIND_ACTIONS = {"-exec", "-execdir", "-ok", "-okdir", "-delete"}
+CODE_CHARS = re.compile(r"[\n()=;,'\"]")
 RG_NO_IGNORE = re.compile(r"^(-u+|--no-ignore(-dot|-files|-parent)?)$")
 
 ROOT = Path(os.environ.get("CLAUDE_PROJECT_DIR") or Path(__file__).resolve().parents[2])
@@ -124,12 +125,13 @@ def glob_to_regex(g: str) -> str:
             out.append("[^/]*")
         elif c == "?":
             out.append("[^/]")
-        elif c == "[" and "]" in g[i + 1 :]:
+        elif c == "[" and "]" in g[i + 1 :] and g.index("]", i + 1) > i + 1:
+            # A class with members, like [hH]. An empty `[]` is a literal, as in bash.
             j = g.index("]", i + 1)
             body = g[i + 1 : j]
             if body.startswith("!"):
                 body = "^" + body[1:]
-            out.append("[" + body.replace("\\", "\\\\") + "]")
+            out.append("[" + re.sub(r"([\\\[\]])", r"\\\1", body) + "]")
             i = j + 1
             continue
         elif c == "{" and "}" in g[i + 1 :]:
@@ -147,7 +149,7 @@ def glob_matches(pattern: str, candidates) -> bool:
     try:
         rx = re.compile(glob_to_regex(pattern))
     except re.error:
-        return True  # can't tell what it matches, so assume the worst
+        rx = re.compile(re.escape(pattern))  # not a glob a shell could expand; match literally
     return any(rx.fullmatch(c) for c in candidates)
 
 
@@ -227,6 +229,10 @@ def token_reason(token: str, bases: list[str], *, whole: bool, allow_ancestor: b
     if name in GUARDED_NAMES:
         return f"it names a file called {name}"
     if has_glob(t):
+        # A whole token that reads like code (python -c "...") is not one glob; its pieces
+        # are checked one by one as subtokens instead.
+        if whole and CODE_CHARS.search(token):
+            return None
         return glob_reason(token, bases)
     for base in bases:
         p = resolve(t, base)

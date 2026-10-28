@@ -82,7 +82,21 @@ The planned deployment is a containerized FastAPI service plus a static HTML rev
 | [`docs/failure-taxonomy.md`](docs/failure-taxonomy.md) | Living log of failure modes, updated weekly |
 | [`CLAUDE.md`](CLAUDE.md) | Hard rules for Claude Code sessions in this repo |
 
-The code layout (PLAN.md §6) is created task by task; setup instructions arrive with the first tooling task (C5.1).
+The code layout (PLAN.md §6) is created task by task.
+
+## Setup
+
+You need [uv](https://docs.astral.sh/uv/) and Python 3.12 (uv can install it for you).
+
+```bash
+uv sync                      # Track C machine: uv sync --extra track-c (CUDA 12.8 torch)
+cp .env.example .env         # then add your own OPENROUTER_API_KEY; .env is git-ignored
+uv run pytest
+```
+
+- The repo path may contain spaces, so quote paths in scripts.
+- Line endings are LF everywhere (`.gitattributes`); character offsets depend on it.
+- The Hugging Face cache lives in `.cache/hf`, set by `policylens/config.py`.
 
 ## Contributing (team)
 

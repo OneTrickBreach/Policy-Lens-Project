@@ -36,4 +36,18 @@ dense = DenseIndex(case, SentenceTransformerEmbedder(), chunks=chunks).search(cr
   - Query vectors aren't cached.
 - **Loading.** The model loads only on the first cache miss. Tests use a small fake embedder, so CI downloads nothing.
 
-**Next (C8.1):** reciprocal rank fusion of the two rankings, then the bge-reranker-v2-m3 rerank. The BM25-versus-dense agreement feeds structural confidence (§5).
+## Hybrid retrieval (C8.1: `fuse.py`, `rerank.py`, `hybrid.py`)
+
+`HybridRetriever(embedder, reranker, k=5, pool=20).retrieve(case, tree, mode)` returns, per criterion, the top k chunks plus how much the BM25-only and dense-only top k agree. The query is the leaf's claim followed by its policy wording, the same query B1 uses.
+
+| Mode | What it does |
+|---|---|
+| `bm25` | BM25 top k, as B1 does |
+| `dense` | BGE-M3 top k |
+| `hybrid` | reciprocal rank fusion (RRF) of BM25 and dense, top k |
+| `hybrid_rerank` | RRF's top 20, reranked by bge-reranker-v2-m3, top k. This is what PolicyLens uses |
+
+- **RRF.** A chunk scores Σ 1/(60 + rank) over the rankings it appears in. That needs no calibration between BM25 scores and cosine similarities.
+- **The reranker orders, never thresholds.** It returns raw logits, used only to sort. The C5.5 smoke test showed its sigmoid scores are near zero even for true supports, while its order is right.
+- **Agreement** is the Jaccard overlap of the BM25-only and dense-only top k. Two empty results agree, at 1.0. It is the `retrieval_agreement` input to structural confidence (§5).
+- **The C8.4 ablation** compares the four modes on gold-span recall@k: `scripts/retrieval_ablation.py`.

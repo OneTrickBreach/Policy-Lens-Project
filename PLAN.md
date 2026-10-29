@@ -673,6 +673,7 @@ The source is the CMS Medicare Coverage Database: `https://www.cms.gov/medicare-
 | Stage-2 LLM judge (comparison only) | Thinking Machines Inkling Small | Thinking Machines | C |
 
 - **Pin exact OpenRouter model IDs** (the `:free` variants) in `policylens/llm/models.py` on first use (C5.6), and record them in D-017. Free models get retired, which is why every response is cached.
+- **Paid generator (D-023, proposed).** On Oct 28 the free Gemma endpoint answered HTTP 429 to every request, so note generation uses the paid Gemma 4 31B. It is the same model, so the contract is unchanged, at about $1 per full pass. Paid calls need `allow_paid=True` and `max_tokens`, run under a price ceiling, and stop at a per-process spending cap (`docs/specs/llm.md`). The paid judge and the extraction model are still open (D-017).
 - **Free tier limits:** 20 requests/min and 50 requests/day. A one-time $10 credit purchase on an account permanently raises the daily cap to 1,000. Verify the current limits in C5.6.
   - **Decision needed now (E5.2):** generating ~520 cases takes ~11 days at 50/day.
   - **Recommendation:** put $10 on the two bulk accounts, B for generation and C for evaluation.
@@ -769,6 +770,11 @@ Weeks run Wednesday to Tuesday; each week ends at that Tuesday's class. **Done w
 | 14 | Dec 9–15 | 9 · Report | Final report + impact assessment Dec 15 | Repo public; report submitted |
 
 Check the course handout for what each milestone requires. Prep leads are named in each week below.
+
+**Catch-up (team decision, Oct 28).**
+- **Full scope kept.** The Oct 27 gate was missed, and the team, originator included, kept full scope: no scope cut, so C7.3 is a written status.
+- **New deadline.** Everything in Weeks 5–8 is now due Tue Nov 3 (Pipeline skeleton). The phase targets are Phase 0 by Thu Oct 29, 1 by Fri Oct 30, 2 by Sun Nov 1 and 3 by Mon Nov 2; Nov 3 is buffer.
+- **Branches.** Each person works on one branch through Phases 0–3 (D-024, proposed).
 
 Effort budget: 3 people × 15 hours/week × 8 build weeks (Weeks 5–12) ≈ 360 hours. Weeks 13–14 are the showcase and the report.
 
@@ -872,7 +878,7 @@ The tasks below slipped. They are **due Fri Oct 16** and are the first priority 
 - **C7.2 Eval harness v0:**
   - evidence recall, span validity and decision accuracy, with Wilson CIs, on gold dev and silver dev;
   - B0 and B1 results committed to `evals/results/`.
-- **C7.3 GATE check (Oct 27):** baseline numbers exist. **If not, execute scope-cut step 1 immediately.**
+- **C7.3 GATE check (Oct 27):** baseline numbers exist. *The gate was missed, and on Oct 28 the team kept full scope instead of cutting. C7.3 is now a written status: which numbers exist, on which data, with CIs (`docs/status/C7.3-baseline-gate.md`).*
 
 **Everyone**
 - **E7.1** Each person labels the 30 shared cases, independently.
@@ -1031,6 +1037,8 @@ The tasks below slipped. They are **due Fri Oct 16** and are the first priority 
 
 ## 14. Git and branch workflow
 
+> **Since Oct 28 (D-024, proposed until Tracks A and B confirm):** the team works on one branch per person through Phases 0–3 (`track-a`, `track-b`, `track-c`) and merges with merge commits. `main` can't be protected, because GitHub Free doesn't protect private repos. CI runs on every push. Where D-024 and this section differ, D-024 describes what the team actually does.
+
 - **`main` is protected:**
   - changes go through PRs only;
   - each PR needs a green CI and 1 approval from another track;
@@ -1186,9 +1194,12 @@ Each owner writes theirs when their first related task starts.
 | Oct 19 | NDA and Development Contract signed by all three and submitted on Canvas |
 | Oct 20 | Interaction Walkthrough presented. Instructor feedback: larger diagrams, fewer words, and storyboard 1 B should show the same activity as 1 A |
 | Oct 21 | Walkthrough materials submitted, with storyboard 1 B redrawn to mirror 1 A. The contract, storyboard and plan branches merged to `main` |
+| Oct 28 | Coding started. The team kept full scope after the missed Oct 27 gate, moved everything in Weeks 5–8 to Nov 3, and took one branch per person (D-024, proposed). Free Gemma unusable, so note generation moves to paid Gemma (D-023, proposed). Track C Phases 0 and 1 merged to `main` |
+| Oct 29 | Track C Phase 2 (B1, eval harness, gold derivation) built and run on test fixtures; no real dev data on `main` yet, so no baseline numbers (C7.3 status) |
 
 **Open items**
-- [ ] **E5.2:** $10 OpenRouter unlock. Decided Oct 21: Ishan adds $10 to the new OpenRouter account.
+- [x] **E5.2:** $10 OpenRouter unlock. Done by Oct 28: one shared account, $10 credit, and the key's limit is $10.
+- [ ] **D-023 and D-024:** Tracks A and B to confirm (paid Gemma; one branch per person).
 - [x] **Clinical reviewer** (B5.4): the answer is no (D-020). Next: ask for a 20-minute review in November, from Oct 27 (Devadarshini).
 - [x] **D-019** (committing generated case text): accepted Oct 16.
 - [ ] **D-022:** the instructor's reading of "never determinations" (Teja emailed Oct 16; awaiting his reply).

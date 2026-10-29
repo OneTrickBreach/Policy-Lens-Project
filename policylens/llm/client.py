@@ -4,20 +4,26 @@ Use `generate()`. Every call goes through the cache first; only a miss reaches t
 network. Set POLICYLENS_LLM_OFFLINE=1 to make a miss an error instead (CI, and any run
 that must not spend requests). The API key is read from OPENROUTER_API_KEY (loaded from
 .env by policylens.config) only when a request is actually sent, and never logged.
+
+Paid models (D-023) need allow_paid=True and a price ceiling in models.ROUTING, and each
+process stops sending paid requests once it has spent POLICYLENS_MAX_SPEND_USD. Every
+request sent is logged to the spend log (policylens.llm.spend).
 """
 
 import logging
+import math
 import os
 import random
 import time
 from collections import deque
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
+from pathlib import Path
 
 import httpx
 
 from policylens import config  # noqa: F401  (loads .env)
-from policylens.llm import models
+from policylens.llm import models, spend
 from policylens.llm.cache import DiskCache, cache_key
 
 log = logging.getLogger(__name__)
@@ -40,6 +46,10 @@ class CacheMiss(LLMError):
 
 class PaidModelError(LLMError):
     pass
+
+
+class SpendLimitError(PaidModelError):
+    """This process has spent its cap on paid models (POLICYLENS_MAX_SPEND_USD)."""
 
 
 class DailyLimitError(LLMError):
@@ -100,9 +110,14 @@ class OpenRouterClient:
         sleep=time.sleep,
         clock=time.monotonic,
         offline: bool | None = None,
+        max_spend_usd: float | None = None,
+        ledger: Path | None = None,
     ):
         self._api_key = api_key
         self.cache = cache or DiskCache()
+        self.max_spend_usd = spend.max_spend_from_env() if max_spend_usd is None else max_spend_usd
+        self.spent = 0.0  # dollars on paid models, this process
+        self.ledger = ledger or self.cache.root / "spend.jsonl"
         self.max_retries = max_retries
         self.max_upstream_retries = max_upstream_retries
         self.sleep = sleep
@@ -186,12 +201,20 @@ class OpenRouterClient:
             )
         # Only a request that is actually sent spends credit, so replaying a cached paid
         # response never needs allow_paid.
-        if not models.is_free(model_id) and not allow_paid:
-            raise PaidModelError(
-                f"{model_id} is a paid model and spends the team's shared credit. "
-                "Pass allow_paid=True only with the team's OK."
-            )
-        response = self._send({"model": model_id, "messages": messages, **params}, model_id)
+        body = {"model": model_id, "messages": messages, **params}
+        if not models.is_free(model_id):
+            if not allow_paid:
+                raise PaidModelError(
+                    f"{model_id} is a paid model and spends the team's shared credit. "
+                    "Pass allow_paid=True only with the team's OK."
+                )
+            if model_id not in models.ROUTING:
+                raise PaidModelError(
+                    f"{model_id} has no price ceiling in models.ROUTING, so the team hasn't "
+                    "approved paying for it. Record the decision first."
+                )
+            body["provider"] = models.ROUTING[model_id]
+        response = self._send(body, model_id, prompt_version)
         self.cache.put(
             key,
             {
@@ -210,13 +233,14 @@ class OpenRouterClient:
         )
         return LLMResponse(**response, key=key, cached=False)
 
-    def _send(self, body: dict, model_id: str) -> dict:
+    def _send(self, body: dict, model_id: str, prompt_version: str) -> dict:
         headers = {**HEADERS, "Authorization": f"Bearer {self._key()}"}
         last, last_wait, upstream = "no attempt made", None, 0
         for attempt in range(self.max_retries + 1):
             if attempt:
                 self.sleep(self._backoff(attempt, last_wait))
             last_wait = None
+            self._check_budget(model_id)  # before every attempt: a retry can cost too
             self.limiter.wait()
             try:
                 r = self._http.post(API_URL, json=body, headers=headers)
@@ -229,6 +253,7 @@ class OpenRouterClient:
             status = r.status_code if r.status_code != 200 or not error else _code(error)
             if status == 200:
                 kind, parsed = _parse(data, model_id)
+                self._record(model_id, prompt_version, data, kind)
                 if kind == "ok":
                     return parsed
                 if kind == "truncated":
@@ -256,6 +281,45 @@ class OpenRouterClient:
             last_wait = _retry_after(r)
             log.warning("OpenRouter %s on %s, attempt %d", last, model_id, attempt + 1)
         raise LLMError(f"{model_id} failed after {self.max_retries + 1} attempts; last: {last}")
+
+    def _check_budget(self, model_id: str) -> None:
+        if models.is_free(model_id) or self.spent < self.max_spend_usd:
+            return
+        spent = "an unknown amount" if math.isinf(self.spent) else f"${self.spent:.4f}"
+        raise SpendLimitError(
+            f"This process has spent {spent} on paid models, its cap is "
+            f"${self.max_spend_usd:.2f} (POLICYLENS_MAX_SPEND_USD). Raise it only with the "
+            "team's OK; scripts/llm_spend.py shows what the account has left."
+        )
+
+    def _record(self, model_id: str, prompt_version: str, data: dict, kind: str) -> None:
+        """Log one completed request, and charge it to this process's budget.
+
+        Truncated, refused and empty completions are logged too: providers bill them.
+        """
+        data = data if isinstance(data, dict) else {}
+        usage = data.get("usage") if isinstance(data.get("usage"), dict) else {}
+        cost, estimated = spend.cost_of(usage, model_id)
+        self.spent += cost
+        details = usage.get("completion_tokens_details") or {}
+        spend.append(
+            self.ledger,
+            {
+                "ts": datetime.now(UTC).isoformat(),
+                "model": model_id,
+                "model_served": data.get("model"),
+                "provider": data.get("provider"),
+                "prompt_version": prompt_version,
+                "outcome": kind,
+                "prompt_tokens": usage.get("prompt_tokens"),
+                "completion_tokens": usage.get("completion_tokens"),
+                "reasoning_tokens": details.get("reasoning_tokens"),
+                "cost": None if math.isinf(cost) else cost,
+                "cost_estimated": estimated,
+            },
+        )
+        if math.isinf(cost):
+            log.warning("%s answered without usage; no more paid calls this process", model_id)
 
     @staticmethod
     def _backoff(attempt: int, retry_after: float | None) -> float:

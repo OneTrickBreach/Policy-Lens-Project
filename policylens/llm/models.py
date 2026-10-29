@@ -1,16 +1,18 @@
-"""Pinned OpenRouter model IDs (D-017), checked against the live model list on 2026-10-28.
+"""Pinned OpenRouter model IDs (D-017, D-023), checked against the live model list on 2026-10-28.
 
 Each role comes from a different model family, so the model that writes the notes never
 also reads them (D-010). Free endpoints (":free") cost nothing but may log prompts, so only
 synthetic or public text is ever sent. A paid ID spends the team's shared credit: the
-client refuses one unless the caller passes allow_paid=True.
+client refuses one unless the caller passes allow_paid=True and the ID has a price ceiling
+in ROUTING.
 """
 
-GENERATOR = "google/gemma-4-31b-it:free"  # Track B: synthetic notes
-# On 2026-10-28 the free Gemma endpoint was rate-limited upstream (a pool shared by every
-# OpenRouter user). The paid endpoint is the same model on 16 providers, about $0.10/M in
-# and $0.34/M out: under $1 for all ~520 cases. Using it needs the team's OK.
-GENERATOR_PAID = "google/gemma-4-31b-it"
+# Track B: synthetic notes. Paid since 2026-10-28 (D-023): the same model on 16 providers,
+# about $1 per full generation pass. Each call site still passes allow_paid=True.
+GENERATOR = "google/gemma-4-31b-it"
+# Free Gemma runs on one Google AI Studio account shared by every OpenRouter user; on
+# 2026-10-28 it answered HTTP 429 to every request.
+GENERATOR_FREE = "google/gemma-4-31b-it:free"
 # The contract's specification (Appendix A, F2) names Nemotron 3 Super. On 2026-10-28 it has
 # no free endpoint ($0.30/M input, $2.40/M output), so it is pinned but paid. Whether to pay,
 # or amend the contract to the free Nemotron 3.5 Super, is an open decision for the team.
@@ -31,11 +33,25 @@ ROLES = {
 }
 PIPELINE_ROLES = ("extraction", "extraction_free_candidate", "extraction_fast", "judge")
 
+# OpenRouter provider routing for each paid ID the team has approved. `max_price` is dollars
+# per million tokens: no provider above it is ever used. The precision floor keeps fp4
+# builds of the weights out, for note quality and so reruns land on comparable weights.
+# A paid ID missing here is refused, so the open decisions above (paid extraction, paid
+# judge) can't be spent on by accident. Routing is not part of the cache key; the provider
+# that answered is stored with each response.
+ROUTING = {
+    GENERATOR: {
+        "sort": "price",
+        "quantizations": ["bf16", "fp16", "fp8"],
+        "max_price": {"prompt": 0.20, "completion": 0.40},
+    },
+}
+
 
 def is_free(model_id: str) -> bool:
     return model_id.endswith(":free")
 
 
 def family(model_id: str) -> str:
-    """The vendor prefix, e.g. "google" for google/gemma-4-31b-it:free."""
+    """The vendor prefix, e.g. "google" for google/gemma-4-31b-it."""
     return model_id.split("/", 1)[0]

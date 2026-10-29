@@ -15,9 +15,20 @@ def test_extraction_and_judge_come_from_different_families():
     assert models.family(models.JUDGE) == "thinkingmachines"
 
 
-def test_only_the_contract_extraction_model_is_paid():
+def test_the_paid_roles_are_the_decided_ones():
     paid = sorted(role for role, mid in models.ROLES.items() if not models.is_free(mid))
-    assert paid == ["extraction"]
+    assert paid == ["extraction", "generator"]  # generator by D-023; extraction undecided
+    assert models.family(models.GENERATOR_FREE) == models.family(models.GENERATOR)
+
+
+def test_only_approved_paid_models_have_a_price_ceiling():
+    # Adding an entry here approves spending on that model: it needs a decision record.
+    assert set(models.ROUTING) == {models.GENERATOR}
+    for model_id, routing in models.ROUTING.items():
+        assert not models.is_free(model_id)
+        assert set(routing["max_price"]) == {"prompt", "completion"}
+        assert all(0 < price <= 1.0 for price in routing["max_price"].values())
+        assert not {"fp4", "int4", "mxfp4", "nvfp4"} & set(routing["quantizations"])
 
 
 def test_the_limiter_waits_once_the_minute_is_full():

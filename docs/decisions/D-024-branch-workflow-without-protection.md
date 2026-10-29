@@ -1,8 +1,8 @@
 # D-024: One branch per person, merge commits, and no branch protection on `main`
 
-- **Status:** Accepted
+- **Status:** Proposed. The team works this way since Oct 28 through the shared coding prompt, but PLAN.md §14 says workflow changes need every owner's approval, so it is Accepted once Track A and Track B confirm. PLAN.md §14 and CLAUDE.md are then updated to match.
 - **Date:** 2026-10-28
-- **Decided by:** Track C (owner of repo tooling), for the team; carried by the shared coding prompt
+- **Decided by:** Track C (owner of repo tooling); awaiting Track A and Track B
 
 ## Context
 PLAN.md §14 has one branch per task, squash merges, and a protected `main` (PRs only, green CI, one cross-track approval). Two facts changed that:

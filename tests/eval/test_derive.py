@@ -41,9 +41,9 @@ def test_agreeing_annotators_resolve_and_disagreeing_ones_need_adjudication():
 
 def test_agreeing_annotators_resolve_the_same_way_whatever_the_file_order():
     # Review: resolve kept whichever label came first, so recall spans depended on file order.
-    a, b = label("c", "C1", "MET", "teja"), label("c", "C1", "MET", "deva")
-    assert resolve([a, b])[("c", "C1")].annotator == "deva"
-    assert resolve([b, a])[("c", "C1")].annotator == "deva"
+    a, b = label("c", "C1", "MET", "annotator-z"), label("c", "C1", "MET", "annotator-a")
+    assert resolve([a, b])[("c", "C1")].annotator == "annotator-a"
+    assert resolve([b, a])[("c", "C1")].annotator == "annotator-a"
 
 
 def test_two_adjudicated_labels_for_one_criterion_are_an_error():

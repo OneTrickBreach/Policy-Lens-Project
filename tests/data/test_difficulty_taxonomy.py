@@ -25,9 +25,11 @@ def _section(text: str, title: str) -> str:
 
 
 def _rows(section: str, pattern: str) -> list[tuple[str, ...]]:
-    """Every body row of the section's table, parsed. A row that doesn't parse fails the
-    test rather than vanishing."""
-    lines = [ln for ln in section.splitlines() if ln.startswith("| `")]
+    """Every body row of the section's first table, parsed. A row that doesn't parse fails
+    the test rather than vanishing."""
+    table = [ln for ln in section.splitlines() if ln.startswith("|")]
+    assert len(table) > 2 and re.fullmatch(r"\|(?:-+\|)+", table[1]), "no table found"
+    lines = table[2:]  # skip the header and its separator
     rows = [re.fullmatch(pattern, ln) for ln in lines]
     bad = [ln for ln, m in zip(lines, rows, strict=True) if m is None]
     assert not bad, f"unparseable table rows: {bad}"
@@ -44,7 +46,7 @@ def text() -> str:
 def templates(text) -> list[tuple[str, ...]]:
     return _rows(
         _section(text, "Near-miss templates"),
-        r"\| `([^`]+)` \| (\w+) \| `([^`]+)` \| [^|]+ \| ([A-Z]) \| (\w+) \|",
+        r"\| `([^`]+)` \| (\w+) \| `([^`]+)` \| [^|]+ \| [^|]+ \| ([A-Z]) \| (\w+) \| (\w+) \|",
     )
 
 
@@ -77,17 +79,18 @@ def test_template_ids_unique_and_match_their_concept(templates):
         assert (m.group(1) or "CONS") == concept, f"{tid} is filed under {concept}"
 
 
-def test_gold_treatment_and_split_values(templates):
-    for tid, _, _, gold, split in templates:
+def test_gold_treatment_split_and_status_values(templates):
+    for tid, _, _, gold, split, status in templates:
         assert gold in {"N", "R"}, f"{tid}: gold treatment {gold!r}"
         assert split in {"dev", "holdout"}, f"{tid}: split {split!r}"
+        assert status in {"active", "retired"}, f"{tid}: status {status!r}"
         if tid.startswith("VD-"):  # a vague duration never establishes or refutes one
             assert gold == "N", tid
 
 
 def test_each_family_sits_on_one_side(templates):
     sides: dict[str, set[str]] = {}
-    for _, _, family, _, split in templates:
+    for _, _, family, _, split, _ in templates:
         sides.setdefault(family, set()).add(split)
     split_families = {f: s for f, s in sides.items() if len(s) > 1}
     assert not split_families, f"families on both sides: {split_families}"
@@ -97,8 +100,9 @@ def test_every_concept_has_templates_on_both_sides(templates):
     # A concept with templates on one side only would leave the other side's near-misses
     # for it untested, or tempt the generator to reuse templates across the split.
     sides: dict[str, set[str]] = {}
-    for _, concept, _, _, split in templates:
-        sides.setdefault(concept, set()).add(split)
+    for _, concept, _, _, split, status in templates:
+        if status == "active":
+            sides.setdefault(concept, set()).add(split)
     assert set(sides) == CONCEPTS
     for concept, seen in sides.items():
         assert seen == {"dev", "holdout"}, f"{concept} has templates only in {seen}"

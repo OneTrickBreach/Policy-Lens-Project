@@ -1,0 +1,132 @@
+"""The eval runner on the fixtures: B0 and B1 end to end, holdout refused, runs never lost."""
+
+import json
+from datetime import UTC, datetime
+
+import pytest
+
+from policylens.eval import runner
+from policylens.eval.runner import Inputs
+from tests.baselines.test_b1 import GoldModel
+from tests.fixtures import pipeline as fx
+
+NOW = datetime(2026, 10, 28, 23, 0, tzinfo=UTC)
+
+
+@pytest.fixture
+def files(tmp_path):
+    return fx.write(tmp_path / "fixtures")
+
+
+def inputs(files, **overrides):
+    base = dict(tree=files["tree"], cases=[files["cases"]], labels={"gold": files["gold"]},
+                b0_rules=files["b0_rules"])  # fmt: skip
+    return Inputs(**(base | overrides))
+
+
+def read(out, name):
+    text = (out / name).read_text(encoding="utf-8")
+    if name.endswith(".jsonl"):
+        return [json.loads(line) for line in text.splitlines()]
+    return json.loads(text)
+
+
+class PerCase:
+    """A perfect extractor for whichever fixture case it's asked about."""
+
+    def __init__(self):
+        self.gold = fx.gold()
+
+    def generate(self, messages, **kwargs):
+        prompt = messages[-1]["content"]
+        labels = [g for g in self.gold if all(e.span.quote in prompt for e in g.evidence)]
+        return GoldModel(labels).generate(messages, **kwargs)
+
+
+def test_b0_runs_end_to_end_and_writes_every_file(files, tmp_path):
+    out = runner.run("b0", inputs(files), name="b0-fixture", out_root=tmp_path / "results",
+                     commit="abc1234", now=NOW)  # fmt: skip
+    assert out.name == "2026-10-28-b0-fixture"
+    assert {p.name for p in out.iterdir()} == {
+        "config.json", "metrics.json", "decisions.jsonl", "trace.jsonl"
+    }  # fmt: skip
+    config, result = read(out, "config.json"), read(out, "metrics.json")
+    assert config["system"] == "b0" and config["git_sha"] == "abc1234"
+    assert len(config["inputs"]) == 4 and all(len(h) == 64 for h in config["inputs"].values())
+    gold = result["pools"]["gold"]
+    assert gold["cases"] == 7 and gold["span_validity"]["point"] == 1.0
+    assert gold["gold_outcomes"] == {
+        "AUTO_APPROVE": 4, "ESCALATE": 2, "INSUFFICIENT_DOCUMENTATION": 1
+    }  # fmt: skip
+    assert len(read(out, "decisions.jsonl")) == 7
+
+
+def test_b0_falls_for_the_contradiction_the_floor_is_meant_to_show(files, tmp_path):
+    # Two notes disagree about PT; B0 sees "six weeks" and approves. Gold says escalate.
+    out = runner.run("b0", inputs(files), name="b0", out_root=tmp_path, commit="abc1234",
+                     now=NOW)  # fmt: skip
+    decided = {d["case_id"]: d["outcome"] for d in read(out, "decisions.jsonl")}
+    assert decided["fx-07-contradiction"] == "AUTO_APPROVE"
+    far = read(out, "metrics.json")["pools"]["gold"]["false_approval_rate"]
+    assert far["successes"] >= 1
+
+
+def test_b1_with_a_perfect_extractor_scores_perfectly(files, tmp_path):
+    out = runner.run("b1", inputs(files), name="b1", out_root=tmp_path, client=PerCase(),
+                     commit="abc1234", now=NOW)  # fmt: skip
+    gold = read(out, "metrics.json")["pools"]["gold"]
+    assert gold["decision_accuracy"]["overall"]["point"] == 1.0
+    assert gold["evidence_recall"]["overall"]["point"] == 1.0
+    assert gold["false_approval_rate"]["successes"] == 0
+    trace = read(out, "trace.jsonl")
+    assert len(trace) == 7 and not any(t["failed"] for t in trace)
+    assert read(out, "metrics.json")["extraction_failures"] == 0
+
+
+def test_gold_and_silver_are_scored_apart(files, tmp_path):
+    two = inputs(files, labels={"gold": files["gold"], "silver": files["gold"]})
+    out = runner.run("b0", two, name="b0", out_root=tmp_path, commit="abc1234", now=NOW)
+    assert set(read(out, "metrics.json")["pools"]) == {"gold", "silver"}
+
+
+def test_a_holdout_path_is_refused_before_it_is_opened(files, tmp_path):
+    hidden = tmp_path / "cases" / "holdout" / "cases.jsonl"  # never created: never opened
+    with pytest.raises(PermissionError, match="D-008"):
+        runner.run("b0", inputs(files, cases=[hidden]), name="x", out_root=tmp_path,
+                   commit="abc1234", now=NOW)  # fmt: skip
+    with pytest.raises(PermissionError):
+        runner.refuse_holdout(tmp_path / "gold" / "Silver_HOLDOUT.jsonl")
+    with pytest.raises(PermissionError):
+        runner.refuse_holdout(tmp_path / "data" / "cases" / "HoldOut" / "x.jsonl")
+    # A folder that merely contains the word (pytest names this one after the test) is fine.
+    assert runner.refuse_holdout(tmp_path / "x.jsonl")
+
+
+def test_a_holdout_case_in_a_dev_file_is_refused(files, tmp_path):
+    rows = files["cases"].read_text(encoding="utf-8").splitlines()
+    rows[0] = rows[0].replace('"split":"dev"', '"split":"holdout"')
+    files["cases"].write_text("\n".join(rows) + "\n", encoding="utf-8")
+    with pytest.raises(PermissionError, match="outside the dev split"):
+        runner.run("b0", inputs(files), name="x", out_root=tmp_path, commit="abc1234", now=NOW)
+
+
+def test_a_run_is_never_overwritten(files, tmp_path):
+    kwargs = dict(name="b0", out_root=tmp_path, commit="abc1234", now=NOW)
+    runner.run("b0", inputs(files), **kwargs)
+    with pytest.raises(FileExistsError):
+        runner.run("b0", inputs(files), **kwargs)
+
+
+def test_outputs_are_lf_only(files, tmp_path):
+    out = runner.run("b0", inputs(files), name="b0", out_root=tmp_path, commit="abc1234",
+                     now=NOW)  # fmt: skip
+    for f in out.iterdir():
+        assert b"\r" not in f.read_bytes(), f.name
+
+
+def test_unknown_systems_and_missing_rules_are_errors(files, tmp_path):
+    with pytest.raises(ValueError, match="unknown system"):
+        runner.run("b9", inputs(files), name="x", out_root=tmp_path, commit="a" * 7, now=NOW)
+    with pytest.raises(ValueError, match="rules"):
+        runner.run("b0", inputs(files, b0_rules=None), name="y", out_root=tmp_path,
+                   commit="a" * 7, now=NOW)  # fmt: skip

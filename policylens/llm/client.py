@@ -46,6 +46,14 @@ class DailyLimitError(LLMError):
     """The account's free-model allowance for today is spent; retrying won't help."""
 
 
+class TruncatedError(LLMError):
+    """The model stopped at its token limit. The partial text is attached, never cached."""
+
+    def __init__(self, message: str, partial: str = ""):
+        super().__init__(message)
+        self.partial = partial
+
+
 @dataclass(frozen=True)
 class LLMResponse:
     text: str
@@ -86,16 +94,19 @@ class OpenRouterClient:
         cache: DiskCache | None = None,
         transport: httpx.BaseTransport | None = None,
         max_retries: int = 6,
+        max_upstream_retries: int = 2,
         timeout: float = 180.0,
         per_minute: int = 20,
         sleep=time.sleep,
+        clock=time.monotonic,
         offline: bool | None = None,
     ):
         self._api_key = api_key
         self.cache = cache or DiskCache()
         self.max_retries = max_retries
+        self.max_upstream_retries = max_upstream_retries
         self.sleep = sleep
-        self.limiter = RateLimiter(per_minute=per_minute, sleep=sleep)
+        self.limiter = RateLimiter(per_minute=per_minute, clock=clock, sleep=sleep)
         self.offline = offline
         self._http = httpx.Client(transport=transport, timeout=timeout)
 
@@ -137,16 +148,15 @@ class OpenRouterClient:
         """
         if (role is None) == (model is None):
             raise ValueError("pass exactly one of role= or model=")
-        model_id = models.ROLES[role] if role else model
-        if not models.is_free(model_id) and not allow_paid:
-            raise PaidModelError(
-                f"{model_id} is a paid model and spends the team's shared credit. "
-                "Pass allow_paid=True only with the team's OK."
-            )
+        if role is not None and role not in models.ROLES:
+            raise ValueError(f"unknown role {role!r}; the roles are {sorted(models.ROLES)}")
+        model_id = models.ROLES[role] if role is not None else model
+        if not model_id:
+            raise ValueError("model= must be a pinned model ID")
         params = {
             k: v
             for k, v in {
-                "temperature": temperature,
+                "temperature": None if temperature is None else float(temperature),
                 "max_tokens": max_tokens,
                 "seed": seed,
                 "response_format": response_format,
@@ -165,11 +175,21 @@ class OpenRouterClient:
         )
         hit = self.cache.get(key)
         if hit is not None:
-            return LLMResponse(**hit["response"], key=key, cached=True)
+            try:
+                return LLMResponse(**hit["response"], key=key, cached=True)
+            except (KeyError, TypeError):
+                pass  # an entry from an older client, or a damaged one: treat it as a miss
         if self._is_offline():
             raise CacheMiss(
                 f"No cached response for {model_id} ({prompt_version}, sample {sample_index}) "
                 "and POLICYLENS_LLM_OFFLINE is set. Refresh the cache on the Track C machine."
+            )
+        # Only a request that is actually sent spends credit, so replaying a cached paid
+        # response never needs allow_paid.
+        if not models.is_free(model_id) and not allow_paid:
+            raise PaidModelError(
+                f"{model_id} is a paid model and spends the team's shared credit. "
+                "Pass allow_paid=True only with the team's OK."
             )
         response = self._send({"model": model_id, "messages": messages, **params}, model_id)
         self.cache.put(
@@ -192,7 +212,7 @@ class OpenRouterClient:
 
     def _send(self, body: dict, model_id: str) -> dict:
         headers = {**HEADERS, "Authorization": f"Bearer {self._key()}"}
-        last, last_wait = "no attempt made", None
+        last, last_wait, upstream = "no attempt made", None, 0
         for attempt in range(self.max_retries + 1):
             if attempt:
                 self.sleep(self._backoff(attempt, last_wait))
@@ -208,9 +228,16 @@ class OpenRouterClient:
             error = data.get("error") if isinstance(data, dict) else None
             status = r.status_code if r.status_code != 200 or not error else _code(error)
             if status == 200:
-                parsed = _parse(data, model_id)
-                if parsed is not None:
+                kind, parsed = _parse(data, model_id)
+                if kind == "ok":
                     return parsed
+                if kind == "truncated":
+                    raise TruncatedError(
+                        f"{model_id} hit its token limit; raise max_tokens or lower reasoning",
+                        partial=parsed,
+                    )
+                if kind == "refused":
+                    raise LLMError(f"{model_id} stopped with finish_reason {parsed!r}")
                 last = "an empty completion"
                 continue
             message = _message(error) or r.text[:300]
@@ -218,6 +245,13 @@ class OpenRouterClient:
                 raise DailyLimitError(f"{model_id}: daily free-model limit reached ({message})")
             if status not in RETRY_STATUS:
                 raise LLMError(f"OpenRouter returned {status} for {model_id}: {message}")
+            if status == 429 and "upstream" in message.lower():
+                upstream += 1
+                if upstream > self.max_upstream_retries:
+                    raise LLMError(
+                        f"{model_id} is rate-limited upstream (a pool shared by every OpenRouter "
+                        f"user); gave up after {upstream} tries. Try later or a paid endpoint."
+                    )
             last = f"HTTP {status}: {message}"
             last_wait = _retry_after(r)
             log.warning("OpenRouter %s on %s, attempt %d", last, model_id, attempt + 1)
@@ -226,7 +260,7 @@ class OpenRouterClient:
     @staticmethod
     def _backoff(attempt: int, retry_after: float | None) -> float:
         if retry_after is not None:
-            return min(retry_after, 120.0)
+            return min(max(retry_after, 0.0), 120.0)
         return min(2.0 * 2 ** (attempt - 1), 60.0) + random.uniform(0, 1)
 
 
@@ -261,20 +295,30 @@ def _retry_after(r: httpx.Response) -> float | None:
         return None
 
 
-def _parse(data: dict, model_id: str) -> dict | None:
+def _parse(data: dict, model_id: str) -> tuple[str, object]:
+    """("ok", response), ("truncated", partial text), ("refused", finish reason), or
+    ("empty", None). Only "empty" is worth retrying: the others are deterministic."""
     try:
         choice = data["choices"][0]
-        text = choice["message"].get("content") or ""
+        content = choice["message"].get("content") or ""
     except (KeyError, IndexError, TypeError, AttributeError):
-        return None
+        return "empty", None
+    if isinstance(content, list):  # content parts: [{"type": "text", "text": ...}, ...]
+        content = "".join(p.get("text", "") for p in content if isinstance(p, dict))
+    text = content if isinstance(content, str) else ""
+    finish = choice.get("finish_reason")
+    if finish == "length":
+        return "truncated", text
+    if finish in ("content_filter", "error"):
+        return "refused", finish
     if not text.strip():
-        return None
-    return {
+        return "empty", None
+    return "ok", {
         "text": text,
         "model": model_id,
         "model_served": data.get("model", model_id),
         "provider": data.get("provider"),
-        "finish_reason": choice.get("finish_reason"),
+        "finish_reason": finish,
         "usage": data.get("usage") or {},
     }
 

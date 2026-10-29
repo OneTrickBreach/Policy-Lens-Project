@@ -11,6 +11,7 @@ from policylens.llm import (
     LLMError,
     OpenRouterClient,
     PaidModelError,
+    TruncatedError,
     models,
 )
 from policylens.llm.cache import DiskCache
@@ -186,3 +187,106 @@ def test_a_corrupt_cache_entry_is_a_miss(make, tmp_path):
     client.cache.path(key).write_text("{ torn", encoding="utf-8")
     assert not client.generate(MSGS, role="generator", prompt_version="v1").cached
     assert len(server.requests) == 2
+
+
+# ---- Found by the independent review (Oct 28) ---------------------------------------------
+
+
+def test_a_cached_paid_response_replays_offline_without_allow_paid(make, tmp_path):
+    online, _, _ = make((200, completion(model=models.EXTRACTION)))
+    online.generate(MSGS, role="extraction", prompt_version="v1", allow_paid=True)
+    offline = OpenRouterClient(cache=DiskCache(tmp_path / "llm"), offline=True)
+    assert offline.generate(MSGS, role="extraction", prompt_version="v1").cached
+
+
+def test_running_out_of_tokens_is_not_retried_or_cached(make):
+    out_of_tokens = completion(text=None)
+    out_of_tokens["choices"][0]["finish_reason"] = "length"
+    client, server, _ = make((200, out_of_tokens))
+    with pytest.raises(TruncatedError):
+        client.generate(MSGS, role="judge", prompt_version="v1")
+    assert len(server.requests) == 1
+
+    cut_off = completion(text='{"evidence": [')
+    cut_off["choices"][0]["finish_reason"] = "length"
+    client, server, _ = make((200, cut_off))
+    for _ in range(2):
+        with pytest.raises(TruncatedError) as err:
+            client.generate(MSGS, role="judge", prompt_version="v1")
+        assert err.value.partial == '{"evidence": ['
+    assert len(server.requests) == 2  # never served from the cache
+
+
+def test_a_content_filter_stop_fails_at_once(make):
+    filtered = completion()
+    filtered["choices"][0]["finish_reason"] = "content_filter"
+    client, server, _ = make((200, filtered))
+    with pytest.raises(LLMError, match="content_filter"):
+        client.generate(MSGS, role="judge", prompt_version="v1")
+    assert len(server.requests) == 1
+
+
+def test_an_upstream_rate_limit_gives_up_early(make):
+    error = {"code": 429, "message": "Provider returned error",
+             "metadata": {"raw": "temporarily rate-limited upstream"}}  # fmt: skip
+    client, server, _ = make((429, {"error": error}))
+    with pytest.raises(LLMError, match="rate-limited upstream"):
+        client.generate(MSGS, role="generator", prompt_version="v1")
+    assert len(server.requests) == 3  # 2 retries, not 6
+
+
+def test_a_negative_retry_after_does_not_crash(make):
+    busy = (429, {"error": {"code": 429, "message": "slow down"}}, {"retry-after": "-1"})
+    client, _, sleeps = make(busy, (200, completion()))
+    assert client.generate(MSGS, role="generator", prompt_version="v1").text == "ready"
+    assert sleeps == [0.0]
+
+
+def test_list_shaped_content_is_joined(make):
+    parts = completion()
+    parts["choices"][0]["message"]["content"] = [{"type": "text", "text": "rea"}, {"text": "dy"}]
+    client, _, _ = make((200, parts))
+    assert client.generate(MSGS, role="generator", prompt_version="v1").text == "ready"
+
+
+def test_an_old_cache_entry_is_a_miss(make):
+    client, server, _ = make((200, completion()))
+    key = client.generate(MSGS, role="generator", prompt_version="v1").key
+    record = client.cache.get(key)
+    record["response"]["retired_field"] = 1
+    client.cache.put(key, record)
+    assert not client.generate(MSGS, role="generator", prompt_version="v1").cached
+    assert len(server.requests) == 2
+
+
+def test_temperature_1_and_1_0_share_a_cache_entry(make):
+    client, server, _ = make((200, completion()))
+    client.generate(MSGS, role="generator", prompt_version="v1", temperature=1)
+    assert client.generate(MSGS, role="generator", prompt_version="v1", temperature=1.0).cached
+    assert len(server.requests) == 1
+
+
+@pytest.mark.parametrize("role", ["", "writer"])
+def test_an_unknown_role_is_a_clear_error(make, role):
+    client, _, _ = make((200, completion()))
+    with pytest.raises(ValueError, match="role"):
+        client.generate(MSGS, role=role, prompt_version="v1")
+
+
+def test_the_rate_limiter_uses_the_injected_clock(tmp_path):
+    now = [0.0]
+
+    def sleep(seconds):
+        now[0] += seconds
+
+    client = OpenRouterClient(
+        api_key=FAKE_KEY,
+        cache=DiskCache(tmp_path / "llm"),
+        transport=httpx.MockTransport(Server((200, completion()))),
+        sleep=sleep,
+        clock=lambda: now[0],
+        offline=False,
+    )
+    for i in range(25):
+        client.generate(MSGS, role="generator", prompt_version=f"v{i}")
+    assert 60.0 <= now[0] < 61.0  # one wait for the 21st request, on the fake clock

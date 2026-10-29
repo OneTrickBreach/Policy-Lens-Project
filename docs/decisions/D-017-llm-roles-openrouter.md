@@ -36,13 +36,13 @@ Pinned in `policylens/llm/models.py` by C5.6 and checked against OpenRouter's li
 
 | Role | Pinned ID | Free endpoint on Oct 28 | Paid endpoint |
 |---|---|---|---|
-| Note generator | `google/gemma-4-31b-it:free` | Rate-limited upstream: one provider, a pool shared by every OpenRouter user (HTTP 429, 8 tries) | `google/gemma-4-31b-it`, 16 providers, about $0.10/M in, $0.34/M out |
+| Note generator | `google/gemma-4-31b-it:free` | Rate-limited upstream: one provider, a pool shared by every OpenRouter user (HTTP 429 on all 7 tries of the smoke run, and on one diagnostic request after it) | `google/gemma-4-31b-it`, 16 providers, about $0.10/M in, $0.34/M out |
 | Span extraction | `nvidia/nemotron-3-super-120b-a12b` (paid) | **None exists** | $0.30/M in, $2.40/M out, about $4 per full dev run |
 | Extraction, fast dev loops | `nvidia/nemotron-3.5-lightning:free` | Works (3 s) | — |
 | Extraction, free candidate | `nvidia/nemotron-3.5-super-vl:free` | Works (0.4 s) | — |
 | Stage-2 LLM judge | `thinkingmachines/inkling-small:free` | **Refused** (HTTP 403: free Inkling is "only available on agentic harnesses") | `thinkingmachines/inkling-small`, $0.45/M in, $1.20/M out |
 
-The account has the $10 unlock (`is_free_tier: false`, so 1,000 free requests a day) and a $10 credit limit on the key. The client refuses a paid ID unless the caller passes `allow_paid=True`.
+The account has the $10 unlock and a $10 credit limit on the key. `/api/v1/key` reports `is_free_tier: false`, and its `rate_limit` field is deprecated. So the limits of 1,000 free requests a day and 20 a minute are OpenRouter's documented ones for an unlocked account; neither was measured. The client refuses a paid ID on a cache miss unless the caller passes `allow_paid=True`.
 
 **Open (a team decision, not made here):**
 - whether to use the paid Gemma and Inkling endpoints (same models, so the contract is unchanged, and about $1 each for the project);

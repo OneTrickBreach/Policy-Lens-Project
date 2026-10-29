@@ -7,6 +7,7 @@ from policylens.llm.client import (
     LLMResponse,
     OpenRouterClient,
     PaidModelError,
+    TruncatedError,
     generate,
 )
 
@@ -17,5 +18,6 @@ __all__ = [
     "LLMResponse",
     "OpenRouterClient",
     "PaidModelError",
+    "TruncatedError",
     "generate",
 ]

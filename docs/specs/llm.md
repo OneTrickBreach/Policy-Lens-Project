@@ -17,9 +17,14 @@ r.text, r.cached, r.model_served, r.usage
 
 - **Cache first.** Every response is stored under `.cache/llm/`. The key is the SHA-256 of the model ID, prompt version, criterion-set hash, document hashes and sample index (§10.2), plus a hash of the exact messages and parameters. So an edited prompt never returns a stale answer, even if its version wasn't bumped.
 - **Offline mode.** `POLICYLENS_LLM_OFFLINE=1` makes a cache miss raise `CacheMiss` instead of sending a request. CI uses it; so should any run that must not spend requests.
-- **Retries.** Timeouts, connection errors, HTTP 408, 429 and 5xx, an error object inside a 200, and an empty completion are retried with exponential backoff (2 s doubling to 60 s, plus jitter), honoring `Retry-After`, up to 6 times. A 429 for the daily free-model allowance raises `DailyLimitError` at once. Any other 4xx raises `LLMError` at once, quoting the upstream provider's own message.
+- **Retries.** Timeouts, connection errors, HTTP 408, 429 and 5xx, an error object inside a 200, and an empty completion are retried with exponential backoff (2 s doubling to 60 s, plus jitter), honoring `Retry-After`, up to 6 times.
+- **What fails at once instead:**
+  - A 429 because a free model's shared upstream pool is busy gives up after 2 retries.
+  - A 429 for the daily free-model allowance raises `DailyLimitError` at once.
+  - Any other 4xx raises `LLMError` at once, quoting the upstream provider's own message.
+- **Truncation.** A completion cut off at the token limit (`finish_reason: "length"`) raises `TruncatedError`, carrying the partial text, and is never cached; retrying would cut it off again. A `content_filter` stop raises `LLMError`.
 - **Rate.** At most 20 requests a minute per process, the free-tier limit.
-- **Money.** A model ID without `:free` spends the team's shared credit. The client refuses it unless the caller passes `allow_paid=True`, which needs the team's OK.
+- **Money.** A model ID without `:free` spends the team's shared credit. On a cache miss, the client refuses it unless the caller passes `allow_paid=True`, which needs the team's OK. Replaying a cached paid response costs nothing, so it needs no flag.
 - **Key.** Read from `OPENROUTER_API_KEY` (loaded from `.env`) only when a request is sent; never logged, never in an error message or `repr`.
 - **Privacy.** Free endpoints may log prompts: send only synthetic or public text, never commercial guideline text (D-014).
 

@@ -1,0 +1,35 @@
+# Fast checks on every push and PR (C5.3): formatting, lint, and the tests not marked slow.
+# CPU only, no GPU extra, no network calls to models: the LLM cache is offline here.
+name: CI
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      POLICYLENS_LLM_OFFLINE: "1"
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.3.1  # exact: this action has no floating major tag
+        with:
+          version: "0.8.13"
+      - name: Install (locked, no GPU extra)
+        run: uv sync --locked
+      - name: Format
+        run: uv run ruff format --check .
+      - name: Lint
+        run: uv run ruff check .
+      - name: Tests
+        run: uv run pytest -q -m "not slow"

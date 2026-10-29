@@ -16,7 +16,9 @@ Every non-obvious choice gets a short record: context, decision, alternatives, c
 | [D-020](D-020-labeling-rubric-instead-of-clinical-reviewer.md) | A labeling rubric per criterion, instead of a clinical reviewer | Accepted |
 | [D-021](D-021-red-flag-routing.md) | A clear red flag auto-approves; a doubtful one goes to the nurse, never to a records request | Accepted |
 | [D-022](D-022-reading-of-never-determinations.md) | "Never determinations" bars automated adverse determinations, not auto-approval | Proposed, awaiting the instructor |
-| [D-023](D-023-paid-gemma-for-note-generation.md) | Note generation uses the paid Gemma 4 31B endpoint, with a price ceiling and a spending cap | Accepted |
+| [D-023](D-023-paid-gemma-for-note-generation.md) | Note generation uses the paid Gemma 4 31B endpoint, with a price ceiling and a spending cap | Proposed: in use, awaiting A and B |
+| [D-024](D-024-branch-workflow-without-protection.md) | One branch per person, merge commits, CI on every push, and no branch protection on `main` | Proposed: in use, awaiting A and B |
+| [D-025](D-025-baselines-record-their-own-verdicts.md) | Baselines record their own verdicts under a `baseline:` verifier ID; stage-2 metrics skip them | Accepted |
 
 ## Adding a record
 

@@ -8,12 +8,16 @@ the cost OpenRouter reports. The log is per machine; the account status from
 import json
 import math
 import os
+import threading
 from collections import defaultdict
 from pathlib import Path
 
 import httpx
 
 from policylens.llm import models
+
+# Chat-template tokens a provider may add per message, on top of its content.
+PROMPT_OVERHEAD_TOKENS = 64
 
 # Each process may spend at most this much on paid models unless POLICYLENS_MAX_SPEND_USD
 # says otherwise. A full pass of note generation is about $1, so a bulk run has to raise
@@ -48,6 +52,46 @@ def max_spend_from_env() -> float:
     if not math.isfinite(value) or value < 0:
         raise ValueError(f"POLICYLENS_MAX_SPEND_USD must be finite and >= 0, not {raw!r}")
     return value
+
+
+def worst_case_cost(model_id: str, messages: list[dict], max_tokens: int) -> float:
+    """An upper bound on what one attempt can cost, at the pinned price ceiling.
+
+    Byte-level tokenizers never make more tokens than bytes, so the request's UTF-8 length
+    (plus template overhead) bounds the prompt, and max_tokens bounds the answer.
+    """
+    if models.is_free(model_id):
+        return 0.0
+    ceiling = models.ROUTING[model_id]["max_price"]
+    request_bytes = len(json.dumps(messages, ensure_ascii=False).encode("utf-8"))
+    prompt_tokens = request_bytes + PROMPT_OVERHEAD_TOKENS * len(messages)
+    return (prompt_tokens * ceiling["prompt"] + max_tokens * ceiling["completion"]) / 1e6
+
+
+class Budget:
+    """What this process has committed to paid models, shared by every client in it.
+
+    An attempt reserves its worst case before it is sent and settles to the real cost after,
+    so concurrent requests can never jointly pass the cap. Thread-safe.
+    """
+
+    def __init__(self):
+        self._lock = threading.Lock()
+        self.spent = 0.0
+
+    def reserve(self, amount: float, cap: float) -> bool:
+        with self._lock:
+            if self.spent + amount > cap:
+                return False
+            self.spent += amount
+            return True
+
+    def settle(self, reserved: float, actual: float) -> None:
+        with self._lock:
+            self.spent += actual - reserved
+
+
+PROCESS_BUDGET = Budget()
 
 
 def cost_of(usage: dict, model_id: str) -> tuple[float, bool]:

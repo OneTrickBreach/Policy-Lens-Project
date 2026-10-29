@@ -13,6 +13,7 @@ from policylens.llm import (
     PaidModelError,
     TruncatedError,
     models,
+    spend,
 )
 from policylens.llm.cache import DiskCache
 
@@ -60,6 +61,7 @@ def make(tmp_path):
             transport=httpx.MockTransport(server),
             sleep=sleeps.append,
             offline=kwargs.pop("offline", False),
+            budget=spend.Budget(),  # never the real process budget
             **kwargs,
         )
         return client, server, sleeps
@@ -166,7 +168,9 @@ def test_paid_models_need_an_explicit_ok(make):
     with pytest.raises(PaidModelError):
         client.generate(MSGS, role="generator", prompt_version="v1")
     assert server.requests == []
-    assert client.generate(MSGS, role="generator", prompt_version="v1", allow_paid=True).text
+    assert client.generate(
+        MSGS, role="generator", prompt_version="v1", allow_paid=True, max_tokens=16
+    ).text
 
 
 def test_no_key_is_an_error_only_when_a_request_must_be_sent(make, monkeypatch):
@@ -198,9 +202,9 @@ def test_a_corrupt_cache_entry_is_a_miss(make, tmp_path):
 
 def test_a_cached_paid_response_replays_offline_without_allow_paid(make, tmp_path):
     online, _, _ = make((200, completion(model=models.GENERATOR, cost=0.0001)))
-    online.generate(MSGS, role="generator", prompt_version="v1", allow_paid=True)
+    online.generate(MSGS, role="generator", prompt_version="v1", allow_paid=True, max_tokens=16)
     offline = OpenRouterClient(cache=DiskCache(tmp_path / "llm"), offline=True)
-    assert offline.generate(MSGS, role="generator", prompt_version="v1").cached
+    assert offline.generate(MSGS, role="generator", prompt_version="v1", max_tokens=16).cached
 
 
 def test_running_out_of_tokens_is_not_retried_or_cached(make):

@@ -28,13 +28,23 @@ r.text, r.cached, r.model_served, r.usage
 - **Money (D-023).** A model ID without `:free` spends the team's shared credit. On a cache miss, a paid request is sent only if all of these hold:
   - the caller passes `allow_paid=True`;
   - the model has a price ceiling in `models.ROUTING`. Only the note generator has one. Adding an entry approves spending on that model, so it needs a decision record first.
-  - this process has spent less than `POLICYLENS_MAX_SPEND_USD` (default $0.50). This is checked before every attempt, retries included. Past the cap, `SpendLimitError` is raised.
+  - the call sets `max_tokens`, which bounds what an answer can cost;
+  - the attempt's worst case fits under `POLICYLENS_MAX_SPEND_USD` (default $0.50) for the whole process.
+- **The cap, in detail.**
+  - The cap covers every client in the process, through one thread-safe budget.
+  - Before each attempt, retries included, the client reserves that attempt's worst case: the request's UTF-8 bytes plus 64 tokens per message as the prompt, plus `max_tokens`, at the ceiling price. Byte-level tokenizers never make more tokens than bytes.
+  - After the attempt, the reservation settles to the real cost. An attempt that would pass the cap is never sent: `SpendLimitError`.
+  - An attempt that may have been billed without an answer is charged its full worst case: a read timeout, a 408 or 5xx, or a 200 carrying an error.
+  - An attempt refused unbilled costs nothing: a 429, another 4xx, or a connection that never opened.
 - **Routing.** Each paid request carries OpenRouter's `provider` preferences from `models.ROUTING`:
   - cheapest provider first;
   - never above the ceiling (dollars per million tokens);
   - bf16, fp16 or fp8 weights only, never fp4.
 - **Cost accounting.** Each response is charged at the cost OpenRouter reports. If the cost is missing, its tokens are charged at the ceiling. With no usage at all, the cost is unknown and the process makes no more paid calls. Truncated and empty answers are charged too, because providers bill them.
-- **Spend log.** Every request sent, free or paid, is appended to `.cache/llm/spend.jsonl` with its model, provider, prompt version, tokens and cost. Messages and the key are never written there. Cached replays aren't logged.
+- **Spend log.** Every attempt that left the machine, free or paid, is appended to `.cache/llm/spend.jsonl`, including errors and timeouts.
+  - Each line has the model, provider, prompt version, outcome, tokens and cost.
+  - An estimated cost is flagged, and an unknown cost is `null`.
+  - Messages and the key are never written there. Cached replays aren't logged.
 - **Account.** `uv run python scripts/llm_spend.py` prints the team account's usage and remaining credit (one free request), plus this machine's log by model and day. Run it before and after every paid batch.
 - Replaying a cached paid response costs nothing, so it needs no flag and isn't capped.
 - **Key.** Read from `OPENROUTER_API_KEY` (loaded from `.env`) only when a request is sent; never logged, never in an error message or `repr`.

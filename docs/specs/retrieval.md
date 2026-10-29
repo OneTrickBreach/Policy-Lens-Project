@@ -1,0 +1,39 @@
+# Retrieval (C6.1)
+
+`policylens/retrieval/` finds, for each criterion, the passages of **this patient's** chart worth sending to span extraction (PLAN.md §5 ①). Every index is built from one `PARequest`; nothing searches across cases.
+
+```python
+from policylens.retrieval import BM25Index, chunk_case
+from policylens.retrieval.dense import DenseIndex, SentenceTransformerEmbedder
+
+chunks = chunk_case(case)
+bm25 = BM25Index(chunks).search(criterion.claim, k=8)  # [Hit(chunk, score), ...]
+dense = DenseIndex(case, SentenceTransformerEmbedder(), chunks=chunks).search(criterion.claim, k=8)
+```
+
+## Chunks (`chunk.py`)
+
+- **Units.** A unit is a sentence or a line. Units end at line breaks, and at `.`, `!` or `?` followed by whitespace and a capital, digit, quote or bracket. Whitespace is trimmed. An abbreviation such as "Dr. Lee" may split a sentence; packing puts it back together.
+- **Packing.** Units are packed into windows of at most 600 characters (about 150 tokens, which fits the reranker and stage 2's context). Each window overlaps the next by one unit, where the next window has room for it. A window that would sit wholly inside the previous chunk is skipped, so no words are counted twice in BM25. A unit longer than 600 characters is cut at whitespace.
+- **Offsets.** `chunk.text == document.text[chunk.start:chunk.end]` by construction, so a retrieved passage maps straight back to a span (D-016).
+- **Coverage.** Every non-whitespace character of every document lands in at least one chunk. A fact retrieval can't see is a fact extraction can't cite.
+- Both properties are hypothesis-tested on any text a `Document` can hold, at any window size.
+- **Version.** `chunker_version()` (`chunk-v1-600-1`) names the settings. Embedding cache keys don't depend on it: they hash the exact offsets.
+
+## BM25 (`bm25.py`)
+
+- **Ranking.** Okapi BM25 with k1 = 1.2 and b = 0.75. Tokens are case-folded runs of letters and digits in any script. A repeated query word counts once.
+- **IDF.** Lucene's, `log(1 + (N − df + 0.5) / (df + 0.5))`. The classic formula goes negative for words found in more than half the chunks. That happens all the time in a corpus of a few dozen chunks, and those are often the words a criterion is about.
+- **Results.** Only positive scores are returned. Ties keep chunk order, so runs are deterministic.
+- Pure Python. The tests check the scores against values worked by hand.
+
+## Dense (`dense.py`)
+
+- **Model.** BGE-M3 dense vectors through sentence-transformers: bf16 on the GPU, length-normalized, cosine similarity. No instruction prefix: BGE-M3 doesn't use one.
+- **Embedding cache.** Embeddings are cached in `.cache/embeddings/`, one `.npy` per (embedder name, document SHA-256, exact chunk offsets).
+  - The embedder name includes the model revision, maximum sequence length and precision (bf16 on the GPU, fp32 on the CPU). So a new model, a new chunker, an edited note or a CPU run can never reuse stale vectors.
+  - A missing, empty or torn file is a miss.
+  - Query vectors aren't cached.
+- **Loading.** The model loads only on the first cache miss. Tests use a small fake embedder, so CI downloads nothing.
+
+**Next (C8.1):** reciprocal rank fusion of the two rankings, then the bge-reranker-v2-m3 rerank. The BM25-versus-dense agreement feeds structural confidence (§5).

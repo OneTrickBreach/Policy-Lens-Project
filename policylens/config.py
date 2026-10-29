@@ -15,6 +15,7 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 CACHE_DIR = REPO_ROOT / ".cache"
 HF_HOME = CACHE_DIR / "hf"
 LLM_CACHE_DIR = CACHE_DIR / "llm"
+EMBEDDING_CACHE_DIR = CACHE_DIR / "embeddings"
 
 DATA_DIR = REPO_ROOT / "data"
 POLICIES_DIR = DATA_DIR / "policies"

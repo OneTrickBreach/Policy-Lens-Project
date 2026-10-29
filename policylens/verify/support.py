@@ -33,13 +33,28 @@ _VERDICT = {
 _SCORE_LABEL = {"SUPPORTS": "entailment", "REFUTES": "contradiction"}
 
 
-def premise_for(span: SourceSpan, doc: Document) -> str:
-    """The span with its own sentences or lines: enough context to read a fragment like
-    "x6 weeks", and nothing from the rest of the chart."""
+MAX_PREMISE_CHARS = 400  # about 100 tokens: far inside the NLI model's 512
+
+
+def premise_for(span: SourceSpan, doc: Document, max_chars: int = MAX_PREMISE_CHARS) -> str:
+    """The span with its own sentences or lines, at most `max_chars` around it: enough to read
+    a fragment like "x6 weeks", and not the rest of the chart (D-009).
+
+    Lowercase shorthand ("pt c/o lbp... denies...") has no sentence breaks the splitter sees,
+    so without the cap the whole note became the premise and truncation cut the span out of
+    what the model read. The span itself is always kept whole."""
     touched = [(s, e) for s, e in units(doc.text, len(doc.text) + 1)
                if s < span.end_char and e > span.start_char]  # fmt: skip
     lo = min([span.start_char, *(s for s, _ in touched)])
     hi = max([span.end_char, *(e for _, e in touched)])
+    if hi - lo > max_chars:
+        pad = max(0, (max_chars - (span.end_char - span.start_char)) // 2)
+        lo, hi = max(lo, span.start_char - pad), min(hi, span.end_char + pad)
+        # Cut at whitespace, never inside a word, and never inside the span.
+        while 0 < lo < span.start_char and not doc.text[lo - 1].isspace():
+            lo += 1
+        while hi > span.end_char and hi < len(doc.text) and not doc.text[hi].isspace():
+            hi -= 1
     return doc.text[lo:hi]
 
 

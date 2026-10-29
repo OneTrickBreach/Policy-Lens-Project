@@ -176,8 +176,9 @@ def retrieval_recall(
     document, holds at least half the gold quote, at any occurrence of it.
 
     `retrieved` maps case ID → criterion ID → the top-k Hits. Gold spans are counted as in
-    evidence_recall: the resolved label's ENTAILED spans, once each. An unretrieved span is
-    one no later stage can recover, so this bounds evidence recall from above."""
+    evidence_recall: the resolved label's ENTAILED spans, once each. It is not an upper bound
+    on evidence recall: the extractor sees every criterion's passages together, so it can
+    still cite a span retrieved for another criterion."""
     labels = list(resolve(gold).values())
     if missing := sorted({g.case_id for g in labels} - retrieved.keys()):
         raise ValueError(f"no retrieval for {len(missing)} labeled case(s), e.g. {missing[:3]}")

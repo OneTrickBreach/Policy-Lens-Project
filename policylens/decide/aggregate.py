@@ -87,9 +87,11 @@ def outcome(
 ) -> tuple[Outcome, list[str]]:
     """(outcome, the leaves to request records for), from one result per leaf. Never a denial.
 
-    Rule 1: the tree holds on MET leaves and every SUPPORTS span of every MET result passed
-    both stages → AUTO_APPROVE. A MET result that also carries a span stage 2 rejected (a
-    near-miss beside a real support) blocks approval, so the case goes to a nurse: ESCALATE.
+    Rule 1: the tree holds on MET leaves and every span on every MET result passed both stages
+    → AUTO_APPROVE. A MET result that also carries a verified span stage 2 didn't accept (a
+    near-miss beside a real support, or a refutation stage 2 couldn't confirm) blocks
+    approval, so the case goes to a nurse: ESCALATE. The one exception is a REFUTES span
+    judged CONTRADICTED: stage 2 read it as supporting the claim, so it refutes nothing.
     Rules 2 to 4 are in `status_outcome`.
     """
     by_id = {r.criterion_id: r for r in results}
@@ -98,11 +100,30 @@ def outcome(
     status = {cid: r.status for cid, r in by_id.items()}
     result, missing = status_outcome(tree, status, red_flags=red_flags)
     if result == "AUTO_APPROVE" and any(
-        r.status == "MET" and any(e.stance == "SUPPORTS" and not e.qualifies for e in r.evidence)
-        for r in results
+        r.status == "MET" and any(unconfirmed(e) for e in r.evidence) for r in results
     ):
         return "ESCALATE", []
     return result, missing
+
+
+def unconfirmed(e: Evidence) -> bool:
+    """A span that passed stage 1 but that stage 2 didn't accept, and that might still
+    count against approval. A REFUTES span judged CONTRADICTED supports the claim instead."""
+    if e.qualifies or (e.stance == "REFUTES" and e.support_verdict == "CONTRADICTED"):
+        return False
+    return e.stance == "SUPPORTS" or e.span_verified
+
+
+def satisfying_leaves(node: Criterion, status: Mapping[str, CriterionStatus]) -> list[str]:
+    """The leaves of the first path that holds on MET leaves (OR: the first child that holds;
+    AND: every child), or every leaf below `node` if no path holds."""
+    if node.operator == "LEAF":
+        return [node.id]
+    if node.operator == "OR":
+        for child in node.children:
+            if satisfied(child, status):
+                return satisfying_leaves(child, status)
+    return [leaf for child in node.children for leaf in satisfying_leaves(child, status)]
 
 
 def status_outcome(

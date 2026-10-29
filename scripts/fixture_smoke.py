@@ -3,9 +3,9 @@
 Writes the fixtures and every run to a temporary folder, then summarizes them into
 evals/results/env/<date>-pipeline-fixture-smoke.json. On a GPU it adds the v0 pipeline
 (BGE-M3, bge-reranker, DeBERTa NLI) and the retrieval ablation. B1 makes up to 7 free
-extraction calls and the pipeline up to 21 (its sample 0 reuses B1's); all are cached after
-the first run. Run it from a clean, committed tree, so the recorded commit reproduces the
-numbers.
+extraction calls and the pipeline up to 21 (its prompts differ from B1's, since its
+retrieval does); all are cached after the first run. Run it from a clean, committed tree,
+so the recorded commit reproduces the numbers.
 
     uv run python scripts/fixture_smoke.py
 """

@@ -10,7 +10,7 @@ evidence = verify_support(evidence, tree, case, DebertaNLI())  # same order, wit
 ```
 
 - **Model.** DeBERTa-v3-large NLI (MNLI, FEVER, ANLI, LingNLI, WANLI), off the shelf: the pinned `nli_large` role, in bf16 on the GPU.
-- **Pairs.** The premise is the span with its own sentence or line, so a fragment like "x6 weeks" can be read. The hypothesis is the criterion's claim. Stage 2 never sees the retriever's or extractor's reasoning (D-009).
+- **Pairs.** The premise is the span with its own sentence or line, so a fragment like "x6 weeks" can be read. It is capped at 400 characters around the span (about 100 tokens), cut at whitespace, and the span itself is always kept whole. Without the cap, a note in lowercase shorthand with no sentence breaks became the whole premise, and truncation cut the span out of what the model read. The hypothesis is the criterion's claim. Stage 2 never sees the retriever's or extractor's reasoning (D-009).
 - **Verdict.** It is judged against the claim the stance implies (§7.3), so `ENTAILED` always means "the span does what its stance claims":
 
 | Stance | NLI's top label | Verdict | `support_score` |
@@ -28,4 +28,4 @@ evidence = verify_support(evidence, tree, case, DebertaNLI())  # same order, wit
 
 **Known weaknesses, from the C5.5 smoke pairs:**
 - **Clinical inference.** The off-the-shelf model calls "progressive ankle weakness" → "progressive neurological deficit", and a positive straight-leg raise → "radiculopathy", neutral. That is the case for fine-tuning (C10.3).
-- **Negated near-misses.** The model reads "started PT last week" against "completed at least four weeks" as neutral, not a contradiction. So a REFUTES citation of a near-miss comes out `NOT_ENTAILED`, and the criterion can read as `NOT_DOCUMENTED` rather than `NOT_MET`. That's a D-002 risk to watch in the dev numbers. B1 doesn't have it, because B1 trusts the stance.
+- **Negated near-misses.** The model reads "started PT last week" against "completed at least four weeks" as neutral, not a contradiction. So a REFUTES citation of a near-miss comes out `NOT_ENTAILED`. The decision logic doesn't read that as silence: a verified span that stage 2 didn't accept makes the criterion `NEEDS_JUDGMENT`, and on a `MET` criterion it blocks approval (`docs/specs/pipeline.md`). So the case goes to a nurse; it isn't `NOT_MET`, and it isn't a records request. How often this happens on dev is a number to watch.

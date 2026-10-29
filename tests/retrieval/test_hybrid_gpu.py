@@ -36,7 +36,21 @@ def test_the_buried_pt_sentence_is_found_in_copy_forward_text(retriever):
     assert any("Completed five weeks of supervised physical therapy" in t for t in top)
 
 
-def test_the_negated_red_flag_sentence_ranks_first_for_the_red_flag(retriever):
-    case = next(c for c in fx.cases() if c.case_id == "fx-03-negated-red-flag")
+def test_in_a_long_note_the_pt_chunk_ranks_first_among_many(retriever):
+    # Review: the fixture notes are one chunk each, so a "ranks first" test there can't fail.
+    from tests.verify.test_span import doc_of, make_case
+
+    filler = [
+        "Blood pressure 128/82, pulse 72, afebrile.", "Lungs clear to auscultation.",
+        "Abdomen soft and non-tender.", "Skin warm and dry without rash.",
+        "Mood and affect appropriate.", "Gait steady, uses no assistive device.",
+        "Medication list reviewed and reconciled.", "Influenza vaccine given today.",
+        "Discussed sleep hygiene and screen time.", "Diet reviewed with dietitian handout.",
+    ]  # fmt: skip
+    body = " ".join(filler * 3)
+    key = "Completed seven weeks of supervised physical therapy without relief."
+    note = body + " " + key + " " + body
+    case = make_case(doc_of(note))
     out = retriever.retrieve(case, fx.TREE, "hybrid_rerank")
-    assert "saddle anesthesia" in out.hits[fx.RED][0].chunk.text
+    assert len({h.chunk.chunk_id for h in out.hits[fx.CONSERVATIVE]}) == 3  # many to choose from
+    assert key in out.hits[fx.CONSERVATIVE][0].chunk.text

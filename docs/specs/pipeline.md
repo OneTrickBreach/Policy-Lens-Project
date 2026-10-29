@@ -18,27 +18,31 @@ It needs the Track C GPU and the pinned local models. The runner records a per-c
 
 ## How the samples combine (C8.2)
 
-- **Samples.** Sample 0 is exactly B1's request, so it is served from B1's cache. Samples 1 and 2 run at temperature 0.7 with their own seeds.
-- **Evidence is the union.** A span any sample found counts once, after stage 1 and stage 2. A refutation only one sample finds still blocks approval. On the fixtures, that is what stops the contradiction case B1 approves.
-- **Self-consistency** is the share of criteria whose per-sample statuses agree. It needs at least two working samples; otherwise it is 0.
-- **Rule 3 (D-021).** If the samples disagree about a red-flag leaf, that leaf is `NEEDS_JUDGMENT`, so the case escalates, never a records request.
-- **Failures.** A failed sample is left out. If every sample fails, every criterion is `NEEDS_JUDGMENT`.
-- **Unusable items.** Dropped or unattributable items follow B1's rule: the affected criterion, or every criterion, becomes `NEEDS_JUDGMENT`.
+- **Samples.** Sample 0 uses B1's sampling settings: the model's default temperature, no seed. Its prompt still differs from B1's, because the retrieved passages differ, so it isn't served from B1's cache. Samples 1 and 2 run at temperature 0.7 with their own seeds.
+- **Evidence is the union.** A span any sample found counts once, after stage 1 and stage 2. A refutation only one sample finds still blocks approval.
+- **Self-consistency** is the share of criteria on the decision's path whose per-sample statuses agree. It needs at least two working samples; otherwise it is 0.
+- **Rule 3 (D-021).** If the samples disagree about a red-flag leaf, and at least one reads it `MET` or `NEEDS_JUDGMENT`, that leaf is `NEEDS_JUDGMENT`. The case then escalates, never a records request. "Refuted" against "silent" isn't a doubtful red flag.
+- **Failures.** A failed sample is left out. With fewer than two working samples, nothing is `MET`: v0 has no confidence threshold yet, so it won't approve on a single reading. If every sample fails, every criterion is `NEEDS_JUDGMENT`.
+- **Citations stage 1 rejected.** A paraphrase or a quote from nowhere, when nothing else is known, makes the criterion `NEEDS_JUDGMENT`, not `NOT_DOCUMENTED`. The model claimed to see something:
+  - a doubtful red flag sent for records is what D-021 forbids;
+  - a paraphrased refutation read as silence is the collapse D-002 forbids.
 
-## A v0 choice that C10.1 must confirm
+  This is stricter than §5's letter, and B1 keeps §5's.
+- **Unusable items.** Dropped or unattributable items follow B1's rule: the affected criterion, or every criterion, becomes `NEEDS_JUDGMENT`. One unattributable item in any of the three samples escalates the case. That costs coverage, and it is the safe side of the trade.
 
-Suppose a span passes stage 1 but stage 2 doesn't accept it (a near-miss, or a contradicted span), and nothing qualifies. §5 calls that `NOT_DOCUMENTED`. §7.3 says `NOT_DOCUMENTED` has no verified evidence, and the schema enforces it, so the `Decision` would fail validation.
+## Unconfirmed evidence (rule 1, and a v0 choice C10.1 must confirm)
 
-**v0 reads it as `NEEDS_JUDGMENT`** (`decide.leaf_status`). The chart does say something, so a nurse looks, rather than the provider being asked for records (D-002). On the near-miss fixture this gives the gold outcome, `ESCALATE`. Settling it is C10.1's job, with an ADR.
+- **On a MET criterion.** Any span that passed stage 1 but that stage 2 didn't accept blocks approval, so the case escalates. That covers a near-miss beside a real support and a refutation stage 2 couldn't confirm. The one exception is a REFUTES span judged `CONTRADICTED`: stage 2 read it as supporting the claim (`decide.unconfirmed`). DeBERTa reads many negated near-misses as neutral, so without this an unconfirmed refutation next to a real support would approve.
+- **On a criterion with nothing that qualifies.** §5 calls that `NOT_DOCUMENTED`. §7.3 says `NOT_DOCUMENTED` has no verified evidence, and the schema enforces it. **v0 reads it as `NEEDS_JUDGMENT`** (`decide.leaf_status`). The chart does say something, so a nurse looks, rather than the provider being asked for records (D-002). Settling it is C10.1's job, with an ADR.
 
 ## Confidence (v0)
 
-The structural components (D-005) are:
-- the share of automatable leaves;
-- the mean BM25-versus-dense agreement;
-- self-consistency;
-- whether all cited spans passed stage 1;
-- the lowest stage-2 score among the spans supporting `MET` criteria.
+The structural components (D-005) are measured on the leaves of the path the decision rests on: the satisfying path when there is one, otherwise the whole tree. They are:
+- the share of automatable leaves on it;
+- their mean BM25-versus-dense agreement;
+- their self-consistency;
+- whether every citation for them passed stage 1;
+- the lowest stage-2 score among their qualifying supports.
 
 v0 sets `confidence` to the weakest of them and applies **no threshold**: rule 5 and the operating point come from the risk–coverage curve on dev (C10.2).
 

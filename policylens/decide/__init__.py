@@ -7,8 +7,10 @@ from policylens.decide.aggregate import (
     missing_for_a_path,
     outcome,
     satisfied,
+    satisfying_leaves,
     status_outcome,
     tree_sha256,
+    unconfirmed,
 )
 
 __all__ = [
@@ -18,6 +20,8 @@ __all__ = [
     "missing_for_a_path",
     "outcome",
     "satisfied",
+    "satisfying_leaves",
     "status_outcome",
     "tree_sha256",
+    "unconfirmed",
 ]

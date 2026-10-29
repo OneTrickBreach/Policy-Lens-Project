@@ -99,14 +99,14 @@ def test_a_model_that_finds_nothing_leaves_silence_as_not_documented():
 class Garbled(GoldModel):
     """Cites the gold spans, but spoils one: wrong passage ID, or a made-up criterion ID."""
 
-    def __init__(self, labels, quote, **change):
+    def __init__(self, labels, target, **change):
         super().__init__(labels)
-        self.quote, self.change = quote, change
+        self.target, self.change = target, change
 
     def generate(self, messages, **kwargs):
         answer = json.loads(super().generate(messages, **kwargs).text)
         for item in answer["evidence"]:
-            if item["quote"] == self.quote:
+            if item["quote"] == self.target:
                 item.update(self.change)
         return Reply(json.dumps(answer))
 

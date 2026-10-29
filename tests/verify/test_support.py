@@ -74,6 +74,22 @@ def test_the_hypothesis_is_the_claim_and_the_premise_is_the_spans_sentence():
     assert premise_for(e.span, doc) in doc.text
 
 
+def test_a_note_without_sentence_breaks_gives_a_bounded_premise_that_keeps_the_span():
+    # Review: lowercase shorthand made the whole 1,877-character note the premise, and the
+    # tokenizer's truncation then cut the red-flag span out of what the model read.
+    from policylens.schemas import Document
+
+    filler = "pt c/o lbp radiating to l leg, worse w sitting, nsaids prn, f/u 2 wks, "
+    text = filler * 12 + "denies saddle anesthesia or bowel/bladder changes, " + filler * 12
+    doc = Document.build(kind="note", owner_id="x", text=text.strip(), source="pcp",
+                         case_id="x")  # fmt: skip
+    start = doc.text.index("denies saddle")
+    span = doc.span(start, start + len("denies saddle anesthesia"))
+    premise = premise_for(span, doc)
+    assert len(premise) <= 400 and span.quote in premise
+    assert premise in doc.text and premise == premise.strip()
+
+
 def test_nothing_verified_means_no_model_call():
     case = fx.cases()[0]
     nli = FakeNLI()

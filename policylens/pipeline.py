@@ -19,7 +19,12 @@ from datetime import UTC, datetime
 
 from policylens import decide
 from policylens.baselines import git_sha
-from policylens.extract.spans import PROMPT_VERSION, Extraction, extract_samples
+from policylens.extract.spans import (
+    PROMPT_VERSION,
+    SAMPLE_TEMPERATURE,
+    Extraction,
+    extract_samples,
+)
 from policylens.llm import models
 from policylens.retrieval.hybrid import HybridRetriever
 from policylens.schemas import (
@@ -58,14 +63,15 @@ def _identity(e: Evidence) -> tuple:
 
 def _stage_1(samples: Sequence[Extraction], case: PARequest):
     """Each usable sample's candidates through stage 1. Returns the verified spans of all
-    samples (first occurrence of each), which spans each sample produced, and the distinct
-    rejections."""
+    samples (first occurrence of each), which spans each sample produced, the criteria each
+    sample had a candidate rejected for, and the distinct rejections."""
     documents = {d.document_id: d for d in case.documents}
     union: dict[tuple, Evidence] = {}
     per_sample: list[set[tuple]] = []
+    rejected_for: list[set[str]] = []
     rejected: dict[tuple, RejectedCandidate] = {}
     for sample in samples:
-        mine, accepted = set(), set()
+        mine, lost, accepted = set(), set(), set()
         for candidate in sample.candidates:
             result = verify_candidate(candidate, documents, accepted)
             if isinstance(result, Evidence):
@@ -74,16 +80,29 @@ def _stage_1(samples: Sequence[Extraction], case: PARequest):
                 mine.add(key)
             elif result.reason != "duplicate":
                 c = result.candidate
+                lost.add(c.criterion_id)
                 rejected.setdefault((c.criterion_id, c.document_id, c.quote, result.reason), result)
         per_sample.append(mine)
-    return union, per_sample, list(rejected.values())
+        rejected_for.append(lost)
+    return union, per_sample, rejected_for, list(rejected.values())
 
 
-def _status(leaf, evidence, samples: Sequence[Extraction]) -> CriterionStatus:
-    """B1's rule for what the answers said that we couldn't use, over every sample."""
+def _status(leaf, evidence, samples: Sequence[Extraction], lost: set[str]) -> CriterionStatus:
+    """A criterion the answers said something about that we couldn't use needs a person.
+
+    - B1's rule (baselines/b1_naive.py): a dropped item for this criterion, or an item naming
+      no known criterion, in any of `samples`.
+    - A citation stage 1 rejected (`lost`: a paraphrase, a quote from nowhere), when nothing
+      else is known. §5 alone would call it NOT_DOCUMENTED, but the model claimed to see
+      something: a doubtful red flag sent for records is what D-021 forbids, and a paraphrased
+      refutation read as silence is the collapse D-002 forbids. So a person looks.
+    """
     if any(s.unattributed for s in samples) or any(leaf.id in s.dropped for s in samples):
         return "NEEDS_JUDGMENT"
-    return decide.leaf_status(leaf, evidence)
+    status = decide.leaf_status(leaf, evidence)
+    if status == "NOT_DOCUMENTED" and leaf.id in lost:
+        return "NEEDS_JUDGMENT"
+    return status
 
 
 class Pipeline:
@@ -115,41 +134,53 @@ class Pipeline:
         samples = extract_samples(case, tree, retrieved.hits, role=self.role, n=self.samples,
                                   client=self.client, tree_sha256=tree_hash)  # fmt: skip
         usable = [s for s in samples if not s.failed]
-        union, per_sample, rejected = _stage_1(usable, case)
+        union, per_sample, rejected_for, rejected = _stage_1(usable, case)
         keys = list(union)
         scored = dict(zip(keys, verify_support([union[k] for k in keys], tree, case, self.nli),
                           strict=True))  # fmt: skip
+        lost_any = set().union(*rejected_for) if rejected_for else set()
 
         results, statuses = [], {}
         for leaf in tree.leaves():
             mine = [scored[k] for k in keys if k[0] == leaf.id]
             statuses[leaf.id] = [
-                _status(leaf, [scored[k] for k in sample_keys if k[0] == leaf.id], [s])
-                for s, sample_keys in zip(usable, per_sample, strict=True)
+                _status(leaf, [scored[k] for k in sample_keys if k[0] == leaf.id], [s], lost)
+                for s, sample_keys, lost in zip(usable, per_sample, rejected_for, strict=True)
             ]
             if not usable:
                 status = "NEEDS_JUDGMENT"  # every call failed: nobody has read the chart
             else:
-                status = _status(leaf, mine, usable)
-                if leaf.id in flags and len(set(statuses[leaf.id])) > 1:
+                status = _status(leaf, mine, usable, lost_any)
+                seen = set(statuses[leaf.id])
+                if leaf.id in flags and len(seen) > 1 and seen & {"MET", "NEEDS_JUDGMENT"}:
                     status = "NEEDS_JUDGMENT"  # rule 3: the samples disagree on a red flag
+                if len(usable) < 2 and status == "MET":
+                    # One sample shows no consistency, and v0 has no confidence threshold
+                    # yet (C10.2): nothing is approved on a single reading.
+                    status = "NEEDS_JUDGMENT"
             results.append(CriterionResult(
                 criterion_id=leaf.id, status=status, evidence=mine,
                 rejected=[r for r in rejected if r.candidate.criterion_id == leaf.id],
             ))  # fmt: skip
         outcome, missing = decide.outcome(tree, results, red_flags=flags)
 
-        leaves = tree.leaves()
-        typed = sum(leaf.type not in decide.ALWAYS_ESCALATE for leaf in leaves) / len(leaves)
-        agree = sum(retrieved.agreement.values()) / len(leaves)
+        # Structural confidence (D-005), on the leaves of the path the decision rests on:
+        # the satisfying path when there is one, otherwise the whole tree.
+        final = {r.criterion_id: r.status for r in results}
+        path = [tree.node(cid) for cid in decide.satisfying_leaves(tree.root, final)]
+        typed = sum(leaf.type not in decide.ALWAYS_ESCALATE for leaf in path) / len(path)
+        agree = sum(retrieved.agreement[leaf.id] for leaf in path) / len(path)
         consistent = (
-            sum(len(set(s)) == 1 for s in statuses.values()) / len(leaves)
+            sum(len(set(statuses[leaf.id])) == 1 for leaf in path) / len(path)
             if len(usable) >= 2
             else 0.0  # one sample can't show consistency
         )
-        met_scores = [e.support_score for r in results if r.status == "MET"
+        on_path = {leaf.id for leaf in path}
+        met_scores = [e.support_score for r in results
+                      if r.criterion_id in on_path and r.status == "MET"
                       for e in r.evidence if e.qualifies]  # fmt: skip
         min_support = min(met_scores) if met_scores else None
+        no_rejections = not (lost_any & on_path)
         decision = Decision(
             case_id=case.case_id,
             outcome=outcome,
@@ -160,7 +191,7 @@ class Pipeline:
                 typed_fraction=typed,
                 retrieval_agreement=agree,
                 self_consistency=consistent,
-                all_spans_verified=all(e.span_verified for r in results for e in r.evidence),
+                all_spans_verified=no_rejections,  # every citation on the path passed stage 1
                 min_support_score=min_support,
             ),
             missing_documentation=[
@@ -174,11 +205,13 @@ class Pipeline:
                 git_sha=commit or git_sha(),
                 models={
                     "extraction": models.ROLES[self.role],
-                    "retrieval": self.retriever.name,
+                    "retrieval": f"{self.mode} {self.retriever.name}",
                     "stage2": self.nli.name,
                 },
                 prompt_versions={
                     "extraction": PROMPT_VERSION,
+                    "extraction_sampling": f"{self.samples} samples: 0 at the model default, "
+                    f"then temperature {SAMPLE_TEMPERATURE} with seeds 1-{self.samples - 1}",
                     "stage2": STAGE2_VERSION,
                     "pipeline": PIPELINE_VERSION,
                 },

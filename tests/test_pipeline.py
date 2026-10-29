@@ -101,14 +101,79 @@ def test_a_refutation_only_one_sample_finds_still_blocks_approval(tmp_path):
 
 
 def test_samples_that_disagree_on_a_red_flag_send_the_case_to_a_nurse(tmp_path):
-    # fx-05: only sample 0 cites "No red flag symptoms." The red flag reads NOT_MET in the
-    # union, but the samples disagree on it: rule 3, never a records request.
+    # fx-04: only sample 0 cites the red flag; the others say nothing. Rule 3: a nurse.
+    full = labels_of("fx-04-red-flag")
+    quiet = labels_of("fx-04-red-flag", without={fx.RED})
+    r = decide("fx-04-red-flag", PerSample(GoldModel(full), GoldModel(quiet), GoldModel(quiet)),
+               tmp_path)  # fmt: skip
+    red = next(c for c in r.decision.criterion_results if c.criterion_id == fx.RED)
+    assert r.sample_statuses[fx.RED] == ["MET", "NOT_DOCUMENTED", "NOT_DOCUMENTED"]
+    assert red.status == "NEEDS_JUDGMENT" and r.decision.outcome == "ESCALATE"
+
+
+def test_refuted_versus_silent_is_not_a_doubtful_red_flag(tmp_path):
+    # Review: rule 3 fired on NOT_MET vs NOT_DOCUMENTED, where no sample suggests a red flag.
     full = labels_of("fx-05-silent")
     quiet = labels_of("fx-05-silent", without={fx.RED})
     r = decide("fx-05-silent", PerSample(GoldModel(full), GoldModel(quiet), GoldModel(quiet)),
                tmp_path)  # fmt: skip
+    assert r.decision.outcome == "INSUFFICIENT_DOCUMENTATION"  # its gold outcome
+
+
+# ---- Found by the independent review (Oct 29) ---------------------------------------------
+
+DISCHARGE = "Physical therapy discharge: attended 2 of 12 scheduled visits, then stopped coming."
+
+
+def test_a_refutation_stage_2_cannot_confirm_blocks_approval(tmp_path):
+    # All samples cite both PT spans; the NLI reads the discharge note as neutral. Conservative
+    # care is MET on the support, but an unconfirmed refutation sits beside it: a nurse.
+    model = GoldModel(labels_of("fx-07-contradiction"))
+    r = decide("fx-07-contradiction", model, tmp_path, nli=GoldNLI(neutral_for={DISCHARGE}))
+    pt = next(c for c in r.decision.criterion_results if c.criterion_id == fx.CONSERVATIVE)
+    assert pt.status == "MET"
+    assert sorted(e.support_verdict for e in pt.evidence) == ["ENTAILED", "NOT_ENTAILED"]
+    assert r.decision.outcome == "ESCALATE"  # was AUTO_APPROVE
+
+
+def test_a_paraphrased_red_flag_is_a_nurses_call_not_a_records_request(tmp_path):
+    from tests.baselines.test_b1 import Garbled
+
+    labels = labels_of("fx-04-red-flag")
+    quote = next(e.span.quote for g in labels for e in g.evidence)
+    model = Garbled(labels, quote, quote="Patient has urinary retention and saddle numbness.")
+    r = decide("fx-04-red-flag", model, tmp_path)
     red = next(c for c in r.decision.criterion_results if c.criterion_id == fx.RED)
-    assert red.status == "NEEDS_JUDGMENT" and r.decision.outcome == "ESCALATE"
+    assert red.rejected and red.status == "NEEDS_JUDGMENT"
+    assert r.decision.outcome == "ESCALATE"  # was INSUFFICIENT_DOCUMENTATION for the red flag
+    assert r.decision.confidence_components.all_spans_verified is False
+
+
+def test_a_paraphrased_refutation_is_not_read_as_silence(tmp_path):
+    from tests.baselines.test_b1 import Garbled
+
+    labels = labels_of("fx-02-near-miss")
+    model = Garbled(labels, "Started physical therapy last week.",
+                    quote="Started PT recently.")  # fmt: skip
+    r = decide("fx-02-near-miss", model, tmp_path)
+    pt = next(c for c in r.decision.criterion_results if c.criterion_id == fx.CONSERVATIVE)
+    assert pt.status == "NEEDS_JUDGMENT"  # not NOT_DOCUMENTED (D-002)
+    assert r.decision.outcome == "ESCALATE"
+
+
+def test_nothing_is_approved_on_a_single_working_sample(tmp_path):
+    good = GoldModel(labels_of("fx-04-red-flag"))
+    r = decide("fx-04-red-flag", PerSample(good, Fails(), Fails()), tmp_path)
+    assert r.decision.outcome == "ESCALATE"  # was AUTO_APPROVE at confidence 0.00
+
+
+def test_confidence_is_measured_on_the_path_the_decision_rests_on(tmp_path):
+    r = decide("fx-04-red-flag", GoldModel(labels_of("fx-04-red-flag")), tmp_path)
+    assert r.decision.outcome == "AUTO_APPROVE"
+    c = r.decision.confidence_components
+    # The red-flag path alone: its retrieval agreement, not the silent conservative-care path's.
+    assert c.retrieval_agreement == pytest.approx(r.agreement[fx.RED])
+    assert c.self_consistency == 1.0 and c.all_spans_verified is True
 
 
 def test_every_sample_failing_escalates_and_one_failure_does_not_stop_a_decision(tmp_path):

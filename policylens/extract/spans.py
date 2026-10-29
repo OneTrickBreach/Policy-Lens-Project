@@ -109,11 +109,15 @@ _FENCE = re.compile(r"^```(?:json)?\s*|\s*```$")
 
 
 def _json_payload(text: str):
+    """The first JSON object in the answer. Models sometimes add a second one, or prose,
+    after it (Nemotron did on one fixture sample, Oct 29); everything after the first
+    complete object is ignored."""
     text = _FENCE.sub("", _THINK.sub("", text).strip()).strip()
-    start, end = text.find("{"), text.rfind("}")
-    if start == -1 or end <= start:
+    start = text.find("{")
+    if start == -1:
         raise ValueError("no JSON object in the answer")
-    return json.loads(text[start : end + 1])
+    obj, _ = json.JSONDecoder().raw_decode(text, start)
+    return obj
 
 
 def parse(text: str, leaf_ids: Sequence[str], passages: Sequence[Passage]) -> Parsed:
@@ -232,9 +236,10 @@ def extract_samples(
 ) -> list[Extraction]:
     """C8.2: `n` extraction samples of the same request, for self-consistency (PLAN.md §5).
 
-    Sample 0 is exactly B1's request (the model's default temperature), so it is served from
-    B1's cache. Samples 1 onward run at temperature 0.7, each with its own seed, so that they
-    can disagree when the chart is ambiguous. Each sample is cached under its own index."""
+    Sample 0 uses B1's sampling settings (the model's default temperature, no seed); it shares
+    B1's cache entry only when the prompt is the same, which it isn't once retrieval differs.
+    Samples 1 onward run at temperature 0.7, each with its own seed, so that they can disagree
+    when the chart is ambiguous. Each sample is cached under its own index."""
     return [
         extract(case, tree, retrieved, role=role, sample_index=i, client=client,
                 temperature=None if i == 0 else SAMPLE_TEMPERATURE, seed=None if i == 0 else i,

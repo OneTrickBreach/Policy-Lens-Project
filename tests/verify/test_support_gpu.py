@@ -40,3 +40,12 @@ def test_a_real_support_is_entailed_and_the_near_miss_is_not(nli):
     assert good.support_verdict == "ENTAILED" and good.support_score > 0.5
     assert miss.support_verdict != "ENTAILED" and not miss.qualifies
     assert good.verifier.startswith("MoritzLaurer/DeBERTa-v3-large")
+
+
+def test_a_real_refutation_is_entailed_as_a_refutation(nli):
+    # Review: the GPU test never exercised REFUTES. "No red flag symptoms." refutes the claim
+    # "the patient has a red flag", so stage 2 must read NLI contradiction as ENTAILED.
+    clean = next(c for c in fx.cases() if c.case_id == "fx-01-clean")
+    [refute] = verify_support([evidence(clean, "No red flag symptoms.", fx.RED, "REFUTES")],
+                              fx.TREE, clean, nli)  # fmt: skip
+    assert refute.support_verdict == "ENTAILED" and refute.support_score > 0.5

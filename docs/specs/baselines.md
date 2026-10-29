@@ -45,7 +45,7 @@ No AI and no retrieval. For each leaf, a **rule**:
 
 `decide.outcome(tree, results, red_flags=...)` takes one `CriterionResult` per leaf, so it sees the spans as well as the statuses.
 - **Rules implemented.** §5 rules 1 to 4:
-  - satisfied with `MET` leaves only, and every `SUPPORTS` span of every `MET` result verified and `ENTAILED` → `AUTO_APPROVE`. A `MET` result that also carries a span stage 2 rejected (a near-miss next to a real support) blocks approval → `ESCALATE`. That is what rule 1 and the `Decision` schema both require. It costs coverage, and C10.1 should measure how much;
+  - satisfied with `MET` leaves only, and every span on every `MET` result accepted by stage 2 → `AUTO_APPROVE`. A `MET` result that also carries a verified span stage 2 didn't accept blocks approval → `ESCALATE`. That covers a near-miss next to a real support and a refutation stage 2 couldn't confirm; the exception is a REFUTES span judged `CONTRADICTED`. That is what rule 1 and the `Decision` schema both require. It costs coverage, and C10.1 should measure how much;
   - every path blocked by `NOT_MET` or `NEEDS_JUDGMENT` → `ESCALATE`;
   - a red-flag leaf that needs judgment → `ESCALATE`, never a records request (rule 3, D-021). The tree schema can't mark red-flag leaves yet, so `red_flags` is a required argument naming them. It is passed by every caller, recorded in each eval run, and must name leaves of the tree;
   - otherwise → `INSUFFICIENT_DOCUMENTATION`.

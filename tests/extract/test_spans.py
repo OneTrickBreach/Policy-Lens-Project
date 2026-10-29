@@ -87,6 +87,13 @@ def test_fences_and_thinking_around_the_json_are_tolerated():
     assert c.stance == "SUPPORTS"
 
 
+def test_a_second_object_after_the_answer_is_ignored():
+    # Oct 29, a real sample: "Extra data: line 2 column 1" made a whole answer unparseable.
+    body = answer((fx.CONSERVATIVE, "P1", "Six weeks of PT done.", "SUPPORTS"))
+    [c] = parse(body + '\n{"note": "double-checked"}', LEAVES, PASSAGES).candidates
+    assert c.quote == "Six weeks of PT done."
+
+
 @pytest.mark.parametrize("text", ["I could not find anything.", '{"items": []}', "[1, 2]"])
 def test_an_answer_that_isnt_the_json_asked_for_is_an_error(text):
     with pytest.raises(ValueError):

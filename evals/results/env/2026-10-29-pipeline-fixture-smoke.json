@@ -1,7 +1,7 @@
 {
   "date": "2026-10-29",
   "what": "B0, B1 and the v0 pipeline on the 7 hand-written fixture cases in tests/fixtures/pipeline.py, and the C8.4 retrieval ablation on them: synthetic test data written to exercise the code. NOT a result; never reported.",
-  "git_sha": "97561f5edf0aadcb9092c1933d80a4576a571983",
+  "git_sha": "eb03926f63a1ee5045cefb779067c31242f4718b",
   "git_dirty": false,
   "red_flags": [
     "C1.red_flag"
@@ -176,21 +176,21 @@
       "pipeline": "pipeline-v0"
     },
     "outcomes": {
-      "AUTO_APPROVE": 3,
-      "ESCALATE": 3,
+      "AUTO_APPROVE": 4,
+      "ESCALATE": 2,
       "INSUFFICIENT_DOCUMENTATION": 1
     },
-    "decision_accuracy": "6/7",
+    "decision_accuracy": "7/7",
     "evidence_recall": "16/18",
-    "false_approvals": "0/3",
-    "span_validity": "25/25",
+    "false_approvals": "0/4",
+    "span_validity": "24/24",
     "decisions": {
       "fx-01-clean": "AUTO_APPROVE",
       "fx-02-near-miss": "ESCALATE",
       "fx-03-negated-red-flag": "AUTO_APPROVE",
       "fx-04-red-flag": "AUTO_APPROVE",
       "fx-05-silent": "INSUFFICIENT_DOCUMENTATION",
-      "fx-06-copy-forward": "ESCALATE",
+      "fx-06-copy-forward": "AUTO_APPROVE",
       "fx-07-contradiction": "ESCALATE"
     },
     "trace": [
@@ -402,7 +402,7 @@
         ],
         "candidates_per_sample": [
           3,
-          2,
+          0,
           2
         ],
         "case_id": "fx-06-copy-forward",
@@ -417,21 +417,20 @@
         "sample_statuses": {
           "C1.red_flag": [
             "NOT_MET",
-            "NOT_MET",
             "NOT_DOCUMENTED"
           ],
           "C3.conservative": [
             "MET",
-            "NEEDS_JUDGMENT",
             "MET"
           ],
           "C4.radicular": [
             "MET",
-            "NOT_DOCUMENTED",
             "MET"
           ]
         },
-        "samples_failed": [],
+        "samples_failed": [
+          "unparseable answer: more than one JSON object in the answer"
+        ],
         "unattributed": 0
       },
       {

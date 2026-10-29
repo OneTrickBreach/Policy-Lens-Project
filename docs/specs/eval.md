@@ -74,7 +74,7 @@ Every proportion carries a Wilson 95% interval. The others in §11.1 are signatu
 
 `uv run python -m tests.fixtures.pipeline <dir>` writes them as files. They are test data and are never reported as results.
 
-`uv run python scripts/fixture_smoke.py` runs B0 and B1 on them through the runner and writes `evals/results/env/<date>-pipeline-fixture-smoke.json`. It records the commit and whether the tree was clean, so the numbers can be reproduced. The Oct 29 record is from commit `eeed9dc`, clean, with B1's 7 calls served from the cache. It's an environment check, not a result:
+`uv run python scripts/fixture_smoke.py` runs B0 and B1 on them through the runner and writes `evals/results/env/<date>-pipeline-fixture-smoke.json`. It records the commit and whether the tree was clean, so the numbers can be reproduced. The Oct 29 record is from commit `e8af739`, clean, with B1's 7 calls served from the cache. It's an environment check, not a result:
 
 | | Outcomes right | Gold spans recalled | False approvals |
 |---|---|---|---|

@@ -35,7 +35,7 @@ Labels come from people (D-007, D-020). No model drafts, pre-fills or checks a g
 
 - **`NOT_MET` and `NOT_DOCUMENTED` are different answers (D-002).** `NOT_MET` needs a span that really refutes. Silence is never `NOT_MET`.
 - **`NEEDS_JUDGMENT` because the rubric doesn't settle the case** means the rubric has a gap (D-020). Say what is missing in the note. Each such label goes on the list of rubric revisions, and the case is relabeled once the rubric is fixed.
-- **A `JUDGMENT` or `UNRESOLVABLE` criterion** is labeled `NEEDS_JUDGMENT`, and its spans are still marked: the reviewer sees them.
+- **A `JUDGMENT` or `UNRESOLVABLE` criterion** is labeled `NEEDS_JUDGMENT`, and its spans are still marked: the reviewer sees them. It needs no note and isn't a rubric gap: the note rule above applies only to automatable criteria.
 
 ## 4. Evidence spans
 
@@ -50,7 +50,7 @@ Labels come from people (D-007, D-020). No model drafts, pre-fills or checks a g
 - **Support:** does the span really do what its stance says?
   - `ENTAILED`: yes;
   - `NOT_ENTAILED`: no, because it names the right thing without settling it. These are the spans stage 2 is tested on.
-  - `CONTRADICTED` isn't used in gold v0. With the stance set by the span's real direction, nothing calls for it.
+  - `CONTRADICTED` isn't used in gold v0. With the stance set by the span's real direction, nothing calls for it, and the import (B6.5) refuses it.
 - **What to mark:**
   - every span that bears on the decision, including the ones that don't hold up (`NOT_ENTAILED`);
   - text about another body part or an earlier episode that looks like evidence for this criterion: mark it `SUPPORTS`/`NOT_ENTAILED`.
@@ -89,3 +89,5 @@ Authority:        LCD L34220, "<clause>"  |  ACR AC: <topic>, <variant>  (citati
 ## Changelog
 
 - v0 (2026-10-29): structure, statuses with their evidence rules, span rules. Sections 5 and 6 pending.
+- **The paper-case labels aren't fully blind.** The cases were written to cover the difficulty taxonomy, and the Track B owner, who labels them, owns that taxonomy. So one member who hasn't read the taxonomy (Track A, who doesn't review Track B's PRs) also labels 4 of the cases before Section 5 is written.
+- **Gold labelers know the template catalog.** All three review or build from it, so gold labelers know the catalog exists. The datasheet (B12.1) says so.

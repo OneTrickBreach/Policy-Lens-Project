@@ -11,19 +11,26 @@ GMF only simulates forward in time, so every step is placed after the one before
 
 ```
 Initial
- └─ Guard: age ≥ 40 and date ≥ WINDOW_START          (an absolute date; see "Timing")
-     ├─ prior lumbar MRI (10%): ImagingStudy, then Delay 6–24 months
-     └─ (90%) Delay 0–24 months, so onsets spread across the window
-         └─ LBP onset: Encounter + Condition
-             ├─ red-flag branch (20%): red-flag finding, then Delay 0–14 days, then MRI-order encounter
-             └─ uncomplicated (80%)
-                 ├─ conservative care: PT visits, NSAID course, home exercise, then Delay 0–3 weeks
-                 ├─ follow-up encounter: response recorded; surgery or injection referral (70%)
+ └─ Guard: date ≥ WINDOW_START                        (an absolute date; see "Timing")
+     └─ choose branch: red flag (20%, and its type) or uncomplicated (80%)
+         ├─ red-flag history types (cancer, osteoporosis): history Condition now
+         ├─ Delay 0–6 months
+         ├─ prior lumbar MRI (10%): ImagingStudy, then Delay 6–24 months
+         │  otherwise: Delay 0–24 months, so onsets spread across the window
+         └─ LBP onset: Encounter + Condition; pain score
+             ├─ red flag: the presenting finding (for non-history types), then Delay 0–14 days,
+             │  then MRI-order encounter
+             └─ uncomplicated
+                 ├─ conservative care: PT visits, NSAID course, home exercise; mid-course pain
+                 │  score (for "resolved but recurred"); then Delay 0–3 weeks
+                 ├─ follow-up encounter: pain score; surgery or injection referral (70%)
                  └─ Delay 0–7 days, then MRI-order encounter
                      └─ Terminal
 ```
 
 ## Every fact lives in an exported resource
+
+Red-flag *history* (a past cancer, osteoporosis) has to predate the episode, and GMF can't backdate. So the branch and the red-flag type are chosen before onset, and history conditions are emitted then, a delay before onset.
 
 Synthea doesn't export module attributes. They only steer the module's own branching, so **every fact downstream code needs is written as a FHIR resource**. A B6.1 test recomputes each fact below from the bundle alone.
 
@@ -34,7 +41,7 @@ Synthea doesn't export module attributes. They only steer the module's own branc
 | PT | one `Procedure` per visit, plus a `CarePlan` with a `period` for the episode | the `CarePlan` period gives the renderer (B6.2) one span that states the duration |
 | NSAID course | `MedicationRequest`, with dates | |
 | Home exercise | a `CarePlan` activity | |
-| Response to care | an `Observation` pain score at the follow-up, plus one at onset | "no response" means the score hasn't fallen by 2 points or more |
+| Response to care | an `Observation` pain score (0–10) at onset and at the follow-up, plus one mid-course for "resolved but recurred" | no response: the follow-up score is within 2 points of onset. Resolved: a score of 2 or less. Resolved but recurred: resolved mid-course, then back within 2 points of onset |
 | Surgery or injection under consideration | a referral `Procedure` (to spine surgery, or for an epidural injection) at the follow-up | absent when "none" |
 | Prior lumbar MRI | `ImagingStudy` | |
 | MRI order | the ordering `Encounter`, identified by its reason; a `ServiceRequest` if B6.1 finds GMF can emit one | its date becomes `requested_on` |
@@ -66,7 +73,9 @@ The none and under-4-week shares give the conservative-care criterion real `NOT_
 - **At least 600 patients**, enough for ~520 cases (~120 gold, ~400 silver) plus regenerations.
 - **The skew** comes from two seeded runs:
   - 480 patients aged 65–90 (80%);
-  - 120 patients aged 40–64 (20%), so age strata exist for B11.1.
+  - 120 patients aged 43–64 (20%), so age strata exist for B11.1.
+
+  The ages are at the reference date, and onset can fall up to 36 months earlier. The lower bound of 43 keeps every onset at age 40 or over, without an age guard that would push orders past the reference date.
 
   The two runs use different seeds and separate output directories, and the script checks that patient IDs are unique across them.
 - **The run script** (`policylens/data/synthea/run.py`) records everything in `data/synthea/run_config.json`:
@@ -82,11 +91,12 @@ The none and under-4-week shares give the conservative-care criterion real `NOT_
 
 - **Fixed dates.** GMF's `Date` guard takes absolute dates, so the run script computes `WINDOW_START` and writes it into the copy of the module it runs, and records it. The reference date is `-r`, the day the cohort "ends".
 - **The longest path:**
+  - a 6-month delay before the prior MRI;
   - the 24-month prior-MRI delay;
   - 12 weeks of care, plus a 3-week gap;
   - a 7-day order delay.
 
-  That comes to about 28 months. `WINDOW_START` is set so that the longest path still ends before the reference date: reference date minus 30 months, as a margin. A patient whose order would fall after the reference date is a module bug, and the cohort summary fails on it.
+  That comes to about 34 months. `WINDOW_START` is set so that the longest path still ends before the reference date: reference date minus 36 months, as a margin. A patient whose order would fall after the reference date is a module bug, and the cohort summary fails on it.
 
 ## Codes
 
@@ -106,7 +116,8 @@ The none and under-4-week shares give the conservative-care criterion real `NOT_
 ## Determinism and checks (B6.1 "done when")
 
 - **Determinism.** The same Synthea release, seeds and config give byte-identical bundles. The run is single-threaded. A test runs a 5-patient cohort twice and compares hashes. It is skipped, not failed, when `java` or the jar is absent (`skipif`), so CI runs without it.
-- **Cohort summary.** `data/synthea/cohort_summary.json` is git-ignored; the PR text quotes its numbers. It reports each realized rate, computed from the FHIR resources rather than from module attributes, against its target. Each target must fall inside the realized rate's Wilson 95% interval on that rate's own denominator (D-012). There is no fixed ±-point tolerance, and no reseeding until a run passes.
+- **Cohort summary.** `data/synthea/cohort_summary.json` is git-ignored; the PR text quotes its numbers. It reports each realized rate, computed from the FHIR resources rather than from module attributes, against its target. Each target must fall inside the realized rate's Wilson interval on that rate's own denominator (D-012), at 95% with a Bonferroni correction over the number of rates checked (about 20, so roughly 99.75% each). There is no fixed ±-point tolerance.
+- **On a miss:** find the cause in the module and fix that parameter or transition, then rerun with the **same** seed. Changing the seed until a run passes is not allowed, and the PR says what was fixed.
 - **Structure.** Every patient has exactly one LBP episode and one MRI-order encounter, dated on or before the reference date.
 
 ## Fallback (PLAN.md §3)

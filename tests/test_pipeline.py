@@ -1,6 +1,7 @@
 """PolicyLens v0 end to end on the fixtures, with fake models: no GPU, no network."""
 
 import json
+import re
 from datetime import datetime
 
 import pytest
@@ -223,3 +224,69 @@ def test_bad_red_flags_fail_before_any_call(tmp_path):
         pipeline(Recording(), tmp_path).decide_case(case, fx.TREE, red_flags=["C9.no"],
                                                     commit="abc1234")  # fmt: skip
     assert calls == []
+
+
+# ---- Found by the verification pass (Oct 29) ----------------------------------------------
+
+
+class Cites:
+    """Cites fixed items. Each is (criterion, text to find the passage by, quote to write,
+    stance); writing something other than the passage text is a paraphrase."""
+
+    def __init__(self, *items):
+        self.items = items
+
+    def generate(self, messages, **kwargs):
+        prompt = messages[-1]["content"]
+        passages = dict(re.findall(r"\[(P\d+)\]\n(.*?)(?=\n\n|\Z)", prompt, re.DOTALL))
+        out = []
+        for criterion, anchor, quote, stance in self.items:
+            pid = next(p for p, text in passages.items() if anchor in text)
+            out.append({"criterion_id": criterion, "passage": pid, "quote": quote,
+                        "stance": stance})  # fmt: skip
+        return Reply(json.dumps({"evidence": out}))
+
+
+def test_a_paraphrased_refutation_beside_a_verbatim_support_does_not_approve(tmp_path):
+    # Re-check N1: every sample paraphrases the discharge note; the support is verbatim.
+    support = "Patient reports completing six weeks of physical therapy."
+    model = Cites(
+        (fx.RED, "No red flag symptoms.", "No red flag symptoms.", "REFUTES"),
+        (fx.CONSERVATIVE, support, support, "SUPPORTS"),
+        (fx.CONSERVATIVE, "discharge", "PT discharge: came to 2 of 12 visits.", "REFUTES"),
+        (fx.RADICULAR, "Leg pain below the knee.", "Leg pain below the knee.", "SUPPORTS"),
+    )
+    r = decide("fx-07-contradiction", model, tmp_path)
+    pt = next(c for c in r.decision.criterion_results if c.criterion_id == fx.CONSERVATIVE)
+    assert pt.rejected and pt.status == "NEEDS_JUDGMENT"
+    assert r.decision.outcome == "ESCALATE"  # was AUTO_APPROVE at confidence 0.75
+
+
+def test_a_paraphrased_red_flag_beside_a_template_denial_is_a_nurses_call(tmp_path):
+    # Re-check N2: "No red flag symptoms." is verified; the new red flag in the addendum is
+    # paraphrased. The red flag reads NOT_MET, but a lost support could change that.
+    from tests.verify.test_span import doc_of, make_case
+
+    note = ("Low back pain. No red flag symptoms. Completed six weeks of physical therapy.\n"
+            "Addendum: new urinary retention and saddle anesthesia this morning.")  # fmt: skip
+    case = make_case(doc_of(note))
+    model = Cites(
+        (fx.RED, "No red flag symptoms.", "No red flag symptoms.", "REFUTES"),
+        (fx.RED, "Addendum", "New urinary retention with saddle numbness.", "SUPPORTS"),
+    )
+    r = pipeline(model, tmp_path).decide_case(case, fx.TREE, red_flags=fx.RED_FLAGS,
+                                             commit="abc1234", created_at=WHEN)  # fmt: skip
+    red = next(c for c in r.decision.criterion_results if c.criterion_id == fx.RED)
+    assert red.status == "NEEDS_JUDGMENT"
+    assert r.decision.outcome == "ESCALATE"  # was INSUFFICIENT_DOCUMENTATION
+
+
+def test_a_path_only_one_sample_sees_does_not_approve(tmp_path):
+    # Re-check: with three working samples, a criterion only one of them reads MET used to
+    # approve at confidence 0.00.
+    full = labels_of("fx-01-clean")
+    blind = labels_of("fx-01-clean", without={fx.CONSERVATIVE})
+    r = decide("fx-01-clean", PerSample(GoldModel(full), GoldModel(blind), GoldModel(blind)),
+               tmp_path)  # fmt: skip
+    assert r.sample_statuses[fx.CONSERVATIVE] == ["MET", "NOT_DOCUMENTED", "NOT_DOCUMENTED"]
+    assert r.decision.outcome != "AUTO_APPROVE"

@@ -63,12 +63,12 @@ def _identity(e: Evidence) -> tuple:
 
 def _stage_1(samples: Sequence[Extraction], case: PARequest):
     """Each usable sample's candidates through stage 1. Returns the verified spans of all
-    samples (first occurrence of each), which spans each sample produced, the criteria each
-    sample had a candidate rejected for, and the distinct rejections."""
+    samples (first occurrence of each), which spans each sample produced, the (criterion,
+    stance) of each sample's rejected citations, and the distinct rejections."""
     documents = {d.document_id: d for d in case.documents}
     union: dict[tuple, Evidence] = {}
     per_sample: list[set[tuple]] = []
-    rejected_for: list[set[str]] = []
+    rejected_for: list[set[tuple[str, str]]] = []
     rejected: dict[tuple, RejectedCandidate] = {}
     for sample in samples:
         mine, lost, accepted = set(), set(), set()
@@ -80,27 +80,41 @@ def _stage_1(samples: Sequence[Extraction], case: PARequest):
                 mine.add(key)
             elif result.reason != "duplicate":
                 c = result.candidate
-                lost.add(c.criterion_id)
+                lost.add((c.criterion_id, c.stance))
                 rejected.setdefault((c.criterion_id, c.document_id, c.quote, result.reason), result)
         per_sample.append(mine)
         rejected_for.append(lost)
     return union, per_sample, rejected_for, list(rejected.values())
 
 
-def _status(leaf, evidence, samples: Sequence[Extraction], lost: set[str]) -> CriterionStatus:
+# A rejected citation of this stance would have changed this status, so it needs a person.
+_LOST_MATTERS = {
+    "NOT_DOCUMENTED": {"SUPPORTS", "REFUTES"},
+    "MET": {"REFUTES"},
+    "NOT_MET": {"SUPPORTS"},
+}
+
+
+def _status(
+    leaf, evidence, samples: Sequence[Extraction], lost: set[tuple[str, str]]
+) -> CriterionStatus:
     """A criterion the answers said something about that we couldn't use needs a person.
 
     - B1's rule (baselines/b1_naive.py): a dropped item for this criterion, or an item naming
       no known criterion, in any of `samples`.
-    - A citation stage 1 rejected (`lost`: a paraphrase, a quote from nowhere), when nothing
-      else is known. §5 alone would call it NOT_DOCUMENTED, but the model claimed to see
-      something: a doubtful red flag sent for records is what D-021 forbids, and a paraphrased
-      refutation read as silence is the collapse D-002 forbids. So a person looks.
+    - A citation stage 1 rejected (`lost`: a paraphrase, a quote from nowhere), whenever its
+      stance could have changed the status: any lost citation of a criterion that reads
+      NOT_DOCUMENTED, a lost refutation of one that reads MET, a lost support of one that
+      reads NOT_MET. The model claimed to see something we can't check: a doubtful red flag
+      sent for records is what D-021 forbids, a paraphrased refutation read as silence is
+      the collapse D-002 forbids, and a paraphrased refutation beside a real support must
+      not approve. So a person looks.
     """
     if any(s.unattributed for s in samples) or any(leaf.id in s.dropped for s in samples):
         return "NEEDS_JUDGMENT"
     status = decide.leaf_status(leaf, evidence)
-    if status == "NOT_DOCUMENTED" and leaf.id in lost:
+    stances = {stance for cid, stance in lost if cid == leaf.id}
+    if stances & _LOST_MATTERS.get(status, set()):
         return "NEEDS_JUDGMENT"
     return status
 
@@ -154,9 +168,9 @@ class Pipeline:
                 seen = set(statuses[leaf.id])
                 if leaf.id in flags and len(seen) > 1 and seen & {"MET", "NEEDS_JUDGMENT"}:
                     status = "NEEDS_JUDGMENT"  # rule 3: the samples disagree on a red flag
-                if len(usable) < 2 and status == "MET":
-                    # One sample shows no consistency, and v0 has no confidence threshold
-                    # yet (C10.2): nothing is approved on a single reading.
+                if status == "MET" and statuses[leaf.id].count("MET") < 2:
+                    # Until C10.2 sets a confidence threshold, a criterion is MET only when at
+                    # least two samples read it MET: no approval rests on a single reading.
                     status = "NEEDS_JUDGMENT"
             results.append(CriterionResult(
                 criterion_id=leaf.id, status=status, evidence=mine,
@@ -180,7 +194,7 @@ class Pipeline:
                       if r.criterion_id in on_path and r.status == "MET"
                       for e in r.evidence if e.qualifies]  # fmt: skip
         min_support = min(met_scores) if met_scores else None
-        no_rejections = not (lost_any & on_path)
+        no_rejections = not ({cid for cid, _ in lost_any} & on_path)
         decision = Decision(
             case_id=case.case_id,
             outcome=outcome,

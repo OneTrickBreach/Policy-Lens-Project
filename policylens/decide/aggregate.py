@@ -115,14 +115,15 @@ def unconfirmed(e: Evidence) -> bool:
 
 
 def satisfying_leaves(node: Criterion, status: Mapping[str, CriterionStatus]) -> list[str]:
-    """The leaves of the first path that holds on MET leaves (OR: the first child that holds;
-    AND: every child), or every leaf below `node` if no path holds."""
+    """If `node` holds on MET leaves: the leaves of its first satisfying path (OR: the first
+    child that holds; AND: every child). If it doesn't hold: every leaf below it."""
+    if not satisfied(node, status):
+        return [n.id for n in node.walk() if n.operator == "LEAF"]
     if node.operator == "LEAF":
         return [node.id]
     if node.operator == "OR":
-        for child in node.children:
-            if satisfied(child, status):
-                return satisfying_leaves(child, status)
+        child = next(c for c in node.children if satisfied(c, status))
+        return satisfying_leaves(child, status)
     return [leaf for child in node.children for leaf in satisfying_leaves(child, status)]
 
 

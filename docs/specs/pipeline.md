@@ -22,12 +22,13 @@ It needs the Track C GPU and the pinned local models. The runner records a per-c
 - **Evidence is the union.** A span any sample found counts once, after stage 1 and stage 2. A refutation only one sample finds still blocks approval.
 - **Self-consistency** is the share of criteria on the decision's path whose per-sample statuses agree. It needs at least two working samples; otherwise it is 0.
 - **Rule 3 (D-021).** If the samples disagree about a red-flag leaf, and at least one reads it `MET` or `NEEDS_JUDGMENT`, that leaf is `NEEDS_JUDGMENT`. The case then escalates, never a records request. "Refuted" against "silent" isn't a doubtful red flag.
-- **Failures.** A failed sample is left out. With fewer than two working samples, nothing is `MET`: v0 has no confidence threshold yet, so it won't approve on a single reading. If every sample fails, every criterion is `NEEDS_JUDGMENT`.
-- **Citations stage 1 rejected.** A paraphrase or a quote from nowhere, when nothing else is known, makes the criterion `NEEDS_JUDGMENT`, not `NOT_DOCUMENTED`. The model claimed to see something:
-  - a doubtful red flag sent for records is what D-021 forbids;
-  - a paraphrased refutation read as silence is the collapse D-002 forbids.
+- **No approval on a single reading.** v0 has no confidence threshold yet, so a criterion is `MET` only when at least two samples read it `MET`. Otherwise it is `NEEDS_JUDGMENT`. A failed sample is left out. If every sample fails, every criterion is `NEEDS_JUDGMENT`. An answer that holds more than one JSON object is unreadable, so its sample fails; it is never read as silence.
+- **Citations stage 1 rejected** (a paraphrase, a quote from nowhere) make the criterion `NEEDS_JUDGMENT` whenever their stance could have changed its status:
+  - any lost citation of a criterion that reads `NOT_DOCUMENTED`;
+  - a lost refutation of one that reads `MET`;
+  - a lost support of one that reads `NOT_MET`.
 
-  This is stricter than §5's letter, and B1 keeps §5's.
+  The model claimed to see something we can't check. A doubtful red flag sent for records is what D-021 forbids. A paraphrased refutation read as silence is the collapse D-002 forbids. A paraphrased refutation beside a real support must not approve. This is stricter than §5's letter, and B1 keeps §5's.
 - **Unusable items.** Dropped or unattributable items follow B1's rule: the affected criterion, or every criterion, becomes `NEEDS_JUDGMENT`. One unattributable item in any of the three samples escalates the case. That costs coverage, and it is the safe side of the trade.
 
 ## Unconfirmed evidence (rule 1, and a v0 choice C10.1 must confirm)

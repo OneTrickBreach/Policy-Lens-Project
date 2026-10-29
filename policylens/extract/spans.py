@@ -109,14 +109,25 @@ _FENCE = re.compile(r"^```(?:json)?\s*|\s*```$")
 
 
 def _json_payload(text: str):
-    """The first JSON object in the answer. Models sometimes add a second one, or prose,
-    after it (Nemotron did on one fixture sample, Oct 29); everything after the first
-    complete object is ignored."""
+    """The answer's one JSON object; prose around it is ignored.
+
+    An answer with a second JSON object is ambiguous: Nemotron sent two on one fixture
+    sample (Oct 29), and an echoed `{"evidence": []}` before the real answer would read as
+    silence if only the first counted. So two objects is an unreadable answer."""
     text = _FENCE.sub("", _THINK.sub("", text).strip()).strip()
     start = text.find("{")
     if start == -1:
         raise ValueError("no JSON object in the answer")
-    obj, _ = json.JSONDecoder().raw_decode(text, start)
+    decoder = json.JSONDecoder()
+    obj, end = decoder.raw_decode(text, start)
+    rest = text.find("{", end)
+    while rest != -1:
+        try:
+            decoder.raw_decode(text, rest)
+        except json.JSONDecodeError:
+            rest = text.find("{", rest + 1)
+            continue
+        raise ValueError("more than one JSON object in the answer")
     return obj
 
 

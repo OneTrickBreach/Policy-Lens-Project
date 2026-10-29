@@ -3,9 +3,11 @@
   "machine": {
     "gpu": "NVIDIA GeForce RTX 5070 Ti Laptop GPU",
     "capability": "12.0",
-    "vram_total_mb": 12199,
+    "vram_total_mib": 12199.4,
     "torch": "2.11.0+cu128",
     "cuda": "12.8",
+    "transformers": "5.21.0",
+    "sentence_transformers": "6.2.0",
     "python": "3.12.10"
   },
   "pairs": [
@@ -64,44 +66,43 @@
       "revision": "5617a9f61b028005a4858fdac845db406aefb181",
       "license": "MIT",
       "dtype": "bfloat16",
-      "load_seconds": 2.16,
-      "vram_before_load_mb": 0.0,
-      "vram_weights_mb": 1083.0,
-      "vram_peak_mb": 1100.4,
-      "pairs_per_second_batch8": 632.3,
-      "latency_one_pair_ms": 10.7,
+      "load_seconds": 2.21,
+      "vram_weights_mib": 1083.0,
+      "vram_peak_mib": 1100.4,
+      "sequences_per_second_batch16": 1273.4,
+      "latency_one_call_ms": 8.8,
       "outputs": [
         {
           "pair": "plain support",
-          "cosine": 0.666
+          "cosine": 0.6662
         },
         {
           "pair": "near-miss: duration too short",
-          "cosine": 0.682
+          "cosine": 0.6821
         },
         {
           "pair": "vague duration",
-          "cosine": 0.512
+          "cosine": 0.5123
         },
         {
           "pair": "negation",
-          "cosine": 0.717
+          "cosine": 0.7173
         },
         {
           "pair": "negation",
-          "cosine": 0.655
+          "cosine": 0.6546
         },
         {
           "pair": "red flag",
-          "cosine": 0.641
+          "cosine": 0.6409
         },
         {
           "pair": "paraphrase",
-          "cosine": 0.636
+          "cosine": 0.6358
         },
         {
           "pair": "unrelated",
-          "cosine": 0.527
+          "cosine": 0.5268
         }
       ]
     },
@@ -110,58 +111,79 @@
       "revision": "953dc6f6f85a1b2dbfca4c34a2796e7dde08d41e",
       "license": "Apache-2.0",
       "dtype": "bfloat16",
-      "load_seconds": 2.96,
-      "vram_before_load_mb": 9.1,
-      "vram_weights_mb": 1083.1,
-      "vram_peak_mb": 1089.6,
-      "pairs_per_second_batch8": 691.0,
-      "latency_one_pair_ms": 9.0,
-      "outputs": [
-        {
-          "pair": "plain support",
-          "score": 0.002
+      "load_seconds": 3.09,
+      "vram_weights_mib": 1083.0,
+      "vram_peak_mib": 1089.6,
+      "pairs_per_second_batch8": 690.2,
+      "latency_one_call_ms": 8.9,
+      "outputs": {
+        "pairs_logit": [
+          {
+            "pair": "plain support",
+            "logit": -6.25
+          },
+          {
+            "pair": "near-miss: duration too short",
+            "logit": -8.688
+          },
+          {
+            "pair": "vague duration",
+            "logit": -7.719
+          },
+          {
+            "pair": "negation",
+            "logit": -7.812
+          },
+          {
+            "pair": "negation",
+            "logit": -8.875
+          },
+          {
+            "pair": "red flag",
+            "logit": -3.297
+          },
+          {
+            "pair": "paraphrase",
+            "logit": -2.5
+          },
+          {
+            "pair": "unrelated",
+            "logit": -8.25
+          }
+        ],
+        "model_card_logits": {
+          "hi": -8.188,
+          "panda": 5.25
         },
-        {
-          "pair": "near-miss: duration too short",
-          "score": 0.0
-        },
-        {
-          "pair": "vague duration",
-          "score": 0.0
-        },
-        {
-          "pair": "negation",
-          "score": 0.0
-        },
-        {
-          "pair": "negation",
-          "score": 0.0
-        },
-        {
-          "pair": "red flag",
-          "score": 0.036
-        },
-        {
-          "pair": "paraphrase",
-          "score": 0.076
-        },
-        {
-          "pair": "unrelated",
-          "score": 0.0
+        "query_phrasing_logits": {
+          "claim": {
+            "support": -6.25,
+            "near-miss": -8.688,
+            "unrelated": -10.938
+          },
+          "question": {
+            "support": -4.562,
+            "near-miss": -5.344,
+            "unrelated": -10.25
+          },
+          "keywords": {
+            "support": -1.156,
+            "near-miss": -2.578,
+            "unrelated": -11.062
+          }
         }
-      ]
+      }
     },
     "nli_large": {
       "repo": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
       "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
       "license": "MIT",
       "dtype": "bfloat16",
-      "load_seconds": 1.38,
-      "vram_before_load_mb": 9.1,
-      "vram_weights_mb": 829.8,
-      "vram_peak_mb": 865.0,
-      "pairs_per_second_batch8": 355.3,
-      "latency_one_pair_ms": 21.3,
+      "load_seconds": 1.31,
+      "vram_weights_mib": 829.8,
+      "vram_peak_mib": 864.9,
+      "pairs_per_second_batch8": 350.4,
+      "latency_one_call_ms": 21.6,
       "outputs": [
         {
           "pair": "plain support",
@@ -246,7 +268,8 @@
       ],
       "agreement_with_expected": "6/8",
       "accept_reject_agreement": "6/8",
-      "bf16_vs_fp32_max_prob_diff": 0.008
+      "checkpoint_dtype": "float16",
+      "bf16_vs_fp32_max_prob_diff": 0.0077
     },
     "nli_base": {
       "repo": "MoritzLaurer/DeBERTa-v3-base-mnli-fever-anli",
@@ -254,11 +277,10 @@
       "license": "MIT",
       "dtype": "bfloat16",
       "load_seconds": 0.79,
-      "vram_before_load_mb": 9.1,
-      "vram_weights_mb": 358.9,
-      "vram_peak_mb": 380.8,
-      "pairs_per_second_batch8": 623.1,
-      "latency_one_pair_ms": 11.1,
+      "vram_weights_mib": 358.9,
+      "vram_peak_mib": 380.8,
+      "pairs_per_second_batch8": 623.8,
+      "latency_one_call_ms": 11.4,
       "outputs": [
         {
           "pair": "plain support",
@@ -343,7 +365,13 @@
       ],
       "agreement_with_expected": "5/8",
       "accept_reject_agreement": "6/8",
-      "bf16_vs_fp32_max_prob_diff": 0.003
+      "checkpoint_dtype": "float16",
+      "bf16_vs_fp32_max_prob_diff": 0.0027
     }
+  },
+  "all_four_loaded": {
+    "vram_loaded_mib": 3368.1,
+    "vram_peak_mib": 3403.1,
+    "note": "8-pair inference only; fine-tuning memory is not measured here"
   }
 }

@@ -1,6 +1,7 @@
 """Local model pins are exact, small and permissively licensed; a missing model is a clear error."""
 
 import re
+import socket
 
 import pytest
 
@@ -27,10 +28,36 @@ def test_the_models_are_the_ones_plan_10_1_names():
     }
 
 
-def test_a_model_that_isnt_downloaded_says_how_to_get_it(monkeypatch, tmp_path):
+@pytest.fixture
+def no_network(monkeypatch):
+    """Any attempt to open a connection fails the test. (Review: setting HF_HUB_OFFLINE
+    instead hid a path() that would have gone to the network.)"""
+    attempts = []
+
+    def refuse(*args, **kwargs):
+        attempts.append(args)
+        raise OSError("network blocked by the test")
+
+    monkeypatch.setattr(socket.socket, "connect", refuse)
+    monkeypatch.setattr(socket, "create_connection", refuse)
+    return attempts
+
+
+def test_a_model_that_isnt_downloaded_says_how_to_get_it(monkeypatch, no_network):
     pytest.importorskip("huggingface_hub")  # in the track-c extra only
-    monkeypatch.setenv("HF_HUB_OFFLINE", "1")
     ghost = local_models.LocalModel("policylens-test/ghost", "0" * 40, ("config.json",), "MIT")
     monkeypatch.setitem(local_models.MODELS, "ghost", ghost)
     with pytest.raises(local_models.ModelMissing, match="fetch_models.py ghost"):
         local_models.path("ghost")
+    assert no_network == []
+
+
+def test_a_downloaded_model_resolves_without_the_network(no_network):
+    pytest.importorskip("huggingface_hub")
+    try:
+        where = local_models.path("nli_base")
+    except local_models.ModelMissing:
+        pytest.skip("nli_base isn't downloaded on this machine")
+    assert (where / "config.json").is_file()
+    assert local_models.HUB_CACHE in where.parents  # inside the project's cache
+    assert no_network == []

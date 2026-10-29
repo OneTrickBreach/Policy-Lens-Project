@@ -657,11 +657,11 @@ requires-dist = [
     { name = "numpy", specifier = ">=2.0" },
     { name = "pydantic", specifier = ">=2.9" },
     { name = "python-dotenv", specifier = ">=1.0" },
-    { name = "sentence-transformers", marker = "extra == 'track-c'", specifier = ">=4.1" },
+    { name = "sentence-transformers", marker = "extra == 'track-c'", specifier = ">=6.2" },
     { name = "sentencepiece", marker = "extra == 'track-c'", specifier = ">=0.2" },
     { name = "torch", marker = "(sys_platform == 'linux' and extra == 'track-c') or (sys_platform == 'win32' and extra == 'track-c')", specifier = ">=2.7", index = "https://download.pytorch.org/whl/cu128" },
     { name = "torch", marker = "sys_platform != 'linux' and sys_platform != 'win32' and extra == 'track-c'", specifier = ">=2.7" },
-    { name = "transformers", marker = "extra == 'track-c'", specifier = ">=4.51" },
+    { name = "transformers", marker = "extra == 'track-c'", specifier = ">=5.21" },
 ]
 provides-extras = ["track-c"]
 

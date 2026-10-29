@@ -97,8 +97,8 @@ uv run pytest
 - The repo path may contain spaces, so quote paths in scripts.
 - Line endings are LF everywhere (`.gitattributes`); character offsets depend on it.
 - The Hugging Face cache lives in `.cache/hf`, set by `policylens/config.py`.
-- Track C machine only: `uv run python scripts/fetch_models.py` downloads the four pinned local models (about 5.8 GB), and `uv run pytest -m slow` runs the GPU tests. On that machine, always pass `--extra track-c` to `uv sync`: a plain `uv sync` removes torch.
-- Paid LLM calls are capped per run (`POLICYLENS_MAX_SPEND_USD`, default $0.50, D-023). Check the account with `uv run python scripts/llm_spend.py`.
+- Track C machine only: `uv run python scripts/fetch_models.py` downloads the four pinned local models (5.85 GB), and `uv run pytest -m slow` runs the GPU tests. On that machine, always pass `--extra track-c` to `uv sync`: a plain `uv sync` removes torch.
+- Paid LLM calls are capped per process (`POLICYLENS_MAX_SPEND_USD`, default $0.50, D-023) and must set `max_tokens`. Check the account with `uv run python scripts/llm_spend.py`.
 
 ## Contributing (team)
 

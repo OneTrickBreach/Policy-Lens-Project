@@ -1,4 +1,4 @@
-"""Download the pinned local models (PLAN.md §10.1) into .cache/hf: about 5.8 GB in all.
+"""Download the pinned local models (PLAN.md §10.1) into .cache/hf/hub: 5.85 GB (5.45 GiB) in all.
 
 Only the files listed in policylens/local_models.py are fetched, at their pinned revisions.
 Track C machine only; ask the team before running it anywhere else.

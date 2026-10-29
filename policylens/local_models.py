@@ -8,8 +8,9 @@ run when a model is missing. Weights land in the in-project cache (HF_HOME=.cach
 from dataclasses import dataclass
 from pathlib import Path
 
-from policylens import config  # noqa: F401  (sets HF_HOME before huggingface_hub loads)
+from policylens.config import HF_HOME
 
+HUB_CACHE = HF_HOME / "hub"
 _TOKENIZER = ("tokenizer.json", "tokenizer_config.json", "special_tokens_map.json")
 
 
@@ -62,19 +63,31 @@ class ModelMissing(RuntimeError):
     pass
 
 
-def path(role: str) -> Path:
-    """The local snapshot of a pinned model. Never downloads."""
+def _snapshot(role: str, *, local_files_only: bool) -> Path:
     from huggingface_hub import snapshot_download
-    from huggingface_hub.errors import LocalEntryNotFoundError
 
     m = MODELS[role]
-    try:
-        return Path(
-            snapshot_download(
-                m.repo, revision=m.revision, allow_patterns=list(m.files), local_files_only=True
-            )
+    return Path(
+        snapshot_download(
+            m.repo,
+            revision=m.revision,
+            allow_patterns=list(m.files),
+            # Explicit, so HF_HUB_CACHE or an early import of huggingface_hub (which reads
+            # HF_HOME once) can never move the weights out of the project.
+            cache_dir=HUB_CACHE,
+            local_files_only=local_files_only,
         )
+    )
+
+
+def path(role: str) -> Path:
+    """The local snapshot of a pinned model. Never downloads."""
+    from huggingface_hub.errors import LocalEntryNotFoundError
+
+    try:
+        return _snapshot(role, local_files_only=True)
     except LocalEntryNotFoundError:
+        m = MODELS[role]
         raise ModelMissing(
             f"{m.repo}@{m.revision[:8]} isn't downloaded. On the Track C machine, run "
             f"`uv run python scripts/fetch_models.py {role}`."
@@ -83,7 +96,4 @@ def path(role: str) -> Path:
 
 def fetch(role: str) -> Path:
     """Download a pinned model's files (only those), or confirm they're already here."""
-    from huggingface_hub import snapshot_download
-
-    m = MODELS[role]
-    return Path(snapshot_download(m.repo, revision=m.revision, allow_patterns=list(m.files)))
+    return _snapshot(role, local_files_only=False)

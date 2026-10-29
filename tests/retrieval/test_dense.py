@@ -68,11 +68,12 @@ def test_another_model_or_other_chunks_never_reuse_vectors(case, tmp_path):
     assert len(smaller.calls) == 2
 
 
-def test_a_torn_cache_file_is_a_miss(case, tmp_path):
+@pytest.mark.parametrize("damage", [b"torn", b""])  # review: an empty file raised EOFError
+def test_a_torn_or_empty_cache_file_is_a_miss(case, tmp_path, damage):
     cache = EmbeddingCache(tmp_path)
     DenseIndex(case, FakeEmbedder(), cache=cache)
     for f in tmp_path.rglob("*.npy"):
-        f.write_bytes(b"torn")
+        f.write_bytes(damage)
     again = FakeEmbedder()
     DenseIndex(case, again, cache=cache)
     assert len(again.calls) == 2

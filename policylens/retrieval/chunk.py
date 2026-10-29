@@ -2,7 +2,8 @@
 
 A chunk is a window of whole sentences or lines, so a retrieved passage maps straight back
 to a span: `chunk.text == document.text[chunk.start:chunk.end]`, by construction. Chunks
-overlap by one unit, so a fact that straddles a boundary is still whole in one of them.
+overlap by one unit where the window has room for it, so a fact that straddles a boundary
+is usually still whole in one of them; no chunk ever sits wholly inside another.
 Every non-whitespace character of a document lands in at least one chunk.
 """
 
@@ -83,7 +84,10 @@ def chunk_document(
         while j + 1 < len(us) and us[j + 1][1] - us[i][0] <= max_chars:
             j += 1
         start, end = us[i][0], us[j][1]
-        chunks.append(Chunk(doc.document_id, start, end, doc.text[start:end]))
+        # When the overlap unit can't take the next unit too, its window would sit inside the
+        # previous chunk: skip it rather than count those words twice in BM25.
+        if not chunks or end > chunks[-1].end:
+            chunks.append(Chunk(doc.document_id, start, end, doc.text[start:end]))
         if j + 1 == len(us):
             break
         i = max(j + 1 - overlap_units, i + 1)

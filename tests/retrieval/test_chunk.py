@@ -45,8 +45,9 @@ def check(doc, chunks, max_chars):
         assert len(c.text) <= max_chars
         assert not c.text[0].isspace() and not c.text[-1].isspace()
         assert c.document_id == doc.document_id
-    starts = [c.start for c in chunks]
+    starts, ends = [c.start for c in chunks], [c.end for c in chunks]
     assert starts == sorted(set(starts))  # always moves forward
+    assert ends == sorted(set(ends))  # so no chunk sits inside another
     covered = set()
     for c in chunks:
         covered.update(range(c.start, c.end))
@@ -95,6 +96,14 @@ def test_units_pack_into_windows_that_overlap_by_one():
         "Aaa aaa. Bbb bbb.",
         "Ccc ccc. Ddd ddd.",
     ]
+
+
+def test_an_overlap_unit_with_no_room_is_not_a_chunk_of_its_own():
+    # Review: units of 300, 250 and 500 characters gave (0,551), (301,551), (552,1052).
+    text = "A" * 299 + ". " + "B" * 249 + ". " + "C" * 499 + "."
+    doc = doc_of(text)
+    spans = [(c.start, c.end) for c in chunk_document(doc, max_chars=600, overlap_units=1)]
+    assert spans == [(0, 551), (552, 1052)]
 
 
 def test_a_long_line_is_cut_at_whitespace():

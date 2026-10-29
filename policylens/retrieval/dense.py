@@ -45,21 +45,26 @@ class SentenceTransformerEmbedder:
         batch_size: int = 16,
         max_seq_length: int = 1024,
     ):
+        import torch
+
         m = local_models.MODELS[role]
-        self.role, self.device = role, device
+        self.role = role
+        self.device = device or ("cuda" if torch.cuda.is_available() else "cpu")
+        self.dtype = torch.bfloat16 if self.device.startswith("cuda") else torch.float32
         self.batch_size, self.max_seq_length = batch_size, max_seq_length
-        self.name = f"{m.repo}@{m.revision[:12]}:{max_seq_length}"
+        # Everything that changes the vectors: model, revision, length limit, precision.
+        precision = str(self.dtype).removeprefix("torch.")
+        self.name = f"{m.repo}@{m.revision[:12]}:{max_seq_length}:{precision}"
         self._model = None
 
     def _load(self):
         if self._model is None:
-            import torch
             from sentence_transformers import SentenceTransformer
 
-            device = self.device or ("cuda" if torch.cuda.is_available() else "cpu")
-            kwargs = {"dtype": torch.bfloat16} if device.startswith("cuda") else {}
             self._model = SentenceTransformer(
-                str(local_models.path(self.role)), device=device, model_kwargs=kwargs
+                str(local_models.path(self.role)),
+                device=self.device,
+                model_kwargs={"dtype": self.dtype},
             )
             self._model.max_seq_length = self.max_seq_length
         return self._model
@@ -97,8 +102,8 @@ class EmbeddingCache:
     def get(self, embedder_name: str, key: str, rows: int) -> np.ndarray | None:
         try:
             array = np.load(self.path(embedder_name, key), allow_pickle=False)
-        except (FileNotFoundError, ValueError, OSError):
-            return None  # missing or torn: a miss, and the next put replaces it
+        except (FileNotFoundError, ValueError, OSError, EOFError):
+            return None  # missing, empty or torn: a miss, and the next put replaces it
         return array if array.ndim == 2 and array.shape[0] == rows else None
 
     def put(self, embedder_name: str, key: str, array: np.ndarray) -> None:

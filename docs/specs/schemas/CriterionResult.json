@@ -1,0 +1,228 @@
+{
+  "$defs": {
+    "Evidence": {
+      "additionalProperties": false,
+      "description": "Produced by the verifier, never by a model.\n\n`support_verdict` is judged against the claim the stance implies: the claim itself for\nSUPPORTS, its negation for REFUTES. ENTAILED means the span really does what its stance\nsays (PLAN.md \u00a77.3).",
+      "properties": {
+        "criterion_id": {
+          "title": "Criterion Id",
+          "type": "string"
+        },
+        "span": {
+          "$ref": "#/$defs/SourceSpan"
+        },
+        "span_verified": {
+          "title": "Span Verified",
+          "type": "boolean"
+        },
+        "stance": {
+          "enum": [
+            "SUPPORTS",
+            "REFUTES"
+          ],
+          "title": "Stance",
+          "type": "string"
+        },
+        "support_score": {
+          "anyOf": [
+            {
+              "maximum": 1.0,
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Support Score"
+        },
+        "support_verdict": {
+          "enum": [
+            "ENTAILED",
+            "NOT_ENTAILED",
+            "CONTRADICTED",
+            "UNCHECKED"
+          ],
+          "title": "Support Verdict",
+          "type": "string"
+        },
+        "verifier": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Verifier"
+        }
+      },
+      "required": [
+        "criterion_id",
+        "span",
+        "stance",
+        "span_verified",
+        "support_verdict",
+        "support_score",
+        "verifier"
+      ],
+      "title": "Evidence",
+      "type": "object"
+    },
+    "EvidenceCandidate": {
+      "additionalProperties": false,
+      "description": "The ONLY shape an LLM may emit. Nothing here is trusted until stage 1 checks it.",
+      "properties": {
+        "criterion_id": {
+          "title": "Criterion Id",
+          "type": "string"
+        },
+        "document_id": {
+          "title": "Document Id",
+          "type": "string"
+        },
+        "end_char": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "End Char"
+        },
+        "quote": {
+          "title": "Quote",
+          "type": "string"
+        },
+        "stance": {
+          "enum": [
+            "SUPPORTS",
+            "REFUTES"
+          ],
+          "title": "Stance",
+          "type": "string"
+        },
+        "start_char": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Start Char"
+        }
+      },
+      "required": [
+        "criterion_id",
+        "document_id",
+        "quote",
+        "stance"
+      ],
+      "title": "EvidenceCandidate",
+      "type": "object"
+    },
+    "RejectedCandidate": {
+      "additionalProperties": false,
+      "description": "Kept for audit and the failure taxonomy.",
+      "properties": {
+        "candidate": {
+          "$ref": "#/$defs/EvidenceCandidate"
+        },
+        "reason": {
+          "enum": [
+            "not_found",
+            "offset_mismatch",
+            "wrong_case",
+            "duplicate"
+          ],
+          "title": "Reason",
+          "type": "string"
+        }
+      },
+      "required": [
+        "candidate",
+        "reason"
+      ],
+      "title": "RejectedCandidate",
+      "type": "object"
+    },
+    "SourceSpan": {
+      "additionalProperties": false,
+      "description": "A verbatim quote at code-point offsets into a document's stored text (D-016).\n\nBuild one with `Document.span()`. `model_copy(update=...)` skips validation, so never\nuse it to move a span.",
+      "properties": {
+        "document_id": {
+          "minLength": 1,
+          "title": "Document Id",
+          "type": "string"
+        },
+        "end_char": {
+          "title": "End Char",
+          "type": "integer"
+        },
+        "quote": {
+          "title": "Quote",
+          "type": "string"
+        },
+        "start_char": {
+          "minimum": 0,
+          "title": "Start Char",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "document_id",
+        "start_char",
+        "end_char",
+        "quote"
+      ],
+      "title": "SourceSpan",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "criterion_id": {
+      "title": "Criterion Id",
+      "type": "string"
+    },
+    "evidence": {
+      "items": {
+        "$ref": "#/$defs/Evidence"
+      },
+      "title": "Evidence",
+      "type": "array"
+    },
+    "rejected": {
+      "items": {
+        "$ref": "#/$defs/RejectedCandidate"
+      },
+      "title": "Rejected",
+      "type": "array"
+    },
+    "status": {
+      "enum": [
+        "MET",
+        "NOT_MET",
+        "NOT_DOCUMENTED",
+        "NEEDS_JUDGMENT"
+      ],
+      "title": "Status",
+      "type": "string"
+    }
+  },
+  "required": [
+    "criterion_id",
+    "status",
+    "evidence"
+  ],
+  "title": "CriterionResult",
+  "type": "object",
+  "x-schema-version": "1.0.0"
+}

@@ -1,0 +1,66 @@
+{
+  "additionalProperties": false,
+  "description": "A text that offsets index. `text` is NFC with LF line endings, stored once, never\nre-normalized (D-016).",
+  "properties": {
+    "case_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Case Id"
+    },
+    "document_id": {
+      "title": "Document Id",
+      "type": "string"
+    },
+    "kind": {
+      "enum": [
+        "policy",
+        "note",
+        "fhir_resource"
+      ],
+      "title": "Kind",
+      "type": "string"
+    },
+    "renderer_version": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Renderer Version"
+    },
+    "sha256": {
+      "title": "Sha256",
+      "type": "string"
+    },
+    "source": {
+      "title": "Source",
+      "type": "string"
+    },
+    "text": {
+      "minLength": 1,
+      "title": "Text",
+      "type": "string"
+    }
+  },
+  "required": [
+    "document_id",
+    "kind",
+    "case_id",
+    "text",
+    "sha256",
+    "source",
+    "renderer_version"
+  ],
+  "title": "Document",
+  "type": "object",
+  "x-schema-version": "1.0.0"
+}

@@ -1,0 +1,191 @@
+{
+  "$defs": {
+    "Criterion": {
+      "additionalProperties": false,
+      "properties": {
+        "children": {
+          "items": {
+            "$ref": "#/$defs/Criterion"
+          },
+          "title": "Children",
+          "type": "array"
+        },
+        "claim": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Claim"
+        },
+        "id": {
+          "minLength": 1,
+          "title": "Id",
+          "type": "string"
+        },
+        "operator": {
+          "enum": [
+            "AND",
+            "OR",
+            "LEAF"
+          ],
+          "title": "Operator",
+          "type": "string"
+        },
+        "policy_source": {
+          "$ref": "#/$defs/SourceSpan"
+        },
+        "text": {
+          "minLength": 1,
+          "title": "Text",
+          "type": "string"
+        },
+        "type": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/CriterionType"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "text",
+        "policy_source",
+        "operator",
+        "type",
+        "claim"
+      ],
+      "title": "Criterion",
+      "type": "object"
+    },
+    "CriterionType": {
+      "enum": [
+        "objective",
+        "temporal",
+        "judgment",
+        "unresolvable"
+      ],
+      "title": "CriterionType",
+      "type": "string"
+    },
+    "NodeSignoff": {
+      "additionalProperties": false,
+      "properties": {
+        "criterion_id": {
+          "title": "Criterion Id",
+          "type": "string"
+        },
+        "note": {
+          "default": "",
+          "title": "Note",
+          "type": "string"
+        },
+        "verified_by": {
+          "minLength": 1,
+          "title": "Verified By",
+          "type": "string"
+        },
+        "verified_on": {
+          "format": "date",
+          "title": "Verified On",
+          "type": "string"
+        }
+      },
+      "required": [
+        "criterion_id",
+        "verified_by",
+        "verified_on"
+      ],
+      "title": "NodeSignoff",
+      "type": "object"
+    },
+    "SourceSpan": {
+      "additionalProperties": false,
+      "description": "A verbatim quote at code-point offsets into a document's stored text (D-016).\n\nBuild one with `Document.span()`. `model_copy(update=...)` skips validation, so never\nuse it to move a span.",
+      "properties": {
+        "document_id": {
+          "minLength": 1,
+          "title": "Document Id",
+          "type": "string"
+        },
+        "end_char": {
+          "title": "End Char",
+          "type": "integer"
+        },
+        "quote": {
+          "title": "Quote",
+          "type": "string"
+        },
+        "start_char": {
+          "minimum": 0,
+          "title": "Start Char",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "document_id",
+        "start_char",
+        "end_char",
+        "quote"
+      ],
+      "title": "SourceSpan",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "policy_document_id": {
+      "pattern": "^policy:",
+      "title": "Policy Document Id",
+      "type": "string"
+    },
+    "policy_id": {
+      "const": "LCD L34220",
+      "title": "Policy Id",
+      "type": "string"
+    },
+    "policy_version": {
+      "title": "Policy Version",
+      "type": "string"
+    },
+    "retrieved_on": {
+      "format": "date",
+      "title": "Retrieved On",
+      "type": "string"
+    },
+    "root": {
+      "$ref": "#/$defs/Criterion"
+    },
+    "signoffs": {
+      "items": {
+        "$ref": "#/$defs/NodeSignoff"
+      },
+      "title": "Signoffs",
+      "type": "array"
+    },
+    "tree_version": {
+      "pattern": "^v\\d+$",
+      "title": "Tree Version",
+      "type": "string"
+    }
+  },
+  "required": [
+    "tree_version",
+    "policy_id",
+    "policy_version",
+    "retrieved_on",
+    "policy_document_id",
+    "root",
+    "signoffs"
+  ],
+  "title": "CriteriaTree",
+  "type": "object",
+  "x-schema-version": "1.0.0"
+}

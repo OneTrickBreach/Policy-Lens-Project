@@ -9,7 +9,7 @@ their definitions, because their matching rules need real cases to settle (C7.2)
 """
 
 from collections import Counter
-from collections.abc import Mapping, Sequence
+from collections.abc import Collection, Mapping, Sequence
 
 from policylens.eval.wilson import Proportion, wilson
 from policylens.schemas import (
@@ -24,23 +24,26 @@ from policylens.schemas.results import Outcome
 OUTCOMES: tuple[Outcome, ...] = ("AUTO_APPROVE", "ESCALATE", "INSUFFICIENT_DOCUMENTATION")
 
 
-def _by_case(decisions: Sequence[Decision]) -> dict[str, Decision]:
+def _complete(decisions: Sequence[Decision], cases: Collection[str]) -> dict[str, Decision]:
+    """One decision per expected case, or an error. A case the pipeline crashed on must not
+    drop out of the denominator: that would raise the scores."""
     by_case = {}
     for d in decisions:
         if d.case_id in by_case:
             raise ValueError(f"two decisions for case {d.case_id}")
         by_case[d.case_id] = d
+    expected = set(cases)
+    if missing := sorted(expected - by_case.keys()):
+        raise ValueError(f"no decision for {len(missing)} case(s), e.g. {missing[:3]}")
+    if extra := sorted(by_case.keys() - expected):
+        raise KeyError(f"decisions for case(s) outside the scored set, e.g. {extra[:3]}; "
+                       "run eval/derive.py on them or drop them")  # fmt: skip
     return by_case
 
 
-def _gold_outcome(gold_outcomes: Mapping[str, Outcome], case_id: str) -> Outcome:
-    try:
-        return gold_outcomes[case_id]
-    except KeyError:
-        raise KeyError(f"no gold-derived outcome for case {case_id}; run eval/derive.py") from None
-
-
 # ---- Outcome metrics ------------------------------------------------------------------------
+# Each takes the gold-derived outcome of every case in one pool, and needs exactly one
+# decision per case.
 
 
 def false_approval_rate(
@@ -48,15 +51,16 @@ def false_approval_rate(
 ) -> Proportion:
     """Of the cases the system auto-approved, the share whose gold-derived outcome is not
     AUTO_APPROVE. The safety metric: Wilson upper bound <= 5% on the silver holdout."""
-    approved = [d for d in _by_case(decisions).values() if d.outcome == "AUTO_APPROVE"]
-    wrong = sum(_gold_outcome(gold_outcomes, d.case_id) != "AUTO_APPROVE" for d in approved)
+    by_case = _complete(decisions, gold_outcomes)
+    approved = [c for c, d in by_case.items() if d.outcome == "AUTO_APPROVE"]
+    wrong = sum(gold_outcomes[c] != "AUTO_APPROVE" for c in approved)
     return wilson(wrong, len(approved))
 
 
-def coverage(decisions: Sequence[Decision]) -> Proportion:
+def coverage(decisions: Sequence[Decision], cases: Collection[str]) -> Proportion:
     """The share of cases auto-approved: the headline metric, read at the dev-chosen
-    operating point."""
-    by_case = _by_case(decisions)
+    operating point. `cases` is every case ID in the pool."""
+    by_case = _complete(decisions, cases)
     return wilson(sum(d.outcome == "AUTO_APPROVE" for d in by_case.values()), len(by_case))
 
 
@@ -65,12 +69,11 @@ def decision_accuracy(
 ) -> dict[str, Proportion]:
     """Per gold outcome class, the share of its cases the system put in the same class, plus
     "overall". Reported for B0, B1 and the full system side by side."""
-    by_case = _by_case(decisions)
+    by_case = _complete(decisions, gold_outcomes)
     total, right = Counter(), Counter()
-    for case_id, d in by_case.items():
-        gold = _gold_outcome(gold_outcomes, case_id)
+    for case_id, gold in gold_outcomes.items():
         total[gold] += 1
-        right[gold] += d.outcome == gold
+        right[gold] += by_case[case_id].outcome == gold
     result = {o: wilson(right[o], total[o]) for o in OUTCOMES}
     result["overall"] = wilson(sum(right.values()), sum(total.values()))
     return result

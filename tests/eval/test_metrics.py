@@ -41,7 +41,7 @@ def test_false_approval_rate_counts_only_approved_cases():
 
 
 def test_coverage_is_the_share_auto_approved():
-    p = metrics.coverage(DECISIONS)
+    p = metrics.coverage(DECISIONS, GOLD)
     assert (p.successes, p.n, p.point) == (3, 6, 0.5)
 
 
@@ -57,18 +57,32 @@ def test_decision_accuracy_is_per_gold_class_and_overall():
 
 
 def test_no_approvals_gives_an_uninformative_false_approval_rate():
-    p = metrics.false_approval_rate([decided("c4", "ESCALATE")], GOLD)
+    p = metrics.false_approval_rate([decided("c4", "ESCALATE")], {"c4": "ESCALATE"})
     assert p.n == 0 and p.point is None
 
 
 def test_a_case_without_a_gold_outcome_is_an_error_not_a_skip():
     with pytest.raises(KeyError, match="derive"):
-        metrics.false_approval_rate([decided("c9", "AUTO_APPROVE")], GOLD)
+        metrics.false_approval_rate([*DECISIONS, decided("c9", "AUTO_APPROVE")], GOLD)
 
 
 def test_two_decisions_for_one_case_are_an_error():
     with pytest.raises(ValueError, match="two decisions"):
-        metrics.coverage([decided("c1", "AUTO_APPROVE"), decided("c1", "ESCALATE")])
+        metrics.coverage([*DECISIONS, decided("c1", "ESCALATE")], GOLD)
+
+
+@pytest.mark.parametrize(
+    "metric",
+    [
+        metrics.false_approval_rate,
+        metrics.coverage,
+        metrics.decision_accuracy,
+    ],
+)
+def test_a_missing_decision_is_an_error_not_a_better_score(metric):
+    # Review: with 6 cases and 1 decision, coverage and accuracy used to report 1/1.
+    with pytest.raises(ValueError, match="no decision for 5 case"):
+        metric([decided("c1", "AUTO_APPROVE")], GOLD)
 
 
 SECTION_11_1 = [

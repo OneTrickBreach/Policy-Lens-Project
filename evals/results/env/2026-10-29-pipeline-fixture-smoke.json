@@ -1,0 +1,166 @@
+{
+  "date": "2026-10-29",
+  "what": "B0 and B1 on the 7 hand-written fixture cases in tests/fixtures/pipeline.py: synthetic test data written to exercise the pipeline. NOT a result; never reported.",
+  "git_sha": "e8af739e3010568b03070660e3ae67d38bf033ee",
+  "git_dirty": false,
+  "red_flags": [
+    "C1.red_flag"
+  ],
+  "gold_outcomes": {
+    "AUTO_APPROVE": 4,
+    "ESCALATE": 2,
+    "INSUFFICIENT_DOCUMENTATION": 1
+  },
+  "b0": {
+    "models": {
+      "b0": "baseline:b0-rules-v1"
+    },
+    "prompt_versions": {},
+    "outcomes": {
+      "AUTO_APPROVE": 5,
+      "INSUFFICIENT_DOCUMENTATION": 2
+    },
+    "decision_accuracy": "5/7",
+    "evidence_recall": "16/18",
+    "false_approvals": "1/5",
+    "span_validity": "16/16",
+    "decisions": {
+      "fx-01-clean": "AUTO_APPROVE",
+      "fx-02-near-miss": "INSUFFICIENT_DOCUMENTATION",
+      "fx-03-negated-red-flag": "AUTO_APPROVE",
+      "fx-04-red-flag": "AUTO_APPROVE",
+      "fx-05-silent": "INSUFFICIENT_DOCUMENTATION",
+      "fx-06-copy-forward": "AUTO_APPROVE",
+      "fx-07-contradiction": "AUTO_APPROVE"
+    },
+    "trace": [
+      {
+        "case_id": "fx-01-clean"
+      },
+      {
+        "case_id": "fx-02-near-miss"
+      },
+      {
+        "case_id": "fx-03-negated-red-flag"
+      },
+      {
+        "case_id": "fx-04-red-flag"
+      },
+      {
+        "case_id": "fx-05-silent"
+      },
+      {
+        "case_id": "fx-06-copy-forward"
+      },
+      {
+        "case_id": "fx-07-contradiction"
+      }
+    ]
+  },
+  "b1": {
+    "models": {
+      "extraction": "nvidia/nemotron-3.5-lightning:free",
+      "b1": "baseline:b1-direct-v1"
+    },
+    "prompt_versions": {
+      "extraction": "extract-v1"
+    },
+    "outcomes": {
+      "AUTO_APPROVE": 5,
+      "ESCALATE": 1,
+      "INSUFFICIENT_DOCUMENTATION": 1
+    },
+    "decision_accuracy": "6/7",
+    "evidence_recall": "16/18",
+    "false_approvals": "1/5",
+    "span_validity": "17/17",
+    "decisions": {
+      "fx-01-clean": "AUTO_APPROVE",
+      "fx-02-near-miss": "ESCALATE",
+      "fx-03-negated-red-flag": "AUTO_APPROVE",
+      "fx-04-red-flag": "AUTO_APPROVE",
+      "fx-05-silent": "INSUFFICIENT_DOCUMENTATION",
+      "fx-06-copy-forward": "AUTO_APPROVE",
+      "fx-07-contradiction": "AUTO_APPROVE"
+    },
+    "trace": [
+      {
+        "cached": true,
+        "candidates": 3,
+        "case_id": "fx-01-clean",
+        "dropped_for": [],
+        "failed": null,
+        "model": "nvidia/nemotron-3.5-lightning:free",
+        "problems": [],
+        "rejected_by_stage_1": 0,
+        "unattributed": 0
+      },
+      {
+        "cached": true,
+        "candidates": 3,
+        "case_id": "fx-02-near-miss",
+        "dropped_for": [],
+        "failed": null,
+        "model": "nvidia/nemotron-3.5-lightning:free",
+        "problems": [],
+        "rejected_by_stage_1": 0,
+        "unattributed": 0
+      },
+      {
+        "cached": true,
+        "candidates": 3,
+        "case_id": "fx-03-negated-red-flag",
+        "dropped_for": [],
+        "failed": null,
+        "model": "nvidia/nemotron-3.5-lightning:free",
+        "problems": [],
+        "rejected_by_stage_1": 0,
+        "unattributed": 0
+      },
+      {
+        "cached": true,
+        "candidates": 1,
+        "case_id": "fx-04-red-flag",
+        "dropped_for": [],
+        "failed": null,
+        "model": "nvidia/nemotron-3.5-lightning:free",
+        "problems": [],
+        "rejected_by_stage_1": 0,
+        "unattributed": 0
+      },
+      {
+        "cached": true,
+        "candidates": 1,
+        "case_id": "fx-05-silent",
+        "dropped_for": [],
+        "failed": null,
+        "model": "nvidia/nemotron-3.5-lightning:free",
+        "problems": [],
+        "rejected_by_stage_1": 0,
+        "unattributed": 0
+      },
+      {
+        "cached": true,
+        "candidates": 3,
+        "case_id": "fx-06-copy-forward",
+        "dropped_for": [],
+        "failed": null,
+        "model": "nvidia/nemotron-3.5-lightning:free",
+        "problems": [],
+        "rejected_by_stage_1": 0,
+        "unattributed": 0
+      },
+      {
+        "cached": true,
+        "candidates": 3,
+        "case_id": "fx-07-contradiction",
+        "dropped_for": [],
+        "failed": null,
+        "model": "nvidia/nemotron-3.5-lightning:free",
+        "problems": [],
+        "rejected_by_stage_1": 0,
+        "unattributed": 0
+      }
+    ]
+  }
+}

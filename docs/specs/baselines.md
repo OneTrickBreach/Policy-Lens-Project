@@ -43,18 +43,33 @@ No AI and no retrieval. For each leaf, a **rule**:
 
 ## The tree walk, version 0 (`decide/aggregate.py`)
 
-`decide.outcome(tree, results)` takes one `CriterionResult` per leaf, so it sees the spans as well as the statuses.
-- **Rules implemented.** §5 rules 1, 2 and 4:
+`decide.outcome(tree, results, red_flags=...)` takes one `CriterionResult` per leaf, so it sees the spans as well as the statuses.
+- **Rules implemented.** §5 rules 1 to 4:
   - satisfied with `MET` leaves only, and every `SUPPORTS` span of every `MET` result verified and `ENTAILED` → `AUTO_APPROVE`. A `MET` result that also carries a span stage 2 rejected (a near-miss next to a real support) blocks approval → `ESCALATE`. That is what rule 1 and the `Decision` schema both require. It costs coverage, and C10.1 should measure how much;
   - every path blocked by `NOT_MET` or `NEEDS_JUDGMENT` → `ESCALATE`;
+  - a red-flag leaf that needs judgment → `ESCALATE`, never a records request (rule 3, D-021). The tree schema can't mark red-flag leaves yet, so `red_flags` is a required argument naming them. It is passed by every caller, recorded in each eval run, and must name leaves of the tree;
   - otherwise → `INSUFFICIENT_DOCUMENTATION`.
 - **The records request.** It names the `NOT_DOCUMENTED` leaves on the path needing the fewest records; ties go to the first child.
 - **Left for C10.1:**
   - the confidence threshold (rule 5);
-  - the uncertain-red-flag rule (rule 3, D-021), which needs the tree to mark its red-flag leaves. Until then, an uncertain red flag with undocumented conservative care comes out `INSUFFICIENT_DOCUMENTATION`, which D-021 forbids. A strict xfail test in `tests/decide/` marks the gap, and B0's results carry it;
+  - rule 3's other trigger, "the three extraction samples disagree" (C8.2);
+  - a schema field marking red-flag leaves in the tree, to replace the `red_flags` argument. That's a `schema/` PR reviewed by Track A;
   - a better tie-break for the records request;
   - the ADR.
 
-## B1 (C7.1, Phase 2)
+## B1: BM25, one LLM call, stage 1 (`baselines/b1_naive.py`, C7.1)
 
-BM25, then one Nemotron extraction call per case covering all criteria, then the same tree walk, with no rerank and no stage 2. Its accepted spans get `baseline:b1-…` verdicts.
+- **Retrieval.** BM25 finds the top 5 chunks per criterion, querying with the leaf's claim plus its policy text.
+- **Extraction.** One call per case covers every criterion (`extract/spans.py`):
+  - The model sees the criteria and the retrieved chunks, numbered P1, P2, ….
+  - It answers with JSON items of criterion, passage, verbatim quote and stance, and nothing else. It is never asked how sure it is (D-005).
+  - Model: the free Nemotron 3.5 Lightning (role `extraction_fast`), with prompt version `extract-v1`, `max_tokens` 8192 and a thinking budget of 3,000 tokens. Without the budget, 2 of the 7 fixture cases ran out of tokens.
+- **Parsing.** `<think>` blocks and code fences are tolerated. An item for an unknown criterion or passage, with an empty quote or with another stance is dropped, with a reason in the trace. A quote is placed inside the passage it came from; if it isn't there, stage 1 searches the whole document.
+- **Verification.** Stage 1 checks every candidate. Accepted spans get B1's own verdict, `baseline:b1-direct-v1` (D-025); there is no stage 2 and no rerank. Rejected ones stay on the result for audit.
+- **Failure.** If the call fails or its answer can't be read, every criterion of the case is `NEEDS_JUDGMENT`, so the case escalates. A failure is never read as silence (D-002). A missing cache entry offline, the daily free limit or a paid-model refusal stops the whole run instead, because it would fail every case alike.
+- **Dropped items aren't silence either.** Some items in an answer are unusable: an unknown passage, an empty quote, a bad stance, or a non-string ID.
+  - If such an item names a criterion, that criterion becomes `NEEDS_JUDGMENT`: it might have been the refutation.
+  - If it names no known criterion, it could have been a refutation of a criterion that now reads `MET`. So every criterion becomes `NEEDS_JUDGMENT`, and the case escalates and never auto-approves on a lost refutation.
+  - Stage-1 rejections are different. An unverifiable quote is no evidence (§5).
+- **Model.** B1 runs the free fast extraction model (`--extraction-role`, default `extraction_fast`). PolicyLens's extraction model is still undecided (D-017). Once it is chosen, B1 should run the same role, so that B1 versus PolicyLens compares architectures, not models. Until then, any comparison has to say the models differ.
+- **What B1 is expected to get wrong.** It takes the model's word for every verified span. On the fixtures it cited "patient reports completing six weeks of PT" and missed the discharge note saying 2 of 12 visits, so it approved a contradiction. Stage 2 and the three extraction samples (Phase 3) are there to catch that.

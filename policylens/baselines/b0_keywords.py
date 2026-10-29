@@ -13,7 +13,7 @@ it can't tell a symptom history from a current finding.
 
 import json
 import re
-from collections.abc import Mapping, Sequence
+from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
@@ -191,6 +191,7 @@ def decide_case(
     tree: CriteriaTree,
     ruleset: RuleSet,
     *,
+    red_flags: Collection[str],
     commit: str | None = None,
     created_at: datetime | None = None,
 ) -> Decision:
@@ -207,7 +208,7 @@ def decide_case(
         evidence = evidence_for(case, leaf.id, rules[leaf.id]) if leaf.id in rules else []
         status = decide.leaf_status(leaf, evidence)
         results.append(CriterionResult(criterion_id=leaf.id, status=status, evidence=evidence))
-    result, missing = decide.outcome(tree, results)
+    result, missing = decide.outcome(tree, results, red_flags=red_flags)
     typed = len(automatable) / len(tree.leaves())
     spans = [e for r in results for e in r.evidence]
     return Decision(

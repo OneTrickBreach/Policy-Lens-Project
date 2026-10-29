@@ -29,7 +29,9 @@ WHEN = datetime(2026, 10, 28, 12, 0)
 def run(*notes, rules=RULES, t=None, version="v0"):
     case = make_case(*(doc_of(n) for n in notes))
     ruleset = RuleSet(version, rules)
-    return decide_case(case, t or tree(), ruleset, commit="abc1234", created_at=WHEN)
+    return decide_case(
+        case, t or tree(), ruleset, red_flags=[RED], commit="abc1234", created_at=WHEN
+    )
 
 
 def status(decision: Decision) -> dict[str, str]:

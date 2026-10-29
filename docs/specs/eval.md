@@ -4,9 +4,12 @@
 
 ```bash
 uv run python scripts/run_eval.py b0 --tree <criteria_tree.vN.json> --cases <dev cases.jsonl> \
-    --gold <gold dev.jsonl> [--silver <silver dev.jsonl>] --rules <b0_rules.vN.json> --name b0-dev
-uv run python scripts/run_eval.py b1 ... --name b1-dev [--yes]
+    --red-flags <red-flag leaf IDs> --gold <gold dev.jsonl> [--silver <silver dev.jsonl>] \
+    --rules <b0_rules.vN.json> --name b0-dev
+uv run python scripts/run_eval.py b1 ... [--extraction-role extraction_fast] --name b1-dev [--yes]
 ```
+
+`--red-flags` is required. It names the tree's red-flag leaves for §5 rule 3 (D-021), because the tree schema can't mark them yet. Give it no IDs only for a tree that has no red flags.
 
 ## What a run writes
 
@@ -18,20 +21,23 @@ Each run goes to `evals/results/<date>-<name>/` and is never written over:
 
 ## Guard rails
 
-- **Dev only.** Two checks, both before anything is opened or scored (D-008, §11.3):
-  - a path whose file name contains "holdout", or that runs through a folder named `holdout`, is refused;
-  - a case whose `split` isn't `dev` is refused.
+- **Dev only (D-008, §11.3).** Before anything is opened, written or scored, the runner refuses:
+  - a path into a folder named `holdout`, or a file whose name contains "holdout". This applies to every input, the output folder and the run name. Run names are letters, digits, `.`, `_` and `-` only;
+  - a file that *is* a holdout label file under another name, such as a hard link or renamed path. The check compares file identity with `os.path.samefile` and never opens the holdout file;
+  - a case whose `split` isn't `dev`.
 
   Holdout reads go through `eval/holdout.py` (C9.4), run by the evaluation steward.
+- **Pools stay apart.** Each label pool is scored only on the cases whose `PARequest.pool` it names, and must label every one of them. So silver labels passed as `--gold` are refused, and a pool case with no labels is an error rather than a smaller denominator.
 - **No silent drops.** The outcome metrics need exactly one decision per labeled case. A case the pipeline crashed on stays in the denominator, so a crash can't raise a score.
-- **LLM calls.** B1 makes one free call per uncached case. The script refuses more than 20 without `--yes`.
+- **LLM calls.** B1 makes one free call per uncached case, plus retries when the model errors. The script refuses more than 20 cases without `--yes`.
 
 ## Gold outcomes (`derive.py`, D-007)
 
 Labels are criterion-level only. A case's gold outcome is the §5 tree walk (`decide.status_outcome`) run on its gold statuses:
 - A `JUDGMENT` or `UNRESOLVABLE` leaf counts as `NEEDS_JUDGMENT` whatever its label says, so a case is `AUTO_APPROVE`-eligible only through automatable leaves.
 - Gold evidence is confirmed by a person, so a gold `MET` needs no span check.
-- **Several labels for one criterion** (the 30 triple-labeled cases) resolve as follows: the adjudicated label wins; otherwise the shared status, if every annotator agrees. An unadjudicated disagreement is an error, never a silent pick.
+- **Rule 3 (D-021)** applies with the same `red_flags` as the system's. A doubtful red flag in gold derives `ESCALATE`, never a records request. Without that, the evaluation would score the system's own D-021 violation as correct.
+- **Several labels for one criterion** (the 30 triple-labeled cases) resolve as follows: the adjudicated label wins. Otherwise, if every annotator agrees on the status, the label of the annotator whose name sorts first is used, so the spans don't depend on file order. An unadjudicated status disagreement is an error, never a silent pick.
 - **Errors.** A missing leaf label is an error. So is a label for a node that isn't a leaf.
 
 ## Metrics implemented now
@@ -41,8 +47,14 @@ Labels are criterion-level only. A case's gold outcome is the §5 tree walk (`de
 | `coverage` | auto-approved ÷ cases |
 | `false_approval_rate` | auto-approved cases whose gold outcome isn't `AUTO_APPROVE` ÷ auto-approved |
 | `decision_accuracy` | per gold outcome class (and overall): cases the system put in that class ÷ cases of that class |
-| `evidence_recall` | per criterion (and overall): gold spans recovered ÷ gold spans. Recovered means the result for that criterion holds a stage-1-verified span, of either stance, in the same document, covering at least half of the gold quote at **any** occurrence of it (copy-forward repeats sentences; stage 1 places an offset-less quote at its first occurrence) |
+| `evidence_recall` | per criterion (and overall): gold spans recovered ÷ gold spans. See the matching rules below |
 | `span_validity` | cited spans that stage 1 confirms again, in their own case ÷ cited spans. 1.00 by construction |
+
+**What counts for `evidence_recall`.**
+- **Gold spans.** Only the spans labelled `ENTAILED`, on the resolved label of each (case, criterion). A near-miss isn't evidence, and three annotators count once.
+- **A span is recovered** when the system's result for that criterion holds a stage-1-verified span, of either stance, in the same document, that:
+  - covers at least half of the gold quote, at **any** occurrence of it. Copy-forward text repeats sentences, and stage 1 places an offset-less quote at its first occurrence;
+  - lies at least a quarter on the gold quote, so citing a whole note doesn't count.
 
 Every proportion carries a Wilson 95% interval. The others in §11.1 are signatures with their definitions in `metrics.py`, completed in C9.1:
 - support precision;
@@ -61,9 +73,9 @@ Every proportion carries a Wilson 95% interval. The others in §11.1 are signatu
 
 `uv run python -m tests.fixtures.pipeline <dir>` writes them as files. They are test data and are never reported as results.
 
-`evals/results/env/2026-10-29-pipeline-fixture-smoke.json` records one run of B0 and B1 on them, with the real free extraction model. It's an environment check, not a result:
+`uv run python scripts/fixture_smoke.py` runs B0 and B1 on them through the runner and writes `evals/results/env/<date>-pipeline-fixture-smoke.json`. It records the commit and whether the tree was clean, so the numbers can be reproduced. The Oct 29 record is from commit `eeed9dc`, clean, with B1's 7 calls served from the cache. It's an environment check, not a result:
 
 | | Outcomes right | Gold spans recalled | False approvals |
 |---|---|---|---|
-| B0 | 5/7 | – | 1/5 (the contradiction) |
+| B0 | 5/7 | 16/18 | 1/5 (the contradiction) |
 | B1 | 6/7 | 16/18 | 1/5 (the contradiction) |

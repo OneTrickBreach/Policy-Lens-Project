@@ -53,13 +53,27 @@ class Passage:
 
 
 @dataclass
-class Extraction:
+class Parsed:
+    """What the parser made of an answer. A dropped item is not silence: `dropped` names the
+    criteria that lost one, and `unattributed` counts items whose criterion is unknown, which
+    could have been about any criterion. Callers must not read those as "no evidence"."""
+
     candidates: list[EvidenceCandidate]
     problems: list[str] = field(default_factory=list)  # what was dropped from the answer, why
+    dropped: set[str] = field(default_factory=set)
+    unattributed: int = 0
+
+
+@dataclass
+class Extraction:
+    candidates: list[EvidenceCandidate]
+    problems: list[str] = field(default_factory=list)
     failed: str | None = None  # the call or the parse failed outright
     model: str | None = None
     cached: bool = False
     usage: dict = field(default_factory=dict)
+    dropped: set[str] = field(default_factory=set)  # see Parsed
+    unattributed: int = 0
 
 
 def number_passages(retrieved: Mapping[str, Sequence[Hit]]) -> list[Passage]:
@@ -102,9 +116,7 @@ def _json_payload(text: str):
     return json.loads(text[start : end + 1])
 
 
-def parse(
-    text: str, leaf_ids: Sequence[str], passages: Sequence[Passage]
-) -> tuple[list[EvidenceCandidate], list[str]]:
+def parse(text: str, leaf_ids: Sequence[str], passages: Sequence[Passage]) -> Parsed:
     """Candidates from the model's answer, and a note for everything dropped. Raises
     ValueError if the answer isn't the JSON asked for."""
     data = _json_payload(text)
@@ -113,27 +125,37 @@ def parse(
         raise ValueError('the answer has no "evidence" list')
     by_pid = {p.pid: p.chunk for p in passages}
     leaves = set(leaf_ids)
-    candidates, problems = [], []
+    out = Parsed([])
+
+    def drop(n: int, why: str, cid=None) -> None:
+        out.problems.append(f"item {n}: {why}")
+        if cid is None:
+            out.unattributed += 1
+        else:
+            out.dropped.add(cid)
+
     for n, item in enumerate(items):
         if not isinstance(item, dict):
-            problems.append(f"item {n}: not an object")
+            drop(n, "not an object")
             continue
-        cid, pid = item.get("criterion_id"), str(item.get("passage", "")).strip()
-        quote = item.get("quote")
-        stance = str(item.get("stance", "")).strip().upper()
-        if cid not in leaves:
-            problems.append(f"item {n}: unknown criterion {cid!r}")  # C8.2: drop before stage 1
-        elif pid not in by_pid:
-            problems.append(f"item {n}: unknown passage {pid!r}")
+        cid, pid, quote = item.get("criterion_id"), item.get("passage"), item.get("quote")
+        stance = item.get("stance")
+        if not isinstance(cid, str) or cid not in leaves:
+            drop(n, f"unknown criterion {cid!r}")  # C8.2: dropped before stage 1
+            continue
+        pid = pid.strip() if isinstance(pid, str) else pid
+        stance = stance.strip().upper() if isinstance(stance, str) else stance
+        if not isinstance(pid, str) or pid not in by_pid:
+            drop(n, f"unknown passage {pid!r}", cid)
         elif not isinstance(quote, str) or not quote.strip():
-            problems.append(f"item {n}: empty quote")
+            drop(n, "empty quote", cid)
         elif stance not in ("SUPPORTS", "REFUTES"):
-            problems.append(f"item {n}: stance {stance!r}")
+            drop(n, f"stance {stance!r}", cid)
         else:
             chunk, quote = by_pid[pid], quote.strip()
             at = chunk.text.find(quote)
             start = chunk.start + at if at != -1 else None
-            candidates.append(
+            out.candidates.append(
                 EvidenceCandidate(
                     criterion_id=cid,
                     document_id=chunk.document_id,
@@ -143,7 +165,7 @@ def parse(
                     stance=stance,
                 )
             )
-    return candidates, problems
+    return out
 
 
 def extract(
@@ -182,8 +204,9 @@ def extract(
     except LLMError as e:
         return Extraction([], failed=f"{type(e).__name__}: {e}")
     try:
-        candidates, problems = parse(r.text, [leaf.id for leaf in tree.leaves()], passages)
+        p = parse(r.text, [leaf.id for leaf in tree.leaves()], passages)
     except (ValueError, json.JSONDecodeError) as e:
         return Extraction([], failed=f"unparseable answer: {e}", model=r.model_served,
                           cached=r.cached, usage=r.usage)  # fmt: skip
-    return Extraction(candidates, problems, None, r.model_served, r.cached, r.usage)
+    return Extraction(p.candidates, p.problems, None, r.model_served, r.cached, r.usage,
+                      p.dropped, p.unattributed)  # fmt: skip

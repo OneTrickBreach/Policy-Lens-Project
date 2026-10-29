@@ -27,8 +27,8 @@ def results_of(status):
     ]
 
 
-def outcome(t, status):
-    return decide.outcome(t, results_of(status))
+def outcome(t, status, red_flags=()):
+    return decide.outcome(t, results_of(status), red_flags=red_flags)
 
 
 def and_tree():
@@ -120,15 +120,45 @@ def test_a_met_criterion_with_a_rejected_near_miss_escalates_instead_of_crashing
         evidence=[evidence(PT, "SUPPORTS"), evidence(PT, "SUPPORTS", verdict="NOT_ENTAILED")],
     )
     red = CriterionResult(criterion_id=RED, status="NOT_DOCUMENTED", evidence=[])
-    result, missing = decide.outcome(tree(), [red, mixed])
+    result, missing = decide.outcome(tree(), [red, mixed], red_flags=[RED])
     assert (result, missing) == ("ESCALATE", [])
     decision(result, results=[red, mixed])  # a valid Decision, not a ValidationError
 
 
-@pytest.mark.xfail(
-    strict=True, reason="rule 3 (D-021) needs the tree to mark red-flag leaves; C10.1"
-)
+# ---- Rule 3 (D-021): implemented in Phase 2 after the second review -------------------------
+
+
 def test_an_uncertain_red_flag_escalates_rather_than_asking_for_records():
-    t = and_tree()  # stands in for a tree where C1.red_flag is a red-flag leaf
-    assert outcome(t, {RED: "NEEDS_JUDGMENT", PT: "NOT_DOCUMENTED"})[0] == "ESCALATE"
-    assert outcome(tree(), {RED: "NEEDS_JUDGMENT", PT: "NOT_DOCUMENTED"})[0] == "ESCALATE"
+    status = {RED: "NEEDS_JUDGMENT", PT: "NOT_DOCUMENTED"}
+    assert outcome(tree(), status, red_flags=[RED]) == ("ESCALATE", [])
+    # The same statuses with no red flag declared really are a records request (rule 4).
+    assert outcome(tree(), status, red_flags=[])[0] == "INSUFFICIENT_DOCUMENTATION"
+
+
+def test_a_clear_red_flag_still_approves_and_a_refuted_one_still_asks_for_records():
+    assert outcome(tree(), {RED: "MET", PT: "NOT_DOCUMENTED"}, red_flags=[RED])[0] == (
+        "AUTO_APPROVE"
+    )
+    assert outcome(tree(), {RED: "NOT_MET", PT: "NOT_DOCUMENTED"}, red_flags=[RED]) == (
+        "INSUFFICIENT_DOCUMENTATION",
+        [PT],
+    )
+
+
+def test_rule_3_only_applies_after_rule_1():
+    # The other path approves: a doubtful red flag doesn't stop an approval it isn't needed for.
+    assert outcome(tree(), {RED: "NEEDS_JUDGMENT", PT: "MET"}, red_flags=[RED])[0] == (
+        "AUTO_APPROVE"
+    )
+
+
+def test_red_flags_must_be_leaves_of_the_tree():
+    with pytest.raises(ValueError, match="aren't leaves"):
+        outcome(tree(), {RED: "MET", PT: "MET"}, red_flags=["C9.not_here"])
+    with pytest.raises(ValueError, match="aren't leaves"):
+        outcome(tree(), {RED: "MET", PT: "MET"}, red_flags=["C0.root"])
+
+
+def test_the_red_flags_argument_cannot_be_forgotten():
+    with pytest.raises(TypeError):
+        decide.outcome(tree(), results_of({RED: "MET", PT: "MET"}))  # no red_flags=

@@ -8,7 +8,7 @@ needs a person (NEEDS_JUDGMENT), so the case escalates. A failure is never read 
 that would turn "we couldn't tell" into a records request (D-002).
 """
 
-from collections.abc import Sequence
+from collections.abc import Collection, Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime
 
@@ -52,6 +52,24 @@ def retrieve(case: PARequest, tree: CriteriaTree, k: int = TOP_K) -> dict[str, l
     return {leaf.id: index.search(query_for(leaf), k) for leaf in tree.leaves()}
 
 
+def _status(leaf: Criterion, evidence: list[Evidence], extraction: Extraction) -> str:
+    """A criterion the answer said something about, that we couldn't use, needs a person.
+
+    - The call failed: every criterion.
+    - An item for this criterion was dropped (unknown passage, empty quote, bad stance): it
+      might have been the refutation, so this criterion, whatever else it got.
+    - An item named no known criterion: it could have been about any of them, so every
+      criterion that would otherwise read as silence.
+    Stage-1 rejections are different: an unverifiable quote is no evidence (§5).
+    """
+    if extraction.failed or leaf.id in extraction.dropped:
+        return "NEEDS_JUDGMENT"
+    status = decide.leaf_status(leaf, evidence)
+    if extraction.unattributed and status == "NOT_DOCUMENTED":
+        return "NEEDS_JUDGMENT"
+    return status
+
+
 def _accepted(e: Evidence) -> Evidence:
     """A span that passed stage 1, with B1's own verdict in place of a stage 2 (D-025)."""
     return Evidence(criterion_id=e.criterion_id, span=e.span, stance=e.stance,
@@ -63,6 +81,7 @@ def decide_case(
     case: PARequest,
     tree: CriteriaTree,
     *,
+    red_flags: Collection[str],
     role: str = ROLE,
     k: int = TOP_K,
     client=None,
@@ -78,7 +97,7 @@ def decide_case(
     results = []
     for leaf in tree.leaves():
         mine = [e for e in evidence if e.criterion_id == leaf.id]
-        status = "NEEDS_JUDGMENT" if extraction.failed else decide.leaf_status(leaf, mine)
+        status = _status(leaf, mine, extraction)
         results.append(
             CriterionResult(
                 criterion_id=leaf.id,
@@ -87,7 +106,7 @@ def decide_case(
                 rejected=[r for r in rejected if r.candidate.criterion_id == leaf.id],
             )
         )
-    outcome, missing = decide.outcome(tree, results)
+    outcome, missing = decide.outcome(tree, results, red_flags=red_flags)
     automatable = [leaf for leaf in tree.leaves() if leaf.type not in decide.ALWAYS_ESCALATE]
     typed = len(automatable) / len(tree.leaves())
     decision = Decision(

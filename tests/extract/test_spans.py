@@ -43,35 +43,47 @@ def answer(*items):
 
 def test_a_quote_is_placed_inside_the_passage_it_came_from():
     # The sentence occurs twice (copy-forward); the model cited the second passage.
-    [c], problems = parse(answer((fx.CONSERVATIVE, "P2", "Six weeks of PT done.", "SUPPORTS")),
-                          LEAVES, PASSAGES)  # fmt: skip
-    assert (c.start_char, c.end_char, c.document_id, problems) == (40, 61, DOC, [])
+    p = parse(answer((fx.CONSERVATIVE, "P2", "Six weeks of PT done.", "SUPPORTS")), LEAVES,
+              PASSAGES)  # fmt: skip
+    [c] = p.candidates
+    assert (c.start_char, c.end_char, c.document_id, p.problems) == (40, 61, DOC, [])
+    assert (p.dropped, p.unattributed) == (set(), 0)
 
 
 def test_a_quote_not_in_its_passage_keeps_no_offsets_for_stage_1_to_decide():
-    [c], _ = parse(answer((fx.CONSERVATIVE, "P1", "Six weeks of physical therapy", "SUPPORTS")),
-                   LEAVES, PASSAGES)  # fmt: skip
+    p = parse(answer((fx.CONSERVATIVE, "P1", "Six weeks of physical therapy", "SUPPORTS")),
+              LEAVES, PASSAGES)  # fmt: skip
+    [c] = p.candidates
     assert c.start_char is None and c.end_char is None
 
 
 @pytest.mark.parametrize(
-    ("item", "problem"),
+    ("item", "problem", "dropped", "unattributed"),
     [
-        (("C9.made_up", "P1", "Six weeks of PT done.", "SUPPORTS"), "unknown criterion"),
-        ((fx.CONSERVATIVE, "P7", "Six weeks of PT done.", "SUPPORTS"), "unknown passage"),
-        ((fx.CONSERVATIVE, "P1", "   ", "SUPPORTS"), "empty quote"),
-        ((fx.CONSERVATIVE, "P1", "Six weeks of PT done.", "MAYBE"), "stance"),
+        (("C9.made_up", "P1", "Six weeks of PT done.", "SUPPORTS"), "unknown criterion",
+         set(), 1),
+        ((["C3"], "P1", "Six weeks of PT done.", "SUPPORTS"), "unknown criterion", set(), 1),
+        ((fx.CONSERVATIVE, "P7", "Six weeks of PT done.", "SUPPORTS"), "unknown passage",
+         {fx.CONSERVATIVE}, 0),
+        ((fx.CONSERVATIVE, ["P1"], "Six weeks of PT done.", "SUPPORTS"), "unknown passage",
+         {fx.CONSERVATIVE}, 0),
+        ((fx.CONSERVATIVE, "P1", "   ", "SUPPORTS"), "empty quote", {fx.CONSERVATIVE}, 0),
+        ((fx.CONSERVATIVE, "P1", "Six weeks of PT done.", "MAYBE"), "stance",
+         {fx.CONSERVATIVE}, 0),
+        ((fx.CONSERVATIVE, "P1", "Six weeks of PT done.", 7), "stance", {fx.CONSERVATIVE}, 0),
     ],
-)
-def test_bad_items_are_dropped_with_a_reason(item, problem):
-    candidates, problems = parse(answer(item), LEAVES, PASSAGES)
-    assert candidates == [] and problem in problems[0]
+)  # fmt: skip
+def test_bad_items_are_dropped_with_a_reason_and_remembered(item, problem, dropped, unattributed):
+    # Review: a list-valued ID used to crash the whole run with a TypeError.
+    p = parse(answer(item), LEAVES, PASSAGES)
+    assert p.candidates == [] and problem in p.problems[0]
+    assert (p.dropped, p.unattributed) == (dropped, unattributed)
 
 
 def test_fences_and_thinking_around_the_json_are_tolerated():
     body = answer((fx.CONSERVATIVE, "P1", "Six weeks of PT done.", "supports"))
     text = f"<think>The PT note says six weeks.</think>\n```json\n{body}\n```"
-    [c], _ = parse(text, LEAVES, PASSAGES)
+    [c] = parse(text, LEAVES, PASSAGES).candidates
     assert c.stance == "SUPPORTS"
 
 

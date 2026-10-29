@@ -19,8 +19,8 @@ def files(tmp_path):
 
 
 def inputs(files, **overrides):
-    base = dict(tree=files["tree"], cases=[files["cases"]], labels={"gold": files["gold"]},
-                b0_rules=files["b0_rules"])  # fmt: skip
+    base = dict(tree=files["tree"], cases=[files["cases"]], red_flags=fx.RED_FLAGS,
+                labels={"gold": files["gold"]}, b0_rules=files["b0_rules"])  # fmt: skip
     return Inputs(**(base | overrides))
 
 
@@ -83,10 +83,96 @@ def test_b1_with_a_perfect_extractor_scores_perfectly(files, tmp_path):
     assert read(out, "metrics.json")["extraction_failures"] == 0
 
 
-def test_gold_and_silver_are_scored_apart(files, tmp_path):
-    two = inputs(files, labels={"gold": files["gold"], "silver": files["gold"]})
+SILVER = {"fx-05-silent", "fx-06-copy-forward"}
+
+
+def split_pools(files):
+    """Make two fixture cases silver-pool, with their labels in a silver file of their own."""
+    rows = files["cases"].read_text(encoding="utf-8").splitlines()
+    rows = [
+        r.replace('"pool":"gold"', '"pool":"silver"') if json.loads(r)["case_id"] in SILVER else r
+        for r in rows
+    ]
+    files["cases"].write_text("\n".join(rows) + "\n", encoding="utf-8")
+    labels = files["gold"].read_text(encoding="utf-8").splitlines()
+    silver = files["gold"].with_name("silver_dev.jsonl")
+    keep = [r for r in labels if json.loads(r)["case_id"] not in SILVER]
+    files["gold"].write_text("\n".join(keep) + "\n", encoding="utf-8")
+    silver.write_text("\n".join(r for r in labels if r not in keep) + "\n", encoding="utf-8")
+    return silver
+
+
+def test_gold_and_silver_are_each_scored_on_their_own_cases(files, tmp_path):
+    silver = split_pools(files)
+    two = inputs(files, labels={"gold": files["gold"], "silver": silver})
     out = runner.run("b0", two, name="b0", out_root=tmp_path, commit="abc1234", now=NOW)
-    assert set(read(out, "metrics.json")["pools"]) == {"gold", "silver"}
+    pools = read(out, "metrics.json")["pools"]
+    assert (pools["gold"]["cases"], pools["silver"]["cases"]) == (5, 2)
+    assert pools["silver"]["coverage"]["n"] == 2
+
+
+def test_labels_for_another_pools_cases_are_refused(files, tmp_path):
+    # Review: silver-pool cases passed with --gold used to be scored as gold.
+    silver = split_pools(files)
+    wrong = inputs(files, labels={"gold": silver})
+    with pytest.raises(ValueError, match="aren't gold-pool cases"):
+        runner.run("b0", wrong, name="x", out_root=tmp_path, commit="abc1234", now=NOW)
+
+
+def test_a_pool_case_with_no_labels_is_refused_not_dropped(files, tmp_path):
+    rows = files["gold"].read_text(encoding="utf-8").splitlines()
+    files["gold"].write_text(
+        "\n".join(r for r in rows if json.loads(r)["case_id"] != "fx-01-clean") + "\n",
+        encoding="utf-8",
+    )
+    with pytest.raises(ValueError, match="no gold labels"):
+        runner.run("b0", inputs(files), name="x", out_root=tmp_path, commit="abc1234", now=NOW)
+
+
+def test_an_unknown_pool_name_is_refused(files, tmp_path):
+    with pytest.raises(ValueError, match="label pools"):
+        runner.run("b0", inputs(files, labels={"golden": files["gold"]}), name="x",
+                   out_root=tmp_path, commit="abc1234", now=NOW)  # fmt: skip
+
+
+def test_the_run_is_never_written_into_a_holdout_folder(files, tmp_path):
+    # Review: --out and --name weren't checked; only the inputs were.
+    with pytest.raises(PermissionError):
+        runner.run("b0", inputs(files), name="x", out_root=tmp_path / "data" / "cases" /
+                   "holdout", commit="abc1234", now=NOW)  # fmt: skip
+    for bad in ["../escape", "a/b", "..", "with space", ""]:
+        with pytest.raises(ValueError, match="run name"):
+            runner.run("b0", inputs(files), name=bad, out_root=tmp_path, commit="a" * 7,
+                       now=NOW)  # fmt: skip
+    with pytest.raises(PermissionError):
+        runner.run("b0", inputs(files), name="silver_holdout", out_root=tmp_path,
+                   commit="a" * 7, now=NOW)  # fmt: skip
+
+
+def test_a_holdout_label_file_under_another_name_is_refused(files, tmp_path, monkeypatch):
+    # Review: a hard link named dev_copy.jsonl passed the name check. A stand-in plays the
+    # guarded file here; the real one is never touched by tests.
+    guarded = tmp_path / "standin_holdout_labels.jsonl"
+    guarded.write_text(files["gold"].read_text(encoding="utf-8"), encoding="utf-8")
+    alias = tmp_path / "dev_copy.jsonl"
+    try:
+        alias.hardlink_to(guarded)
+    except OSError:
+        pytest.skip("this filesystem has no hard links")
+    monkeypatch.setattr(runner, "_GUARDED_FILES", (guarded,))
+    with pytest.raises(PermissionError, match="D-008"):
+        runner.run("b0", inputs(files, labels={"gold": alias}), name="x", out_root=tmp_path,
+                   commit="abc1234", now=NOW)  # fmt: skip
+
+
+def test_red_flags_are_required_and_recorded(files, tmp_path):
+    with pytest.raises(TypeError):
+        Inputs(tree=files["tree"], cases=[files["cases"]])  # no red_flags
+    out = runner.run("b0", inputs(files), name="b0", out_root=tmp_path, commit="abc1234",
+                     now=NOW)  # fmt: skip
+    config = read(out, "config.json")
+    assert config["red_flags"] == [fx.RED]
+    assert all("\\" not in path for path in config["inputs"])  # portable, forward slashes
 
 
 def test_a_holdout_path_is_refused_before_it_is_opened(files, tmp_path):

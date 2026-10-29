@@ -116,7 +116,7 @@ def as_decision(case, labels, drop=()):
             else ("NOT_DOCUMENTED")
         )
         results.append(CriterionResult(criterion_id=g.criterion_id, status=status, evidence=ev))
-    outcome, missing = decide.outcome(fx.TREE, results)
+    outcome, missing = decide.outcome(fx.TREE, results, red_flags=fx.RED_FLAGS)
     items = [MissingItem(criterion_id=c, description="records") for c in missing]
     return decision(outcome, results=results, missing=items).model_copy(
         update={"case_id": case.case_id}
@@ -174,6 +174,60 @@ def test_recall_needs_half_the_gold_span_covered():
     n = len(text)  # gold: the whole sentence
     assert _one_case(text, 0, (0, int(n * 0.6)), n) == 1
     assert _one_case(text, 0, (0, int(n * 0.4)), n) == 0
+
+
+def test_a_span_much_longer_than_the_gold_quote_does_not_count():
+    # Review: one whole-document span per criterion used to score recall 1.0.
+    text = "Seen today. " * 20 + "Six weeks of PT done. " + "Plan unchanged. " * 20
+    at, length = text.index("Six weeks"), len("Six weeks of PT done.")
+    assert _one_case(text, at, (0, len(text)), length) == 0  # the whole note
+    assert _one_case(text, at, (at - 12, at + length), length) == 1  # the sentence, and a bit
+
+
+def _labels(spans_by_annotator, adjudicator=None):
+    doc = Document.build(kind="note", owner_id="m", text="Six weeks of PT. No relief.",
+                         source="pt", case_id="m")  # fmt: skip
+    out = []
+    for annotator, spans in spans_by_annotator.items():
+        out.append(GoldLabel(
+            case_id="m", criterion_id=fx.CONSERVATIVE, status="MET",
+            evidence=[LabeledSpan(span=doc.span(s, e), stance="SUPPORTS", support=support)
+                      for s, e, support in spans],
+            annotator=annotator, labeled_on=date(2026, 10, 28),
+            adjudicated=annotator == adjudicator, adjudicator=adjudicator if annotator ==
+            adjudicator else None,
+        ))  # fmt: skip
+    return doc, out
+
+
+def _recall_n(doc, labels, found=((0, 16),)):
+    ev = [Evidence(criterion_id=fx.CONSERVATIVE, span=doc.span(s, e), stance="SUPPORTS",
+                   span_verified=True, support_verdict="ENTAILED", support_score=1.0,
+                   verifier="test") for s, e in found]  # fmt: skip
+    d = decision("ESCALATE", results=[
+        CriterionResult(criterion_id=fx.CONSERVATIVE, status="MET", evidence=ev)
+    ]).model_copy(update={"case_id": "m"})  # fmt: skip
+    r = metrics.evidence_recall([d], labels, [make_case(doc, case_id="m")])[fx.CONSERVATIVE]
+    return r.successes, r.n
+
+
+def test_three_agreeing_annotators_count_each_gold_span_once():
+    # Review: the triple-labeled cases counted every span three times (n = 9, not 3).
+    one = [(0, 16, "ENTAILED")]
+    doc, labels = _labels({"a": one, "b": one, "c": one})
+    assert _recall_n(doc, labels) == (1, 1)
+
+
+def test_an_adjudicated_label_replaces_the_ones_it_settled():
+    doc, labels = _labels({"a": [(0, 16, "ENTAILED"), (17, 27, "ENTAILED")],
+                           "z": [(0, 16, "ENTAILED")]}, adjudicator="z")  # fmt: skip
+    assert _recall_n(doc, labels) == (1, 1)  # a's second span is superseded, not missed
+
+
+def test_a_gold_near_miss_is_not_evidence_to_recall():
+    # Review: a system that rightly skipped a near-miss lost recall for it.
+    doc, labels = _labels({"a": [(0, 16, "ENTAILED"), (17, 27, "NOT_ENTAILED")]})
+    assert _recall_n(doc, labels) == (1, 1)
 
 
 def test_a_span_from_another_case_is_invalid():

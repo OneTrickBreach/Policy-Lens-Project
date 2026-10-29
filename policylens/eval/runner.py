@@ -1,13 +1,20 @@
 """Run a system over dev cases and score it (C7.2): decisions, metrics, provenance.
 
-Dev only. Any path with "holdout" in it, and any case whose split isn't "dev", is refused
-before it's opened or scored: the holdouts are read twice, by a person, through
-eval/holdout.py (D-008, PLAN.md §11.3). Gold and silver are scored separately, each against
-its own labels. Every proportion carries its Wilson interval.
+Dev only (D-008, PLAN.md §11.3). The holdouts are read twice, by a person, through
+eval/holdout.py. Here, before anything is opened or written, the runner refuses:
+- a path into a folder named "holdout", or a file whose name says holdout, for any input,
+  the output folder or the run name;
+- a file that is the holdout label file under another name (a hard link or a renamed
+  path), by comparing file identity only, never opening the holdout file;
+- any case whose split isn't "dev".
+
+Each label pool (gold, silver, adversarial) is scored on its own cases, the ones whose
+`pool` it names, and must label every one of them. Every proportion carries its Wilson
+interval.
 
 A run writes `evals/results/<date>-<name>/`, and never over an existing run:
 - config.json: the system, every input file with its SHA-256, the git commit and whether the
-  tree had uncommitted changes, models and prompt versions;
+  tree had uncommitted changes, the red-flag leaves, models and prompt versions;
 - decisions.jsonl: one Decision per case;
 - trace.jsonl: per case, what the extraction call did (B1);
 - metrics.json: per label pool.
@@ -15,6 +22,8 @@ A run writes `evals/results/<date>-<name>/`, and never over an existing run:
 
 import hashlib
 import json
+import os
+import re
 import subprocess
 from collections import Counter
 from collections.abc import Mapping, Sequence
@@ -22,6 +31,7 @@ from dataclasses import asdict, dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
 
+from policylens import config as paths
 from policylens.baselines import b0_keywords, b1_naive, git_sha
 from policylens.config import REPO_ROOT, RESULTS_DIR
 from policylens.eval import metrics
@@ -30,14 +40,27 @@ from policylens.eval.wilson import Proportion
 from policylens.schemas import CriteriaTree, Decision, GoldLabel, PARequest
 
 SYSTEMS = ("b0", "b1")
+POOLS = ("gold", "silver", "adversarial")  # PARequest.pool
+_NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]*")
+# The guarded label files, compared by identity only (os.stat), never opened.
+_GUARDED_FILES = (paths.GOLD_HOLDOUT, paths.SILVER_HOLDOUT)
 
 
 @dataclass(frozen=True)
 class Inputs:
     tree: Path
     cases: Sequence[Path]
+    red_flags: Sequence[str]  # the tree's red-flag leaves (D-021); empty if it has none
     labels: Mapping[str, Path] = field(default_factory=dict)  # pool -> GoldLabel JSONL
     b0_rules: Path | None = None
+    extraction_role: str = b1_naive.ROLE
+
+
+def _same_file(a: Path, b: Path) -> bool:
+    try:
+        return os.path.samefile(a, b)
+    except OSError:  # either one doesn't exist
+        return False
 
 
 def refuse_holdout(path: Path) -> Path:
@@ -46,12 +69,13 @@ def refuse_holdout(path: Path) -> Path:
     # says holdout (data/gold/holdout.jsonl, silver_holdout.jsonl). Matching those, rather than
     # "holdout" anywhere in the path, leaves unrelated folders that happen to contain it alone.
     resolved = Path(path).resolve()
-    if "holdout" in resolved.name.lower() or any(
+    named = "holdout" in resolved.name.lower() or any(
         part.lower() == "holdout" for part in resolved.parent.parts
-    ):
+    )
+    if named or any(_same_file(resolved, guarded) for guarded in _GUARDED_FILES):
         raise PermissionError(
-            f"{path}: the runner never reads holdout data (D-008). Holdout reads go through "
-            "eval/holdout.py, run by the evaluation steward."
+            f"{path}: the runner never reads or writes holdout data (D-008). Holdout reads go "
+            "through eval/holdout.py, run by the evaluation steward."
         )
     return resolved
 
@@ -62,6 +86,8 @@ def _read_jsonl(path: Path, model):
 
 
 def load(inputs: Inputs) -> tuple[CriteriaTree, list[PARequest], dict[str, list[GoldLabel]]]:
+    if unknown := sorted(set(inputs.labels) - set(POOLS)):
+        raise ValueError(f"label pools must be among {POOLS}, not {unknown}")
     tree = CriteriaTree.model_validate_json(refuse_holdout(inputs.tree).read_text(encoding="utf-8"))
     cases = [c for path in inputs.cases for c in _read_jsonl(path, PARequest)]
     if not cases:
@@ -78,19 +104,23 @@ def load(inputs: Inputs) -> tuple[CriteriaTree, list[PARequest], dict[str, list[
 def decide_all(
     system: str, cases: Sequence[PARequest], tree: CriteriaTree, inputs: Inputs, *, client, commit
 ) -> tuple[list[Decision], list[dict]]:
+    flags = inputs.red_flags
     if system == "b0":
         if inputs.b0_rules is None:
             raise ValueError("B0 needs a rules file")
         ruleset = b0_keywords.load_rules(refuse_holdout(inputs.b0_rules))
-        decisions = b0_keywords.run(cases, tree, ruleset, commit=commit)
+        decisions = b0_keywords.run(cases, tree, ruleset, red_flags=flags, commit=commit)
         return decisions, [{"case_id": d.case_id} for d in decisions]
     if system == "b1":
-        results = b1_naive.run(cases, tree, client=client, commit=commit)
+        results = b1_naive.run(cases, tree, red_flags=flags, role=inputs.extraction_role,
+                               client=client, commit=commit)  # fmt: skip
         trace = [
             {
                 "case_id": r.decision.case_id,
                 "failed": r.extraction.failed,
                 "problems": r.extraction.problems,
+                "dropped_for": sorted(r.extraction.dropped),
+                "unattributed": r.extraction.unattributed,
                 "candidates": len(r.extraction.candidates),
                 "rejected_by_stage_1": r.rejected,
                 "model": r.extraction.model,
@@ -107,15 +137,23 @@ def _proportion(p: Proportion) -> dict:
 
 
 def score(
+    pool: str,
     decisions: Sequence[Decision],
     cases: Sequence[PARequest],
     tree: CriteriaTree,
     labels: Sequence[GoldLabel],
+    *,
+    red_flags: Sequence[str],
 ) -> dict:
-    """Every implemented metric for one label pool, on the cases that pool labels."""
-    outcomes = derive_outcomes(tree, labels)
-    mine = [d for d in decisions if d.case_id in outcomes]
-    pool_cases = [c for c in cases if c.case_id in outcomes]
+    """Every implemented metric for one label pool, on that pool's cases only."""
+    outcomes = derive_outcomes(tree, labels, red_flags=red_flags)
+    in_pool = {c.case_id for c in cases if c.pool == pool}
+    if stray := sorted(outcomes.keys() - in_pool):
+        raise ValueError(f"{pool} labels for cases that aren't {pool}-pool cases: {stray[:3]}")
+    if unlabeled := sorted(in_pool - outcomes.keys()):
+        raise ValueError(f"{pool}-pool cases with no {pool} labels: {unlabeled[:3]}")
+    mine = [d for d in decisions if d.case_id in in_pool]
+    pool_cases = [c for c in cases if c.case_id in in_pool]
     return {
         "cases": len(outcomes),
         "gold_outcomes": dict(sorted(Counter(outcomes.values()).items())),
@@ -134,6 +172,15 @@ def score(
 
 def _sha256(path: Path) -> str:
     return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+
+
+def _portable(path: Path) -> str:
+    """The path as the record shows it: repo-relative with forward slashes when it can be."""
+    resolved = Path(path).resolve()
+    try:
+        return resolved.relative_to(REPO_ROOT).as_posix()
+    except ValueError:
+        return resolved.as_posix()
 
 
 def _dirty() -> bool:
@@ -158,8 +205,10 @@ def run(
     now: datetime | None = None,
 ) -> Path:
     """Decide every case, score every label pool, and write the run. Returns its folder."""
+    if not _NAME.fullmatch(name) or ".." in name:
+        raise ValueError(f"run name {name!r}: letters, digits, '.', '_' and '-' only")
     now = now or datetime.now(UTC)
-    out = Path(out_root) / f"{now.date().isoformat()}-{name}"
+    out = refuse_holdout(Path(out_root) / f"{now.date().isoformat()}-{name}")
     if out.exists():
         raise FileExistsError(f"{out} exists; a run is never overwritten. Pick another name.")
     tree, cases, labels = load(inputs)
@@ -174,7 +223,8 @@ def run(
         "git_sha": commit,
         "git_dirty": _dirty(),
         "tree_version": tree.tree_version,
-        "inputs": {str(Path(p)): _sha256(p) for p in files},
+        "red_flags": sorted(inputs.red_flags),
+        "inputs": {_portable(p): _sha256(p) for p in files},
         "models": decisions[0].provenance.models,
         "prompt_versions": decisions[0].provenance.prompt_versions,
         "cases": len(cases),
@@ -182,7 +232,10 @@ def run(
     result = {
         "system": system,
         "extraction_failures": sum(1 for t in trace if t.get("failed")),
-        "pools": {pool: score(decisions, cases, tree, rows) for pool, rows in labels.items()},
+        "pools": {
+            pool: score(pool, decisions, cases, tree, rows, red_flags=inputs.red_flags)
+            for pool, rows in labels.items()
+        },
     }
     out.mkdir(parents=True)
     _write_jsonl(out / "config.json", [json.dumps(config, indent=2)])

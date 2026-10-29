@@ -1,13 +1,17 @@
 """The PLAN.md §5 decision rules, version 0: leaf status, tree walk, outcome precedence.
 
-Used by the baselines now; C10.1 finalizes the rules and records them as an ADR. Not yet
-here: the confidence threshold (rule 5) and the uncertain-red-flag rule (rule 3, D-021),
-which needs the tree to mark its red-flag leaves. Until then an uncertain red flag can come
-out INSUFFICIENT_DOCUMENTATION, which D-021 forbids; tests/decide marks that as a known gap.
+Used by the baselines and the gold derivation; C10.1 finalizes the rules and records them
+as an ADR. Not here yet: the confidence threshold (rule 5), and rule 3's "the three
+extraction samples disagree" (C8.2).
+
+Rule 3 (D-021) needs to know which leaves are red flags, and the tree schema can't say so
+yet. Until a schema change adds that, every caller passes `red_flags` explicitly: the IDs of
+the red-flag leaves, or an empty set to state that the tree has none. It is required, so
+nobody can forget it and quietly turn a doubtful red flag into a records request.
 """
 
 import hashlib
-from collections.abc import Mapping, Sequence
+from collections.abc import Collection, Mapping, Sequence
 
 from policylens.schemas import (
     CriteriaTree,
@@ -62,19 +66,28 @@ def missing_for_a_path(node: Criterion, status: Mapping[str, CriterionStatus]) -
     return min(open_paths, key=len) if open_paths else None  # ties: the first child
 
 
-def outcome(tree: CriteriaTree, results: Sequence[CriterionResult]) -> tuple[Outcome, list[str]]:
+def check_red_flags(tree: CriteriaTree, red_flags: Collection[str]) -> frozenset[str]:
+    leaves = {leaf.id for leaf in tree.leaves()}
+    if unknown := set(red_flags) - leaves:
+        raise ValueError(f"red flags that aren't leaves of the tree: {sorted(unknown)}")
+    return frozenset(red_flags)
+
+
+def outcome(
+    tree: CriteriaTree, results: Sequence[CriterionResult], *, red_flags: Collection[str]
+) -> tuple[Outcome, list[str]]:
     """(outcome, the leaves to request records for), from one result per leaf. Never a denial.
 
     Rule 1: the tree holds on MET leaves and every SUPPORTS span of every MET result passed
     both stages → AUTO_APPROVE. A MET result that also carries a span stage 2 rejected (a
     near-miss beside a real support) blocks approval, so the case goes to a nurse: ESCALATE.
-    Rule 2: every satisfying path blocked by NOT_MET or NEEDS_JUDGMENT → ESCALATE.
-    Rule 4: otherwise only records are missing → INSUFFICIENT_DOCUMENTATION.
+    Rules 2 to 4 are in `status_outcome`.
     """
     by_id = {r.criterion_id: r for r in results}
     if unknown := {leaf.id for leaf in tree.leaves()} - by_id.keys():
         raise ValueError(f"no result for leaves {sorted(unknown)}")
-    result, missing = status_outcome(tree, {cid: r.status for cid, r in by_id.items()})
+    status = {cid: r.status for cid, r in by_id.items()}
+    result, missing = status_outcome(tree, status, red_flags=red_flags)
     if result == "AUTO_APPROVE" and any(
         r.status == "MET" and any(e.stance == "SUPPORTS" and not e.qualifies for e in r.evidence)
         for r in results
@@ -84,19 +97,27 @@ def outcome(tree: CriteriaTree, results: Sequence[CriterionResult]) -> tuple[Out
 
 
 def status_outcome(
-    tree: CriteriaTree, status: Mapping[str, CriterionStatus]
+    tree: CriteriaTree, status: Mapping[str, CriterionStatus], *, red_flags: Collection[str]
 ) -> tuple[Outcome, list[str]]:
-    """The §5 tree walk on statuses alone: rules 1 (without its span check), 2 and 4.
+    """The §5 tree walk on statuses alone.
+
+    Rule 1 (without its span check): the tree holds on MET leaves → AUTO_APPROVE.
+    Rule 2: every satisfying path blocked by NOT_MET or NEEDS_JUDGMENT → ESCALATE.
+    Rule 3 (D-021): a red-flag leaf needs judgment → ESCALATE, never a records request.
+    Rule 4: otherwise only records are missing → INSUFFICIENT_DOCUMENTATION.
 
     `outcome()` adds rule 1's span check; eval/derive.py uses this on gold statuses, whose
     evidence a person has already confirmed.
     """
+    flags = check_red_flags(tree, red_flags)
     if unknown := {leaf.id for leaf in tree.leaves()} - status.keys():
         raise ValueError(f"no status for leaves {sorted(unknown)}")
     if satisfied(tree.root, status):
         return "AUTO_APPROVE", []
     missing = missing_for_a_path(tree.root, status)
     if missing is None:
+        return "ESCALATE", []
+    if any(status[leaf] == "NEEDS_JUDGMENT" for leaf in flags):
         return "ESCALATE", []
     return "INSUFFICIENT_DOCUMENTATION", missing
 

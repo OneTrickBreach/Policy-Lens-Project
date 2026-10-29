@@ -39,12 +39,13 @@ class GoldModel:
 
 
 def run_case(case, client):
-    return decide_case(case, fx.TREE, client=client, commit="abc1234", created_at=WHEN)
+    return decide_case(case, fx.TREE, red_flags=fx.RED_FLAGS, client=client, commit="abc1234",
+                       created_at=WHEN)  # fmt: skip
 
 
 def test_a_perfect_extractor_reaches_every_gold_outcome():
     gold = fx.gold()
-    expected = derive_outcomes(fx.TREE, gold)
+    expected = derive_outcomes(fx.TREE, gold, red_flags=fx.RED_FLAGS)
     for case in fx.cases():
         labels = [g for g in gold if g.case_id == case.case_id]
         result = run_case(case, GoldModel(labels))
@@ -90,3 +91,43 @@ def test_a_model_that_finds_nothing_leaves_silence_as_not_documented():
     result = run_case(fx.cases()[0], FakeModel('{"evidence": []}'))
     assert {r.status for r in result.decision.criterion_results} == {"NOT_DOCUMENTED"}
     assert result.decision.outcome == "INSUFFICIENT_DOCUMENTATION"
+
+
+# ---- Found by the independent review (Oct 29) ---------------------------------------------
+
+
+class Garbled(GoldModel):
+    """Cites the gold spans, but spoils one: wrong passage ID, or a made-up criterion ID."""
+
+    def __init__(self, labels, quote, **change):
+        super().__init__(labels)
+        self.quote, self.change = quote, change
+
+    def generate(self, messages, **kwargs):
+        answer = json.loads(super().generate(messages, **kwargs).text)
+        for item in answer["evidence"]:
+            if item["quote"] == self.quote:
+                item.update(self.change)
+        return Reply(json.dumps(answer))
+
+
+def test_a_refutation_dropped_for_a_bad_passage_id_needs_a_person_not_records():
+    # The reviewer's case: the model refuted conservative care but wrote "passage": "1".
+    case = next(c for c in fx.cases() if c.case_id == "fx-02-near-miss")
+    labels = [g for g in fx.gold() if g.case_id == case.case_id]
+    result = run_case(case, Garbled(labels, "Started physical therapy last week.", passage="1"))
+    pt = next(r for r in result.decision.criterion_results if r.criterion_id == fx.CONSERVATIVE)
+    assert pt.status == "NEEDS_JUDGMENT"  # was NOT_DOCUMENTED, i.e. a records request
+    assert result.decision.outcome == "ESCALATE"
+    assert fx.CONSERVATIVE in result.extraction.dropped
+
+
+def test_an_item_for_an_unknown_criterion_leaves_no_silence_behind():
+    case = next(c for c in fx.cases() if c.case_id == "fx-02-near-miss")
+    labels = [g for g in fx.gold() if g.case_id == case.case_id]
+    spoiled = Garbled(labels, "Started physical therapy last week.", criterion_id="C3")
+    result = run_case(case, spoiled)
+    assert result.extraction.unattributed == 1
+    statuses = {r.criterion_id: r.status for r in result.decision.criterion_results}
+    assert statuses[fx.CONSERVATIVE] == "NEEDS_JUDGMENT"  # would have read as silence
+    assert statuses[fx.RADICULAR] == "MET"  # its own evidence still counts

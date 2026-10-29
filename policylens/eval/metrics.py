@@ -11,6 +11,7 @@ signatures with their definitions, completed in C9.1 once real cases and stage 2
 from collections import Counter
 from collections.abc import Collection, Mapping, Sequence
 
+from policylens.eval.derive import resolve
 from policylens.eval.wilson import Proportion, wilson
 from policylens.schemas import (
     CriteriaTree,
@@ -83,7 +84,8 @@ def decision_accuracy(
 
 # ---- Span metrics ---------------------------------------------------------------------------
 
-MIN_OVERLAP = 0.5  # of the gold span's length
+MIN_GOLD_COVERED = 0.5  # of the gold span's length
+MIN_SPAN_ON_GOLD = 0.25  # of the system span's length: a whole-document span doesn't count
 
 
 def _occurrences(text: str, quote: str) -> list[tuple[int, int]]:
@@ -96,15 +98,18 @@ def _occurrences(text: str, quote: str) -> list[tuple[int, int]]:
 
 def _recovered(gold_span: SourceSpan, found: Sequence[SourceSpan], text: str) -> bool:
     """A system span in the same document covers at least half of the gold quote, at any
-    of the places that quote occurs."""
-    need = MIN_OVERLAP * (gold_span.end_char - gold_span.start_char)
+    of the places that quote occurs, and at least a quarter of that span is the gold quote."""
     places = _occurrences(text, gold_span.quote) or [(gold_span.start_char, gold_span.end_char)]
-    return any(
-        min(end, s.end_char) - max(start, s.start_char) >= need
-        for start, end in places
-        for s in found
-        if s.document_id == gold_span.document_id
-    )
+    for start, end in places:
+        for s in found:
+            if s.document_id != gold_span.document_id:
+                continue
+            overlap = min(end, s.end_char) - max(start, s.start_char)
+            if overlap >= MIN_GOLD_COVERED * (end - start) and overlap >= MIN_SPAN_ON_GOLD * (
+                s.end_char - s.start_char
+            ):
+                return True
+    return False
 
 
 def evidence_recall(
@@ -112,13 +117,16 @@ def evidence_recall(
 ) -> dict[str, Proportion]:
     """Per criterion (and "overall"), the share of gold evidence spans the system recovered.
 
-    A gold span is recovered when the decision's result for the same criterion holds a
-    stage-1-verified span, of either stance, in the same document, overlapping the gold quote
-    by at least half its length at any occurrence of that quote. Any occurrence counts because
-    stage 1 places an offset-less quote at its first one, and copy-forward text repeats
-    sentences (docs/specs/verify-span.md). Whether the stance and verdict are right is
-    support precision's job, not this one's. Target >= 0.85."""
-    labeled = {g.case_id for g in gold}
+    The gold spans are those labeled ENTAILED (real evidence, not a near-miss) on the resolved
+    label of each (case, criterion): one per criterion however many people labeled it
+    (derive.resolve). A gold span is recovered when the decision's result for the same
+    criterion holds a stage-1-verified span, of either stance, in the same document, covering
+    at least half the gold quote, at any occurrence of that quote, with at least a quarter of
+    the system span on it. Any occurrence counts because stage 1 places an offset-less quote
+    at its first one, and copy-forward text repeats sentences (docs/specs/verify-span.md).
+    Whether the stance and verdict are right is support precision's job. Target >= 0.85."""
+    labels = list(resolve(gold).values())
+    labeled = {g.case_id for g in labels}
     by_case = _complete([d for d in decisions if d.case_id in labeled], labeled)
     texts = {d.document_id: d.text for c in cases for d in c.documents}
     found = {
@@ -127,8 +135,10 @@ def evidence_recall(
         for r in d.criterion_results
     }
     hit, total = Counter(), Counter()
-    for label in gold:
+    for label in labels:
         for e in label.evidence:
+            if e.support != "ENTAILED":
+                continue
             if e.span.document_id not in texts:
                 raise KeyError(f"gold span in {e.span.document_id}, which no case holds")
             spans = found.get((label.case_id, label.criterion_id), [])

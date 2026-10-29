@@ -35,6 +35,7 @@ POLICY = Document.build(
     kind="policy", owner_id="fixture-policy-v1", text=POLICY_TEXT, source="tests/fixtures"
 )
 RED, CONSERVATIVE, RADICULAR = "C1.red_flag", "C3.conservative", "C4.radicular"
+RED_FLAGS = (RED,)  # the tree's red-flag leaves (D-021), until the schema can mark them
 
 
 def _span(doc: Document, quote: str):

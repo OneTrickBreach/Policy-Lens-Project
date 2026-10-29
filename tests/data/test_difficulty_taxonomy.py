@@ -1,13 +1,21 @@
-"""docs/difficulty-taxonomy.md must name exactly the schema's injections and roles, and its
-near-miss template catalog must be usable for template-disjoint splits (B5.2, PLAN.md §9.4)."""
+"""docs/difficulty-taxonomy.md must name exactly the schema's injections and roles, map roles
+onto valid silver label values, and keep a template catalog that can split dev from holdout
+by family (B5.2, PLAN.md §9.4)."""
 
 import re
 from typing import get_args
 
+import pytest
+
 from policylens.config import REPO_ROOT
-from policylens.schemas import PlantedSpan
+from policylens.schemas import LabeledSpan, PlantedSpan
 
 DOC = REPO_ROOT / "docs" / "difficulty-taxonomy.md"
+CONCEPTS = {"CONS", "RF", "TX", "ORD"}
+
+
+def _literal(model, field: str) -> set[str]:
+    return set(get_args(model.model_fields[field].annotation))
 
 
 def _section(text: str, title: str) -> str:
@@ -16,51 +24,81 @@ def _section(text: str, title: str) -> str:
     return match.group(1)
 
 
-def _first_column(section: str) -> list[str]:
-    """Backticked names in the first column of a markdown table."""
-    return re.findall(r"^\| `([^`]+)` \|", section, re.M)
+def _rows(section: str, pattern: str) -> list[tuple[str, ...]]:
+    """Every body row of the section's table, parsed. A row that doesn't parse fails the
+    test rather than vanishing."""
+    lines = [ln for ln in section.splitlines() if ln.startswith("| `")]
+    rows = [re.fullmatch(pattern, ln) for ln in lines]
+    bad = [ln for ln, m in zip(lines, rows, strict=True) if m is None]
+    assert not bad, f"unparseable table rows: {bad}"
+    assert rows, "no table rows"
+    return [m.groups() for m in rows]
 
 
-def _templates(text: str) -> list[tuple[str, str, str]]:
-    rows = re.findall(
-        r"^\| `([^`]+)` \| (\w+) \| .+ \| (\w+) \|$", _section(text, "Near-miss templates"), re.M
+@pytest.fixture(scope="module")
+def text() -> str:
+    return DOC.read_text(encoding="utf-8")
+
+
+@pytest.fixture(scope="module")
+def templates(text) -> list[tuple[str, ...]]:
+    return _rows(
+        _section(text, "Near-miss templates"),
+        r"\| `([^`]+)` \| (\w+) \| `([^`]+)` \| [^|]+ \| ([A-Z]) \| (\w+) \|",
     )
-    assert rows, "no template rows parsed"
-    return rows
 
 
-def test_injections_match_schema():
-    text = DOC.read_text(encoding="utf-8")
-    documented = _first_column(_section(text, "Injections"))
-    schema = get_args(PlantedSpan.model_fields["injection"].annotation)
-    assert sorted(documented) == sorted(schema)
+def test_injections_match_schema(text):
+    rows = _rows(_section(text, "Injections"), r"\| `(\w+)` \| [^|]+ \| [^|]+ \| [^|]+ \|")
+    assert {r[0] for r in rows} == _literal(PlantedSpan, "injection")
+    assert len(rows) == len(_literal(PlantedSpan, "injection"))
 
 
-def test_roles_match_schema():
-    text = DOC.read_text(encoding="utf-8")
-    documented = _first_column(_section(text, "Roles"))
-    schema = get_args(PlantedSpan.model_fields["role"].annotation)
-    assert sorted(documented) == sorted(schema)
+def test_roles_and_silver_mapping_match_schema(text):
+    rows = _rows(_section(text, "Roles"), r"\| `(\w+)` \| [^|]+ \| `(\w+)` \| `(\w+)` \|")
+    assert {r[0] for r in rows} == _literal(PlantedSpan, "role")
+    stances = _literal(LabeledSpan, "stance")
+    supports = _literal(LabeledSpan, "support")
+    for role, stance, support in rows:
+        if role == "DISTRACTOR":  # never silver evidence
+            assert (stance, support) == ("none", "none")
+        else:
+            assert stance in stances, f"{role}: stance {stance!r}"
+            assert support in supports, f"{role}: support {support!r}"
 
 
-def test_template_ids_unique_and_well_formed():
-    ids = [tid for tid, _, _ in _templates(DOC.read_text(encoding="utf-8"))]
+def test_template_ids_unique_and_match_their_concept(templates):
+    ids = [t[0] for t in templates]
     assert len(ids) == len(set(ids)), "template IDs must be unique"
-    for tid in ids:
-        assert re.fullmatch(r"(NM-[A-Z]+|VD)-\d{2}", tid), tid
+    for tid, concept, *_ in templates:
+        assert concept in CONCEPTS, f"{tid}: unknown concept {concept!r}"
+        m = re.fullmatch(r"NM-([A-Z]+)-\d{2}|VD-\d{2}", tid)
+        assert m, f"malformed template ID {tid}"
+        assert (m.group(1) or "CONS") == concept, f"{tid} is filed under {concept}"
 
 
-def test_every_template_has_one_split():
-    for tid, _, split in _templates(DOC.read_text(encoding="utf-8")):
+def test_gold_treatment_and_split_values(templates):
+    for tid, _, _, gold, split in templates:
+        assert gold in {"N", "R"}, f"{tid}: gold treatment {gold!r}"
         assert split in {"dev", "holdout"}, f"{tid}: split {split!r}"
+        if tid.startswith("VD-"):  # a vague duration never establishes or refutes one
+            assert gold == "N", tid
 
 
-def test_every_concept_has_templates_on_both_sides():
-    # A concept with templates on one side only would make that side's near-misses
-    # untestable, or force the generator to reuse templates across the split.
+def test_each_family_sits_on_one_side(templates):
     sides: dict[str, set[str]] = {}
-    for _, concept, split in _templates(DOC.read_text(encoding="utf-8")):
+    for _, _, family, _, split in templates:
+        sides.setdefault(family, set()).add(split)
+    split_families = {f: s for f, s in sides.items() if len(s) > 1}
+    assert not split_families, f"families on both sides: {split_families}"
+
+
+def test_every_concept_has_templates_on_both_sides(templates):
+    # A concept with templates on one side only would leave the other side's near-misses
+    # for it untested, or tempt the generator to reuse templates across the split.
+    sides: dict[str, set[str]] = {}
+    for _, concept, _, _, split in templates:
         sides.setdefault(concept, set()).add(split)
-    assert sides
+    assert set(sides) == CONCEPTS
     for concept, seen in sides.items():
         assert seen == {"dev", "holdout"}, f"{concept} has templates only in {seen}"

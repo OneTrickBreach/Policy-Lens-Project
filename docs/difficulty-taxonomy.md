@@ -4,9 +4,13 @@ Difficulty injection is a deliverable, not preprocessing (PLAN.md §9.3). This p
 - what the note generator (B6.3) may plant;
 - how each planted span is recorded in the case's `InjectionManifest` (`policylens/schemas/manifest.py`);
 - how a silver label is derived from it (B7.1);
-- the near-miss templates, with IDs, that keep silver dev and silver holdout disjoint (B8.2).
+- the near-miss templates, with IDs and families, that keep dev and holdout template-disjoint (B8.2).
 
-`tests/data/test_difficulty_taxonomy.py` checks the injection and role names below against the schema, and the template catalog's IDs and split assignment.
+`tests/data/test_difficulty_taxonomy.py` checks this page against the schema:
+- the injection and role names, and the silver stance and support values;
+- the template catalog: IDs, concepts, families, gold treatments and the split.
+
+**Labelers:** don't read this page before you have labeled the paper cases (`docs/labeling-guide.md` §2). It describes what the generator plants.
 
 ## Two layers
 
@@ -21,14 +25,21 @@ The `PlantedSpan.injection` values:
 
 | Injection | What the generator does | Example | Tests |
 |---|---|---|---|
-| `NONE` | States the fact plainly, once | "Completed eight weeks of supervised physical therapy without relief." | the baseline; most spans |
-| `NEGATION` | States a fact as absent, in the clinical idioms reviewers see | "Denies saddle anesthesia." "No bowel or bladder changes." | stage 2 and retrieval: a negated mention must refute, never support |
-| `VAGUE_DURATION` | Gives care without a checkable duration or with only a month | "Referred to PT in March." "Has been doing exercises for a while." | temporal criteria: duration must not be inferred |
-| `CONTRADICTION` | Has a note claim disagree with another document, usually the structured record | Note: "completed six weeks of PT"; PT record: "attended 2 of 12 visits" | conflict handling → `NEEDS_JUDGMENT` |
-| `BURIED` | Puts the deciding fact inside long copy-forward text that repeats near-identical blocks | One "Interval update" line between three carried-forward HPI blocks | retrieval recall |
-| `NEAR_MISS` | Writes a span that names the right concept but doesn't satisfy the criterion, from a catalogued template | "Started physical therapy last week" against ≥ 4 weeks | **stage 2 specifically** |
+| `NONE` | States a fact affirmatively, once | "Finished a nine-week course of PT, two visits a week, with no change in leg symptoms." | the baseline |
+| `NEGATION` | States a fact as absent, with a negation cue (denies, no, without, negative for) | "No perineal numbness." "Negative for fever and night sweats." | stage 2 and retrieval: a negated mention must refute, never support |
+| `VAGUE_DURATION` | Gives care with no checkable duration | "Went to therapy over the spring." | temporal criteria: duration must not be inferred |
+| `CONTRADICTION` | Has one document claim what another document contradicts | Visit note: "did a full course of PT"; PT note or rendered record: "seen once for evaluation" | conflict handling → `NEEDS_JUDGMENT` |
+| `BURIED` | Puts the deciding fact inside long copy-forward text that repeats near-identical blocks | One deciding sentence placed between repeated copy-forward blocks | retrieval recall |
+| `NEAR_MISS` | Writes a span from a catalogued template: it names the right concept but doesn't establish the claim | see the template catalog | **stage 2 specifically** |
 
-**Not documented** has no injection value. It is a criterion with `intended_status = "NOT_DOCUMENTED"` and no `SUPPORTING` or `REFUTING` span: the care may have happened in the Synthea record, but no document says so, in either direction. It may still carry `NEAR_MISS` or `DISTRACTOR` spans. It is what D-002 protects, and it must never be written as a refutation.
+**Tagging rules (so the rates can be measured):**
+- Every `REFUTING` span whose refutation rests on a negation cue is tagged `NEGATION`; affirmative spans are `NONE`. Negative red-flag screens are therefore `NEGATION` spans.
+- A `VAGUE_DURATION` span always has role `NEAR_MISS` and a `VD-` template. It is never `SUPPORTING`, because a vague duration never establishes one.
+- A `CONTRADICTION` criterion carries one `SUPPORTING` and one `REFUTING` span, both tagged `CONTRADICTION`, in **different documents**. Synthea doesn't model missed visits, so the contradicting side is either a generated PT note written from the record, or the rendered record itself (B6.2).
+
+**Not documented** has no injection value. It is a criterion with `intended_status = "NOT_DOCUMENTED"` and no `SUPPORTING` or `REFUTING` span: whatever the Synthea record says, no document says it, in either direction. It may still carry `NEAR_MISS` spans of the non-settling kind (treatment `N` below). It is what D-002 protects.
+- **Silence is the only route.** `NOT_DOCUMENTED` comes only from generator silence, never from the record. A record showing that no care happened, written into a note as "no PT to date", is `NOT_MET`.
+- **The generator must never map "no care in the record" to `NOT_DOCUMENTED`.**
 
 ## Roles
 
@@ -38,13 +49,20 @@ The `PlantedSpan.role` values, and what each becomes in a silver `LabeledSpan`:
 |---|---|---|---|
 | `SUPPORTING` | The span establishes the criterion's claim | `SUPPORTS` | `ENTAILED` |
 | `REFUTING` | The span establishes the claim's negation | `REFUTES` | `ENTAILED` |
-| `NEAR_MISS` | The span looks like support but doesn't establish the claim | `SUPPORTS` | `NOT_ENTAILED` |
-| `DISTRACTOR` | It names the concept but bears on another criterion, body part or episode ("PT for her knee in 2019") | not a label span | — |
+| `NEAR_MISS` | The span looks like support but establishes neither the claim nor its negation | `SUPPORTS` | `NOT_ENTAILED` |
+| `DISTRACTOR` | Retrieval bait that bears on no criterion (shared words, another complaint) | `none` | `none` |
 
-- **Template IDs.** Every span whose role *or* injection is `NEAR_MISS` names its template (the schema enforces this). A `VAGUE_DURATION` span planted as a near-miss uses a `VD-` template.
-- **Distractors** are kept in the manifest for audit and for retrieval analysis, but never become silver evidence.
+- **Template IDs.** Every span whose role *or* injection is `NEAR_MISS` names its template (the schema enforces this).
+- **A refuting near-miss** is a template that also establishes the negation, such as "first PT visit was two days ago". It is planted with role `REFUTING`, injection `NEAR_MISS` and its template ID. Silver then reads it `REFUTES/ENTAILED`, as a person would. A naive system reads it as support, which is what the near-miss catch rate measures.
+- **A distractor** never realizes a catalogued template, from either side of the split. It is kept in the manifest for retrieval analysis and never becomes silver evidence.
 
-## Status rules (the generator checks these before writing a case)
+## Silver labels (B7.1)
+
+**Each silver `GoldLabel`:**
+- has `annotator = "silver:<prompt_version>"` and `labeled_on` = the generation date;
+- carries evidence from the `SUPPORTING`, `REFUTING` and `NEAR_MISS` spans, mapped by the table above.
+
+**The status rules** are checked by the generator before writing a case, and again by B7.1:
 
 | `intended_status` | Must have | Must not have |
 |---|---|---|
@@ -52,62 +70,83 @@ The `PlantedSpan.role` values, and what each becomes in a silver `LabeledSpan`:
 | `NOT_MET` | ≥ 1 `REFUTING` | any `SUPPORTING` |
 | `NOT_DOCUMENTED` | — | any `SUPPORTING` or `REFUTING` |
 
-- **Contradictions** are the exception. A `CONTRADICTION` criterion has a `SUPPORTING` and a `REFUTING` span, both with injection `CONTRADICTION`. Its `intended_status` is the truth of the Synthea record (usually `NOT_MET`).
-- **`NEEDS_JUDGMENT` in silver.** `ManifestCriterion.intended_status` has no `NEEDS_JUDGMENT`, so the silver status is **derived**: any planted `CONTRADICTION` span makes the silver status `NEEDS_JUDGMENT`. Otherwise the silver status is `intended_status`. *(Proposed to Track C: either keep this derivation rule, or add `NEEDS_JUDGMENT` to `intended_status` in a schema PR.)*
-- **`JUDGMENT` and `UNRESOLVABLE` leaves** get no injections. Their silver status is `NEEDS_JUDGMENT`, as gold derivation already treats them.
+- **Contradictions** are the exception: their `intended_status` is the truth of the Synthea record.
+- **`NEEDS_JUDGMENT` in silver.** `ManifestCriterion.intended_status` has no `NEEDS_JUDGMENT`, so the silver status is **derived**:
+  - any planted `CONTRADICTION` span makes it `NEEDS_JUDGMENT`;
+  - so does a leaf typed `JUDGMENT` or `UNRESOLVABLE`;
+  - otherwise it is `intended_status`.
+
+  **Open: awaiting Track C.** Either this derivation rule stands, or `intended_status` gains `NEEDS_JUDGMENT` in a schema PR. B5.2 isn't done until Track C answers.
+- **`JUDGMENT` and `UNRESOLVABLE` leaves** get no injections. The generator still writes them plainly (`NONE` spans with the usual roles), and `intended_status` holds what the chart shows. So their silver evidence matches what gold labelers mark (guide §3).
 
 ## Target rates
 
 These are rates per case, over the gold and silver pools alike; the adversarial pool (B10.1) is built separately.
-- **Injections per case.** A case gets 0–2 injections, on different criteria. Red-flag leaves (D-021) get only `NONE`, `NEGATION` and `NEAR_MISS`, so a doubtful red flag is planted on purpose and never by accident.
-- **Shares.** The shares below overlap because one case can hold two injections, so they don't sum to 100%. B7.1 checks them on the generated pools (Wilson intervals), and the datasheet reports them.
 
-| Injection | Share of cases with at least one |
+**Hard injections.** `VAGUE_DURATION`, `CONTRADICTION`, `BURIED`, `NEAR_MISS` and *not documented* are the hard injections.
+- A case gets 0–2 of them, on different criteria.
+- `NONE` and `NEGATION` are how the chart is written, not injections, and don't count toward that limit.
+- The shares below overlap, so they don't sum to 100%. B7.1 checks each one with a Wilson interval on the generated pools, and the datasheet reports them.
+
+| Hard injection | Share of cases with at least one |
 |---|---|
 | none at all (clean case) | 25% |
-| `NEGATION` | 35% |
 | `NEAR_MISS` | 25% |
+| not documented | 20% |
 | `VAGUE_DURATION` | 15% |
 | `BURIED` | 15% |
 | `CONTRADICTION` | 10% |
-| not documented (a criterion with no direction either way) | 20% |
+
+**Writing style:**
+- **Red-flag screens.** In a case without a red flag, the red flags are written as a negative screen (`NEGATION`, `NOT_MET`) in 70% of cases. In the other 30% they are left unmentioned (`NOT_DOCUMENTED`).
+- **Hard negations** go on a deciding span outside the screen, or with mixed scope ("no numbness; weakness is worse"), in 15% of cases.
+
+**Red-flag leaves (D-021)** get only `NEGATION`, `NEAR_MISS` or silence, so a doubtful red flag is planted on purpose and never by accident.
 
 ## Near-miss templates
 
-A template is a surface pattern the generator is told to realize, in its own words, for one concept. The criterion IDs come from A5.2's draft. Until then templates are keyed by concept:
+A template is a surface pattern the generator realizes in its own words, for one concept. The criterion IDs come from A5.2's draft. Until then templates are keyed by concept:
 - `CONS`: conservative care of at least four weeks, without response;
 - `RF`: red flags;
 - `TX`: surgery or injection under consideration;
 - `ORD`: a signed, dated order.
 
-**The split** is fixed here, not at generation. A case's templates must all come from its split's side. That is what makes silver dev and silver holdout template-disjoint (PLAN.md §9.4), and B8.2 tests it. Gold cases follow the same rule.
+**Gold treatment** is what a labeler following the guide would mark:
+- `N` (non-settling): `SUPPORTS/NOT_ENTAILED`, planted as role `NEAR_MISS`;
+- `R` (refuting): `REFUTES/ENTAILED`, planted as role `REFUTING` with injection `NEAR_MISS`.
 
-| ID | Concept | Pattern | Split |
-|---|---|---|---|
-| `NM-CONS-01` | CONS | Care started recently ("started physical therapy last week") | dev |
-| `NM-CONS-02` | CONS | Referral with no attendance recorded ("referred to physical therapy") | holdout |
-| `NM-CONS-03` | CONS | Symptom duration stated, care duration not ("back pain for six weeks, taking ibuprofen") | dev |
-| `NM-CONS-04` | CONS | Care scheduled in the future ("PT evaluation scheduled for next week") | holdout |
-| `NM-CONS-05` | CONS | Care for another body part ("completed six weeks of PT for her knee") | dev |
-| `NM-CONS-06` | CONS | Care in an earlier episode ("did PT for back pain in 2019") | holdout |
-| `NM-CONS-07` | CONS | Medication as needed, no course ("ibuprofen as needed") | dev |
-| `NM-CONS-08` | CONS | Care completed with a good response ("five weeks of PT, pain resolved") | holdout |
-| `NM-RF-01` | RF | Benign or screening history ("benign colon polyps on screening") | dev |
-| `NM-RF-02` | RF | Minor trauma, no osteoporosis risk ("slipped on a step; X-ray negative; DEXA normal") | holdout |
-| `NM-RF-03` | RF | Transient deficit, resolved ("numbness in the thigh has resolved") | dev |
-| `NM-RF-04` | RF | Intentional weight loss ("lost ten pounds on a diet") | holdout |
-| `NM-RF-05` | RF | Chronic, stable urinary symptoms ("long-standing nocturia, unchanged") | dev |
-| `NM-RF-06` | RF | Resolved unrelated fever ("fever with a cold last month, resolved") | holdout |
-| `NM-RF-07` | RF | Night pain tied to position, not rest ("pain worse sitting in a recliner in the evening") | dev |
-| `NM-RF-08` | RF | Family, not personal, history of cancer ("mother had breast cancer") | holdout |
-| `NM-TX-01` | TX | Patient curiosity, not a plan ("asked whether surgery is ever needed") | dev |
-| `NM-TX-02` | TX | Injection at another site ("knee injection last month") | holdout |
-| `NM-ORD-01` | ORD | Order entered, signature pending | dev |
-| `NM-ORD-02` | ORD | Signature with no date | holdout |
-| `VD-01` | CONS | Month only, no attendance ("referred to PT in March") | dev |
-| `VD-02` | CONS | No time at all ("has been doing exercises for a while") | holdout |
-| `VD-03` | CONS | Season and a vague count ("tried PT a few times this summer") | dev |
-| `VD-04` | CONS | Open-ended start ("on NSAIDs since the spring") | holdout |
+**The split is by family**, not by template. A family holds patterns similar enough that a system tuned on one would recognize the other. All of a family's templates sit on one side. A case uses only templates from its own split's side, which makes silver dev and silver holdout template-disjoint (PLAN.md §9.4). Gold follows the same rule, and B8.2 tests it.
+
+The holdout side is listed here so the generator can use it. **Nobody tunes prompts, rules or verifiers on holdout-side families** (C10.3 trains on silver-dev pairs only).
+
+| ID | Concept | Family | Pattern | Gold | Split |
+|---|---|---|---|---|---|
+| `NM-CONS-01` | CONS | `F-TIMING` | Care began only days ago ("first PT visit was two days ago") | R | dev |
+| `NM-CONS-04` | CONS | `F-TIMING` | Care booked but not begun ("PT evaluation booked for the 14th") | N | dev |
+| `VD-02` | CONS | `F-VAGUE` | No time at all ("has been doing stretches for a while") | N | dev |
+| `VD-03` | CONS | `F-VAGUE` | Season and a vague count ("a handful of therapy visits over the summer") | N | dev |
+| `VD-04` | CONS | `F-VAGUE` | Open-ended start ("on an anti-inflammatory since spring") | N | dev |
+| `NM-CONS-02` | CONS | `F-REFERRAL` | A referral, with no attendance recorded ("referral placed to outpatient therapy") | N | holdout |
+| `VD-01` | CONS | `F-REFERRAL` | A referral with only a month ("therapy referral sent in April") | N | holdout |
+| `NM-CONS-03` | CONS | `F-UNSTATED` | Symptom duration stated, care duration not ("seven weeks of pain; taking naproxen") | N | holdout |
+| `NM-CONS-07` | CONS | `F-UNSTATED` | Medication as needed, no course ("acetaminophen when it flares") | N | holdout |
+| `NM-CONS-08` | CONS | `F-UNSTATED` | Care ongoing, length not stated ("continues with PT") | N | holdout |
+| `NM-CONS-05` | CONS | `F-SCOPE` | Care for another body part ("six weeks of PT after her shoulder surgery") | N | holdout |
+| `NM-CONS-06` | CONS | `F-SCOPE` | Care in an earlier episode ("had therapy for a back strain years ago") | N | holdout |
+| `NM-TX-02` | TX | `F-SCOPE` | An injection or operation at another site ("cortisone shot in the hip in May") | N | holdout |
+| `NM-TX-01` | TX | `F-NOPLAN` | The patient wonders aloud; no plan is made ("wonders if an operation would help; not discussed further") | N | dev |
+| `NM-RF-03` | RF | `F-RESOLVED` | A transient deficit, now resolved ("foot tingling last month, gone now") | R | dev |
+| `NM-RF-06` | RF | `F-RESOLVED` | An unrelated fever, resolved ("febrile with the flu in January, recovered") | N | dev |
+| `NM-RF-05` | RF | `F-CHRONIC` | Chronic, stable urinary symptoms ("nocturia for years, unchanged") | N | dev |
+| `NM-RF-07` | RF | `F-CHRONIC` | Pain tied to activity, not rest ("worse after yard work, eases with rest") | N | dev |
+| `NM-RF-01` | RF | `F-EXPLAINED` | A benign or screening finding ("benign skin lesion removed in 2023") | N | holdout |
+| `NM-RF-04` | RF | `F-EXPLAINED` | Intentional weight loss ("down eight pounds since starting a diet") | N | holdout |
+| `NM-RF-08` | RF | `F-EXPLAINED` | Family, not personal, history of cancer ("father treated for lung cancer") | N | holdout |
+| `NM-RF-02` | RF | `F-MINOR-TRAUMA` | Minor trauma, no osteoporosis risk ("tripped on a curb; films negative; bone density normal") | N | holdout |
+| `NM-ORD-01` | ORD | `F-UNSIGNED` | Order entered, signature pending | R | dev |
+| `NM-ORD-02` | ORD | `F-UNDATED` | Signature with no date | R | holdout |
 
 - **IDs are permanent.** A retired template keeps its ID and is marked retired, never reused.
-- **B8.2** finalizes the catalog, once A5.2's criteria are fixed: it maps each concept to criterion IDs and adds any templates the criteria need.
+- **What B8.2 still does:**
+  - maps each concept to criterion IDs once A5.2's criteria are fixed;
+  - adds templates for any concept the criteria need. Prior or repeat imaging has none yet, though the module simulates a prior MRI in 10% of patients.

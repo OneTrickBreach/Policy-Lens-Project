@@ -65,6 +65,9 @@ def test_echoing_a_key_is_blocked():
         r"type C:\repo\.env",
         r"Get-Content .\.env",
         "python - <<'EOF'\nprint(open('.env').read())\nEOF",
+        "cat *",  # a bare glob in a shell command still matches .env (PowerShell, dotglob)
+        "python - <<'EOF'\nprint([p.read_text() for p in Path().glob('*')])\nEOF",
+        "python -c \"import glob; print(glob.glob('.e*'))\"",
     ],
 )
 def test_reading_the_env_file_is_blocked(command):
@@ -115,6 +118,11 @@ ALLOWED = [
     ("Bash", {"command": "uv run --env-file .env python scripts/llm_smoke.py"}),
     ("Bash", {"command": "git commit -F- <<'EOF'\nKeep .env out of git\nEOF"}),
     ("Bash", {"command": 'gh pr create --title "Guard .env" --body "Reads of .env are blocked"'}),
+    # Phase 1 review: in code, * is multiplication or unpacking, not a glob
+    ("Bash", {"command": 'python -c "print(2 * 3)"'}),
+    ("Bash", {"command": "uv run python - <<'EOF'\ncap = WORST * 5.5\nxs = [*a, *b]\nEOF"}),
+    ("Bash", {"command": "python - <<'EOF'\ndef f(*args, **kw):\n    return 2 ** 10\nEOF"}),
+    ("Bash", {"command": "python - <<'EOF'\nprint(sorted(Path('docs').glob('*.md')))\nEOF"}),
 ]
 
 

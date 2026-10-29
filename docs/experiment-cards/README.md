@@ -7,19 +7,20 @@ This folder holds the team assignment "Experiment Cards for the Architecture and
 
 **Status (Oct 28): final.** We presented card F2 in class on Oct 27, and no changes were requested there. No experiment has run yet. The decision rules were written on Oct 25, before any run, and the commit that adds this folder dates them.
 
-**What to submit on Canvas by Thu Oct 29:** [PolicyLens_Experiment_Cards.pdf](PolicyLens_Experiment_Cards.pdf). The handout says the cards are the submission.
+**What to submit on Canvas by Thu Oct 29:** [PolicyLens_Experiment_Cards_Deck.pdf](PolicyLens_Experiment_Cards_Deck.pdf), with its [.pptx](PolicyLens_Experiment_Cards_Deck.pptx) if Canvas takes a deck. It is a 39-slide deck covering all three cards, like last week's slides submission. It holds the same content as the report-style [PolicyLens_Experiment_Cards.pdf](PolicyLens_Experiment_Cards.pdf), which can go alongside it as the detailed version.
 
-The slides ([PDF](PolicyLens_Architecture_Seminar.pdf)) are the talk as presented on Oct 27. The cards were tightened after it, as their §9 lists: for example, F2's gate is now a Wilson lower bound. So attach the slides only if Canvas asks for them, labelled "as presented".
+The seminar slides ([PDF](PolicyLens_Architecture_Seminar.pdf)) are the F2 talk as presented on Oct 27. The cards were tightened after it, so those slides are not the submission.
 
 ## Files
 
 | File | What it is |
 |---|---|
-| [PolicyLens_Experiment_Cards.pdf](PolicyLens_Experiment_Cards.pdf) | **The submission.** It holds three cards (F1, F2, F3), each with its 12 fields and an empty comparison table, plus the shared design, the labeling plan, the person-with-AI check, the row owners, and the changes from earlier documents. |
+| [PolicyLens_Experiment_Cards_Deck.pdf](PolicyLens_Experiment_Cards_Deck.pdf), [.pptx](PolicyLens_Experiment_Cards_Deck.pptx) | **The submission deck**, with no speaker notes. It has 9 shared slides, 8 slides per card (cover, feature and Storyboard B, candidates, split and controls, metric and slice, error analysis and rule, fallback and debt, comparison table), and 6 closing slides. Built by `make_submission_deck.py`. |
+| [PolicyLens_Experiment_Cards.pdf](PolicyLens_Experiment_Cards.pdf) | The same cards as a report, in full detail. It holds three cards (F1, F2, F3), each with its 12 fields and an empty comparison table, plus the shared design, the labeling plan, the person-with-AI check, the row owners, and the changes from earlier documents. |
 | [PolicyLens_Architecture_Seminar.pptx](PolicyLens_Architecture_Seminar.pptx) | The 11-slide deck for the F2 talk, with a script for each slide in the speaker notes. A [PDF copy](PolicyLens_Architecture_Seminar.pdf) is alongside. |
 | [seminar-prep.md](seminar-prep.md) | Who presents which slides, the questions we're likely to get with answers, and a question bank for the peer questions we each have to ask. |
 | `main.tex`, `card-f1.tex`, `card-f2.tex`, `card-f3.tex`, `closing.tex`, `references.bib` | The LaTeX sources of the cards. |
-| `make_deck.py`, `img/storyboard-2-B.png` | The deck generator, and the F2 Storyboard B panels from the submitted Week 6 deck. |
+| `make_deck.py`, `make_submission_deck.py`, `img/` | The two deck generators. The submission deck reuses the seminar deck's style. `img/` holds the Storyboard B panels for F1, F2 and F3, taken from the submitted Week 6 deck. |
 
 ## The three cards at a glance
 

@@ -1,7 +1,7 @@
 {
   "date": "2026-10-29",
   "what": "B0, B1 and the v0 pipeline on the 7 hand-written fixture cases in tests/fixtures/pipeline.py, and the C8.4 retrieval ablation on them: synthetic test data written to exercise the code. NOT a result; never reported.",
-  "git_sha": "211b70b8791db8b7660a4d0c3f1f3795b63bff05",
+  "git_sha": "97561f5edf0aadcb9092c1933d80a4576a571983",
   "git_dirty": false,
   "red_flags": [
     "C1.red_flag"
@@ -166,38 +166,39 @@
   "pipeline": {
     "models": {
       "extraction": "nvidia/nemotron-3.5-lightning:free",
-      "retrieval": "k=5 pool=20 BAAI/bge-m3@5617a9f61b02:1024:bfloat16 BAAI/bge-reranker-v2-m3@953dc6f6f85a",
+      "retrieval": "hybrid_rerank k=5 pool=20 BAAI/bge-m3@5617a9f61b02:1024:bfloat16 BAAI/bge-reranker-v2-m3@953dc6f6f85a",
       "stage2": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli@b3546ea6b034"
     },
     "prompt_versions": {
       "extraction": "extract-v1",
+      "extraction_sampling": "3 samples: 0 at the model default, then temperature 0.7 with seeds 1-2",
       "stage2": "support-v0",
       "pipeline": "pipeline-v0"
     },
     "outcomes": {
-      "AUTO_APPROVE": 4,
-      "ESCALATE": 2,
+      "AUTO_APPROVE": 3,
+      "ESCALATE": 3,
       "INSUFFICIENT_DOCUMENTATION": 1
     },
-    "decision_accuracy": "7/7",
+    "decision_accuracy": "6/7",
     "evidence_recall": "16/18",
-    "false_approvals": "0/4",
-    "span_validity": "24/24",
+    "false_approvals": "0/3",
+    "span_validity": "25/25",
     "decisions": {
       "fx-01-clean": "AUTO_APPROVE",
       "fx-02-near-miss": "ESCALATE",
       "fx-03-negated-red-flag": "AUTO_APPROVE",
       "fx-04-red-flag": "AUTO_APPROVE",
       "fx-05-silent": "INSUFFICIENT_DOCUMENTATION",
-      "fx-06-copy-forward": "AUTO_APPROVE",
+      "fx-06-copy-forward": "ESCALATE",
       "fx-07-contradiction": "ESCALATE"
     },
     "trace": [
       {
         "cached": [
           true,
-          false,
-          false
+          true,
+          true
         ],
         "candidates_per_sample": [
           3,
@@ -236,8 +237,8 @@
       {
         "cached": [
           true,
-          false,
-          false
+          true,
+          true
         ],
         "candidates_per_sample": [
           3,
@@ -276,8 +277,8 @@
       {
         "cached": [
           true,
-          false,
-          false
+          true,
+          true
         ],
         "candidates_per_sample": [
           3,
@@ -315,9 +316,9 @@
       },
       {
         "cached": [
-          false,
-          false,
-          false
+          true,
+          true,
+          true
         ],
         "candidates_per_sample": [
           1,
@@ -355,9 +356,9 @@
       },
       {
         "cached": [
-          false,
-          false,
-          false
+          true,
+          true,
+          true
         ],
         "candidates_per_sample": [
           1,
@@ -395,13 +396,13 @@
       },
       {
         "cached": [
-          false,
-          false,
-          false
+          true,
+          true,
+          true
         ],
         "candidates_per_sample": [
           3,
-          0,
+          2,
           2
         ],
         "case_id": "fx-06-copy-forward",
@@ -416,27 +417,28 @@
         "sample_statuses": {
           "C1.red_flag": [
             "NOT_MET",
+            "NOT_MET",
             "NOT_DOCUMENTED"
           ],
           "C3.conservative": [
             "MET",
+            "NEEDS_JUDGMENT",
             "MET"
           ],
           "C4.radicular": [
             "MET",
+            "NOT_DOCUMENTED",
             "MET"
           ]
         },
-        "samples_failed": [
-          "unparseable answer: Extra data: line 2 column 1 (char 741)"
-        ],
+        "samples_failed": [],
         "unattributed": 0
       },
       {
         "cached": [
-          false,
-          false,
-          false
+          true,
+          true,
+          true
         ],
         "candidates_per_sample": [
           2,

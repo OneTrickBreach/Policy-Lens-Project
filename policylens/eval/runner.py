@@ -5,7 +5,8 @@ eval/holdout.py. Here, before anything is opened or written, the runner refuses:
 - a path into a folder named "holdout", or a file whose name says holdout, for any input,
   the output folder or the run name;
 - a file that is the holdout label file under another name (a hard link or a renamed
-  path), by comparing file identity only, never opening the holdout file;
+  path), by comparing file identity: os.stat reads the holdout file's metadata, never its
+  contents;
 - any case whose split isn't "dev".
 
 Each label pool (gold, silver, adversarial) is scored on its own cases, the ones whose
@@ -32,6 +33,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from policylens import config as paths
+from policylens import decide
 from policylens.baselines import b0_keywords, b1_naive, git_sha
 from policylens.config import REPO_ROOT, RESULTS_DIR
 from policylens.eval import metrics
@@ -41,8 +43,10 @@ from policylens.schemas import CriteriaTree, Decision, GoldLabel, PARequest
 
 SYSTEMS = ("b0", "b1")
 POOLS = ("gold", "silver", "adversarial")  # PARequest.pool
-_NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]*")
-# The guarded label files, compared by identity only (os.stat), never opened.
+# Letters, digits, '.', '_', '-'; not starting or ending with a dot (Windows drops a
+# trailing one when it makes the folder).
+_NAME = re.compile(r"[A-Za-z0-9](?:[A-Za-z0-9._-]*[A-Za-z0-9_-])?")
+# The guarded label files, compared by identity (os.stat metadata), never read.
 _GUARDED_FILES = (paths.GOLD_HOLDOUT, paths.SILVER_HOLDOUT)
 
 
@@ -88,7 +92,11 @@ def _read_jsonl(path: Path, model):
 def load(inputs: Inputs) -> tuple[CriteriaTree, list[PARequest], dict[str, list[GoldLabel]]]:
     if unknown := sorted(set(inputs.labels) - set(POOLS)):
         raise ValueError(f"label pools must be among {POOLS}, not {unknown}")
+    flags = inputs.red_flags
+    if isinstance(flags, str) or not all(isinstance(f, str) and f for f in flags):
+        raise TypeError(f"red_flags must be a list of leaf IDs, not {flags!r}")
     tree = CriteriaTree.model_validate_json(refuse_holdout(inputs.tree).read_text(encoding="utf-8"))
+    decide.check_red_flags(tree, flags)  # before any case is decided or any LLM call made
     cases = [c for path in inputs.cases for c in _read_jsonl(path, PARequest)]
     if not cases:
         raise ValueError("no cases to run")

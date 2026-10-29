@@ -26,7 +26,7 @@ def _fraction(p: dict) -> str:
 def _summary(out: Path) -> dict:
     config = json.loads((out / "config.json").read_text(encoding="utf-8"))
     gold = json.loads((out / "metrics.json").read_text(encoding="utf-8"))["pools"]["gold"]
-    trace = [json.loads(t) for t in (out / "trace.jsonl").read_text().splitlines()]
+    trace = [json.loads(t) for t in (out / "trace.jsonl").read_text(encoding="utf-8").splitlines()]
     return {
         "models": config["models"],
         "prompt_versions": config["prompt_versions"],
@@ -37,7 +37,9 @@ def _summary(out: Path) -> dict:
         "span_validity": _fraction(gold["span_validity"]),
         "decisions": {
             d["case_id"]: d["outcome"]
-            for d in map(json.loads, (out / "decisions.jsonl").read_text().splitlines())
+            for d in map(
+                json.loads, (out / "decisions.jsonl").read_text(encoding="utf-8").splitlines()
+            )
         },
         "trace": trace,
     }

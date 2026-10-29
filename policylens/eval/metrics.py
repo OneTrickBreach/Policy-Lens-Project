@@ -13,6 +13,7 @@ from collections.abc import Collection, Mapping, Sequence
 
 from policylens.eval.derive import resolve
 from policylens.eval.wilson import Proportion, wilson
+from policylens.retrieval.chunk import units
 from policylens.schemas import (
     CriteriaTree,
     Decision,
@@ -85,7 +86,10 @@ def decision_accuracy(
 # ---- Span metrics ---------------------------------------------------------------------------
 
 MIN_GOLD_COVERED = 0.5  # of the gold span's length
-MIN_SPAN_ON_GOLD = 0.25  # of the system span's length: a whole-document span doesn't count
+# Beyond the gold quote's own sentences, a system span must be at least this much gold, so
+# a whole-note citation doesn't count. Citing the sentence that holds a short gold phrase
+# always counts: B0 and B1 both cite whole sentences.
+MIN_SPAN_ON_GOLD = 0.25
 
 
 def _occurrences(text: str, quote: str) -> list[tuple[int, int]]:
@@ -96,18 +100,29 @@ def _occurrences(text: str, quote: str) -> list[tuple[int, int]]:
     return out
 
 
+def _sentences_around(text: str, start: int, end: int) -> tuple[int, int]:
+    """From the start of the first sentence or line the span touches to the end of its last."""
+    touched = [(s, e) for s, e in units(text, max_chars=len(text) + 1) if s < end and e > start]
+    if not touched:
+        return start, end
+    return min(start, touched[0][0]), max(end, touched[-1][1])
+
+
 def _recovered(gold_span: SourceSpan, found: Sequence[SourceSpan], text: str) -> bool:
-    """A system span in the same document covers at least half of the gold quote, at any
-    of the places that quote occurs, and at least a quarter of that span is the gold quote."""
+    """A system span in the same document covers at least half of the gold quote, at any of
+    the places that quote occurs, and either stays within the gold quote's own sentences or
+    is at least a quarter gold."""
     places = _occurrences(text, gold_span.quote) or [(gold_span.start_char, gold_span.end_char)]
     for start, end in places:
+        lo, hi = _sentences_around(text, start, end)
         for s in found:
             if s.document_id != gold_span.document_id:
                 continue
             overlap = min(end, s.end_char) - max(start, s.start_char)
-            if overlap >= MIN_GOLD_COVERED * (end - start) and overlap >= MIN_SPAN_ON_GOLD * (
-                s.end_char - s.start_char
-            ):
+            if overlap < MIN_GOLD_COVERED * (end - start):
+                continue
+            within = lo <= s.start_char and s.end_char <= hi
+            if within or overlap >= MIN_SPAN_ON_GOLD * (s.end_char - s.start_char):
                 return True
     return False
 
@@ -121,8 +136,10 @@ def evidence_recall(
     label of each (case, criterion): one per criterion however many people labeled it
     (derive.resolve). A gold span is recovered when the decision's result for the same
     criterion holds a stage-1-verified span, of either stance, in the same document, covering
-    at least half the gold quote, at any occurrence of that quote, with at least a quarter of
-    the system span on it. Any occurrence counts because stage 1 places an offset-less quote
+    at least half the gold quote, at any occurrence of that quote, and either staying within
+    the gold quote's own sentences or lines (so citing the sentence that holds a short gold
+    phrase counts) or lying at least a quarter on the gold quote (so citing a whole note
+    doesn't). Any occurrence counts because stage 1 places an offset-less quote
     at its first one, and copy-forward text repeats sentences (docs/specs/verify-span.md).
     Whether the stance and verdict are right is support precision's job. Target >= 0.85."""
     labels = list(resolve(gold).values())

@@ -129,5 +129,16 @@ def test_an_item_for_an_unknown_criterion_leaves_no_silence_behind():
     result = run_case(case, spoiled)
     assert result.extraction.unattributed == 1
     statuses = {r.criterion_id: r.status for r in result.decision.criterion_results}
-    assert statuses[fx.CONSERVATIVE] == "NEEDS_JUDGMENT"  # would have read as silence
-    assert statuses[fx.RADICULAR] == "MET"  # its own evidence still counts
+    assert set(statuses.values()) == {"NEEDS_JUDGMENT"}  # it could have been about any one
+    assert result.decision.outcome == "ESCALATE"
+
+
+def test_a_lost_refutation_with_an_unknown_criterion_cannot_auto_approve():
+    # Re-check: in fx-07 the discharge note's refutation tagged "C3" left conservative care
+    # MET, and the case auto-approved; gold says escalate.
+    case = next(c for c in fx.cases() if c.case_id == "fx-07-contradiction")
+    labels = [g for g in fx.gold() if g.case_id == case.case_id]
+    quote = ("Physical therapy discharge: attended 2 of 12 scheduled visits, then stopped "
+             "coming.")  # fmt: skip
+    result = run_case(case, Garbled(labels, quote, criterion_id="C3"))
+    assert result.decision.outcome == "ESCALATE"

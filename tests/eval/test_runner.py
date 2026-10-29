@@ -165,6 +165,29 @@ def test_a_holdout_label_file_under_another_name_is_refused(files, tmp_path, mon
                    commit="abc1234", now=NOW)  # fmt: skip
 
 
+@pytest.mark.parametrize(
+    ("flags", "error"), [("", TypeError), ("C1.red_flag", TypeError), (["C9.nope"], ValueError)]
+)
+def test_bad_red_flags_fail_before_any_llm_call(files, tmp_path, flags, error):
+    # Re-check: "" silently meant no red flags, and a bad ID surfaced only after a B1 call.
+    class Counting(PerCase):
+        calls = 0
+
+        def generate(self, messages, **kwargs):
+            Counting.calls += 1
+            return super().generate(messages, **kwargs)
+
+    with pytest.raises(error):
+        runner.run("b1", inputs(files, red_flags=flags), name="x", out_root=tmp_path,
+                   client=Counting(), commit="abc1234", now=NOW)  # fmt: skip
+    assert Counting.calls == 0
+
+
+def test_a_run_name_ending_in_a_dot_is_refused(files, tmp_path):
+    with pytest.raises(ValueError, match="run name"):
+        runner.run("b0", inputs(files), name="b0.", out_root=tmp_path, commit="a" * 7, now=NOW)
+
+
 def test_red_flags_are_required_and_recorded(files, tmp_path):
     with pytest.raises(TypeError):
         Inputs(tree=files["tree"], cases=[files["cases"]])  # no red_flags

@@ -2,6 +2,7 @@
 
 from policylens.decide.aggregate import (
     ALWAYS_ESCALATE,
+    check_red_flags,
     leaf_status,
     missing_for_a_path,
     outcome,
@@ -12,6 +13,7 @@ from policylens.decide.aggregate import (
 
 __all__ = [
     "ALWAYS_ESCALATE",
+    "check_red_flags",
     "leaf_status",
     "missing_for_a_path",
     "outcome",

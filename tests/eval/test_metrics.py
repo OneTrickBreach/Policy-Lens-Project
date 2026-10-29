@@ -184,6 +184,19 @@ def test_a_span_much_longer_than_the_gold_quote_does_not_count():
     assert _one_case(text, at, (at - 12, at + length), length) == 1  # the sentence, and a bit
 
 
+def test_citing_the_sentence_that_holds_a_short_gold_phrase_counts():
+    # Re-check: the quarter rule rejected B0's and B1's normal sentence-level citations.
+    sentence = ("Exam today shows a positive straight leg raise on the right at forty degrees, "
+                "with decreased sensation over the lateral foot.")  # fmt: skip
+    text = "Chief complaint: back pain. " + sentence + " Plan: MRI."
+    at, length = text.index("positive straight leg raise"), len("positive straight leg raise")
+    whole = (text.index("Exam"), text.index("Exam") + len(sentence))
+    assert _one_case(text, at, whole, length) == 1
+    long_note = "Seen today. " * 30 + text + " Plan unchanged." * 30
+    at = long_note.index("positive straight")
+    assert _one_case(long_note, at, (0, len(long_note)), length) == 0  # still not the note
+
+
 def _labels(spans_by_annotator, adjudicator=None):
     doc = Document.build(kind="note", owner_id="m", text="Six weeks of PT. No relief.",
                          source="pt", case_id="m")  # fmt: skip

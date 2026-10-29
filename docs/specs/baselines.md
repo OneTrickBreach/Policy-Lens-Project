@@ -69,7 +69,7 @@ No AI and no retrieval. For each leaf, a **rule**:
 - **Failure.** If the call fails or its answer can't be read, every criterion of the case is `NEEDS_JUDGMENT`, so the case escalates. A failure is never read as silence (D-002). A missing cache entry offline, the daily free limit or a paid-model refusal stops the whole run instead, because it would fail every case alike.
 - **Dropped items aren't silence either.** Some items in an answer are unusable: an unknown passage, an empty quote, a bad stance, or a non-string ID.
   - If such an item names a criterion, that criterion becomes `NEEDS_JUDGMENT`: it might have been the refutation.
-  - If it names no known criterion, every criterion that would otherwise read as `NOT_DOCUMENTED` becomes `NEEDS_JUDGMENT`.
+  - If it names no known criterion, it could have been a refutation of a criterion that now reads `MET`. So every criterion becomes `NEEDS_JUDGMENT`, and the case escalates and never auto-approves on a lost refutation.
   - Stage-1 rejections are different. An unverifiable quote is no evidence (§5).
 - **Model.** B1 runs the free fast extraction model (`--extraction-role`, default `extraction_fast`). PolicyLens's extraction model is still undecided (D-017). Once it is chosen, B1 should run the same role, so that B1 versus PolicyLens compares architectures, not models. Until then, any comparison has to say the models differ.
 - **What B1 is expected to get wrong.** It takes the model's word for every verified span. On the fixtures it cited "patient reports completing six weeks of PT" and missed the discharge note saying 2 of 12 visits, so it approved a contradiction. Stage 2 and the three extraction samples (Phase 3) are there to catch that.

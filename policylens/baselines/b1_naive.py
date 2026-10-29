@@ -56,18 +56,15 @@ def _status(leaf: Criterion, evidence: list[Evidence], extraction: Extraction) -
     """A criterion the answer said something about, that we couldn't use, needs a person.
 
     - The call failed: every criterion.
+    - An item named no known criterion: it could have been a refutation of a criterion that
+      now reads MET, or support for one that reads as silence, so every criterion.
     - An item for this criterion was dropped (unknown passage, empty quote, bad stance): it
       might have been the refutation, so this criterion, whatever else it got.
-    - An item named no known criterion: it could have been about any of them, so every
-      criterion that would otherwise read as silence.
     Stage-1 rejections are different: an unverifiable quote is no evidence (§5).
     """
-    if extraction.failed or leaf.id in extraction.dropped:
+    if extraction.failed or extraction.unattributed or leaf.id in extraction.dropped:
         return "NEEDS_JUDGMENT"
-    status = decide.leaf_status(leaf, evidence)
-    if extraction.unattributed and status == "NOT_DOCUMENTED":
-        return "NEEDS_JUDGMENT"
-    return status
+    return decide.leaf_status(leaf, evidence)
 
 
 def _accepted(e: Evidence) -> Evidence:

@@ -54,7 +54,8 @@ Labels are criterion-level only. A case's gold outcome is the §5 tree walk (`de
 - **Gold spans.** Only the spans labelled `ENTAILED`, on the resolved label of each (case, criterion). A near-miss isn't evidence, and three annotators count once.
 - **A span is recovered** when the system's result for that criterion holds a stage-1-verified span, of either stance, in the same document, that:
   - covers at least half of the gold quote, at **any** occurrence of it. Copy-forward text repeats sentences, and stage 1 places an offset-less quote at its first occurrence;
-  - lies at least a quarter on the gold quote, so citing a whole note doesn't count.
+  - stays within the sentences or lines the gold quote sits in, or else lies at least a quarter on the gold quote. So citing the sentence that holds a short gold phrase counts (B0 and B1 both cite whole sentences), and citing a whole note doesn't.
+- **A known limit.** When annotators agree on a status, only the spans of the one whose name sorts first are used. Another annotator's extra spans are ignored, not unioned, so the 30 shared cases should have their spans reconciled at agreement time (B7.2).
 
 Every proportion carries a Wilson 95% interval. The others in §11.1 are signatures with their definitions in `metrics.py`, completed in C9.1:
 - support precision;

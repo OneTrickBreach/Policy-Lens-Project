@@ -17,12 +17,11 @@ from typing import Protocol
 
 import numpy as np
 
+from policylens import local_models
 from policylens.config import EMBEDDING_CACHE_DIR
 from policylens.retrieval.bm25 import Hit
 from policylens.retrieval.chunk import Chunk, chunk_case
 from policylens.schemas import PARequest
-
-BGE_M3 = "BAAI/bge-m3"
 
 
 class Embedder(Protocol):
@@ -34,20 +33,22 @@ class Embedder(Protocol):
 
 
 class SentenceTransformerEmbedder:
-    """BGE-M3's dense vectors through sentence-transformers, bf16 on the GPU."""
+    """BGE-M3's dense vectors through sentence-transformers, bf16 on the GPU.
+
+    Loads the pinned snapshot from local_models (role "embedder") and never downloads."""
 
     def __init__(
         self,
-        model_id: str = BGE_M3,
+        role: str = "embedder",
         *,
-        revision: str | None = None,
         device: str | None = None,
         batch_size: int = 16,
         max_seq_length: int = 1024,
     ):
-        self.model_id, self.revision = model_id, revision
-        self.device, self.batch_size, self.max_seq_length = device, batch_size, max_seq_length
-        self.name = f"{model_id}@{revision or 'main'}:{max_seq_length}"
+        m = local_models.MODELS[role]
+        self.role, self.device = role, device
+        self.batch_size, self.max_seq_length = batch_size, max_seq_length
+        self.name = f"{m.repo}@{m.revision[:12]}:{max_seq_length}"
         self._model = None
 
     def _load(self):
@@ -58,7 +59,7 @@ class SentenceTransformerEmbedder:
             device = self.device or ("cuda" if torch.cuda.is_available() else "cpu")
             kwargs = {"dtype": torch.bfloat16} if device.startswith("cuda") else {}
             self._model = SentenceTransformer(
-                self.model_id, revision=self.revision, device=device, model_kwargs=kwargs
+                str(local_models.path(self.role)), device=device, model_kwargs=kwargs
             )
             self._model.max_seq_length = self.max_seq_length
         return self._model

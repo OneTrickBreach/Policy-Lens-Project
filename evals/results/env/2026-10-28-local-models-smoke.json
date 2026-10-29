@@ -1,0 +1,349 @@
+{
+  "date": "2026-10-28",
+  "machine": {
+    "gpu": "NVIDIA GeForce RTX 5070 Ti Laptop GPU",
+    "capability": "12.0",
+    "vram_total_mb": 12199,
+    "torch": "2.11.0+cu128",
+    "cuda": "12.8",
+    "python": "3.12.10"
+  },
+  "pairs": [
+    {
+      "span": "Completed six weeks of supervised physical therapy with minimal improvement.",
+      "claim": "The patient completed at least four weeks of conservative management.",
+      "expected": "ENTAILED",
+      "tests": "plain support"
+    },
+    {
+      "span": "Started physical therapy last week.",
+      "claim": "The patient completed at least four weeks of conservative management.",
+      "expected": "NOT_ENTAILED",
+      "tests": "near-miss: duration too short"
+    },
+    {
+      "span": "Referred to PT in March.",
+      "claim": "The patient completed at least four weeks of conservative management.",
+      "expected": "NOT_ENTAILED",
+      "tests": "vague duration"
+    },
+    {
+      "span": "Patient denies saddle anesthesia and any bowel or bladder dysfunction.",
+      "claim": "The patient has saddle anesthesia.",
+      "expected": "CONTRADICTED",
+      "tests": "negation"
+    },
+    {
+      "span": "No history of cancer. Never smoker.",
+      "claim": "The patient has a history of cancer.",
+      "expected": "CONTRADICTED",
+      "tests": "negation"
+    },
+    {
+      "span": "Progressive weakness of left ankle dorsiflexion, worse over two weeks.",
+      "claim": "The patient has a progressive neurological deficit.",
+      "expected": "ENTAILED",
+      "tests": "red flag"
+    },
+    {
+      "span": "Pain radiates down the right leg below the knee; straight leg raise positive at 40 degrees.",
+      "claim": "The patient has signs of lumbar radiculopathy.",
+      "expected": "ENTAILED",
+      "tests": "paraphrase"
+    },
+    {
+      "span": "Blood pressure 128/82, afebrile, ambulating without assistance.",
+      "claim": "The patient has signs of lumbar radiculopathy.",
+      "expected": "NOT_ENTAILED",
+      "tests": "unrelated"
+    }
+  ],
+  "models": {
+    "embedder": {
+      "repo": "BAAI/bge-m3",
+      "revision": "5617a9f61b028005a4858fdac845db406aefb181",
+      "license": "MIT",
+      "dtype": "bfloat16",
+      "load_seconds": 2.16,
+      "vram_before_load_mb": 0.0,
+      "vram_weights_mb": 1083.0,
+      "vram_peak_mb": 1100.4,
+      "pairs_per_second_batch8": 632.3,
+      "latency_one_pair_ms": 10.7,
+      "outputs": [
+        {
+          "pair": "plain support",
+          "cosine": 0.666
+        },
+        {
+          "pair": "near-miss: duration too short",
+          "cosine": 0.682
+        },
+        {
+          "pair": "vague duration",
+          "cosine": 0.512
+        },
+        {
+          "pair": "negation",
+          "cosine": 0.717
+        },
+        {
+          "pair": "negation",
+          "cosine": 0.655
+        },
+        {
+          "pair": "red flag",
+          "cosine": 0.641
+        },
+        {
+          "pair": "paraphrase",
+          "cosine": 0.636
+        },
+        {
+          "pair": "unrelated",
+          "cosine": 0.527
+        }
+      ]
+    },
+    "reranker": {
+      "repo": "BAAI/bge-reranker-v2-m3",
+      "revision": "953dc6f6f85a1b2dbfca4c34a2796e7dde08d41e",
+      "license": "Apache-2.0",
+      "dtype": "bfloat16",
+      "load_seconds": 2.96,
+      "vram_before_load_mb": 9.1,
+      "vram_weights_mb": 1083.1,
+      "vram_peak_mb": 1089.6,
+      "pairs_per_second_batch8": 691.0,
+      "latency_one_pair_ms": 9.0,
+      "outputs": [
+        {
+          "pair": "plain support",
+          "score": 0.002
+        },
+        {
+          "pair": "near-miss: duration too short",
+          "score": 0.0
+        },
+        {
+          "pair": "vague duration",
+          "score": 0.0
+        },
+        {
+          "pair": "negation",
+          "score": 0.0
+        },
+        {
+          "pair": "negation",
+          "score": 0.0
+        },
+        {
+          "pair": "red flag",
+          "score": 0.036
+        },
+        {
+          "pair": "paraphrase",
+          "score": 0.076
+        },
+        {
+          "pair": "unrelated",
+          "score": 0.0
+        }
+      ]
+    },
+    "nli_large": {
+      "repo": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
+      "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
+      "license": "MIT",
+      "dtype": "bfloat16",
+      "load_seconds": 1.38,
+      "vram_before_load_mb": 9.1,
+      "vram_weights_mb": 829.8,
+      "vram_peak_mb": 865.0,
+      "pairs_per_second_batch8": 355.3,
+      "latency_one_pair_ms": 21.3,
+      "outputs": [
+        {
+          "pair": "plain support",
+          "expected": "ENTAILED",
+          "predicted": "ENTAILED",
+          "probs": {
+            "entailment": 0.949,
+            "neutral": 0.048,
+            "contradiction": 0.004
+          }
+        },
+        {
+          "pair": "near-miss: duration too short",
+          "expected": "NOT_ENTAILED",
+          "predicted": "NOT_ENTAILED",
+          "probs": {
+            "entailment": 0.018,
+            "neutral": 0.977,
+            "contradiction": 0.005
+          }
+        },
+        {
+          "pair": "vague duration",
+          "expected": "NOT_ENTAILED",
+          "predicted": "NOT_ENTAILED",
+          "probs": {
+            "entailment": 0.003,
+            "neutral": 0.995,
+            "contradiction": 0.001
+          }
+        },
+        {
+          "pair": "negation",
+          "expected": "CONTRADICTED",
+          "predicted": "CONTRADICTED",
+          "probs": {
+            "entailment": 0.058,
+            "neutral": 0.035,
+            "contradiction": 0.906
+          }
+        },
+        {
+          "pair": "negation",
+          "expected": "CONTRADICTED",
+          "predicted": "CONTRADICTED",
+          "probs": {
+            "entailment": 0.001,
+            "neutral": 0.0,
+            "contradiction": 0.999
+          }
+        },
+        {
+          "pair": "red flag",
+          "expected": "ENTAILED",
+          "predicted": "NOT_ENTAILED",
+          "probs": {
+            "entailment": 0.0,
+            "neutral": 0.999,
+            "contradiction": 0.0
+          }
+        },
+        {
+          "pair": "paraphrase",
+          "expected": "ENTAILED",
+          "predicted": "NOT_ENTAILED",
+          "probs": {
+            "entailment": 0.001,
+            "neutral": 0.999,
+            "contradiction": 0.001
+          }
+        },
+        {
+          "pair": "unrelated",
+          "expected": "NOT_ENTAILED",
+          "predicted": "NOT_ENTAILED",
+          "probs": {
+            "entailment": 0.0,
+            "neutral": 1.0,
+            "contradiction": 0.0
+          }
+        }
+      ],
+      "agreement_with_expected": "6/8",
+      "accept_reject_agreement": "6/8",
+      "bf16_vs_fp32_max_prob_diff": 0.008
+    },
+    "nli_base": {
+      "repo": "MoritzLaurer/DeBERTa-v3-base-mnli-fever-anli",
+      "revision": "6f5cf0a2b59cabb106aca4c287eed12e357e90eb",
+      "license": "MIT",
+      "dtype": "bfloat16",
+      "load_seconds": 0.79,
+      "vram_before_load_mb": 9.1,
+      "vram_weights_mb": 358.9,
+      "vram_peak_mb": 380.8,
+      "pairs_per_second_batch8": 623.1,
+      "latency_one_pair_ms": 11.1,
+      "outputs": [
+        {
+          "pair": "plain support",
+          "expected": "ENTAILED",
+          "predicted": "ENTAILED",
+          "probs": {
+            "entailment": 0.968,
+            "neutral": 0.03,
+            "contradiction": 0.003
+          }
+        },
+        {
+          "pair": "near-miss: duration too short",
+          "expected": "NOT_ENTAILED",
+          "predicted": "CONTRADICTED",
+          "probs": {
+            "entailment": 0.002,
+            "neutral": 0.012,
+            "contradiction": 0.987
+          }
+        },
+        {
+          "pair": "vague duration",
+          "expected": "NOT_ENTAILED",
+          "predicted": "NOT_ENTAILED",
+          "probs": {
+            "entailment": 0.001,
+            "neutral": 0.991,
+            "contradiction": 0.008
+          }
+        },
+        {
+          "pair": "negation",
+          "expected": "CONTRADICTED",
+          "predicted": "CONTRADICTED",
+          "probs": {
+            "entailment": 0.008,
+            "neutral": 0.096,
+            "contradiction": 0.895
+          }
+        },
+        {
+          "pair": "negation",
+          "expected": "CONTRADICTED",
+          "predicted": "CONTRADICTED",
+          "probs": {
+            "entailment": 0.0,
+            "neutral": 0.001,
+            "contradiction": 0.999
+          }
+        },
+        {
+          "pair": "red flag",
+          "expected": "ENTAILED",
+          "predicted": "NOT_ENTAILED",
+          "probs": {
+            "entailment": 0.003,
+            "neutral": 0.992,
+            "contradiction": 0.005
+          }
+        },
+        {
+          "pair": "paraphrase",
+          "expected": "ENTAILED",
+          "predicted": "NOT_ENTAILED",
+          "probs": {
+            "entailment": 0.01,
+            "neutral": 0.982,
+            "contradiction": 0.008
+          }
+        },
+        {
+          "pair": "unrelated",
+          "expected": "NOT_ENTAILED",
+          "predicted": "NOT_ENTAILED",
+          "probs": {
+            "entailment": 0.005,
+            "neutral": 0.99,
+            "contradiction": 0.005
+          }
+        }
+      ],
+      "agreement_with_expected": "5/8",
+      "accept_reject_agreement": "6/8",
+      "bf16_vs_fp32_max_prob_diff": 0.003
+    }
+  }
+}

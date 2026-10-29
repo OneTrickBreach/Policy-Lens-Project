@@ -1,8 +1,8 @@
 # D-023: Note generation uses the paid Gemma 4 31B endpoint, with spending guards
 
-- **Status:** Accepted
+- **Status:** Proposed. The code enforces it since Oct 28, but D-017 makes paying a team decision, so it is Accepted once Track A and Track B confirm in the group.
 - **Date:** 2026-10-28
-- **Decided by:** Track C (owner of the LLM client), for the team; the team is told in the group
+- **Decided by:** Track C (owner of the LLM client); awaiting Track A and Track B
 
 ## Context
 - **Free Gemma failed.** The free Gemma 4 31B runs on one Google AI Studio account, shared by every OpenRouter user. On Oct 28 it answered HTTP 429 to every request (D-017), so the note generator (B6.3) couldn't rely on it.
@@ -15,7 +15,7 @@
 - Every paid call is guarded in `policylens/llm/`:
   - each call site passes `allow_paid=True`;
   - routing caps the price at $0.20/M input and $0.40/M output, and accepts bf16, fp16 or fp8 weights only, never fp4;
-  - a process stops paying after `POLICYLENS_MAX_SPEND_USD` (default $0.50);
+  - a process never commits more than `POLICYLENS_MAX_SPEND_USD` (default $0.50). Each attempt reserves its worst case, at the ceiling price with `max_tokens` (which paid calls must set), before it is sent;
   - every request is logged with its cost.
 
 ## Alternatives considered

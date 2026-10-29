@@ -18,6 +18,7 @@ import time
 from collections import deque
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
+from functools import partial
 from pathlib import Path
 
 import httpx
@@ -34,6 +35,9 @@ HEADERS = {
     "X-Title": "PolicyLens",
 }
 RETRY_STATUS = {408, 429, 500, 502, 503, 504, 520, 524, 529}
+# Failures that may have reached a provider and been billed: a paid attempt that ends in
+# one of these is charged its worst case. Rate limits and other 4xx are refused unbilled.
+MAYBE_BILLED = {408, 500, 502, 503, 504, 520, 524, 529}
 
 
 class LLMError(RuntimeError):
@@ -112,11 +116,14 @@ class OpenRouterClient:
         offline: bool | None = None,
         max_spend_usd: float | None = None,
         ledger: Path | None = None,
+        budget: spend.Budget | None = None,
     ):
         self._api_key = api_key
         self.cache = cache or DiskCache()
         self.max_spend_usd = spend.max_spend_from_env() if max_spend_usd is None else max_spend_usd
-        self.spent = 0.0  # dollars on paid models, this process
+        # Shared by every client in the process unless a test passes its own.
+        self.budget = spend.PROCESS_BUDGET if budget is None else budget
+        self.spent = 0.0  # dollars this client was charged on paid models
         self.ledger = ledger or self.cache.root / "spend.jsonl"
         self.max_retries = max_retries
         self.max_upstream_retries = max_upstream_retries
@@ -213,6 +220,10 @@ class OpenRouterClient:
                     f"{model_id} has no price ceiling in models.ROUTING, so the team hasn't "
                     "approved paying for it. Record the decision first."
                 )
+            if max_tokens is None:
+                raise PaidModelError(
+                    f"A paid call to {model_id} must set max_tokens: it bounds the cost."
+                )
             body["provider"] = models.ROUTING[model_id]
         response = self._send(body, model_id, prompt_version)
         self.cache.put(
@@ -235,17 +246,28 @@ class OpenRouterClient:
 
     def _send(self, body: dict, model_id: str, prompt_version: str) -> dict:
         headers = {**HEADERS, "Authorization": f"Bearer {self._key()}"}
+        paid = not models.is_free(model_id)
+        worst = spend.worst_case_cost(model_id, body["messages"], body["max_tokens"]) if paid else 0
+        charge = partial(self._charge, model_id, prompt_version, worst)
         last, last_wait, upstream = "no attempt made", None, 0
         for attempt in range(self.max_retries + 1):
             if attempt:
                 self.sleep(self._backoff(attempt, last_wait))
             last_wait = None
-            self._check_budget(model_id)  # before every attempt: a retry can cost too
+            if paid:
+                self._reserve(worst)  # before every attempt: a retry can cost too
             self.limiter.wait()
             try:
                 r = self._http.post(API_URL, json=body, headers=headers)
+            except (httpx.ConnectError, httpx.ConnectTimeout) as e:
+                charge(type(e).__name__, {}, (0.0, False), sent=False)  # never left this machine
+                last = type(e).__name__
+                log.warning("OpenRouter %s on %s, attempt %d", last, model_id, attempt + 1)
+                continue
             except httpx.TransportError as e:
-                last = f"{type(e).__name__}"
+                # It may have reached a provider, which bills a request its client abandons.
+                charge(type(e).__name__, {}, (worst, True))
+                last = type(e).__name__
                 log.warning("OpenRouter %s on %s, attempt %d", last, model_id, attempt + 1)
                 continue
             data = _json(r)
@@ -253,7 +275,10 @@ class OpenRouterClient:
             status = r.status_code if r.status_code != 200 or not error else _code(error)
             if status == 200:
                 kind, parsed = _parse(data, model_id)
-                self._record(model_id, prompt_version, data, kind)
+                usage = data.get("usage") if isinstance(data, dict) else None
+                charge(
+                    kind, data, spend.cost_of(usage if isinstance(usage, dict) else {}, model_id)
+                )
                 if kind == "ok":
                     return parsed
                 if kind == "truncated":
@@ -265,6 +290,9 @@ class OpenRouterClient:
                     raise LLMError(f"{model_id} stopped with finish_reason {parsed!r}")
                 last = "an empty completion"
                 continue
+            charge(
+                f"http_{status}", data, (worst, True) if status in MAYBE_BILLED else (0.0, False)
+            )
             message = _message(error) or r.text[:300]
             if status == 429 and "per-day" in message.lower():
                 raise DailyLimitError(f"{model_id}: daily free-model limit reached ({message})")
@@ -282,25 +310,43 @@ class OpenRouterClient:
             log.warning("OpenRouter %s on %s, attempt %d", last, model_id, attempt + 1)
         raise LLMError(f"{model_id} failed after {self.max_retries + 1} attempts; last: {last}")
 
-    def _check_budget(self, model_id: str) -> None:
-        if models.is_free(model_id) or self.spent < self.max_spend_usd:
+    def _reserve(self, worst: float) -> None:
+        if self.budget.reserve(worst, self.max_spend_usd):
             return
-        spent = "an unknown amount" if math.isinf(self.spent) else f"${self.spent:.4f}"
+        spent = self.budget.spent
+        spent = "an unknown amount" if math.isinf(spent) else f"${spent:.4f}"
         raise SpendLimitError(
-            f"This process has spent {spent} on paid models, its cap is "
-            f"${self.max_spend_usd:.2f} (POLICYLENS_MAX_SPEND_USD). Raise it only with the "
-            "team's OK; scripts/llm_spend.py shows what the account has left."
+            f"This process has committed {spent} to paid models; another attempt (up to "
+            f"${worst:.4f}) would pass its cap of ${self.max_spend_usd:.2f} "
+            "(POLICYLENS_MAX_SPEND_USD). Raise it only with the team's OK; "
+            "scripts/llm_spend.py shows what the account has left."
         )
 
-    def _record(self, model_id: str, prompt_version: str, data: dict, kind: str) -> None:
-        """Log one completed request, and charge it to this process's budget.
+    def _charge(
+        self,
+        model_id: str,
+        prompt_version: str,
+        reserved: float,
+        outcome: str,
+        data,
+        cost: tuple[float, bool],
+        *,
+        sent: bool = True,
+    ) -> None:
+        """Settle one attempt against the budget and, if it was sent, log it.
 
-        Truncated, refused and empty completions are logged too: providers bill them.
+        Every attempt that reached the network is logged, free or paid, including errors and
+        truncated, refused or empty answers: providers bill those too. A cost of None in
+        the log means unknown; it stops this process's paid calls.
         """
+        dollars, estimated = cost
+        if not models.is_free(model_id):
+            self.budget.settle(reserved, dollars)
+            self.spent += dollars
+        if not sent:
+            return
         data = data if isinstance(data, dict) else {}
         usage = data.get("usage") if isinstance(data.get("usage"), dict) else {}
-        cost, estimated = spend.cost_of(usage, model_id)
-        self.spent += cost
         details = usage.get("completion_tokens_details") or {}
         spend.append(
             self.ledger,
@@ -310,15 +356,15 @@ class OpenRouterClient:
                 "model_served": data.get("model"),
                 "provider": data.get("provider"),
                 "prompt_version": prompt_version,
-                "outcome": kind,
+                "outcome": outcome,
                 "prompt_tokens": usage.get("prompt_tokens"),
                 "completion_tokens": usage.get("completion_tokens"),
                 "reasoning_tokens": details.get("reasoning_tokens"),
-                "cost": None if math.isinf(cost) else cost,
+                "cost": None if math.isinf(dollars) else dollars,
                 "cost_estimated": estimated,
             },
         )
-        if math.isinf(cost):
+        if math.isinf(dollars):
             log.warning("%s answered without usage; no more paid calls this process", model_id)
 
     @staticmethod

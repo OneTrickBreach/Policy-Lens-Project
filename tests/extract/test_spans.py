@@ -1,0 +1,139 @@
+"""Span extraction: the prompt, the parser and failure handling. Fake model: no network."""
+
+import json
+import re
+
+import pytest
+
+from policylens.extract import spans
+from policylens.extract.spans import Passage, build_messages, extract, number_passages, parse
+from policylens.llm import CacheMiss, DailyLimitError, LLMError, TruncatedError
+from policylens.retrieval import Chunk, Hit
+from tests.fixtures import pipeline as fx
+
+
+class Reply:
+    def __init__(self, text):
+        self.text, self.model_served, self.cached, self.usage = text, "fake", False, {}
+
+
+class FakeModel:
+    """Answers with a fixed text, or raises a fixed error, and records what it was sent."""
+
+    def __init__(self, answer="", error=None):
+        self.answer, self.error, self.calls = answer, error, []
+
+    def generate(self, messages, **kwargs):
+        self.calls.append((messages, kwargs))
+        if self.error:
+            raise self.error
+        return Reply(self.answer)
+
+
+DOC = "note:fx:abc"
+CHUNKS = [Chunk(DOC, 0, 21, "Six weeks of PT done."), Chunk(DOC, 40, 61, "Six weeks of PT done.")]
+PASSAGES = [Passage("P1", CHUNKS[0]), Passage("P2", CHUNKS[1])]
+LEAVES = [fx.CONSERVATIVE, fx.RADICULAR]
+
+
+def answer(*items):
+    return json.dumps({"evidence": [dict(zip(("criterion_id", "passage", "quote", "stance"), i,
+                                             strict=True)) for i in items]})  # fmt: skip
+
+
+def test_a_quote_is_placed_inside_the_passage_it_came_from():
+    # The sentence occurs twice (copy-forward); the model cited the second passage.
+    [c], problems = parse(answer((fx.CONSERVATIVE, "P2", "Six weeks of PT done.", "SUPPORTS")),
+                          LEAVES, PASSAGES)  # fmt: skip
+    assert (c.start_char, c.end_char, c.document_id, problems) == (40, 61, DOC, [])
+
+
+def test_a_quote_not_in_its_passage_keeps_no_offsets_for_stage_1_to_decide():
+    [c], _ = parse(answer((fx.CONSERVATIVE, "P1", "Six weeks of physical therapy", "SUPPORTS")),
+                   LEAVES, PASSAGES)  # fmt: skip
+    assert c.start_char is None and c.end_char is None
+
+
+@pytest.mark.parametrize(
+    ("item", "problem"),
+    [
+        (("C9.made_up", "P1", "Six weeks of PT done.", "SUPPORTS"), "unknown criterion"),
+        ((fx.CONSERVATIVE, "P7", "Six weeks of PT done.", "SUPPORTS"), "unknown passage"),
+        ((fx.CONSERVATIVE, "P1", "   ", "SUPPORTS"), "empty quote"),
+        ((fx.CONSERVATIVE, "P1", "Six weeks of PT done.", "MAYBE"), "stance"),
+    ],
+)
+def test_bad_items_are_dropped_with_a_reason(item, problem):
+    candidates, problems = parse(answer(item), LEAVES, PASSAGES)
+    assert candidates == [] and problem in problems[0]
+
+
+def test_fences_and_thinking_around_the_json_are_tolerated():
+    body = answer((fx.CONSERVATIVE, "P1", "Six weeks of PT done.", "supports"))
+    text = f"<think>The PT note says six weeks.</think>\n```json\n{body}\n```"
+    [c], _ = parse(text, LEAVES, PASSAGES)
+    assert c.stance == "SUPPORTS"
+
+
+@pytest.mark.parametrize("text", ["I could not find anything.", '{"items": []}', "[1, 2]"])
+def test_an_answer_that_isnt_the_json_asked_for_is_an_error(text):
+    with pytest.raises(ValueError):
+        parse(text, LEAVES, PASSAGES)
+
+
+def test_each_chunk_is_shown_once_in_first_retrieved_order():
+    hits = {"A": [Hit(CHUNKS[1], 2.0), Hit(CHUNKS[0], 1.0)], "B": [Hit(CHUNKS[0], 3.0)]}
+    assert [(p.pid, p.chunk) for p in number_passages(hits)] == [
+        ("P1", CHUNKS[1]),
+        ("P2", CHUNKS[0]),
+    ]
+
+
+def test_the_prompt_never_asks_how_confident_the_model_is():
+    # D-005: confidence is structural, never self-reported.
+    hits = {leaf.id: [Hit(CHUNKS[0], 1.0)] for leaf in fx.TREE.leaves()}
+    text = " ".join(m["content"] for m in build_messages(fx.TREE, hits, number_passages(hits)))
+    assert not re.search(r"confiden|certain|probab|how sure|likel", text, re.IGNORECASE)
+    assert all(leaf.claim in text for leaf in fx.TREE.leaves())
+
+
+def case_and_hits():
+    case = fx.cases()[0]
+    from policylens.baselines.b1_naive import retrieve
+
+    return case, retrieve(case, fx.TREE)
+
+
+@pytest.mark.parametrize(
+    "error", [TruncatedError("cut off", partial="{"), LLMError("rate-limited upstream")]
+)
+def test_a_failed_call_is_reported_not_turned_into_silence(error):
+    case, hits = case_and_hits()
+    result = extract(case, fx.TREE, hits, role="extraction_fast", client=FakeModel(error=error))
+    assert result.failed and result.candidates == []
+
+
+def test_an_unreadable_answer_is_a_failure_too():
+    case, hits = case_and_hits()
+    result = extract(case, fx.TREE, hits, role="extraction_fast", client=FakeModel("Sorry!"))
+    assert result.failed.startswith("unparseable")
+
+
+@pytest.mark.parametrize("error", [CacheMiss("offline"), DailyLimitError("free-models-per-day")])
+def test_errors_that_would_fail_every_case_stop_the_run(error):
+    case, hits = case_and_hits()
+    with pytest.raises(type(error)):
+        extract(case, fx.TREE, hits, role="extraction_fast", client=FakeModel(error=error))
+
+
+def test_the_call_is_cached_by_tree_and_documents_with_a_bounded_answer():
+    case, hits = case_and_hits()
+    model = FakeModel(answer())
+    extract(case, fx.TREE, hits, role="extraction_fast", client=model, tree_sha256="t" * 64)
+    [(_, kwargs)] = model.calls
+    assert kwargs["prompt_version"] == spans.PROMPT_VERSION
+    assert kwargs["criteria_hash"] == "t" * 64
+    assert kwargs["document_hashes"] == [d.sha256 for d in case.documents]
+    assert kwargs["max_tokens"] == spans.MAX_TOKENS
+    # Thinking is bounded, so the answer always has room (2 of 7 fixture cases ran out).
+    assert kwargs["reasoning"]["max_tokens"] < spans.MAX_TOKENS // 2

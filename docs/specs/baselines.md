@@ -55,6 +55,14 @@ No AI and no retrieval. For each leaf, a **rule**:
   - a better tie-break for the records request;
   - the ADR.
 
-## B1 (C7.1, Phase 2)
+## B1: BM25, one LLM call, stage 1 (`baselines/b1_naive.py`, C7.1)
 
-BM25, then one Nemotron extraction call per case covering all criteria, then the same tree walk, with no rerank and no stage 2. Its accepted spans get `baseline:b1-…` verdicts.
+- **Retrieval.** BM25 finds the top 5 chunks per criterion, querying with the leaf's claim plus its policy text.
+- **Extraction.** One call per case covers every criterion (`extract/spans.py`):
+  - The model sees the criteria and the retrieved chunks, numbered P1, P2, ….
+  - It answers with JSON items of criterion, passage, verbatim quote and stance, and nothing else. It is never asked how sure it is (D-005).
+  - Model: the free Nemotron 3.5 Lightning (role `extraction_fast`), with prompt version `extract-v1`, `max_tokens` 8192 and a thinking budget of 3,000 tokens. Without the budget, 2 of the 7 fixture cases ran out of tokens.
+- **Parsing.** `<think>` blocks and code fences are tolerated. An item for an unknown criterion or passage, with an empty quote or with another stance is dropped, with a reason in the trace. A quote is placed inside the passage it came from; if it isn't there, stage 1 searches the whole document.
+- **Verification.** Stage 1 checks every candidate. Accepted spans get B1's own verdict, `baseline:b1-direct-v1` (D-025); there is no stage 2 and no rerank. Rejected ones stay on the result for audit.
+- **Failure.** If the call fails or its answer can't be read, every criterion of the case is `NEEDS_JUDGMENT`, so the case escalates. A failure is never read as silence (D-002). A missing cache entry offline, the daily free limit or a paid-model refusal stops the whole run instead, because it would fail every case alike.
+- **What B1 is expected to get wrong.** It takes the model's word for every verified span. On the fixtures it cited "patient reports completing six weeks of PT" and missed the discharge note saying 2 of 12 visits, so it approved a contradiction. Stage 2 and the three extraction samples (Phase 3) are there to catch that.

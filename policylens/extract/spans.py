@@ -1,0 +1,189 @@
+"""Span extraction (PLAN.md §5 ②): one LLM call per case, covering every criterion.
+
+The model sees the criteria and numbered passages retrieved from this patient's chart. It
+answers with EvidenceCandidates only: criterion, passage, verbatim quote, stance. It is
+never asked how sure it is (D-005), and nothing it says counts until stage 1 checks it
+(verify/span.py). Quotes are placed inside the passage they came from, so a sentence that
+copy-forward text repeats is cited where the model saw it.
+
+B1 uses one sample. C8.2 adds three samples and self-consistency.
+"""
+
+import json
+import re
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass, field
+
+from policylens.llm import CacheMiss, DailyLimitError, LLMError, PaidModelError, generate
+from policylens.retrieval import Chunk, Hit
+from policylens.schemas import CriteriaTree, EvidenceCandidate, PARequest
+
+PROMPT_VERSION = "extract-v1"
+MAX_TOKENS = 8192
+# Reasoning models think before they answer. Unbounded, Nemotron 3.5 Lightning ran past 8,192
+# tokens on 2 of the 7 fixture cases (Oct 29), and "low" effort still lost the contradiction
+# case. A thinking budget leaves room for the answer.
+REASONING = {"max_tokens": 3000}
+
+SYSTEM = """\
+You help a utilization-review nurse check a prior-authorization request against coverage \
+criteria. You read passages from one patient's chart and point to the exact text that shows \
+whether each criterion holds.
+
+Rules:
+1. Quote exactly. Copy each quote character for character from a single passage: the same \
+words, spelling, punctuation and capitals. Never paraphrase, never shorten with "...", never \
+join text from two places.
+2. Quote the shortest complete sentence or phrase that shows the point.
+3. "stance" is "SUPPORTS" if the quote shows the criterion's claim is true for this patient, \
+and "REFUTES" if it shows the claim is false.
+4. Silence is not refutation. If the passages say nothing about a criterion, give nothing \
+for it. Never cite text just because it mentions the topic.
+5. Use only the passages given.
+
+Answer with JSON only, in exactly this shape:
+{"evidence": [{"criterion_id": "<id>", "passage": "<P1, P2, ...>", "quote": "<exact text>", \
+"stance": "SUPPORTS"}]}"""
+
+
+@dataclass(frozen=True)
+class Passage:
+    pid: str  # "P1", "P2", ...: what the model refers to
+    chunk: Chunk
+
+
+@dataclass
+class Extraction:
+    candidates: list[EvidenceCandidate]
+    problems: list[str] = field(default_factory=list)  # what was dropped from the answer, why
+    failed: str | None = None  # the call or the parse failed outright
+    model: str | None = None
+    cached: bool = False
+    usage: dict = field(default_factory=dict)
+
+
+def number_passages(retrieved: Mapping[str, Sequence[Hit]]) -> list[Passage]:
+    """Every retrieved chunk once, in the order first retrieved, numbered P1, P2, ..."""
+    seen: dict[str, Chunk] = {}
+    for hits in retrieved.values():
+        for hit in hits:
+            seen.setdefault(hit.chunk.chunk_id, hit.chunk)
+    return [Passage(f"P{i}", chunk) for i, chunk in enumerate(seen.values(), start=1)]
+
+
+def build_messages(
+    tree: CriteriaTree, retrieved: Mapping[str, Sequence[Hit]], passages: Sequence[Passage]
+) -> list[dict]:
+    pid_of = {p.chunk.chunk_id: p.pid for p in passages}
+    lines = ["Criteria:"]
+    for leaf in tree.leaves():
+        first = [pid_of[h.chunk.chunk_id] for h in retrieved.get(leaf.id, [])]
+        lines.append(f'- {leaf.id}: {leaf.claim} (policy text: "{leaf.text}")')
+        if first:
+            lines.append(f"  Passages to check first: {', '.join(first)}")
+    lines += ["", "Passages:"]
+    for p in passages:
+        lines += [f"[{p.pid}]", p.chunk.text, ""]
+    return [
+        {"role": "system", "content": SYSTEM},
+        {"role": "user", "content": "\n".join(lines).rstrip() + "\n"},
+    ]
+
+
+_THINK = re.compile(r"<think>.*?</think>", re.DOTALL)
+_FENCE = re.compile(r"^```(?:json)?\s*|\s*```$")
+
+
+def _json_payload(text: str):
+    text = _FENCE.sub("", _THINK.sub("", text).strip()).strip()
+    start, end = text.find("{"), text.rfind("}")
+    if start == -1 or end <= start:
+        raise ValueError("no JSON object in the answer")
+    return json.loads(text[start : end + 1])
+
+
+def parse(
+    text: str, leaf_ids: Sequence[str], passages: Sequence[Passage]
+) -> tuple[list[EvidenceCandidate], list[str]]:
+    """Candidates from the model's answer, and a note for everything dropped. Raises
+    ValueError if the answer isn't the JSON asked for."""
+    data = _json_payload(text)
+    items = data.get("evidence") if isinstance(data, dict) else None
+    if not isinstance(items, list):
+        raise ValueError('the answer has no "evidence" list')
+    by_pid = {p.pid: p.chunk for p in passages}
+    leaves = set(leaf_ids)
+    candidates, problems = [], []
+    for n, item in enumerate(items):
+        if not isinstance(item, dict):
+            problems.append(f"item {n}: not an object")
+            continue
+        cid, pid = item.get("criterion_id"), str(item.get("passage", "")).strip()
+        quote = item.get("quote")
+        stance = str(item.get("stance", "")).strip().upper()
+        if cid not in leaves:
+            problems.append(f"item {n}: unknown criterion {cid!r}")  # C8.2: drop before stage 1
+        elif pid not in by_pid:
+            problems.append(f"item {n}: unknown passage {pid!r}")
+        elif not isinstance(quote, str) or not quote.strip():
+            problems.append(f"item {n}: empty quote")
+        elif stance not in ("SUPPORTS", "REFUTES"):
+            problems.append(f"item {n}: stance {stance!r}")
+        else:
+            chunk, quote = by_pid[pid], quote.strip()
+            at = chunk.text.find(quote)
+            start = chunk.start + at if at != -1 else None
+            candidates.append(
+                EvidenceCandidate(
+                    criterion_id=cid,
+                    document_id=chunk.document_id,
+                    quote=quote,
+                    start_char=start,
+                    end_char=None if start is None else start + len(quote),
+                    stance=stance,
+                )
+            )
+    return candidates, problems
+
+
+def extract(
+    case: PARequest,
+    tree: CriteriaTree,
+    retrieved: Mapping[str, Sequence[Hit]],
+    *,
+    role: str,
+    sample_index: int = 0,
+    client=None,
+    tree_sha256: str | None = None,
+) -> Extraction:
+    """One extraction call for one case. A failed call or an unreadable answer is reported in
+    `failed`, never turned into "no evidence": the caller must not read it as silence.
+
+    A missing cache entry offline, the daily free limit and a paid-model refusal are raised
+    instead, because they would fail every case alike and corrupt a whole run."""
+    passages = number_passages(retrieved)
+    if not passages:
+        return Extraction([], failed=None)  # nothing retrieved: nothing to cite
+    messages = build_messages(tree, retrieved, passages)
+    call = client.generate if client is not None else generate
+    try:
+        r = call(
+            messages,
+            role=role,
+            prompt_version=PROMPT_VERSION,
+            sample_index=sample_index,
+            max_tokens=MAX_TOKENS,
+            reasoning=REASONING,
+            criteria_hash=tree_sha256,
+            document_hashes=[d.sha256 for d in case.documents],
+        )
+    except (CacheMiss, DailyLimitError, PaidModelError):
+        raise
+    except LLMError as e:
+        return Extraction([], failed=f"{type(e).__name__}: {e}")
+    try:
+        candidates, problems = parse(r.text, [leaf.id for leaf in tree.leaves()], passages)
+    except (ValueError, json.JSONDecodeError) as e:
+        return Extraction([], failed=f"unparseable answer: {e}", model=r.model_served,
+                          cached=r.cached, usage=r.usage)  # fmt: skip
+    return Extraction(candidates, problems, None, r.model_served, r.cached, r.usage)

@@ -1,14 +1,22 @@
 """The PLAN.md §5 decision rules, version 0: leaf status, tree walk, outcome precedence.
 
 Used by the baselines now; C10.1 finalizes the rules and records them as an ADR. Not yet
-here: the confidence threshold (rule 5) and the uncertain-red-flag rule (rule 3), which need
-the tree to mark its red-flag leaves.
+here: the confidence threshold (rule 5) and the uncertain-red-flag rule (rule 3, D-021),
+which needs the tree to mark its red-flag leaves. Until then an uncertain red flag can come
+out INSUFFICIENT_DOCUMENTATION, which D-021 forbids; tests/decide marks that as a known gap.
 """
 
 import hashlib
 from collections.abc import Mapping, Sequence
 
-from policylens.schemas import CriteriaTree, Criterion, CriterionStatus, CriterionType, Evidence
+from policylens.schemas import (
+    CriteriaTree,
+    Criterion,
+    CriterionResult,
+    CriterionStatus,
+    CriterionType,
+    Evidence,
+)
 from policylens.schemas.results import Outcome
 
 ALWAYS_ESCALATE = {CriterionType.JUDGMENT, CriterionType.UNRESOLVABLE}
@@ -54,12 +62,27 @@ def missing_for_a_path(node: Criterion, status: Mapping[str, CriterionStatus]) -
     return min(open_paths, key=len) if open_paths else None  # ties: the first child
 
 
-def outcome(tree: CriteriaTree, status: Mapping[str, CriterionStatus]) -> tuple[Outcome, list[str]]:
-    """(outcome, the leaves to request records for). §5 rules 1, 2 and 4; never a denial."""
-    if unknown := {leaf.id for leaf in tree.leaves()} - status.keys():
-        raise ValueError(f"no status for leaves {sorted(unknown)}")
+def outcome(tree: CriteriaTree, results: Sequence[CriterionResult]) -> tuple[Outcome, list[str]]:
+    """(outcome, the leaves to request records for), from one result per leaf. Never a denial.
+
+    Rule 1: the tree holds on MET leaves and every SUPPORTS span of every MET result passed
+    both stages → AUTO_APPROVE. A MET result that also carries a span stage 2 rejected (a
+    near-miss beside a real support) blocks approval, so the case goes to a nurse: ESCALATE.
+    Rule 2: every satisfying path blocked by NOT_MET or NEEDS_JUDGMENT → ESCALATE.
+    Rule 4: otherwise only records are missing → INSUFFICIENT_DOCUMENTATION.
+    """
+    by_id = {r.criterion_id: r for r in results}
+    if unknown := {leaf.id for leaf in tree.leaves()} - by_id.keys():
+        raise ValueError(f"no result for leaves {sorted(unknown)}")
+    status = {cid: r.status for cid, r in by_id.items()}
     if satisfied(tree.root, status):
-        return "AUTO_APPROVE", []
+        unclean = [
+            r.criterion_id
+            for r in results
+            if r.status == "MET"
+            and any(e.stance == "SUPPORTS" and not e.qualifies for e in r.evidence)
+        ]
+        return ("ESCALATE", []) if unclean else ("AUTO_APPROVE", [])
     missing = missing_for_a_path(tree.root, status)
     if missing is None:
         return "ESCALATE", []

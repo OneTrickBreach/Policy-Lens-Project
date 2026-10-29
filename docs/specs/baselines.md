@@ -10,10 +10,19 @@ No AI and no retrieval. For each leaf, a **rule**:
 |---|---|
 | `supports` | regexes (case-insensitive) whose match supports the leaf |
 | `refutes` | regexes whose match refutes it |
-| `min_weeks` | optional: a support match counts only if the same sentence states a duration at least this long ("six weeks", "3 months", "10-day") |
+| `min_weeks` | optional: a support match needs a duration stated near it ("six weeks", "3 months", "10-day", "1 yr") |
 
-- **Units.** B0 reads each document a sentence or line at a time, using the same units as the chunker.
-- **Negation.** A support match with a negation cue (`no`, `not`, `denies`, `without`, `negative for`, …) in the five words before it becomes a refutation, NegEx-style. A negated refute match is ignored.
+- **Units and clauses.**
+  - B0 reads each document a sentence or line at a time, using the same units as the chunker.
+  - Within a sentence, a clause ends at `;`, "but", "despite", "however", "although", "though", "except", "yet" and "aside from". Negation and duration are read only inside the match's clause.
+- **Negation.**
+  - A support match becomes a refutation, NegEx-style, when a negation cue sits in the five words before it, in its clause. The cues are `no`, `not`, `nor`, `never`, `none`, `without`, `deny`/`denies`/`denied`/`denying`, `refused`, `declined`, `negative for`, `absence of`, `free of`, and any `…n't`.
+  - "Not improved despite PT for 6 weeks" isn't negated: "despite" ends the clause.
+  - A negated refute match is ignored.
+- **Duration.** With `min_weeks`, B0 looks for a stated duration within six words of the match, in its clause.
+  - A long-enough duration **supports**.
+  - A too-short one **refutes**, so the leaf is `NOT_MET`, never `NOT_DOCUMENTED` (D-002).
+  - No duration says nothing. In "back pain for 3 months; started PT last week", the 3 months aren't the PT's.
 - **Citations.** The cited span is the whole sentence, with its offsets, checked by stage 1. Its verdict is B0's own: `ENTAILED`, score 1.0, verifier `baseline:b0-rules-v1`.
 - **Status and outcome.** Both follow §5 through `decide.leaf_status` and `decide.outcome`. `JUDGMENT` and `UNRESOLVABLE` leaves need no rule and always need judgment. Every other leaf must have one, or B0 refuses to run.
 - **Confidence components.**
@@ -21,23 +30,28 @@ No AI and no retrieval. For each leaf, a **rule**:
   - `retrieval_agreement` and `self_consistency` are 1.0, because one deterministic matcher has nothing to disagree with.
   - B0 sets no threshold.
 
-**Rules file.** One JSON file per tree version: `{"tree_version": "v0", "rules": {"<criterion id>": {"supports": [...], "refutes": [...], "min_weeks": 4}}}`. The rules for LCD L34220 are written once Track A's criteria draft (A5.2) and tree v0 (A6.2) exist. Until then, B0 is tested on a test tree.
+**Rules file.**
+- One JSON file per tree version: `{"tree_version": "v0", "rules": {"<criterion id>": {"supports": [...], "refutes": [...], "min_weeks": 4}}}`, loaded as a `RuleSet`.
+- B0 refuses rules written for another tree version.
+- The rules for LCD L34220 are written once Track A's criteria draft (A5.2) and tree v0 (A6.2) exist. Until then, B0 is tested on a test tree.
 
 **What B0 is expected to get wrong.** This is the point of a floor:
-- a near-miss with no number ("started PT last week") is not `MET`, but "PT for 6 weeks, stopped after one session" is;
+- "PT for 6 weeks, stopped after one session" is `MET`;
+- a duration in a neighbouring clause joined by a comma can still be read as the PT's;
 - a symptom in the history reads like a current finding;
 - a paraphrase without a keyword is missed.
 
 ## The tree walk, version 0 (`decide/aggregate.py`)
 
+`decide.outcome(tree, results)` takes one `CriterionResult` per leaf, so it sees the spans as well as the statuses.
 - **Rules implemented.** §5 rules 1, 2 and 4:
-  - satisfied with `MET` leaves only → `AUTO_APPROVE`;
+  - satisfied with `MET` leaves only, and every `SUPPORTS` span of every `MET` result verified and `ENTAILED` → `AUTO_APPROVE`. A `MET` result that also carries a span stage 2 rejected (a near-miss next to a real support) blocks approval → `ESCALATE`. That is what rule 1 and the `Decision` schema both require. It costs coverage, and C10.1 should measure how much;
   - every path blocked by `NOT_MET` or `NEEDS_JUDGMENT` → `ESCALATE`;
   - otherwise → `INSUFFICIENT_DOCUMENTATION`.
 - **The records request.** It names the `NOT_DOCUMENTED` leaves on the path needing the fewest records; ties go to the first child.
 - **Left for C10.1:**
   - the confidence threshold (rule 5);
-  - the uncertain-red-flag rule (rule 3, D-021), which needs the tree to mark its red-flag leaves;
+  - the uncertain-red-flag rule (rule 3, D-021), which needs the tree to mark its red-flag leaves. Until then, an uncertain red flag with undocumented conservative care comes out `INSUFFICIENT_DOCUMENTATION`, which D-021 forbids. A strict xfail test in `tests/decide/` marks the gap, and B0's results carry it;
   - a better tie-break for the records request;
   - the ADR.
 

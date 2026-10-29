@@ -9,6 +9,7 @@ from policylens.baselines import BASELINE_PREFIX, is_baseline
 from policylens.baselines.b0_keywords import (
     VERIFIER,
     Rule,
+    RuleSet,
     decide_case,
     load_rules,
     longest_duration_weeks,
@@ -25,9 +26,10 @@ RULES = {
 WHEN = datetime(2026, 10, 28, 12, 0)
 
 
-def run(*notes, rules=RULES, t=None):
+def run(*notes, rules=RULES, t=None, version="v0"):
     case = make_case(*(doc_of(n) for n in notes))
-    return decide_case(case, t or tree(), rules, commit="abc1234", created_at=WHEN)
+    ruleset = RuleSet(version, rules)
+    return decide_case(case, t or tree(), ruleset, commit="abc1234", created_at=WHEN)
 
 
 def status(decision: Decision) -> dict[str, str]:
@@ -44,19 +46,32 @@ def test_six_weeks_of_pt_approves_and_cites_the_sentence():
 
 
 @pytest.mark.parametrize(
-    "note",
+    ("note", "expected"),
     [
-        "Started physical therapy last week.",  # the near-miss: no duration
-        "Completed a two-week course of PT.",  # too short
-        "No physical therapy for 6 weeks.",  # negated
+        # A stated duration that is too short refutes: NOT_MET, never NOT_DOCUMENTED (D-002).
+        ("Completed a two-week course of PT.", "NOT_MET"),
+        ("No physical therapy for 6 weeks.", "NOT_MET"),  # negated
+        # No duration stated: B0 can't tell, so it says nothing.
+        ("Started physical therapy last week.", "NOT_DOCUMENTED"),
+        # Review: a duration elsewhere in the sentence isn't the PT's duration.
+        ("Back pain for 3 months; started PT last week.", "NOT_DOCUMENTED"),
+        # Review: contracted negation.
+        ("He hasn't had physical therapy in the last 6 weeks.", "NOT_MET"),
+        # Review: "despite" ends the negation's scope.
+        ("Not improved despite physical therapy for 6 weeks.", "MET"),
+        ("Three months of physical therapy without relief.", "MET"),
+        ("Physical therapy for 1 yr, no improvement.", "MET"),
+        ("Twenty weeks of PT.", "MET"),
     ],
 )
-def test_short_or_negated_care_does_not_meet_the_temporal_leaf(note):
-    assert status(run(note))[PT] != "MET"
+def test_the_temporal_leaf_reads_duration_and_negation_in_its_clause(note, expected):
+    assert status(run(note))[PT] == expected
 
 
-def test_months_count_as_weeks():
-    assert status(run("Three months of physical therapy without relief."))[PT] == "MET"
+def test_too_short_care_asks_a_nurse_not_for_more_records():
+    d = run("Completed a two-week course of PT.\nDenies saddle anesthesia.")
+    assert status(d) == {RED: "NOT_MET", PT: "NOT_MET"}
+    assert d.outcome == "ESCALATE" and d.missing_documentation == []
 
 
 def test_a_silent_chart_asks_for_records_instead_of_denying():
@@ -67,9 +82,11 @@ def test_a_silent_chart_asks_for_records_instead_of_denying():
     )
 
 
-def test_a_negated_red_flag_and_no_pt_escalates_or_asks_but_never_denies():
+def test_a_negated_red_flag_with_silent_pt_asks_for_the_pt_records():
     d = run("Denies saddle anesthesia.")
-    assert d.outcome in {"ESCALATE", "INSUFFICIENT_DOCUMENTATION"}
+    assert status(d) == {RED: "NOT_MET", PT: "NOT_DOCUMENTED"}
+    assert d.outcome == "INSUFFICIENT_DOCUMENTATION"
+    assert [m.criterion_id for m in d.missing_documentation] == [PT]
 
 
 def test_a_judgment_leaf_needs_no_rule_and_always_escalates_it():
@@ -88,6 +105,11 @@ def test_a_missing_rule_for_an_automatable_leaf_is_an_error():
         run("Anything.", rules={RED: RULES[RED]})
 
 
+def test_rules_for_another_tree_version_are_refused():
+    with pytest.raises(ValueError, match="rules are for tree v1"):
+        run("Six weeks of physical therapy.", version="v1")
+
+
 def test_the_decision_records_its_provenance():
     d = run("Patient completed six weeks of physical therapy.")
     assert d.provenance.models == {"b0": VERIFIER}
@@ -103,6 +125,8 @@ def test_the_decision_records_its_provenance():
         ("PT x 3 months", 13.0),
         ("a 10-day course", 10 / 7),
         ("2 wks then 4 weeks", 4.0),
+        ("two years of pain", 104.0),
+        ("for a month", 52 / 12),
         ("last week", None),
     ],
 )
@@ -117,5 +141,6 @@ def test_rules_load_from_json(tmp_path):
         json.dumps({"tree_version": "v0", "rules": {PT: {"supports": ["PT"], "min_weeks": 4}}}),
         encoding="utf-8",
     )
-    version, rules = load_rules(path)
-    assert version == "v0" and rules[PT].min_weeks == 4 and rules[PT].refutes == ()
+    ruleset = load_rules(path)
+    assert ruleset.tree_version == "v0"
+    assert ruleset.rules[PT].min_weeks == 4 and ruleset.rules[PT].refutes == ()

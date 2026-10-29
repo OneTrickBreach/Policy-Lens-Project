@@ -1,12 +1,14 @@
 """B0: a keyword and rule matcher over the criteria, with no AI (C6.2, PLAN.md §11.1).
 
 Each leaf has a rule: regexes whose match supports or refutes it, and optionally a minimum
-duration that must appear in the same sentence. A NegEx-style check flips a support match
-preceded by a negation cue ("denies radiculopathy") into a refutation. The cited span is the
-whole sentence or line, with its offsets. Verdicts are B0's own (D-025).
+duration. A NegEx-style check flips a support match preceded, in the same clause, by a
+negation cue ("denies radiculopathy") into a refutation. With `min_weeks`, a support match
+needs a duration stated near it in the same clause: long enough supports, too short refutes
+(NOT_MET, never NOT_DOCUMENTED: D-002), none stated says nothing. The cited span is the whole
+sentence or line, with its offsets. Verdicts are B0's own (D-025).
 
-B0 is the floor we measure against: it can't read "started PT last week" as too short
-unless a rule says so, and it can't tell a symptom history from a current finding.
+B0 is the floor we measure against. It reads "started PT last week" as saying nothing, and
+it can't tell a symptom history from a current finding.
 """
 
 import json
@@ -34,13 +36,20 @@ from policylens.verify.span import check_span
 
 VERIFIER = f"{BASELINE_PREFIX}b0-rules-v1"
 NEGATION = re.compile(
-    r"\b(?:no|not|denies|denied|deny|without|negative for|absence of|free of|never|nor)\b",
+    r"\b(?:no|not|nor|never|none|without|den(?:y|ies|ied|ying)|refused|declined|"
+    r"negative for|absence of|free of)\b|\w+n't\b",
     re.IGNORECASE,
 )
+# A clause ends at these, so "not improved despite PT" doesn't negate the PT.
+CLAUSE_END = re.compile(
+    r";|\b(?:but|despite|however|although|though|except|yet|aside from)\b", re.IGNORECASE
+)
 NEGATION_WINDOW = 5  # words before the match
+DURATION_WINDOW = 6  # words either side of the match
 _WORD = re.compile(r"\S+")
 _NUMBER_WORDS = {
-    "zero": 0,
+    "a": 1,
+    "an": 1,
     "one": 1,
     "two": 2,
     "three": 3,
@@ -53,12 +62,25 @@ _NUMBER_WORDS = {
     "ten": 10,
     "eleven": 11,
     "twelve": 12,
+    "fourteen": 14,
+    "sixteen": 16,
+    "eighteen": 18,
+    "twenty": 20,
+    "thirty": 30,
 }
 _DURATION = re.compile(
-    rf"\b(\d+(?:\.\d+)?|{'|'.join(_NUMBER_WORDS)})[\s-]*(day|week|wk|month|mo)s?\b",
+    rf"\b(\d+(?:\.\d+)?|{'|'.join(_NUMBER_WORDS)})[\s-]*(day|week|wk|month|mo|year|yr)s?\b",
     re.IGNORECASE,
 )
-_WEEKS_PER = {"day": 1 / 7, "week": 1.0, "wk": 1.0, "month": 52 / 12, "mo": 52 / 12}
+_WEEKS_PER = {
+    "day": 1 / 7,
+    "week": 1.0,
+    "wk": 1.0,
+    "month": 52 / 12,
+    "mo": 52 / 12,
+    "year": 52.0,
+    "yr": 52.0,
+}
 UNIT_MAX_CHARS = 2000  # B0 reads whole sentences
 
 
@@ -66,7 +88,7 @@ UNIT_MAX_CHARS = 2000  # B0 reads whole sentences
 class Rule:
     supports: tuple[str, ...]
     refutes: tuple[str, ...] = ()
-    min_weeks: float | None = None  # a support counts only with a duration this long nearby
+    min_weeks: float | None = None  # a support needs a stated duration this long near it
     _compiled: tuple = field(init=False, repr=False, compare=False)
 
     def __post_init__(self):
@@ -77,18 +99,25 @@ def _compile(patterns: Sequence[str]) -> tuple[re.Pattern, ...]:
     return tuple(re.compile(p, re.IGNORECASE) for p in patterns)
 
 
-def load_rules(path: Path) -> tuple[str, dict[str, Rule]]:
-    """(tree_version, rules by criterion ID) from a JSON rules file."""
+@dataclass(frozen=True)
+class RuleSet:
+    """Rules by criterion ID, for one version of the criteria tree."""
+
+    tree_version: str
+    rules: Mapping[str, Rule]
+
+
+def load_rules(path: Path) -> RuleSet:
     data = json.loads(Path(path).read_text(encoding="utf-8"))
     rules = {
         cid: Rule(tuple(r["supports"]), tuple(r.get("refutes", ())), r.get("min_weeks"))
         for cid, r in data["rules"].items()
     }
-    return data["tree_version"], rules
+    return RuleSet(data["tree_version"], rules)
 
 
 def longest_duration_weeks(text: str) -> float | None:
-    """The longest stated duration in the text, in weeks ("six weeks", "3 months", "10-day")."""
+    """The longest stated duration in the text, in weeks ("six weeks", "3 months", "1 yr")."""
     weeks = []
     for m in _DURATION.finditer(text):
         n = m.group(1).lower()
@@ -97,9 +126,26 @@ def longest_duration_weeks(text: str) -> float | None:
     return max(weeks) if weeks else None
 
 
-def _negated(text: str, start: int) -> bool:
-    before = _WORD.findall(text[:start])[-NEGATION_WINDOW:]
-    return bool(NEGATION.search(" ".join(before)))
+def _clause(text: str, start: int, end: int) -> tuple[str, str]:
+    """The match's clause: its text before the match, and after it."""
+    begin = max((m.end() for m in CLAUSE_END.finditer(text, 0, start)), default=0)
+    after = CLAUSE_END.search(text, end)
+    return text[begin:start], text[end : after.start() if after else len(text)]
+
+
+def _negated(text: str, start: int, end: int) -> bool:
+    before, _ = _clause(text, start, end)
+    return bool(NEGATION.search(" ".join(_WORD.findall(before)[-NEGATION_WINDOW:])))
+
+
+def _duration_near(text: str, start: int, end: int) -> float | None:
+    before, after = _clause(text, start, end)
+    words = (
+        _WORD.findall(before)[-DURATION_WINDOW:]
+        + [text[start:end]]
+        + _WORD.findall(after)[:DURATION_WINDOW]
+    )
+    return longest_duration_weeks(" ".join(words))
 
 
 def _stances(rule: Rule, sentence: str) -> set[str]:
@@ -107,14 +153,14 @@ def _stances(rule: Rule, sentence: str) -> set[str]:
     found = set()
     for pattern in supports:
         for m in pattern.finditer(sentence):
-            if _negated(sentence, m.start()):
+            if _negated(sentence, m.start(), m.end()):
                 found.add("REFUTES")
-            elif (
-                rule.min_weeks is None or (longest_duration_weeks(sentence) or 0) >= rule.min_weeks
-            ):
+            elif rule.min_weeks is None:
                 found.add("SUPPORTS")
+            elif (weeks := _duration_near(sentence, m.start(), m.end())) is not None:
+                found.add("SUPPORTS" if weeks >= rule.min_weeks else "REFUTES")
     for pattern in refutes:
-        if any(not _negated(sentence, m.start()) for m in pattern.finditer(sentence)):
+        if any(not _negated(sentence, m.start(), m.end()) for m in pattern.finditer(sentence)):
             found.add("REFUTES")
     return found
 
@@ -143,24 +189,25 @@ def evidence_for(case: PARequest, criterion_id: str, rule: Rule) -> list[Evidenc
 def decide_case(
     case: PARequest,
     tree: CriteriaTree,
-    rules: Mapping[str, Rule],
+    ruleset: RuleSet,
     *,
     commit: str | None = None,
     created_at: datetime | None = None,
 ) -> Decision:
+    if ruleset.tree_version != tree.tree_version:
+        raise ValueError(f"B0 rules are for tree {ruleset.tree_version}, not {tree.tree_version}")
+    rules = ruleset.rules
     automatable = [
         leaf for leaf in tree.leaves() if leaf.type not in decide.aggregate.ALWAYS_ESCALATE
     ]
     if missing_rules := [leaf.id for leaf in automatable if leaf.id not in rules]:
         raise ValueError(f"B0 has no rule for {missing_rules}")
-    results, status = [], {}
+    results = []
     for leaf in tree.leaves():
         evidence = evidence_for(case, leaf.id, rules[leaf.id]) if leaf.id in rules else []
-        status[leaf.id] = decide.leaf_status(leaf, evidence)
-        results.append(
-            CriterionResult(criterion_id=leaf.id, status=status[leaf.id], evidence=evidence)
-        )
-    result, missing = decide.outcome(tree, status)
+        status = decide.leaf_status(leaf, evidence)
+        results.append(CriterionResult(criterion_id=leaf.id, status=status, evidence=evidence))
+    result, missing = decide.outcome(tree, results)
     typed = len(automatable) / len(tree.leaves())
     spans = [e for r in results for e in r.evidence]
     return Decision(
@@ -176,7 +223,7 @@ def decide_case(
             min_support_score=min(
                 (e.support_score for e in spans if e.support_score is not None), default=None
             ),
-        ),  # fmt: skip
+        ),
         missing_documentation=[
             MissingItem(criterion_id=cid, description=f"Records showing: {tree.node(cid).claim}")
             for cid in missing
@@ -194,6 +241,6 @@ def decide_case(
 
 
 def run(
-    cases: Sequence[PARequest], tree: CriteriaTree, rules: Mapping[str, Rule], **kwargs
+    cases: Sequence[PARequest], tree: CriteriaTree, ruleset: RuleSet, **kwargs
 ) -> list[Decision]:
-    return [decide_case(case, tree, rules, **kwargs) for case in cases]
+    return [decide_case(case, tree, ruleset, **kwargs) for case in cases]

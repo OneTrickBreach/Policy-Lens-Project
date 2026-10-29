@@ -3,8 +3,8 @@
 import pytest
 
 from policylens import decide
-from policylens.schemas import Criterion, CriterionType
-from tests.schemas.factories import evidence, leaf, policy_span, tree
+from policylens.schemas import Criterion, CriterionResult, CriterionType
+from tests.schemas.factories import decision, evidence, leaf, policy_span, tree
 
 RED, PT = "C1.red_flag", "C2.conservative"
 
@@ -12,6 +12,23 @@ RED, PT = "C1.red_flag", "C2.conservative"
 def node(op, *children, cid="C0.root", quote="Imaging is indicated"):
     return Criterion(id=cid, text=quote, policy_source=policy_span(quote), operator=op,
                      type=None, claim=None, children=list(children))  # fmt: skip
+
+
+def results_of(status):
+    """One valid result per leaf: MET and NOT_MET carry the qualifying span they need."""
+    spans = {"MET": "SUPPORTS", "NOT_MET": "REFUTES"}
+    return [
+        CriterionResult(
+            criterion_id=cid,
+            status=s,
+            evidence=[evidence(cid, spans[s])] if s in spans else [],
+        )
+        for cid, s in status.items()
+    ]
+
+
+def outcome(t, status):
+    return decide.outcome(t, results_of(status))
 
 
 def and_tree():
@@ -42,12 +59,12 @@ def test_judgment_and_unresolvable_leaves_always_need_judgment(ctype):
 
 
 def test_or_approves_on_any_met_child():
-    assert decide.outcome(tree(), {RED: "NOT_DOCUMENTED", PT: "MET"}) == ("AUTO_APPROVE", [])
+    assert outcome(tree(), {RED: "NOT_DOCUMENTED", PT: "MET"}) == ("AUTO_APPROVE", [])
 
 
 def test_and_with_a_missing_leaf_asks_for_that_records():
     t = and_tree()
-    assert decide.outcome(t, {RED: "MET", PT: "NOT_DOCUMENTED"}) == (
+    assert outcome(t, {RED: "MET", PT: "NOT_DOCUMENTED"}) == (
         "INSUFFICIENT_DOCUMENTATION",
         [PT],
     )
@@ -55,13 +72,13 @@ def test_and_with_a_missing_leaf_asks_for_that_records():
 
 @pytest.mark.parametrize("blocker", ["NOT_MET", "NEEDS_JUDGMENT"])
 def test_a_blocked_path_escalates_never_denies(blocker):
-    assert decide.outcome(and_tree(), {RED: "MET", PT: blocker}) == ("ESCALATE", [])
-    assert decide.outcome(tree(), {RED: blocker, PT: blocker})[0] == "ESCALATE"
+    assert outcome(and_tree(), {RED: "MET", PT: blocker}) == ("ESCALATE", [])
+    assert outcome(tree(), {RED: blocker, PT: blocker})[0] == "ESCALATE"
 
 
 def test_missing_records_beat_a_blocked_alternative():
     # OR: one path blocked by NOT_MET, the other only missing records → ask for the records.
-    assert decide.outcome(tree(), {RED: "NOT_MET", PT: "NOT_DOCUMENTED"}) == (
+    assert outcome(tree(), {RED: "NOT_MET", PT: "NOT_DOCUMENTED"}) == (
         "INSUFFICIENT_DOCUMENTATION",
         [PT],
     )
@@ -76,16 +93,42 @@ def test_the_easiest_path_names_the_fewest_missing_leaves():
     inner = node("AND", a, b, cid="C4.and", quote="conservative management")
     t = tree(root=node("OR", inner, c))
     status = {"C1.a": "NOT_DOCUMENTED", "C2.b": "NOT_DOCUMENTED", "C3.c": "NOT_DOCUMENTED"}
-    assert decide.outcome(t, status) == ("INSUFFICIENT_DOCUMENTATION", ["C3.c"])
+    assert outcome(t, status) == ("INSUFFICIENT_DOCUMENTATION", ["C3.c"])
     status["C1.a"] = "MET"
-    assert decide.outcome(t, status) == ("INSUFFICIENT_DOCUMENTATION", ["C2.b"])  # tie: first
+    assert outcome(t, status) == ("INSUFFICIENT_DOCUMENTATION", ["C2.b"])  # tie: first
 
 
 def test_every_leaf_needs_a_status():
-    with pytest.raises(ValueError, match="no status"):
-        decide.outcome(tree(), {PT: "MET"})
+    with pytest.raises(ValueError, match="no result"):
+        outcome(tree(), {PT: "MET"})
 
 
 def test_the_tree_hash_is_stable_and_tracks_content():
     assert decide.tree_sha256(tree()) == decide.tree_sha256(tree())
     assert decide.tree_sha256(tree()) != decide.tree_sha256(tree(tree_version="v2"))
+
+
+# ---- Found by the independent review (Oct 28) ---------------------------------------------
+
+
+def test_a_met_criterion_with_a_rejected_near_miss_escalates_instead_of_crashing():
+    # Stage 2 accepted one span and rejected a near-miss beside it. The criterion is MET, but
+    # rule 1 needs every SUPPORTS span on it to pass both stages, and so does the schema.
+    mixed = CriterionResult(
+        criterion_id=PT,
+        status="MET",
+        evidence=[evidence(PT, "SUPPORTS"), evidence(PT, "SUPPORTS", verdict="NOT_ENTAILED")],
+    )
+    red = CriterionResult(criterion_id=RED, status="NOT_DOCUMENTED", evidence=[])
+    result, missing = decide.outcome(tree(), [red, mixed])
+    assert (result, missing) == ("ESCALATE", [])
+    decision(result, results=[red, mixed])  # a valid Decision, not a ValidationError
+
+
+@pytest.mark.xfail(
+    strict=True, reason="rule 3 (D-021) needs the tree to mark red-flag leaves; C10.1"
+)
+def test_an_uncertain_red_flag_escalates_rather_than_asking_for_records():
+    t = and_tree()  # stands in for a tree where C1.red_flag is a red-flag leaf
+    assert outcome(t, {RED: "NEEDS_JUDGMENT", PT: "NOT_DOCUMENTED"})[0] == "ESCALATE"
+    assert outcome(tree(), {RED: "NEEDS_JUDGMENT", PT: "NOT_DOCUMENTED"})[0] == "ESCALATE"

@@ -1,7 +1,7 @@
 {
   "date": "2026-10-29",
   "what": "B0 and B1 on the 7 hand-written fixture cases in tests/fixtures/pipeline.py: synthetic test data written to exercise the pipeline. NOT a result; never reported.",
-  "git_sha": "eeed9dc54e761f8aec67672477f1a5b0335996ee",
+  "git_sha": "e8af739e3010568b03070660e3ae67d38bf033ee",
   "git_dirty": false,
   "red_flags": [
     "C1.red_flag"

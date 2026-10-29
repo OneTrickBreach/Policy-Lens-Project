@@ -42,7 +42,10 @@ def and_tree():
         ([evidence(PT, "REFUTES")], "NOT_MET"),
         ([evidence(PT, "SUPPORTS"), evidence(PT, "REFUTES")], "NEEDS_JUDGMENT"),
         ([], "NOT_DOCUMENTED"),
-        ([evidence(PT, "SUPPORTS", verdict="NOT_ENTAILED")], "NOT_DOCUMENTED"),  # a near-miss
+        # A near-miss stage 2 rejected: the chart says something, so a person looks (v0 reading
+        # of the section 5 vs 7.3 conflict; NOT_DOCUMENTED would fail the schema).
+        ([evidence(PT, "SUPPORTS", verdict="NOT_ENTAILED")], "NEEDS_JUDGMENT"),
+        ([evidence(PT, "REFUTES", verdict="CONTRADICTED")], "NEEDS_JUDGMENT"),
         ([evidence(PT, "SUPPORTS", verified=False, verdict="UNCHECKED")], "NOT_DOCUMENTED"),
         ([evidence(PT, "SUPPORTS"), evidence(PT, "REFUTES", verdict="CONTRADICTED")], "MET"),
     ],
@@ -162,3 +165,17 @@ def test_red_flags_must_be_leaves_of_the_tree():
 def test_the_red_flags_argument_cannot_be_forgotten():
     with pytest.raises(TypeError):
         decide.outcome(tree(), results_of({RED: "MET", PT: "MET"}))  # no red_flags=
+
+
+def test_satisfying_leaves_is_the_path_when_one_holds_and_every_leaf_otherwise():
+    a, b, c = (
+        leaf("C1.a", "red flags"),
+        leaf("C2.b", "at least four weeks"),
+        leaf("C3.c", "reasonable trial"),
+    )
+    inner = node("OR", a, b, cid="C4.or", quote="conservative management")
+    t = tree(root=node("AND", inner, c))
+    none = {"C1.a": "NOT_DOCUMENTED", "C2.b": "NOT_DOCUMENTED", "C3.c": "NOT_DOCUMENTED"}
+    assert decide.satisfying_leaves(t.root, none) == ["C1.a", "C2.b", "C3.c"]
+    held = {"C1.a": "NOT_MET", "C2.b": "MET", "C3.c": "MET"}
+    assert decide.satisfying_leaves(t.root, held) == ["C2.b", "C3.c"]

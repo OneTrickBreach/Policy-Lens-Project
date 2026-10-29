@@ -166,6 +166,44 @@ def evidence_recall(
     return result
 
 
+def retrieval_recall(
+    retrieved: Mapping[str, Mapping[str, Sequence]],
+    gold: Sequence[GoldLabel],
+    cases: Sequence[PARequest],
+) -> dict[str, Proportion]:
+    """C8.4: per criterion (and "overall"), the share of gold evidence spans that retrieval
+    put in front of the extractor: some top-k chunk retrieved for that criterion, in the same
+    document, holds at least half the gold quote, at any occurrence of it.
+
+    `retrieved` maps case ID → criterion ID → the top-k Hits. Gold spans are counted as in
+    evidence_recall: the resolved label's ENTAILED spans, once each. It is not an upper bound
+    on evidence recall: the extractor sees every criterion's passages together, so it can
+    still cite a span retrieved for another criterion."""
+    labels = list(resolve(gold).values())
+    if missing := sorted({g.case_id for g in labels} - retrieved.keys()):
+        raise ValueError(f"no retrieval for {len(missing)} labeled case(s), e.g. {missing[:3]}")
+    texts = {d.document_id: d.text for c in cases for d in c.documents}
+    hit, total = Counter(), Counter()
+    for label in labels:
+        chunks = retrieved[label.case_id].get(label.criterion_id, [])
+        for e in label.evidence:
+            if e.support != "ENTAILED":
+                continue
+            total[label.criterion_id] += 1
+            text = texts[e.span.document_id]
+            places = _occurrences(text, e.span.quote) or [(e.span.start_char, e.span.end_char)]
+            need = MIN_GOLD_COVERED * len(e.span.quote)
+            hit[label.criterion_id] += any(
+                min(end, h.chunk.end) - max(start, h.chunk.start) >= need
+                for start, end in places
+                for h in chunks
+                if h.chunk.document_id == e.span.document_id
+            )
+    result = {cid: wilson(hit[cid], total[cid]) for cid in sorted(total)}
+    result["overall"] = wilson(sum(hit.values()), sum(total.values()))
+    return result
+
+
 def span_validity(decisions: Sequence[Decision], cases: Sequence[PARequest]) -> Proportion:
     """Of every span the decisions cite, the share that stage 1 confirms again: verbatim at
     its offsets, in a document of its own case. 1.00 by construction."""

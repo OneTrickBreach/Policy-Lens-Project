@@ -1,7 +1,7 @@
 {
   "date": "2026-10-29",
-  "what": "B0 and B1 on the 7 hand-written fixture cases in tests/fixtures/pipeline.py: synthetic test data written to exercise the pipeline. NOT a result; never reported.",
-  "git_sha": "e8af739e3010568b03070660e3ae67d38bf033ee",
+  "what": "B0, B1 and the v0 pipeline on the 7 hand-written fixture cases in tests/fixtures/pipeline.py, and the C8.4 retrieval ablation on them: synthetic test data written to exercise the code. NOT a result; never reported.",
+  "git_sha": "eb03926f63a1ee5045cefb779067c31242f4718b",
   "git_dirty": false,
   "red_flags": [
     "C1.red_flag"
@@ -162,5 +162,326 @@
         "unattributed": 0
       }
     ]
+  },
+  "pipeline": {
+    "models": {
+      "extraction": "nvidia/nemotron-3.5-lightning:free",
+      "retrieval": "hybrid_rerank k=5 pool=20 BAAI/bge-m3@5617a9f61b02:1024:bfloat16 BAAI/bge-reranker-v2-m3@953dc6f6f85a",
+      "stage2": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli@b3546ea6b034"
+    },
+    "prompt_versions": {
+      "extraction": "extract-v1",
+      "extraction_sampling": "3 samples: 0 at the model default, then temperature 0.7 with seeds 1-2",
+      "stage2": "support-v0",
+      "pipeline": "pipeline-v0"
+    },
+    "outcomes": {
+      "AUTO_APPROVE": 4,
+      "ESCALATE": 2,
+      "INSUFFICIENT_DOCUMENTATION": 1
+    },
+    "decision_accuracy": "7/7",
+    "evidence_recall": "16/18",
+    "false_approvals": "0/4",
+    "span_validity": "24/24",
+    "decisions": {
+      "fx-01-clean": "AUTO_APPROVE",
+      "fx-02-near-miss": "ESCALATE",
+      "fx-03-negated-red-flag": "AUTO_APPROVE",
+      "fx-04-red-flag": "AUTO_APPROVE",
+      "fx-05-silent": "INSUFFICIENT_DOCUMENTATION",
+      "fx-06-copy-forward": "AUTO_APPROVE",
+      "fx-07-contradiction": "ESCALATE"
+    },
+    "trace": [
+      {
+        "cached": [
+          true,
+          true,
+          true
+        ],
+        "candidates_per_sample": [
+          3,
+          3,
+          3
+        ],
+        "case_id": "fx-01-clean",
+        "dropped_for": [],
+        "problems": [],
+        "rejected_by_stage_1": 0,
+        "retrieval_agreement": {
+          "C1.red_flag": 1.0,
+          "C3.conservative": 1.0,
+          "C4.radicular": 1.0
+        },
+        "sample_statuses": {
+          "C1.red_flag": [
+            "NOT_MET",
+            "NOT_MET",
+            "NOT_MET"
+          ],
+          "C3.conservative": [
+            "MET",
+            "MET",
+            "MET"
+          ],
+          "C4.radicular": [
+            "MET",
+            "MET",
+            "MET"
+          ]
+        },
+        "samples_failed": [],
+        "unattributed": 0
+      },
+      {
+        "cached": [
+          true,
+          true,
+          true
+        ],
+        "candidates_per_sample": [
+          3,
+          3,
+          1
+        ],
+        "case_id": "fx-02-near-miss",
+        "dropped_for": [],
+        "problems": [],
+        "rejected_by_stage_1": 0,
+        "retrieval_agreement": {
+          "C1.red_flag": 1.0,
+          "C3.conservative": 1.0,
+          "C4.radicular": 1.0
+        },
+        "sample_statuses": {
+          "C1.red_flag": [
+            "NOT_MET",
+            "NOT_MET",
+            "NOT_DOCUMENTED"
+          ],
+          "C3.conservative": [
+            "NEEDS_JUDGMENT",
+            "NEEDS_JUDGMENT",
+            "NOT_DOCUMENTED"
+          ],
+          "C4.radicular": [
+            "MET",
+            "MET",
+            "MET"
+          ]
+        },
+        "samples_failed": [],
+        "unattributed": 0
+      },
+      {
+        "cached": [
+          true,
+          true,
+          true
+        ],
+        "candidates_per_sample": [
+          3,
+          2,
+          3
+        ],
+        "case_id": "fx-03-negated-red-flag",
+        "dropped_for": [],
+        "problems": [],
+        "rejected_by_stage_1": 0,
+        "retrieval_agreement": {
+          "C1.red_flag": 1.0,
+          "C3.conservative": 1.0,
+          "C4.radicular": 1.0
+        },
+        "sample_statuses": {
+          "C1.red_flag": [
+            "NEEDS_JUDGMENT",
+            "NOT_DOCUMENTED",
+            "NEEDS_JUDGMENT"
+          ],
+          "C3.conservative": [
+            "MET",
+            "MET",
+            "MET"
+          ],
+          "C4.radicular": [
+            "MET",
+            "MET",
+            "MET"
+          ]
+        },
+        "samples_failed": [],
+        "unattributed": 0
+      },
+      {
+        "cached": [
+          true,
+          true,
+          true
+        ],
+        "candidates_per_sample": [
+          1,
+          1,
+          1
+        ],
+        "case_id": "fx-04-red-flag",
+        "dropped_for": [],
+        "problems": [],
+        "rejected_by_stage_1": 0,
+        "retrieval_agreement": {
+          "C1.red_flag": 1.0,
+          "C3.conservative": 0.0,
+          "C4.radicular": 0.0
+        },
+        "sample_statuses": {
+          "C1.red_flag": [
+            "MET",
+            "MET",
+            "MET"
+          ],
+          "C3.conservative": [
+            "NOT_DOCUMENTED",
+            "NOT_DOCUMENTED",
+            "NOT_DOCUMENTED"
+          ],
+          "C4.radicular": [
+            "NOT_DOCUMENTED",
+            "NOT_DOCUMENTED",
+            "NOT_DOCUMENTED"
+          ]
+        },
+        "samples_failed": [],
+        "unattributed": 0
+      },
+      {
+        "cached": [
+          true,
+          true,
+          true
+        ],
+        "candidates_per_sample": [
+          1,
+          1,
+          1
+        ],
+        "case_id": "fx-05-silent",
+        "dropped_for": [],
+        "problems": [],
+        "rejected_by_stage_1": 0,
+        "retrieval_agreement": {
+          "C1.red_flag": 1.0,
+          "C3.conservative": 0.0,
+          "C4.radicular": 1.0
+        },
+        "sample_statuses": {
+          "C1.red_flag": [
+            "NOT_MET",
+            "NOT_MET",
+            "NOT_MET"
+          ],
+          "C3.conservative": [
+            "NOT_DOCUMENTED",
+            "NOT_DOCUMENTED",
+            "NOT_DOCUMENTED"
+          ],
+          "C4.radicular": [
+            "NOT_DOCUMENTED",
+            "NOT_DOCUMENTED",
+            "NOT_DOCUMENTED"
+          ]
+        },
+        "samples_failed": [],
+        "unattributed": 0
+      },
+      {
+        "cached": [
+          true,
+          true,
+          true
+        ],
+        "candidates_per_sample": [
+          3,
+          0,
+          2
+        ],
+        "case_id": "fx-06-copy-forward",
+        "dropped_for": [],
+        "problems": [],
+        "rejected_by_stage_1": 0,
+        "retrieval_agreement": {
+          "C1.red_flag": 0.5,
+          "C3.conservative": 0.5,
+          "C4.radicular": 0.5
+        },
+        "sample_statuses": {
+          "C1.red_flag": [
+            "NOT_MET",
+            "NOT_DOCUMENTED"
+          ],
+          "C3.conservative": [
+            "MET",
+            "MET"
+          ],
+          "C4.radicular": [
+            "MET",
+            "MET"
+          ]
+        },
+        "samples_failed": [
+          "unparseable answer: more than one JSON object in the answer"
+        ],
+        "unattributed": 0
+      },
+      {
+        "cached": [
+          true,
+          true,
+          true
+        ],
+        "candidates_per_sample": [
+          2,
+          1,
+          3
+        ],
+        "case_id": "fx-07-contradiction",
+        "dropped_for": [],
+        "problems": [],
+        "rejected_by_stage_1": 0,
+        "retrieval_agreement": {
+          "C1.red_flag": 0.5,
+          "C3.conservative": 1.0,
+          "C4.radicular": 0.5
+        },
+        "sample_statuses": {
+          "C1.red_flag": [
+            "NOT_MET",
+            "NOT_DOCUMENTED",
+            "NOT_MET"
+          ],
+          "C3.conservative": [
+            "MET",
+            "MET",
+            "MET"
+          ],
+          "C4.radicular": [
+            "NOT_DOCUMENTED",
+            "NOT_DOCUMENTED",
+            "NEEDS_JUDGMENT"
+          ]
+        },
+        "samples_failed": [],
+        "unattributed": 0
+      }
+    ]
+  },
+  "retrieval_ablation": {
+    "recall_at_k": {
+      "bm25": "18/18",
+      "dense": "18/18",
+      "hybrid": "18/18",
+      "hybrid_rerank": "18/18"
+    },
+    "bm25_dense_agreement_mean": 0.7380952380952381
   }
 }

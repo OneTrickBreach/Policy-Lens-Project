@@ -17,6 +17,7 @@ from policylens.baselines import BASELINE_PREFIX, git_sha
 from policylens.extract import PROMPT_VERSION, Extraction, extract
 from policylens.llm import models
 from policylens.retrieval import BM25Index, Hit, chunk_case
+from policylens.retrieval.hybrid import query_for  # the same query PolicyLens retrieves with
 from policylens.schemas import (
     SCHEMA_VERSION,
     ConfidenceComponents,
@@ -41,10 +42,6 @@ class B1Result:
     decision: Decision
     extraction: Extraction
     rejected: int  # candidates stage 1 turned down
-
-
-def query_for(leaf: Criterion) -> str:
-    return f"{leaf.claim} {leaf.text}"
 
 
 def retrieve(case: PARequest, tree: CriteriaTree, k: int = TOP_K) -> dict[str, list[Hit]]:

@@ -109,11 +109,26 @@ _FENCE = re.compile(r"^```(?:json)?\s*|\s*```$")
 
 
 def _json_payload(text: str):
+    """The answer's one JSON object; prose around it is ignored.
+
+    An answer with a second JSON object is ambiguous: Nemotron sent two on one fixture
+    sample (Oct 29), and an echoed `{"evidence": []}` before the real answer would read as
+    silence if only the first counted. So two objects is an unreadable answer."""
     text = _FENCE.sub("", _THINK.sub("", text).strip()).strip()
-    start, end = text.find("{"), text.rfind("}")
-    if start == -1 or end <= start:
+    start = text.find("{")
+    if start == -1:
         raise ValueError("no JSON object in the answer")
-    return json.loads(text[start : end + 1])
+    decoder = json.JSONDecoder()
+    obj, end = decoder.raw_decode(text, start)
+    rest = text.find("{", end)
+    while rest != -1:
+        try:
+            decoder.raw_decode(text, rest)
+        except json.JSONDecodeError:
+            rest = text.find("{", rest + 1)
+            continue
+        raise ValueError("more than one JSON object in the answer")
+    return obj
 
 
 def parse(text: str, leaf_ids: Sequence[str], passages: Sequence[Passage]) -> Parsed:
@@ -175,6 +190,8 @@ def extract(
     *,
     role: str,
     sample_index: int = 0,
+    temperature: float | None = None,
+    seed: int | None = None,
     client=None,
     tree_sha256: str | None = None,
 ) -> Extraction:
@@ -194,6 +211,8 @@ def extract(
             role=role,
             prompt_version=PROMPT_VERSION,
             sample_index=sample_index,
+            temperature=temperature,
+            seed=seed,
             max_tokens=MAX_TOKENS,
             reasoning=REASONING,
             criteria_hash=tree_sha256,
@@ -210,3 +229,31 @@ def extract(
                           cached=r.cached, usage=r.usage)  # fmt: skip
     return Extraction(p.candidates, p.problems, None, r.model_served, r.cached, r.usage,
                       p.dropped, p.unattributed)  # fmt: skip
+
+
+SAMPLES = 3
+SAMPLE_TEMPERATURE = 0.7
+
+
+def extract_samples(
+    case: PARequest,
+    tree: CriteriaTree,
+    retrieved: Mapping[str, Sequence[Hit]],
+    *,
+    role: str,
+    n: int = SAMPLES,
+    client=None,
+    tree_sha256: str | None = None,
+) -> list[Extraction]:
+    """C8.2: `n` extraction samples of the same request, for self-consistency (PLAN.md §5).
+
+    Sample 0 uses B1's sampling settings (the model's default temperature, no seed); it shares
+    B1's cache entry only when the prompt is the same, which it isn't once retrieval differs.
+    Samples 1 onward run at temperature 0.7, each with its own seed, so that they can disagree
+    when the chart is ambiguous. Each sample is cached under its own index."""
+    return [
+        extract(case, tree, retrieved, role=role, sample_index=i, client=client,
+                temperature=None if i == 0 else SAMPLE_TEMPERATURE, seed=None if i == 0 else i,
+                tree_sha256=tree_sha256)
+        for i in range(n)
+    ]  # fmt: skip

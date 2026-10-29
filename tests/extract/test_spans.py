@@ -87,6 +87,27 @@ def test_fences_and_thinking_around_the_json_are_tolerated():
     assert c.stance == "SUPPORTS"
 
 
+def test_prose_around_the_json_is_tolerated():
+    body = answer((fx.CONSERVATIVE, "P1", "Six weeks of PT done.", "SUPPORTS"))
+    [c] = parse(f"Here is the evidence:\n{body}\nDone.", LEAVES, PASSAGES).candidates
+    assert c.quote == "Six weeks of PT done."
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        # Oct 29, a real sample: two objects in one answer.
+        answer((fx.CONSERVATIVE, "P1", "Six weeks of PT done.", "SUPPORTS"))
+        + '\n{"note": "double-checked"}',
+        # Re-check: an echoed empty template before the real answer must not read as silence.
+        '{"evidence": []}\n' + answer((fx.CONSERVATIVE, "P1", "Six weeks of PT done.", "REFUTES")),
+    ],
+)
+def test_an_answer_with_two_json_objects_is_unreadable_not_silence(text):
+    with pytest.raises(ValueError, match="more than one"):
+        parse(text, LEAVES, PASSAGES)
+
+
 @pytest.mark.parametrize("text", ["I could not find anything.", '{"items": []}', "[1, 2]"])
 def test_an_answer_that_isnt_the_json_asked_for_is_an_error(text):
     with pytest.raises(ValueError):

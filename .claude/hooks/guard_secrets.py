@@ -71,13 +71,31 @@ def is_env_file(path: str) -> bool:
     return name == ".env"
 
 
-def names_env(token: str) -> bool:
+def _piece_names_env(piece: str) -> bool:
+    return is_env_file(piece) or (has_glob(piece) and matches(piece.lower(), ".env"))
+
+
+# A shell argument holding any of these is code (python -c "..."), not a path.
+CODE_CHARS = re.compile(r"[\s()=\[\]{}]")
+# In code, a piece made only of these is an operator: 2 * 3, [*xs], **kwargs, x ** 2.
+OPERATOR = re.compile(r"[*?]+")
+STRING_LITERAL = re.compile(r"(['\"])((?:\\.|(?!\1).)*?)\1")
+
+
+def names_env(token: str, *, code: bool = False) -> bool:
+    """True if the token names .env or holds a glob that matches it.
+
+    In code (a heredoc body, or an argument like `print(2 * 3)`), a bare `*` is
+    multiplication or unpacking, so it doesn't count; a glob there has to be a string
+    literal, such as `Path().glob("*")`, to count.
+    """
+    code = code or bool(CODE_CHARS.search(token))
     for piece in re.split(r"[\s'\"=(),:;]+", token):
-        if is_env_file(piece):
+        if code and OPERATOR.fullmatch(piece):
+            continue
+        if _piece_names_env(piece):
             return True
-        if has_glob(piece) and matches(piece.lower(), ".env"):
-            return True
-    return False
+    return code and any(_piece_names_env(m.group(2)) for m in STRING_LITERAL.finditer(token))
 
 
 def check_env_access(cmd: str) -> None:
@@ -85,8 +103,13 @@ def check_env_access(cmd: str) -> None:
     # a directory instead (C:\repo\.env, .\.env), so only a token-initial one is neutralized.
     cmd = re.sub(r"(^|[\s'\"=])\\\.", "\\1\0.", cmd)
     outer, bodies = _shell.split_heredocs(cmd)
-    segs = _shell.segments(outer) + [_shell.tokens(b) for kind, b in bodies if kind == "code"]
-    for seg in segs:
+    for kind, body in bodies:
+        if kind == "code" and (
+            any(names_env(t, code=True) for t in _shell.tokens(body))
+            or any(_piece_names_env(m.group(2)) for m in STRING_LITERAL.finditer(body))
+        ):
+            raise Blocked("the code names .env, which holds the API key")
+    for seg in _shell.segments(outer):
         if not seg:
             continue
         skip = _shell.message_args(seg) | {

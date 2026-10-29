@@ -4,8 +4,8 @@ Every proportion is a `Proportion` with its Wilson interval. Gold and silver are
 scored separately: call each function once per label pool, never on a merged one. Case
 outcomes on the gold side come from `eval/derive.py` (D-007), never from a case-level label.
 
-The three outcome-only metrics are implemented now. The span-level ones are signatures with
-their definitions, because their matching rules need real cases to settle (C7.2).
+Implemented: the outcome metrics, evidence recall and span validity (C7.2). The others are
+signatures with their definitions, completed in C9.1 once real cases and stage 2 exist.
 """
 
 from collections import Counter
@@ -18,8 +18,10 @@ from policylens.schemas import (
     GoldLabel,
     InjectionManifest,
     PARequest,
+    SourceSpan,
 )
 from policylens.schemas.results import Outcome
+from policylens.verify.span import check_span
 
 OUTCOMES: tuple[Outcome, ...] = ("AUTO_APPROVE", "ESCALATE", "INSUFFICIENT_DOCUMENTATION")
 
@@ -79,25 +81,78 @@ def decision_accuracy(
     return result
 
 
-# ---- Span and routing metrics (C7.2) --------------------------------------------------------
+# ---- Span metrics ---------------------------------------------------------------------------
+
+MIN_OVERLAP = 0.5  # of the gold span's length
+
+
+def _occurrences(text: str, quote: str) -> list[tuple[int, int]]:
+    out, i = [], text.find(quote)
+    while i != -1:
+        out.append((i, i + len(quote)))
+        i = text.find(quote, i + 1)
+    return out
+
+
+def _recovered(gold_span: SourceSpan, found: Sequence[SourceSpan], text: str) -> bool:
+    """A system span in the same document covers at least half of the gold quote, at any
+    of the places that quote occurs."""
+    need = MIN_OVERLAP * (gold_span.end_char - gold_span.start_char)
+    places = _occurrences(text, gold_span.quote) or [(gold_span.start_char, gold_span.end_char)]
+    return any(
+        min(end, s.end_char) - max(start, s.start_char) >= need
+        for start, end in places
+        for s in found
+        if s.document_id == gold_span.document_id
+    )
 
 
 def evidence_recall(
-    decisions: Sequence[Decision], gold: Sequence[GoldLabel]
+    decisions: Sequence[Decision], gold: Sequence[GoldLabel], cases: Sequence[PARequest]
 ) -> dict[str, Proportion]:
     """Per criterion (and "overall"), the share of gold evidence spans the system recovered.
 
-    Proposed matching rule: a gold span is recovered when the decision's result for the same
-    criterion has a stage-1-verified span in the same document overlapping the gold quote by
-    at least half its length, at any occurrence of that quote (see docs/specs/verify-span.md:
-    stage 1 places an offset-less quote at its first occurrence). Target >= 0.85."""
-    raise NotImplementedError("C7.2")
+    A gold span is recovered when the decision's result for the same criterion holds a
+    stage-1-verified span, of either stance, in the same document, overlapping the gold quote
+    by at least half its length at any occurrence of that quote. Any occurrence counts because
+    stage 1 places an offset-less quote at its first one, and copy-forward text repeats
+    sentences (docs/specs/verify-span.md). Whether the stance and verdict are right is
+    support precision's job, not this one's. Target >= 0.85."""
+    labeled = {g.case_id for g in gold}
+    by_case = _complete([d for d in decisions if d.case_id in labeled], labeled)
+    texts = {d.document_id: d.text for c in cases for d in c.documents}
+    found = {
+        (case_id, r.criterion_id): [e.span for e in r.evidence if e.span_verified]
+        for case_id, d in by_case.items()
+        for r in d.criterion_results
+    }
+    hit, total = Counter(), Counter()
+    for label in gold:
+        for e in label.evidence:
+            if e.span.document_id not in texts:
+                raise KeyError(f"gold span in {e.span.document_id}, which no case holds")
+            spans = found.get((label.case_id, label.criterion_id), [])
+            total[label.criterion_id] += 1
+            hit[label.criterion_id] += _recovered(e.span, spans, texts[e.span.document_id])
+    result = {cid: wilson(hit[cid], total[cid]) for cid in sorted(total)}
+    result["overall"] = wilson(sum(hit.values()), sum(total.values()))
+    return result
 
 
 def span_validity(decisions: Sequence[Decision], cases: Sequence[PARequest]) -> Proportion:
-    """Of every span in every result, the share whose quote is verbatim at its offsets in a
-    document of its own case, re-checked with stage 1. 1.00 by construction."""
-    raise NotImplementedError("C7.2")
+    """Of every span the decisions cite, the share that stage 1 confirms again: verbatim at
+    its offsets, in a document of its own case. 1.00 by construction."""
+    by_id = {c.case_id: c for c in cases}
+    valid = total = 0
+    for d in decisions:
+        if d.case_id not in by_id:
+            raise KeyError(f"no case {d.case_id} to check its spans against")
+        documents = by_id[d.case_id].documents
+        for r in d.criterion_results:
+            for e in r.evidence:
+                total += 1
+                valid += check_span(e.span, documents) is None
+    return wilson(valid, total)
 
 
 def support_precision(decisions: Sequence[Decision], gold: Sequence[GoldLabel]) -> Proportion:

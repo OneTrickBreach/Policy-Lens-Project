@@ -74,15 +74,27 @@ def outcome(tree: CriteriaTree, results: Sequence[CriterionResult]) -> tuple[Out
     by_id = {r.criterion_id: r for r in results}
     if unknown := {leaf.id for leaf in tree.leaves()} - by_id.keys():
         raise ValueError(f"no result for leaves {sorted(unknown)}")
-    status = {cid: r.status for cid, r in by_id.items()}
+    result, missing = status_outcome(tree, {cid: r.status for cid, r in by_id.items()})
+    if result == "AUTO_APPROVE" and any(
+        r.status == "MET" and any(e.stance == "SUPPORTS" and not e.qualifies for e in r.evidence)
+        for r in results
+    ):
+        return "ESCALATE", []
+    return result, missing
+
+
+def status_outcome(
+    tree: CriteriaTree, status: Mapping[str, CriterionStatus]
+) -> tuple[Outcome, list[str]]:
+    """The §5 tree walk on statuses alone: rules 1 (without its span check), 2 and 4.
+
+    `outcome()` adds rule 1's span check; eval/derive.py uses this on gold statuses, whose
+    evidence a person has already confirmed.
+    """
+    if unknown := {leaf.id for leaf in tree.leaves()} - status.keys():
+        raise ValueError(f"no status for leaves {sorted(unknown)}")
     if satisfied(tree.root, status):
-        unclean = [
-            r.criterion_id
-            for r in results
-            if r.status == "MET"
-            and any(e.stance == "SUPPORTS" and not e.qualifies for e in r.evidence)
-        ]
-        return ("ESCALATE", []) if unclean else ("AUTO_APPROVE", [])
+        return "AUTO_APPROVE", []
     missing = missing_for_a_path(tree.root, status)
     if missing is None:
         return "ESCALATE", []

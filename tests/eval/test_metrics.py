@@ -1,12 +1,23 @@
 """The outcome metrics on hand-built decisions; the span metrics exist with their signatures."""
 
 import inspect
+from datetime import date
 
 import pytest
 
+from policylens import decide
 from policylens.eval import metrics
-from policylens.schemas import MissingItem
+from policylens.schemas import (
+    CriterionResult,
+    Document,
+    Evidence,
+    GoldLabel,
+    LabeledSpan,
+    MissingItem,
+)
+from tests.fixtures import pipeline as fx
 from tests.schemas.factories import decision
+from tests.verify.test_span import make_case
 
 
 def decided(case_id: str, outcome: str):
@@ -83,6 +94,93 @@ def test_a_missing_decision_is_an_error_not_a_better_score(metric):
     # Review: with 6 cases and 1 decision, coverage and accuracy used to report 1/1.
     with pytest.raises(ValueError, match="no decision for 5 case"):
         metric([decided("c1", "AUTO_APPROVE")], GOLD)
+
+
+# ---- Span metrics, on the pipeline fixtures --------------------------------------------------
+
+
+def as_decision(case, labels, drop=()):
+    """What a system that cites exactly the gold spans would decide (minus `drop`)."""
+    results = []
+    for g in labels:
+        ev = [
+            Evidence(criterion_id=g.criterion_id, span=e.span, stance=e.stance,
+                     span_verified=True, support_verdict="ENTAILED", support_score=1.0,
+                     verifier="test")
+            for e in g.evidence
+            if e.span.quote not in drop
+        ]  # fmt: skip
+        status = (
+            g.status
+            if ev or g.status in ("NOT_DOCUMENTED", "NEEDS_JUDGMENT")
+            else ("NOT_DOCUMENTED")
+        )
+        results.append(CriterionResult(criterion_id=g.criterion_id, status=status, evidence=ev))
+    outcome, missing = decide.outcome(fx.TREE, results)
+    items = [MissingItem(criterion_id=c, description="records") for c in missing]
+    return decision(outcome, results=results, missing=items).model_copy(
+        update={"case_id": case.case_id}
+    )
+
+
+def fixture_run(drop=()):
+    cases, gold = fx.cases(), fx.gold()
+    by_case = {c.case_id: [g for g in gold if g.case_id == c.case_id] for c in cases}
+    return [as_decision(c, by_case[c.case_id], drop) for c in cases], gold, cases
+
+
+def test_citing_every_gold_span_recalls_all_of_them():
+    decisions, gold, cases = fixture_run()
+    recall = metrics.evidence_recall(decisions, gold, cases)
+    # 18 gold spans: 3 + 3 + 3 + 1 + 1 + 3 + 4 across the seven cases
+    assert (recall["overall"].successes, recall["overall"].n) == (18, 18)
+    assert metrics.span_validity(decisions, cases).point == 1.0
+
+
+def test_a_span_left_out_is_a_miss_for_its_criterion():
+    decisions, gold, cases = fixture_run(drop={"Started physical therapy last week."})
+    recall = metrics.evidence_recall(decisions, gold, cases)
+    assert (recall[fx.CONSERVATIVE].successes, recall[fx.CONSERVATIVE].n) == (5, 6)
+    assert recall[fx.RADICULAR].point == 1.0
+
+
+def _one_case(text, gold_at, found_at, length):
+    doc = Document.build(kind="note", owner_id="r", text=text, source="pt", case_id="r")
+    case = make_case(doc, case_id="r")
+    gold = GoldLabel(
+        case_id="r", criterion_id=fx.CONSERVATIVE, status="MET",
+        evidence=[LabeledSpan(span=doc.span(gold_at, gold_at + length), stance="SUPPORTS",
+                              support="ENTAILED")],
+        annotator="t", labeled_on=date(2026, 10, 28),
+    )  # fmt: skip
+    found = Evidence(criterion_id=fx.CONSERVATIVE, span=doc.span(*found_at), stance="SUPPORTS",
+                     span_verified=True, support_verdict="ENTAILED", support_score=1.0,
+                     verifier="test")  # fmt: skip
+    result = CriterionResult(criterion_id=fx.CONSERVATIVE, status="MET", evidence=[found])
+    d = decision("ESCALATE", results=[result]).model_copy(update={"case_id": "r"})
+    return metrics.evidence_recall([d], [gold], [case])[fx.CONSERVATIVE].successes
+
+
+def test_any_occurrence_of_a_repeated_quote_counts():
+    # Copy-forward: the same sentence twice. Gold marked the second; stage 1 placed the first.
+    s = "Six weeks of PT done. "
+    text = s + "Pain persists. " + s
+    second = text.rindex(s)
+    assert _one_case(text, second, (0, len(s) - 1), len(s) - 1) == 1
+
+
+def test_recall_needs_half_the_gold_span_covered():
+    text = "Completed six weeks of supervised physical therapy without relief."
+    n = len(text)  # gold: the whole sentence
+    assert _one_case(text, 0, (0, int(n * 0.6)), n) == 1
+    assert _one_case(text, 0, (0, int(n * 0.4)), n) == 0
+
+
+def test_a_span_from_another_case_is_invalid():
+    decisions, _, cases = fixture_run()
+    swapped = decisions[0].model_copy(update={"case_id": cases[1].case_id})
+    p = metrics.span_validity([swapped], cases)
+    assert p.successes == 0 and p.n > 0
 
 
 SECTION_11_1 = [

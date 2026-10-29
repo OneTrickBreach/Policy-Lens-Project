@@ -1,6 +1,5 @@
 """Stage 1 accepts exactly the quotes that are verbatim at their offsets in this case."""
 
-import unicodedata
 from datetime import date
 
 import pytest
@@ -17,6 +16,7 @@ from policylens.schemas import (
     PARequest,
     PlantedSpan,
     RejectedCandidate,
+    canonical_text,
 )
 from policylens.verify.span import (
     check_label,
@@ -28,11 +28,15 @@ from policylens.verify.span import (
 )
 from tests.schemas.factories import NOTE_TEXT, note_doc, policy_doc, tree
 
-texts = st.text(
-    alphabet=st.characters(exclude_categories=("Cs",), exclude_characters="\r"),
-    min_size=1,
-    max_size=300,
-).map(lambda s: unicodedata.normalize("NFC", s))
+texts = (
+    st.text(
+        alphabet=st.characters(exclude_categories=("Cs",), exclude_characters="\r"),
+        min_size=1,
+        max_size=300,
+    )
+    .map(canonical_text)
+    .filter(bool)
+)  # what a Document can store
 
 
 def doc_of(text: str, case_id: str = "case-0001") -> Document:
@@ -125,6 +129,22 @@ def test_everything_stage_1_accepts_quotes_its_own_case(slices, data):
         doc = docs[ev.span.document_id]
         assert doc.text[ev.span.start_char : ev.span.end_char] == ev.span.quote
     assert rejected[-1].reason == "wrong_case"
+    # And it accepts exactly what it should (review: the test passed if it accepted nothing).
+    expected, seen = 0, set()
+    for c in candidates[:-1]:
+        text = docs[c.document_id].text
+        if c.start_char is None:
+            start = text.find(c.quote)
+        elif text[c.start_char : c.end_char] == c.quote and c.end_char - c.start_char == len(
+            c.quote
+        ):
+            start = c.start_char
+        else:
+            continue
+        identity = (c.document_id, start, len(c.quote))
+        expected += identity not in seen
+        seen.add(identity)
+    assert len(evidence) == expected
 
 
 def test_another_patients_document_is_the_wrong_case():

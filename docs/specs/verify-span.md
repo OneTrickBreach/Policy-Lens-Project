@@ -16,9 +16,10 @@
 - **Same case.** `verify_candidates` lets a candidate cite only `case.documents`. Any other document ID, including another patient's or the policy, is `wrong_case`.
 - **Claimed offsets** are optional, because LLMs are poor at counting characters.
   - When given, they must quote the text exactly: `end - start == len(quote)`, `end <= len(text)` and `text[start:end] == quote`. Otherwise the candidate is `offset_mismatch` if the quote occurs elsewhere in that document, and `not_found` if it doesn't.
-  - When absent, the quote is placed at its **first occurrence**. A quote that occurs twice is identical text either way; stage 2 sees the same words.
+  - When absent, the quote is placed at its **first occurrence**. Copy-forward text (the `BURIED` injection) repeats sentences on purpose, so the place can differ from the one a labeler marked. **Evidence recall (C7.2) must therefore match a gold span on its document and quote at any occurrence, not on exact offsets.** Stage 2's context window may also differ; that is accepted.
 - **Empty quotes** are `not_found`.
 - **Duplicates.** Within a case, a second candidate with the same criterion, document, offsets and stance is `duplicate`. The same span with the other stance, or for another criterion, is kept.
+- **Unknown criteria.** Stage 1 doesn't know the tree, so it accepts any `criterion_id`. Span extraction (C8.2) drops candidates for criteria that aren't in the tree before stage 1.
 - **Output.** Every accepted candidate becomes `Evidence` with `span_verified=True` and stage 2 still `UNCHECKED`. Every rejected one is kept as a `RejectedCandidate`, for audit and the failure taxonomy.
 
 The hypothesis tests check that every accepted span satisfies `text[start:end] == quote` in its own case's document, for any NFC text, including characters outside the BMP. They also found one real bug: Python slicing stops quietly at the end of the text, so `text[0:2]` of a one-character text equals that character. The length check above exists because of it.

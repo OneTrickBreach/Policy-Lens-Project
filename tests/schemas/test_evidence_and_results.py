@@ -111,3 +111,40 @@ def test_one_result_per_criterion():
 def test_decision_round_trips_through_json():
     d = decision()
     assert type(d).model_validate_json(d.model_dump_json()) == d
+
+
+# ---- Found by the independent review (Oct 28) ---------------------------------------------
+
+
+def test_evidence_on_both_sides_is_never_met_or_not_met():
+    # PLAN.md §5: qualifying evidence on both sides makes a criterion NEEDS_JUDGMENT.
+    both = [evidence(), evidence(stance="REFUTES")]
+    with pytest.raises(ValidationError):
+        result("MET", ev=both)
+    with pytest.raises(ValidationError):
+        result("NOT_MET", ev=both)
+    assert result("NEEDS_JUDGMENT", ev=both).status == "NEEDS_JUDGMENT"
+
+
+def test_auto_approve_needs_a_met_criterion():
+    with pytest.raises(ValidationError, match="at least one MET"):
+        decision("AUTO_APPROVE", results=[])
+    with pytest.raises(ValidationError, match="at least one MET"):
+        decision("AUTO_APPROVE", results=[result("NOT_MET", ev=[evidence(stance="REFUTES")])])
+
+
+@pytest.mark.parametrize("score", [True, False])
+def test_booleans_are_not_scores(score):
+    with pytest.raises(ValidationError):
+        evidence(score=score)
+    d = decision()
+    with pytest.raises(ValidationError):
+        type(d).model_validate(d.model_dump() | {"confidence": score})
+
+
+def test_provenance_versions_have_their_formats():
+    d = decision().model_dump()
+    for field, bad in (("schema_version", "one"), ("tree_version", "1")):
+        broken = d | {"provenance": d["provenance"] | {field: bad}}
+        with pytest.raises(ValidationError):
+            type(decision()).model_validate(broken)

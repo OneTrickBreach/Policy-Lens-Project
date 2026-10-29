@@ -1,8 +1,8 @@
 from typing import Literal
 
-from pydantic import model_validator
+from pydantic import StrictInt, model_validator
 
-from policylens.schemas._base import StrictModel
+from policylens.schemas._base import Fraction, StrictModel
 from policylens.schemas.spans import SourceSpan
 
 Stance = Literal["SUPPORTS", "REFUTES"]
@@ -15,8 +15,8 @@ class EvidenceCandidate(StrictModel):
     criterion_id: str
     document_id: str
     quote: str
-    start_char: int | None = None  # model's claimed offsets, optional
-    end_char: int | None = None
+    start_char: StrictInt | None = None  # model's claimed offsets, optional
+    end_char: StrictInt | None = None
     stance: Stance
 
 
@@ -33,7 +33,7 @@ class Evidence(StrictModel):
     stance: Stance
     span_verified: bool  # stage 1
     support_verdict: SupportVerdict
-    support_score: float | None  # [0, 1]; None ⇔ UNCHECKED
+    support_score: Fraction | None  # [0, 1]; None ⇔ UNCHECKED
     verifier: str | None  # stage-2 model ID that produced the verdict
 
     @property
@@ -50,8 +50,6 @@ class Evidence(StrictModel):
             raise ValueError("verifier is None exactly when the verdict is UNCHECKED")
         if not self.span_verified and not unchecked:
             raise ValueError("a span that failed stage 1 stays UNCHECKED")
-        if self.support_score is not None and not 0.0 <= self.support_score <= 1.0:
-            raise ValueError("support_score must lie in [0, 1]")
         return self
 
 

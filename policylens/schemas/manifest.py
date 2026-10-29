@@ -1,6 +1,6 @@
 from typing import Literal
 
-from pydantic import model_validator
+from pydantic import StrictInt, model_validator
 
 from policylens.schemas._base import StrictModel
 from policylens.schemas.spans import SourceSpan
@@ -33,7 +33,7 @@ class InjectionManifest(StrictModel):
     case_id: str
     generator_model: str
     prompt_version: str
-    seed: int
+    seed: StrictInt
     criteria: list[ManifestCriterion]
 
     @model_validator(mode="after")

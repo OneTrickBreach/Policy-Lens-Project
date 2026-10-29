@@ -11,6 +11,7 @@ from policylens.schemas.documents import (
     Document,
     DocumentKind,
     PolicyManifest,
+    canonical_text,
     make_document_id,
     sha256_text,
 )
@@ -64,6 +65,7 @@ __all__ = [
     "SourceSpan",
     "Stance",
     "SupportVerdict",
+    "canonical_text",
     "make_document_id",
     "sha256_text",
 ]

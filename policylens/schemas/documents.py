@@ -9,6 +9,22 @@ from policylens.schemas._base import StrictModel
 from policylens.schemas.spans import SourceSpan
 
 DocumentKind = Literal["policy", "note", "fhir_resource"]
+# Characters other tools turn into newlines or strip, which would shift every offset after them.
+UNSTABLE_CHARS = {"\r": "CR", "﻿": "a byte-order mark", " ": "U+2028",
+                  " ": "U+2029", "\x85": "U+0085"}  # fmt: skip
+
+
+def canonical_text(raw: str) -> str:
+    """Freshly made text (a generated note, a rendered resource) as a Document stores it:
+    no byte-order mark, LF line endings, NFC (D-016).
+
+    Use it before any offsets exist. Text that already has offsets into it needs an offset
+    map instead (PLAN.md §7.1; Track A's policylens/text/).
+    """
+    text = raw.removeprefix("﻿").replace("\r\n", "\n")
+    for ch in ("\r", " ", " ", "\x85"):
+        text = text.replace(ch, "\n")
+    return unicodedata.normalize("NFC", text)
 
 
 def sha256_text(text: str) -> str:
@@ -64,8 +80,9 @@ class Document(StrictModel):
 
     @model_validator(mode="after")
     def _consistent(self):
-        if "\r" in self.text:
-            raise ValueError("text must use LF line endings, with no CR (D-016)")
+        for ch, name in UNSTABLE_CHARS.items():
+            if ch in self.text:
+                raise ValueError(f"text must use LF line endings and hold no {name} (D-016)")
         if not unicodedata.is_normalized("NFC", self.text):
             raise ValueError("text must be NFC-normalized (D-016)")
         if self.sha256 != sha256_text(self.text):

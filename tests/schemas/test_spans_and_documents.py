@@ -1,22 +1,24 @@
 """SourceSpan and Document: offsets are code points into NFC, LF text (D-016)."""
 
-import unicodedata
-
 import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 from pydantic import ValidationError
 
-from policylens.schemas import Document, SourceSpan, make_document_id, sha256_text
+from policylens.schemas import Document, SourceSpan, canonical_text, make_document_id, sha256_text
 from tests.schemas.factories import note_doc, policy_doc
 
 # Any text, including characters outside the BMP (emoji, CJK extension B), but no CR:
 # stored text is LF-only.
-texts = st.text(
-    alphabet=st.characters(exclude_categories=("Cs",), exclude_characters="\r"),
-    min_size=1,
-    max_size=200,
-).map(lambda s: unicodedata.normalize("NFC", s))
+texts = (
+    st.text(
+        alphabet=st.characters(exclude_categories=("Cs",), exclude_characters="\r"),
+        min_size=1,
+        max_size=200,
+    )
+    .map(canonical_text)
+    .filter(bool)
+)  # what a Document can store
 
 
 @st.composite
@@ -86,7 +88,7 @@ def test_crlf_text_is_rejected():
 
 
 def test_non_nfc_text_is_rejected():
-    text = "café"  # e + combining acute: NFD, not NFC
+    text = "cafe\u0301"  # e + combining acute: NFD, not NFC
     assert "NFC" in broken(text=text, sha256=sha256_text(text))
 
 
@@ -129,3 +131,27 @@ def test_span_outside_the_text_is_refused():
 def test_unknown_fields_are_rejected():
     with pytest.raises(ValidationError):
         Document(**(note_doc().model_dump() | {"label": "MET"}))
+
+
+# ---- Found by the independent review (Oct 28) ---------------------------------------------
+
+
+@pytest.mark.parametrize("bad", [True, "0", 1.0])
+def test_offsets_are_strictly_integers(bad):
+    with pytest.raises(ValidationError):
+        SourceSpan(document_id="d", start_char=bad, end_char=2, quote="ab"[: 2 - int(bad)] or "a")
+
+
+@pytest.mark.parametrize("ch", ["\ufeff", "\u2028", "\u2029", "\x85"])
+def test_characters_that_other_tools_rewrite_are_rejected(ch):
+    text = ("\ufeff" if ch == "\ufeff" else "") + "one" + ("" if ch == "\ufeff" else ch) + "two"
+    assert "D-016" in broken(text=text, sha256=sha256_text(text))
+
+
+@given(st.text(alphabet=st.characters(exclude_categories=("Cs",)), min_size=1, max_size=200))
+def test_canonical_text_always_makes_storable_text(raw):
+    text = canonical_text(raw)
+    if text:
+        doc = Document.build(kind="note", owner_id="c1", text=text, source="pt", case_id="c1")
+        assert doc.text == text
+    assert canonical_text(text) == text  # idempotent

@@ -1,16 +1,20 @@
-from pydantic import ConfigDict, Field, model_validator
+from pydantic import ConfigDict, Field, StrictInt, model_validator
 
 from policylens.schemas._base import StrictModel
 
 
 class SourceSpan(StrictModel):
-    """A verbatim quote at code-point offsets into a document's stored text (D-016)."""
+    """A verbatim quote at code-point offsets into a document's stored text (D-016).
+
+    Build one with `Document.span()`. `model_copy(update=...)` skips validation, so never
+    use it to move a span.
+    """
 
     model_config = ConfigDict(frozen=True)
 
     document_id: str = Field(min_length=1)
-    start_char: int = Field(ge=0)
-    end_char: int
+    start_char: StrictInt = Field(ge=0)  # strict: True and "0" are not offsets
+    end_char: StrictInt
     quote: str
 
     @model_validator(mode="after")

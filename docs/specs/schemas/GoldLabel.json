@@ -34,7 +34,7 @@
     },
     "SourceSpan": {
       "additionalProperties": false,
-      "description": "A verbatim quote at code-point offsets into a document's stored text (D-016).",
+      "description": "A verbatim quote at code-point offsets into a document's stored text (D-016).\n\nBuild one with `Document.span()`. `model_copy(update=...)` skips validation, so never\nuse it to move a span.",
       "properties": {
         "document_id": {
           "minLength": 1,

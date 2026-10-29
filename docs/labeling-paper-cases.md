@@ -93,11 +93,11 @@ MRI lumbar spine without contrast. Signed and dated 2026-08-17 by the ordering p
 
 ## PC-06
 
-Requested: 2026-07-15 · Man, 72
+Requested: 2026-07-15 · Man, 58
 
 **Primary care visit, 2026-07-13**
 
-72-year-old man with low back pain for about three months, aching, worse with prolonged standing, radiating into both buttocks. No fever, no weight loss, no history of cancer, no bowel or bladder symptoms, no saddle numbness. Lower-extremity strength, sensation, and reflexes normal. He is interested in an injection if the MRI shows a target. Ordering MRI lumbar spine.
+58-year-old man with low back pain for about three months, aching, worse with prolonged standing, radiating into both buttocks. No fever, no weight loss, no history of cancer, no bowel or bladder symptoms, no saddle numbness. Lower-extremity strength, sensation, and reflexes normal. He is interested in an injection if the MRI shows a target. Ordering MRI lumbar spine.
 
 **Imaging order**
 
@@ -176,7 +176,7 @@ Requested: 2026-08-04 · Man, 65
 
 **Primary care visit, 2026-08-03**
 
-Follow-up of low back pain since a minor fall on 2026-07-01, now radiating to the left knee. Completed five weeks of physical therapy (10 visits) and daily home exercise without improvement. Numbness in the left thigh that started after the fall has resolved. Strength 5/5. No fever, weight loss, or bowel or bladder changes. Considering referral for an epidural steroid injection pending MRI.
+Follow-up of low back pain since a minor fall on 2026-07-01, now radiating to the left knee. Completed four weeks of physical therapy (8 visits) and daily home exercise without improvement. Numbness in the left thigh that started after the fall has resolved. Strength 5/5. No fever, weight loss, or bowel or bladder changes. Considering referral for an epidural steroid injection pending MRI.
 
 **Imaging order**
 

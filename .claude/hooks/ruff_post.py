@@ -9,11 +9,13 @@ commit. Lint errors that remain exit 2, which shows them to Claude; the edit its
 from __future__ import annotations
 
 import json
+import os
 import subprocess
 import sys
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[2]
+ROOT = Path(__file__).resolve().parents[2]  # where uv finds ruff and the config
+PROJECT = Path(os.environ.get("CLAUDE_PROJECT_DIR") or ROOT)  # the files it may touch
 
 
 def ruff(*args: str) -> subprocess.CompletedProcess | None:
@@ -31,6 +33,8 @@ def main() -> int:
     path = (payload.get("tool_input") or {}).get("file_path") or ""
     if not path.endswith((".py", ".pyi")) or not Path(path).is_file():
         return 0
+    if not Path(path).resolve().is_relative_to(PROJECT.resolve()):
+        return 0  # outside the repo: not ours to format
     if ruff("format", path) is None:
         return 0  # no uv or ruff here; CI still checks
     result = ruff(

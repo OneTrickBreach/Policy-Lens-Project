@@ -14,14 +14,16 @@ ROOT = Path(__file__).resolve().parents[2]
 HOOKS = Path(os.environ.get("POLICYLENS_HOOKS_DIR") or ROOT / ".claude" / "hooks")
 
 
-def run_hook(name: str, payload: dict, cwd: Path = ROOT) -> subprocess.CompletedProcess:
+def run_hook(
+    name: str, payload: dict, cwd: Path = ROOT, project: Path = ROOT
+) -> subprocess.CompletedProcess:
     return subprocess.run(
         [sys.executable, str(HOOKS / name)],
         input=json.dumps(payload),
         capture_output=True,
         text=True,
         cwd=cwd,
-        env={**os.environ, "CLAUDE_PROJECT_DIR": str(ROOT)},
+        env={**os.environ, "CLAUDE_PROJECT_DIR": str(project)},
         timeout=60,
     )
 

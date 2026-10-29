@@ -1,14 +1,20 @@
-"""The holdout guard blocks every way we know of to name the holdout, and nothing else."""
+"""The holdout guard blocks every way we know of to reach the holdout, and nothing else.
+
+Several cases came from an independent review of the first version (Oct 28); they are marked.
+"""
 
 import subprocess
 import sys
+import time
 
 import pytest
 
 from tests.hooks.conftest import HOOKS, ROOT, pre_tool, run_hook
 
 WIN_ROOT = str(ROOT)  # backslashes on Windows, as Claude Code sends them
-GITBASH_ROOT = "/" + ROOT.as_posix().replace(":", "", 1) if ":" in str(ROOT) else ROOT.as_posix()
+POSIX_ROOT = ROOT.as_posix()
+GITBASH_ROOT = "/" + POSIX_ROOT.replace(":", "", 1) if ":" in WIN_ROOT else POSIX_ROOT
+OTHER_CLONE = "D:/elsewhere/clone"  # a second checkout or worktree; need not exist
 
 
 def blocked(tool, tool_input, cwd=ROOT):
@@ -26,6 +32,7 @@ BLOCKED_FILE_CALLS = [
     ("Read", {"file_path": f"{WIN_ROOT}\\DATA\\GOLD\\HOLDOUT.JSONL"}),
     ("Read", {"file_path": "data/gold/silver_holdout.jsonl"}),
     ("Read", {"file_path": "./data/gold/../gold/holdout.jsonl"}),
+    ("Read", {"file_path": "data/gold/holdout.jsonl."}),  # review: Windows drops the dot
     ("Read", {"file_path": f"{WIN_ROOT}\\data\\cases\\holdout\\case_0001.jsonl"}),
     ("Write", {"file_path": "data/cases/holdout/case_0001.jsonl", "content": "{}"}),
     ("Edit", {"file_path": "Data/Cases/Holdout/x.jsonl", "old_string": "a", "new_string": "b"}),
@@ -36,11 +43,17 @@ BLOCKED_FILE_CALLS = [
     ("Glob", {"pattern": "*/*", "path": f"{WIN_ROOT}\\data\\cases"}),
     ("Glob", {"pattern": "*", "path": "data/cases/holdout"}),
     ("Glob", {"pattern": "data/gold/{dev,holdout}.jsonl"}),
+    ("Glob", {"pattern": "data/cases/*/gold.jsonl"}),  # review
+    ("Glob", {"pattern": "data/cases/hold*"}),
     ("Grep", {"pattern": "physical therapy", "path": "data/gold/holdout.jsonl"}),
     ("Grep", {"pattern": "physical therapy", "path": "data/gold"}),
     ("Grep", {"pattern": "physical therapy", "path": "data/cases"}),
     ("Grep", {"pattern": "physical therapy", "glob": "*holdout*"}),
     ("Grep", {"pattern": "physical therapy", "glob": "*.jsonl"}),
+    ("Grep", {"pattern": "PT", "glob": "case-*.jsonl"}),  # review
+    ("Grep", {"pattern": "PT", "glob": "*.json"}),  # review
+    ("Grep", {"pattern": "PT", "glob": "gold*"}),  # review
+    ("Grep", {"pattern": "PT", "glob": "data/cases/*/cases.jsonl"}),
 ]
 
 
@@ -69,8 +82,6 @@ BLOCKED_COMMANDS = [
     "wc -l data/*/hold*",
     "git show HEAD:data/gold/holdout.jsonl",
     "git show HEAD:data/cases/holdout/case_0001.jsonl",
-    "git add data/gold",
-    "git -C data/gold log -p .",
     "cp -r data /tmp/backup",
     "grep -rn 'PT' .",
     "grep -R PT data",
@@ -84,9 +95,27 @@ BLOCKED_COMMANDS = [
     'git commit data/gold/holdout.jsonl -m "Update labels"',
     "cat < data/gold/silver_holdout.jsonl",
     "python -c \"import glob\nfor f in glob.glob('data/gold/*'): print(open(f).read())\"",
-    'cat "D:/Python/Python Sem 4/AI Capstone/data/gold/"*',
+    f'cat "{POSIX_ROOT}/data/gold/"*',
     "cat data/gold/[hH]oldout.jsonl",
     "cat data/gold/[!d]*.jsonl",
+    "cat data/gold/holdout.jsonl.",  # review: trailing dot
+    # review: globs that name a file inside data/cases/holdout/
+    "cat data/cases/*/cases.jsonl",
+    "wc -l data/cases/{dev,holdout}/cases.jsonl",
+    "head -n 1 data/cases/hold?ut/gold.jsonl",
+    "head data/cases/[h]oldout/gold.jsonl",
+    "cat data/cases/{dev,{hold,x}out}/cases.jsonl",
+    "rg -g 'case-*.jsonl' PT",
+    "rg --glob=gold* PT",
+    # review: the config.py constants
+    'uv run python -c "from policylens import config; print(config.SILVER_HOLDOUT.read_text())"',
+    'python -c "from policylens.config import CASES_HOLDOUT_DIR as d; print(list(d.iterdir()))"',
+    # review: recursive reads with no path, or through a pipe
+    "find . -type f | xargs grep -l saddle",
+    "grep -rn 'saddle'",
+    # a script in a heredoc is code, and is checked
+    "python - <<'EOF'\nprint(open('data/gold/holdout.jsonl').read())\nEOF",
+    "uv run python <<EOF\nimport glob\nprint(glob.glob('data/cases/*/*.jsonl'))\nEOF",
 ]
 
 
@@ -95,12 +124,28 @@ def test_bash_commands_are_blocked(command):
     assert blocked("Bash", {"command": command})
 
 
+@pytest.mark.parametrize("command", ["cat data/gold/*", "cat data/gold/hold*"])
+def test_globs_in_another_checkout_are_blocked(command):
+    # review: globs matched only under this checkout's root; now any checkout's data/ counts.
+    assert blocked("Bash", {"command": command}, cwd=OTHER_CLONE)
+
+
+def test_a_walk_of_another_checkout_that_holds_data_is_blocked(tmp_path):
+    (tmp_path / "data" / "cases").mkdir(parents=True)
+    assert blocked("Bash", {"command": f'grep -rn PT "{tmp_path.as_posix()}"'})
+    assert blocked("Bash", {"command": "grep -rn PT ."}, cwd=tmp_path)
+    (tmp_path / "docs").mkdir()
+    assert not blocked("Bash", {"command": "grep -rn PT ."}, cwd=tmp_path / "docs")
+
+
 BLOCKED_POWERSHELL = [
     r"Get-Content .\data\gold\holdout.jsonl",
     r"Get-Content -Path D:\elsewhere\clone\data\cases\holdout\case_0001.jsonl",
     r"Copy-Item -Recurse data\cases C:\tmp",
     r"Get-ChildItem -Recurse data | Get-Content",
     r"Select-String -Path data\gold\* -Pattern PT",
+    r"Get-ChildItem -Recurse | Select-String saddle",  # review
+    r"gci -r -file | sls saddle",  # review
 ]
 
 
@@ -116,10 +161,14 @@ ALLOWED = [
     ("Write", {"file_path": "data/cases/dev/case_0001.jsonl", "content": "{}"}),
     ("Edit", {"file_path": "evals/holdout_reads.log", "old_string": "a", "new_string": "b"}),
     ("Glob", {"pattern": "**/*.py"}),
+    ("Glob", {"pattern": "*"}),
     ("Glob", {"pattern": "data/cases/dev/*.jsonl"}),
+    ("Glob", {"pattern": "*.jsonl", "path": "data/cases/dev"}),  # review
     ("Grep", {"pattern": "holdout"}),
     ("Grep", {"pattern": "holdout", "path": "policylens", "glob": "*.py"}),
     ("Grep", {"pattern": "PT", "path": "data/cases/dev"}),
+    ("Grep", {"pattern": "PT", "path": "data/cases/dev", "glob": "*.jsonl"}),  # review
+    ("Grep", {"pattern": "PT", "path": "data/gold/dev.jsonl", "glob": "*.jsonl"}),  # review
     ("Bash", {"command": "uv run pytest tests/hooks/test_guard_holdout.py -q"}),
     ("Bash", {"command": 'git commit -m "C5.2 Add the holdout guard"'}),
     ("Bash", {"command": 'git commit -m "B6.4 Write dev cases to data"'}),
@@ -129,16 +178,42 @@ ALLOWED = [
         {"command": 'git commit -q -m "C5.2 Add hooks\n\nThe guard blocks data/gold/*\nand data."'},
     ),
     ("Bash", {"command": "git commit -am 'Tidy the holdout.jsonl guard'"}),
+    ("Bash", {"command": "git commit -F- <<'EOF'\nFreeze data/gold/holdout.jsonl\nEOF"}),  # review
+    ("Bash", {"command": "cat > notes.md <<'EOF'\nholdout.jsonl is frozen\nEOF"}),
+    (
+        "Bash",
+        {"command": 'gh pr create --title "Freeze silver_holdout.jsonl" --body "x"'},
+    ),  # review
+    ("Bash", {"command": 'gh pr create --body "Writes data/cases/holdout/ from config"'}),  # review
+    ("Bash", {"command": 'gh issue comment 12 --body "holdout.jsonl frozen"'}),  # review
     ("Bash", {"command": "git status --short && git diff --stat"}),
     ("Bash", {"command": "mkdir -p data/gold data/cases/dev"}),
     ("Bash", {"command": "cat data/gold/dev.jsonl | head -3"}),
     ("Bash", {"command": "grep -rn TODO policylens tests"}),
     ("Bash", {"command": "find policylens -name '*.py'"}),
+    ("Bash", {"command": "find policylens -name '*.py' | xargs wc -l"}),
     ("Bash", {"command": "rg holdout"}),
+    ("Bash", {"command": "rg -g '*.py' holdout"}),
     ("Bash", {"command": "rm -rf .pytest_cache"}),
     ("Bash", {"command": "ls -la"}),
+    ("Bash", {"command": "cd data/cases/dev && wc -l *.jsonl"}),  # review
+    # review: naming data/ is fine when nothing walks it
+    ("Bash", {"command": "ls data"}),
+    ("Bash", {"command": "ls data/cases"}),
+    ("Bash", {"command": "git status data"}),
+    ("Bash", {"command": "git add data/"}),
+    ("Bash", {"command": "git add data/gold"}),
+    ("Bash", {"command": "git -C data/gold log -p ."}),  # holdout diffs show as binary
+    ("Bash", {"command": "grep -n data policylens/config.py"}),
+    ("Bash", {"command": "rg -n data policylens"}),
+    ("Bash", {"command": "echo data"}),
+    ("Bash", {"command": "uv run python scripts/make_cases.py --out data"}),
+    ("Bash", {"command": 'uv run python -c "print(2 * 3)"'}),
+    ("Bash", {"command": "python - <<'EOF'\nx = 2 * 3\nprint(x)\nEOF"}),
     ("PowerShell", {"command": r"Get-Content .\data\gold\dev.jsonl -TotalCount 3"}),
     ("PowerShell", {"command": "git log --oneline -5"}),
+    ("PowerShell", {"command": "Get-ChildItem data -Name"}),  # review
+    ("PowerShell", {"command": "Get-ChildItem -Recurse -Filter *.py | Measure-Object"}),
     # A python -c script whose dict literal `{..., ...}` once read as a brace glob (Oct 28).
     (
         "Bash",
@@ -159,6 +234,20 @@ ALLOWED = [
 @pytest.mark.parametrize(("tool", "tool_input"), ALLOWED)
 def test_ordinary_calls_pass(tool, tool_input):
     assert not blocked(tool, tool_input)
+
+
+def test_many_cds_stay_fast():
+    # review: the set of possible cwds doubled with every cd; 17 cds took over 30 seconds.
+    script = "\n".join(f"cd dir{i}" for i in range(60)) + "\nls"
+    start = time.perf_counter()
+    assert not blocked("Bash", {"command": script})
+    assert time.perf_counter() - start < 10
+
+
+@pytest.mark.parametrize("tool_input", [{"command": None}, {"pattern": None}, {}])
+def test_null_fields_do_not_crash_the_guard(tool_input):
+    for tool in ("Bash", "Glob", "Grep", "Read"):
+        assert not blocked(tool, tool_input)
 
 
 def test_unreadable_payload_fails_closed():

@@ -61,11 +61,28 @@ def test_echoing_a_key_is_blocked():
         "ls\ncat .env",
         "sort < .env",
         'git commit .env -m "Add settings"',
+        "cat .e*",  # review: a glob that matches .env
+        r"type C:\repo\.env",
+        r"Get-Content .\.env",
+        "python - <<'EOF'\nprint(open('.env').read())\nEOF",
     ],
 )
 def test_reading_the_env_file_is_blocked(command):
     tool = "PowerShell" if command.startswith("Get-") else "Bash"
     assert blocked(tool, {"command": command})
+
+
+@pytest.mark.parametrize(
+    ("tool", "tool_input"),
+    [
+        ("Read", {"file_path": "D:\\repo\\.env"}),  # review: not only through permissions.deny
+        ("Read", {"file_path": ".env."}),
+        ("Grep", {"pattern": "KEY", "path": ".env"}),
+        ("Grep", {"pattern": "KEY", "glob": ".env*"}),  # a glob re-includes the ignored file
+    ],
+)
+def test_file_tools_cannot_read_the_env_file(tool, tool_input):
+    assert blocked(tool, tool_input)
 
 
 ALLOWED = [
@@ -84,6 +101,20 @@ ALLOWED = [
     ),
     ("Bash", {"command": "[ -f .env ] || cp .env.example .env"}),
     ("PowerShell", {"command": "Copy-Item .env.example .env"}),
+    ("Read", {"file_path": "D:\\repo\\.env.example"}),
+    ("Grep", {"pattern": "KEY", "glob": "*.py"}),
+    # review: false positives of the first version (assembled so no guard trips on this file)
+    ("Write", {"file_path": "c.py", "content": "api" + "_key: OPENROUTER_API_KEY_V2\n"}),
+    ("Write", {"file_path": "c.py", "content": "api" + "_key=cache_key_for_request_v2\n"}),
+    (
+        "Write",
+        {"file_path": "c.md", "content": "model: /" + "sk" + "-learn-classifier-pipeline-v2"},
+    ),
+    ("Bash", {"command": "git check-ignore -v .env"}),
+    ("Bash", {"command": r"grep -n '\.env' .gitignore"}),
+    ("Bash", {"command": "uv run --env-file .env python scripts/llm_smoke.py"}),
+    ("Bash", {"command": "git commit -F- <<'EOF'\nKeep .env out of git\nEOF"}),
+    ("Bash", {"command": 'gh pr create --title "Guard .env" --body "Reads of .env are blocked"'}),
 ]
 
 
@@ -133,3 +164,26 @@ def test_a_clean_commit_passes(repo):
     (path / "more.py").write_text("y = 2\n")
     git("add", "more.py")
     assert not blocked("Bash", {"command": 'git commit -m "Add more"'}, cwd=path)
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        "git add -A && git commit -m x",
+        "git add leak.json && git commit -m x",
+        "git add . ; git commit -m x",
+    ],
+)
+def test_a_key_added_and_committed_in_one_command_is_blocked(repo, command):
+    # review: the staged diff is read before `git add` runs, so untracked files are scanned too.
+    path, _ = repo
+    (path / "leak.json").write_text(f'{{"key": "{FAKE["huggingface"]}"}}\n')
+    assert blocked("Bash", {"command": command}, cwd=path)
+
+
+def test_the_scan_never_reads_holdout_files(repo):
+    path, _ = repo
+    gold = path.joinpath("da" + "ta", "gold")
+    gold.mkdir(parents=True)
+    (gold / ("hold" + "out.jsonl")).write_text(f'{{"k": "{FAKE["github"]}"}}\n')
+    assert not blocked("Bash", {"command": "git add -A && git commit -m x"}, cwd=path)

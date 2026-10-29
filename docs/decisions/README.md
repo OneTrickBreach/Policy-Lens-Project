@@ -18,6 +18,7 @@ Every non-obvious choice gets a short record: context, decision, alternatives, c
 | [D-022](D-022-reading-of-never-determinations.md) | "Never determinations" bars automated adverse determinations, not auto-approval | Proposed, awaiting the instructor |
 | [D-023](D-023-paid-gemma-for-note-generation.md) | Note generation uses the paid Gemma 4 31B endpoint, with a price ceiling and a spending cap | Accepted |
 | [D-024](D-024-branch-workflow-without-protection.md) | One branch per person, merge commits, CI on every push, and no branch protection on `main` | Accepted |
+| [D-025](D-025-baselines-record-their-own-verdicts.md) | Baselines record their own verdicts under a `baseline:` verifier ID; stage-2 metrics skip them | Accepted |
 
 ## Adding a record
 

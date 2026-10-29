@@ -41,7 +41,8 @@ from policylens.eval.derive import derive_outcomes
 from policylens.eval.wilson import Proportion
 from policylens.schemas import CriteriaTree, Decision, GoldLabel, PARequest
 
-SYSTEMS = ("b0", "b1")
+SYSTEMS = ("b0", "b1", "pipeline")
+CALLS_PER_CASE = {"b0": 0, "b1": 1, "pipeline": 3}  # LLM extraction calls, before retries
 POOLS = ("gold", "silver", "adversarial")  # PARequest.pool
 # Letters, digits, '.', '_', '-'; not starting or ending with a dot (Windows drops a
 # trailing one when it makes the folder).
@@ -109,10 +110,48 @@ def load(inputs: Inputs) -> tuple[CriteriaTree, list[PARequest], dict[str, list[
     return tree, cases, labels
 
 
+def default_pipeline(inputs: Inputs, client=None):
+    """PolicyLens v0 on the pinned local models (Track C machine: GPU and weights)."""
+    from policylens.pipeline import Pipeline
+    from policylens.retrieval.dense import SentenceTransformerEmbedder
+    from policylens.retrieval.hybrid import HybridRetriever
+    from policylens.retrieval.rerank import CrossEncoderReranker
+    from policylens.verify.nli import DebertaNLI
+
+    retriever = HybridRetriever(SentenceTransformerEmbedder(), CrossEncoderReranker())
+    return Pipeline(retriever, DebertaNLI(), role=inputs.extraction_role, client=client)
+
+
 def decide_all(
-    system: str, cases: Sequence[PARequest], tree: CriteriaTree, inputs: Inputs, *, client, commit
+    system: str,
+    cases: Sequence[PARequest],
+    tree: CriteriaTree,
+    inputs: Inputs,
+    *,
+    client,
+    commit,
+    pipeline=None,
 ) -> tuple[list[Decision], list[dict]]:
     flags = inputs.red_flags
+    if system == "pipeline":
+        pipeline = pipeline or default_pipeline(inputs, client)
+        results = pipeline.run(cases, tree, red_flags=flags, commit=commit)
+        trace = [
+            {
+                "case_id": r.decision.case_id,
+                "samples_failed": [s.failed for s in r.samples if s.failed],
+                "problems": [p for s in r.samples for p in s.problems],
+                "dropped_for": sorted({c for s in r.samples for c in s.dropped}),
+                "unattributed": sum(s.unattributed for s in r.samples),
+                "candidates_per_sample": [len(s.candidates) for s in r.samples],
+                "rejected_by_stage_1": r.rejected,
+                "sample_statuses": r.sample_statuses,
+                "retrieval_agreement": r.agreement,
+                "cached": [s.cached for s in r.samples],
+            }
+            for r in results
+        ]
+        return [r.decision for r in results], trace
     if system == "b0":
         if inputs.b0_rules is None:
             raise ValueError("B0 needs a rules file")
@@ -211,8 +250,11 @@ def run(
     client=None,
     commit: str | None = None,
     now: datetime | None = None,
+    pipeline=None,
 ) -> Path:
-    """Decide every case, score every label pool, and write the run. Returns its folder."""
+    """Decide every case, score every label pool, and write the run. Returns its folder.
+
+    `pipeline` replaces PolicyLens's real models (tests pass fakes); B0 and B1 ignore it."""
     if not _NAME.fullmatch(name) or ".." in name:
         raise ValueError(f"run name {name!r}: letters, digits, '.', '_' and '-' only")
     now = now or datetime.now(UTC)
@@ -221,7 +263,10 @@ def run(
         raise FileExistsError(f"{out} exists; a run is never overwritten. Pick another name.")
     tree, cases, labels = load(inputs)
     commit = commit or git_sha()
-    decisions, trace = decide_all(system, cases, tree, inputs, client=client, commit=commit)
+    if system not in SYSTEMS:
+        raise ValueError(f"unknown system {system!r}; the systems are {SYSTEMS}")
+    decisions, trace = decide_all(system, cases, tree, inputs, client=client, commit=commit,
+                                  pipeline=pipeline)  # fmt: skip
     files = [inputs.tree, *inputs.cases, *inputs.labels.values()]
     files += [inputs.b0_rules] if system == "b0" and inputs.b0_rules else []
     config = {
@@ -239,7 +284,9 @@ def run(
     }
     result = {
         "system": system,
-        "extraction_failures": sum(1 for t in trace if t.get("failed")),
+        "extraction_failures": sum(
+            1 if t.get("failed") else len(t.get("samples_failed", [])) for t in trace
+        ),
         "pools": {
             pool: score(pool, decisions, cases, tree, rows, red_flags=inputs.red_flags)
             for pool, rows in labels.items()

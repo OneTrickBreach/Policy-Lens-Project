@@ -42,7 +42,10 @@ def and_tree():
         ([evidence(PT, "REFUTES")], "NOT_MET"),
         ([evidence(PT, "SUPPORTS"), evidence(PT, "REFUTES")], "NEEDS_JUDGMENT"),
         ([], "NOT_DOCUMENTED"),
-        ([evidence(PT, "SUPPORTS", verdict="NOT_ENTAILED")], "NOT_DOCUMENTED"),  # a near-miss
+        # A near-miss stage 2 rejected: the chart says something, so a person looks (v0 reading
+        # of the section 5 vs 7.3 conflict; NOT_DOCUMENTED would fail the schema).
+        ([evidence(PT, "SUPPORTS", verdict="NOT_ENTAILED")], "NEEDS_JUDGMENT"),
+        ([evidence(PT, "REFUTES", verdict="CONTRADICTED")], "NEEDS_JUDGMENT"),
         ([evidence(PT, "SUPPORTS", verified=False, verdict="UNCHECKED")], "NOT_DOCUMENTED"),
         ([evidence(PT, "SUPPORTS"), evidence(PT, "REFUTES", verdict="CONTRADICTED")], "MET"),
     ],

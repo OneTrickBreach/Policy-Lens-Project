@@ -4,11 +4,13 @@
         --cases data/cases/dev/gold.jsonl --gold data/gold/dev.jsonl \\
         --red-flags C1.red_flag --rules data/criteria/b0_rules.v1.json --name b0-gold-dev
     uv run python scripts/run_eval.py b1 ... --name b1-gold-dev [--yes]
+    uv run python scripts/run_eval.py pipeline ... --name v0-gold-dev [--yes]  # GPU
 
 --red-flags names the tree's red-flag leaves (D-021). It is required; give it no IDs only
-for a tree without red flags. B1 makes one free LLM call per case not already cached, plus
-retries when the model errors. More than 20 cases needs --yes, and the group should hear
-about bulk runs first: the free allowance is shared. Results go to
+for a tree without red flags. B1 makes one free LLM call per case not already cached and the
+pipeline three, plus retries when the model errors. More than 20 calls needs --yes, and the
+group should hear about bulk runs first: the free allowance is shared. The pipeline needs
+the Track C GPU and the pinned local models. Results go to
 evals/results/<date>-<name>/.
 """
 
@@ -48,18 +50,20 @@ def main(argv: list[str]) -> int:
     p.add_argument(
         "--yes",
         action="store_true",
-        help=f"allow more than {MAX_CALLS_WITHOUT_OK} cases of LLM calls",
+        help=f"allow more than {MAX_CALLS_WITHOUT_OK} LLM calls",
     )
     args = p.parse_args(argv)  # fmt: skip
     labels = {k: v for k, v in (("gold", args.gold), ("silver", args.silver)) if v}
     inputs = runner.Inputs(tree=args.tree, cases=args.cases, red_flags=args.red_flags,
                            labels=labels, b0_rules=args.rules,
                            extraction_role=args.extraction_role)  # fmt: skip
-    if args.system == "b1":
+    per_case = runner.CALLS_PER_CASE[args.system]
+    if per_case:
         _, cases, _ = runner.load(inputs)
-        print(f"B1: {len(cases)} cases, so up to {len(cases)} extraction calls, plus retries "
-              "if the model errors. Cached cases cost none.")  # fmt: skip
-        if len(cases) > MAX_CALLS_WITHOUT_OK and not args.yes:
+        calls = per_case * len(cases)
+        print(f"{args.system}: {len(cases)} cases, so up to {calls} extraction calls, plus "
+              "retries if the model errors. Cached ones cost none.")  # fmt: skip
+        if calls > MAX_CALLS_WITHOUT_OK and not args.yes:
             print(f"More than {MAX_CALLS_WITHOUT_OK}: tell the group, then rerun with --yes.")
             return 2
     out = runner.run(args.system, inputs, name=args.name, out_root=args.out)

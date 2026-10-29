@@ -175,6 +175,8 @@ def extract(
     *,
     role: str,
     sample_index: int = 0,
+    temperature: float | None = None,
+    seed: int | None = None,
     client=None,
     tree_sha256: str | None = None,
 ) -> Extraction:
@@ -194,6 +196,8 @@ def extract(
             role=role,
             prompt_version=PROMPT_VERSION,
             sample_index=sample_index,
+            temperature=temperature,
+            seed=seed,
             max_tokens=MAX_TOKENS,
             reasoning=REASONING,
             criteria_hash=tree_sha256,
@@ -210,3 +214,30 @@ def extract(
                           cached=r.cached, usage=r.usage)  # fmt: skip
     return Extraction(p.candidates, p.problems, None, r.model_served, r.cached, r.usage,
                       p.dropped, p.unattributed)  # fmt: skip
+
+
+SAMPLES = 3
+SAMPLE_TEMPERATURE = 0.7
+
+
+def extract_samples(
+    case: PARequest,
+    tree: CriteriaTree,
+    retrieved: Mapping[str, Sequence[Hit]],
+    *,
+    role: str,
+    n: int = SAMPLES,
+    client=None,
+    tree_sha256: str | None = None,
+) -> list[Extraction]:
+    """C8.2: `n` extraction samples of the same request, for self-consistency (PLAN.md §5).
+
+    Sample 0 is exactly B1's request (the model's default temperature), so it is served from
+    B1's cache. Samples 1 onward run at temperature 0.7, each with its own seed, so that they
+    can disagree when the chart is ambiguous. Each sample is cached under its own index."""
+    return [
+        extract(case, tree, retrieved, role=role, sample_index=i, client=client,
+                temperature=None if i == 0 else SAMPLE_TEMPERATURE, seed=None if i == 0 else i,
+                tree_sha256=tree_sha256)
+        for i in range(n)
+    ]  # fmt: skip

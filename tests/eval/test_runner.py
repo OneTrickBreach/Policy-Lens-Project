@@ -102,6 +102,20 @@ def split_pools(files):
     return silver
 
 
+def test_the_pipeline_runs_end_to_end_through_the_runner(files, tmp_path):
+    from tests.test_pipeline import GoldNLI, pipeline
+
+    out = runner.run("pipeline", inputs(files), name="v0", out_root=tmp_path,
+                     commit="abc1234", now=NOW, pipeline=pipeline(PerCase(), tmp_path / "e",
+                                                                   GoldNLI()))  # fmt: skip
+    gold = read(out, "metrics.json")["pools"]["gold"]
+    assert gold["decision_accuracy"]["overall"]["point"] == 1.0
+    assert gold["false_approval_rate"]["successes"] == 0
+    trace = read(out, "trace.jsonl")
+    assert all(len(t["candidates_per_sample"]) == 3 for t in trace)
+    assert read(out, "config.json")["models"]["stage2"] == "gold-nli@0"
+
+
 def test_gold_and_silver_are_each_scored_on_their_own_cases(files, tmp_path):
     silver = split_pools(files)
     two = inputs(files, labels={"gold": files["gold"], "silver": silver})

@@ -29,7 +29,14 @@ ALWAYS_ESCALATE = {CriterionType.JUDGMENT, CriterionType.UNRESOLVABLE}
 def leaf_status(leaf: Criterion, evidence: Sequence[Evidence]) -> CriterionStatus:
     """§5: qualifying SUPPORTS only → MET; qualifying REFUTES only → NOT_MET; both →
     NEEDS_JUDGMENT; neither → NOT_DOCUMENTED. JUDGMENT and UNRESOLVABLE leaves always
-    need judgment, whatever their evidence."""
+    need judgment, whatever their evidence.
+
+    One case §5 and §7.3 disagree on (open since C5.4): spans that passed stage 1 but that
+    stage 2 didn't accept, and nothing that qualifies. §5 calls that NOT_DOCUMENTED; §7.3 says
+    NOT_DOCUMENTED has no verified evidence, and the schema enforces it. v0 reads it as
+    NEEDS_JUDGMENT: the chart does say something (a near-miss, a contradicted span), so a
+    nurse looks rather than the provider being asked for records (D-002). C10.1 decides.
+    """
     if leaf.type in ALWAYS_ESCALATE:
         return "NEEDS_JUDGMENT"
     supports = any(e.qualifies and e.stance == "SUPPORTS" for e in evidence)
@@ -40,6 +47,8 @@ def leaf_status(leaf: Criterion, evidence: Sequence[Evidence]) -> CriterionStatu
         return "MET"
     if refutes:
         return "NOT_MET"
+    if any(e.span_verified for e in evidence):
+        return "NEEDS_JUDGMENT"
     return "NOT_DOCUMENTED"
 
 

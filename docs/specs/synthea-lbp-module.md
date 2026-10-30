@@ -5,27 +5,27 @@ Stock Synthea has chronic low back pain only inside its opioid module and genera
 ## What the module records
 
 Synthea's record is the **ground truth of what happened**: which red flag, how many PT visits, whether surgery is planned. Whether a fact is *documented* is decided later, by the note generator and its injections (B6.3, `docs/difficulty-taxonomy.md`).
-- **`NOT_DOCUMENTED` comes only from generator silence.** A patient with no conservative care in the record is a `NOT_MET` fact if a note says so. The module never produces `NOT_DOCUMENTED`.
+- **The module never produces `NOT_DOCUMENTED`.** Every resource of the episode is rendered into every case (below), so a fact the record carries is always documented. `NOT_DOCUMENTED` applies only to facts no resource carries (`docs/difficulty-taxonomy.md`). Undocumented conservative care exists only in the PT-missing copies (`docs/specs/pt-missing-copies.md`).
 
 GMF only simulates forward in time, so every step is placed after the one before it, and each gap is an explicit `Delay`:
 
 ```
 Initial
- └─ Guard: date ≥ WINDOW_START                        (an absolute date; see "Timing")
+ └─ Guard: date ≥ HISTORY_START                       (absolute dates; see "Timing")
      └─ choose branch: red flag (20%, and its type) or uncomplicated (80%)
-         ├─ red-flag history types (cancer, osteoporosis): history Condition now
-         ├─ Delay 0–6 months
-         ├─ prior lumbar MRI (10%): ImagingStudy, then Delay 6–24 months
-         │  otherwise: Delay 0–24 months, so onsets spread across the window
-         └─ LBP onset: Encounter + Condition; pain score
-             ├─ red flag: the presenting finding (for non-history types), then Delay 0–14 days,
-             │  then MRI-order encounter
-             └─ uncomplicated
-                 ├─ conservative care: PT visits, NSAID course, home exercise; mid-course pain
-                 │  score (for "resolved but recurred"); then Delay 0–3 weeks
-                 ├─ follow-up encounter: pain score; surgery or injection referral (70%)
-                 └─ Delay 0–7 days, then MRI-order encounter
-                     └─ Terminal
+         ├─ red-flag history types (cancer, osteoporosis): Delay 0–12 months, history Condition
+         ├─ prior lumbar MRI (10%): Guard date ≥ ONSET_START − 24 months, Delay 0–18 months,
+         │  ImagingStudy                                   (so 6–31 months before onset)
+         └─ Guard: date ≥ ONSET_START, then Delay 0–7 months, so onsets spread
+             └─ LBP onset: Encounter + Condition; pain score
+                 ├─ red flag: the presenting finding (for non-history types), then Delay 0–14 days,
+                 │  then MRI-order encounter
+                 └─ uncomplicated
+                     ├─ Delay 0–14 days, then conservative care: PT visits, NSAID course, home
+                     │  exercise; mid-course pain score; then Delay 0–3 weeks
+                     ├─ follow-up encounter: pain score; surgery or injection referral (70%)
+                     └─ Delay 0–7 days, then MRI-order encounter
+                         └─ Terminal
 ```
 
 ## Every fact lives in an exported resource
@@ -38,15 +38,15 @@ Synthea doesn't export module attributes. They only steer the module's own branc
 |---|---|---|
 | LBP onset, radicular or not | `Condition`: low back pain or sciatica, with `onsetDateTime` | radicular in 60% |
 | Red flag | `Condition` (e.g. cancer history, osteoporosis) or `Observation` (e.g. temperature, weight change) | type in the rates table |
-| PT | one `Procedure` per visit, plus a `CarePlan` with a `period` for the episode | the `CarePlan` period gives the renderer (B6.2) one span that states the duration |
+| PT | a PT referral `Procedure`, one `Procedure` per visit, and a `CarePlan` with a `period` for the course | the renderer writes the course as one summary line (below) |
 | NSAID course | `MedicationRequest`, with dates | |
 | Home exercise | a `CarePlan` activity | |
-| Response to care | an `Observation` pain score (0–10) at onset and at the follow-up, plus one mid-course for "resolved but recurred" | no response: the follow-up score is within 2 points of onset. Resolved: a score of 2 or less. Resolved but recurred: resolved mid-course, then back within 2 points of onset |
+| Response to care | an `Observation` pain score (0–10) at onset (always 5 or more), mid-course and at the follow-up | no response: the follow-up is at most 2 points below onset. Partial: 3 or more points below onset, and above 2. Resolved: 2 or less. Resolved but recurred: 2 or less mid-course, then no response at the follow-up |
 | Surgery or injection under consideration | a referral `Procedure` (to spine surgery, or for an epidural injection) at the follow-up | absent when "none" |
 | Prior lumbar MRI | `ImagingStudy` | |
 | MRI order | the ordering `Encounter`, identified by its reason; a `ServiceRequest` if B6.1 finds GMF can emit one | its date becomes `requested_on` |
 
-- **Missed visits.** Synthea has no record of scheduled or missed visits. A note–record contradiction (`CONTRADICTION`) is therefore built from the visit count and the `CarePlan` period, by the generator, not by the module.
+- **Missed visits.** Synthea has no record of scheduled or missed visits. A note–record contradiction (`CONTRADICTION`) is therefore built by the generator: the note overstates what the PT summary line states.
 - **Patients with no care** (the "none" share) get no response `Observation`.
 
 ## Rates (cohort level; every rate is a module parameter, seeded)
@@ -61,7 +61,29 @@ Synthea doesn't export module attributes. They only steer the module's own branc
 | Aggressive treatment considered | surgery 30%; injection 40%; none 30% |
 | Prior lumbar MRI | 10% |
 
-The none and under-4-week shares give the conservative-care criterion real `NOT_MET` facts. Its `NOT_DOCUMENTED` cases come from the generator.
+The none and under-4-week shares give the conservative-care criterion real `NOT_MET` facts. In the gold and silver pools the rendered record always documents conservative care that happened; its `NOT_DOCUMENTED` cases are the PT-missing copies (B10.1).
+
+## Background facts (for the near-miss templates)
+
+Each template in `docs/difficulty-taxonomy.md` may be planted only when the record is in its required state, so the module also generates the background those states need. Each is emitted in the pre-onset segment (between `HISTORY_START` and onset) and rendered like any other resource. The generator checks the state before planting (B6.3).
+
+| Background fact | FHIR resource | Rate | Used by |
+|---|---|---|---|
+| PT referral with no PT visits (within the "none" care share) | referral `Procedure` | 40% of "none" | `NM-CONS-02`, `VD-01` |
+| PRN analgesic order (acetaminophen) | `MedicationRequest`, as needed | 30% | `NM-CONS-07` |
+| NSAID drug and start season vary | `MedicationRequest` (ibuprofen, naproxen or meloxicam) | all NSAID courses | `VD-04`, `VD-06`, `VD-09`, `NM-CONS-03` |
+| PT course for another body part (shoulder, knee) | `Procedure` + `CarePlan` with another reason | 10% | `NM-CONS-05` |
+| Injection at another site (hip, knee) | `Procedure` | 10% | `NM-TX-02` |
+| Earlier back episode with care, ≥ 1 year before onset | `Condition` (resolved) + `Procedure` | 10% | `NM-CONS-06` |
+| Spine-surgery consult ≥ 1 year before onset, not a candidate | `Encounter` + `Procedure` | 5% | `NM-TX-03` |
+| Nocturia or BPH, onset ≥ 1 year before the episode | `Condition` | 15% of men | `NM-RF-05` |
+| Resolved UTI | `Condition` (resolved) | 8% | `NM-RF-09` |
+| Benign skin lesion removed | `Condition` + `Procedure` | 10% | `NM-RF-01` |
+| Intentional weight loss | body-weight `Observation`s showing the loss | 5% | `NM-RF-04` |
+| Resolved influenza with fever | `Condition` (resolved) + temperature `Observation` | 10% | `NM-RF-06` |
+| Minor fall with negative imaging, no osteoporosis | `Encounter` + imaging `Procedure` | 8% (uncomplicated branch only) | `NM-RF-02` |
+
+None of these is a red flag. Each is drawn independently and seeded, and the cohort summary reports them with the other rates. Family history isn't modeled; `NM-RF-08` is a document-only fact.
 
 **Interference from stock modules.** Synthea's other modules (cancer, osteoporosis, injuries, opioids and drug use, among others) give patients the very conditions that count as red flags. The opioid module also adds its own chronic LBP condition.
 - **Restrict the modules.** B6.1 runs a restricted module set: our module plus what Synthea needs to build a patient, using its module filter. B6.1 checks which modules that still runs.
@@ -72,10 +94,10 @@ The none and under-4-week shares give the conservative-care criterion real `NOT_
 
 - **At least 600 patients**, enough for ~520 cases (~120 gold, ~400 silver) plus regenerations.
 - **The skew** comes from two seeded runs:
-  - 480 patients aged 65–90 (80%);
-  - 120 patients aged 43–64 (20%), so age strata exist for B11.1.
+  - 480 patients aged 66–90 (80%);
+  - 120 patients aged 41–64 (20%), so age strata exist for B11.1.
 
-  The ages are at the reference date, and onset can fall up to 36 months earlier. The lower bound of 43 keeps every onset at age 40 or over, without an age guard that would push orders past the reference date.
+  The ages are at the reference date, and every onset and request falls within the 12 months before it. So the older run is 65 or over at the request (Medicare age), and the younger run is 40 or over at onset, with no age guard. B11.1 reports strata by age at the request.
 
   The two runs use different seeds and separate output directories, and the script checks that patient IDs are unique across them.
 - **The run script** (`policylens/data/synthea/run.py`) records everything in `data/synthea/run_config.json`:
@@ -89,14 +111,39 @@ The none and under-4-week shares give the conservative-care criterion real `NOT_
 
 ## Timing
 
-- **Fixed dates.** GMF's `Date` guard takes absolute dates, so the run script computes `WINDOW_START` and writes it into the copy of the module it runs, and records it. The reference date is `-r`, the day the cohort "ends".
-- **The longest path:**
-  - a 6-month delay before the prior MRI;
-  - the 24-month prior-MRI delay;
+- **Fixed dates.** GMF's `Date` guard takes absolute dates, so the run script writes them into the copy of the module it runs, and records them.
+- **`ONSET_START` = 2025-10-23,** the effective date of LCD L34220 version 40. Every episode, and so every request, falls under the pinned policy version.
+- **`HISTORY_START` = `ONSET_START` − 30 months,** so red-flag histories and prior MRIs predate the episode.
+- **The reference date (`-r`) = 2026-10-15,** the day the cohort ends.
+- **The longest path after `ONSET_START`:**
+  - 7 months of spread;
+  - 14 days until care starts;
   - 12 weeks of care, plus a 3-week gap;
   - a 7-day order delay.
 
-  That comes to about 34 months. `WINDOW_START` is set so that the longest path still ends before the reference date: reference date minus 36 months, as a margin. A patient whose order would fall after the reference date is a module bug, and the cohort summary fails on it.
+  That comes to about 11.2 months, so the last request falls around 2026-09-28, before the reference date. A patient whose order would fall after the reference date, or before `ONSET_START`, is a module bug, and the cohort summary fails on it.
+
+## Rendering (B6.2)
+
+Every FHIR resource of the patient's episode and background is rendered into the case, by `policylens/fhir/render.py`: deterministic, versioned and byte-identical (D-015). Each rendered resource becomes a `Document` of kind `fhir_resource` with `renderer_version` set.
+
+**One line per PT course (Ishan's request, Oct 30).**
+- **The line.** The renderer writes each PT course as one line: the session count, the start and end dates, and the duration in weeks. For example, "12 sessions, Aug 1 to Sep 12, 2026, 6 weeks".
+- **The fields:**
+  - the count is the number of PT visit `Procedure`s in the course;
+  - the dates are the first and last visit;
+  - the weeks are `floor((last − first).days / 7)`.
+- **Formatting.**
+  - A course that crosses a year gives both years: "Dec 15, 2025 to Jan 30, 2026".
+  - One visit gives "1 session, Aug 1, 2026, 0 weeks".
+- **Other courses.** NSAID courses get the same treatment from their `MedicationRequest` dates.
+- **Why one line.** It gives every temporal criterion a single span that states the duration, so a citation never has to add up separate visit documents.
+
+**B6.2 test plan:**
+- **Determinism:** the same bundle renders byte-identically, twice and across processes.
+- **PT summary:** for fixture bundles, and in a sweep over the generated cohort, parse each PT summary line and check its count, dates and weeks against the course's visit `Procedure`s. The edge cases are one visit, a year boundary, and exact 7-day multiples.
+- **Offsets:** every rendered `Document` passes `Document` validation (NFC, LF). Its owner ID includes the renderer version (`<case_id>-<resource ref>-r<version>`), so its `document_id` changes when `renderer_version` does (D-015), even if the text doesn't.
+- **Snapshot:** a golden-file test on a fixture bundle, so a format change is a reviewed diff.
 
 ## Codes
 
@@ -118,7 +165,7 @@ The none and under-4-week shares give the conservative-care criterion real `NOT_
 - **Determinism.** The same Synthea release, seeds and config give byte-identical bundles. The run is single-threaded. A test runs a 5-patient cohort twice and compares hashes. It is skipped, not failed, when `java` or the jar is absent (`skipif`), so CI runs without it.
 - **Cohort summary.** `data/synthea/cohort_summary.json` is git-ignored; the PR text quotes its numbers. It reports each realized rate, computed from the FHIR resources rather than from module attributes, against its target. Each target must fall inside the realized rate's Wilson interval on that rate's own denominator (D-012), at 95% with a Bonferroni correction over the number of rates checked (about 20, so roughly 99.75% each). There is no fixed ±-point tolerance.
 - **On a miss:** find the cause in the module and fix that parameter or transition, then rerun with the **same** seed. Changing the seed until a run passes is not allowed, and the PR says what was fixed.
-- **Structure.** Every patient has exactly one LBP episode and one MRI-order encounter, dated on or before the reference date.
+- **Structure.** Every patient has exactly one LBP episode and one MRI-order encounter, dated between `ONSET_START` and the reference date.
 
 ## Fallback (PLAN.md §3)
 

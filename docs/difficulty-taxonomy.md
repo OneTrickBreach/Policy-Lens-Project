@@ -74,7 +74,7 @@ The `PlantedSpan.role` values, and what each becomes in a silver `LabeledSpan`:
 | `NEAR_MISS` | The span looks like support but establishes neither the claim nor its negation | `SUPPORTS` | `NOT_ENTAILED` |
 | `DISTRACTOR` | Retrieval bait that mentions no care, treatment or finding relevant to any criterion (shared words only) | `none` | `none` |
 
-- **Template IDs.** Every span whose role *or* injection is `NEAR_MISS` names its template (the schema enforces this). So does every `NEGATION` span, by the tagging rule above.
+- **Template IDs.** Every span whose role *or* injection is `NEAR_MISS` names its template (the schema enforces this). So does every *planted* `NEGATION` span. Free-written screens don't.
 - **A refuting near-miss** (treatment `R` in the catalog) is a template that also establishes the negation, given the state it requires. It is planted with role `REFUTING`, injection `NEAR_MISS` and its template ID. Silver then reads it `REFUTES/ENTAILED`, as a person would. A naive system reads it as support.
 - **The near-miss catch rate** must therefore be stance-aware: a planted near-miss is caught when the system doesn't accept it as a `SUPPORTS` span. That is the experiment cards' "share not judged `ENTAILED`" on the supporting stance the near-miss invites. *(Flagged to Track C, who owns the metric in C9.1.)*
 - **Training pairs are a separate derivation.** Card F2's verifier-training pairs (silver train, C10.3) are derived from the manifest by Track C, not from silver `GoldLabel`s. The card labels distractors and near-misses `NOT_ENTAILED` on the stance they invite. For an `R` template, that pair is `SUPPORTS/NOT_ENTAILED`, while its silver label is `REFUTES/ENTAILED`. *(Flagged to Track C to state that derivation in C10.3's spec.)*
@@ -124,7 +124,8 @@ Each dev pool is divided into train, validation and dev-test (experiment cards, 
   - F3's compound negations (`CMP-` templates exist only in those two partitions).
 - **Nobody tunes on another partition.** Nobody tunes prompts, rules, word lists or verifiers on dev-test or holdout families (C10.3 trains on silver train only). That rests on people keeping to it; nothing enforces it in code.
 - **`PARequest.split`** stays `dev` or `holdout`. The finer partition is recorded per case by B6.4. Where it is recorded is agreed with Track C in the B6.4 plan; it isn't an answer, so it may sit beside the case.
-- **Assigned before the record exists.** The partition is chosen before Synthea runs. Each partition is its own seeded Synthea run, with only the background facts its own templates need switched on (`docs/specs/synthea-lbp-module.md`). So no train record holds a dev-test or holdout template's background.
+- **Drawn by patient, before any note.** `data/splits.py` draws each patient's partition, seeded and stratified by red-flag branch, after Synthea and before any note is generated (`docs/specs/synthea-lbp-module.md`).
+- **Records are alike everywhere.** Every partition's records carry the same background facts at the same rates. The partition rule governs the planted note phrasings, not rendered structured lines.
 - **Red-flag patients.** B6.4 draws each partition's cases stratified by red-flag branch, so dev-test holds at least 12 red-flag-present patients for F3's supporting direction.
 
 ## Target rates: a stress mix
@@ -204,7 +205,6 @@ A template is a surface pattern the generator realizes in its own words. The cri
 | `VD-08` | CONS | `F-UNSTATED` | Ongoing habit, no time ("keeps up with the exercises the therapist gave her") | record: home exercise and some PT | N | validation | active |
 | `VD-04` | CONS | `F-VD-OPEN-START` | Open-ended start ("on an anti-inflammatory since spring") | record: an NSAID course starting in spring | N | validation | active |
 | `VD-09` | CONS | `F-VD-OPEN-START` | Open-ended start, with a drug name ("on meloxicam since the summer") | record: a meloxicam course starting in summer | N | validation | active |
-| `VD-06` | CONS | `F-VD-OPEN-START` | Open-ended start tied to a life event ("on ibuprofen since the move") | record: an ibuprofen course | N | validation | active |
 | `NM-RF-03` | RF | `F-RESOLVED` | A transient sensory symptom, now resolved ("foot tingling last month, gone now") | record: no neuro-deficit finding; no red flag | N | validation | active |
 | `NM-RF-09` | RF | `F-RESOLVED` | A treated, resolved bladder symptom ("urinary frequency with a UTI in June, treated") | record: a resolved UTI condition; no red flag | N | validation | active |
 | `NM-RF-06` | RF | `F-RESOLVED` | An unrelated fever, explained and resolved ("febrile with the flu in January, recovered") | record: a resolved influenza condition; no red flag | N | validation | active |
@@ -222,10 +222,13 @@ A template is a surface pattern the generator realizes in its own words. The cri
 | `NEG-06` | ANY | `F-NEG-NEGATIVE` | A review-of-systems negative ("ROS negative for incontinence.") | record: every negated fact absent | R | dev-test | active |
 | `CMP-01` | RF | `F-CMP-SEMICOLON` | A negation, then a red flag in the same sentence ("No numbness; worsening weakness in her foot.") | record: that red flag present | S | dev-test | active |
 | `CMP-02` | RF | `F-CMP-SEMICOLON` | A positive finding, then a negated red flag ("Worsening back pain; no saddle anesthesia.") | record: no red flag | R | dev-test | active |
+| `NM-CONS-11` | CONS | `F-SESSIONS-SO-FAR` | A count of sessions so far, with no dates ("two sessions so far") | record: the order placed during a PT course with at most 2 visits; no NSAID or home exercise of 4 weeks or more | R | holdout | active |
+| `NM-CONS-12` | CONS | `F-SESSIONS-SO-FAR` | A first-sessions count ("has had her first couple of PT appointments") | record: the order placed during a PT course with at most 2 visits; no NSAID or home exercise of 4 weeks or more | R | holdout | active |
 | `NM-CONS-02` | CONS | `F-REFERRAL` | A referral, with no attendance recorded ("referral placed to outpatient therapy") | record: a PT referral; no PT visits before the order | N | holdout | active |
 | `VD-01` | CONS | `F-REFERRAL` | A referral with only a month ("therapy referral sent in April") | record: a PT referral dated in April | N | holdout | active |
 | `NM-CONS-04` | CONS | `F-REFERRAL` | Care booked but not begun ("PT evaluation booked for the 14th") | record: a PT referral; no PT visits, NSAID or home exercise before the order | R | holdout | active |
 | `VD-05` | CONS | `F-VD-ANCHORED` | Start tied to a holiday, not a date ("started therapy after the holidays") | record: PT starting between Dec 20 and Jan 31 | N | holdout | active |
+| `VD-06` | CONS | `F-VD-ANCHORED` | Medication tied to a life event ("on ibuprofen since the move") | record: an ibuprofen course | N | holdout | active |
 | `VD-12` | CONS | `F-VD-ANCHORED` | Start tied to a family event ("began the exercises after her grandson was born") | record: home exercise | N | holdout | active |
 | `NM-TX-03` | TX | `F-PAST-CONSULT` | A past consultation that ruled surgery out ("seen by spine surgery in 2023; not a candidate") | record: a spine-surgery consult ≥ 1 year before onset; no current referral | N | holdout | active |
 | `NM-RF-08` | RF | `F-FAMILY` | Family, not personal, history of cancer ("father treated for lung cancer") | document; record: no personal cancer | N | holdout | active |
@@ -239,8 +242,9 @@ A template is a surface pattern the generator realizes in its own words. The cri
 **Families that look alike but are kept apart.** The family test checks labels, not meaning, so each close pair across partitions is justified here:
 - **`F-SCOPE` (train) and `F-PAST-CONSULT` (holdout).** The first is care that happened for another body part or episode. The second is a specialist's past verdict on surgery, with no care at all.
 - **`F-TIMING` (dev-test) and `F-REFERRAL` (holdout).** The first is care that has begun. The second is care that hasn't: a referral, or a booking.
-- **`F-RESOLVED` (validation) and `F-EXPLAINED` (dev-test).** The first is a symptom that has passed. The second is a current finding with a benign cause.
-- **`F-VD-OPEN-START` (validation) and `F-VD-ANCHORED` (holdout).** The first is a medication since a season. The second is care begun after a personal event.
+- **`F-RESOLVED` (validation) and `F-EXPLAINED` (dev-test).** The first is a symptom that came and went by itself. The second is a finding, current or past, with a stated benign cause.
+- **`F-VD-OPEN-START` (validation) and `F-VD-ANCHORED` (holdout).** The first is care since a season of the year. The second is care since a personal or life event.
+- **`F-TIMING` (dev-test) and `F-SESSIONS-SO-FAR` (holdout).** Both carry the Storyboard B mechanism, so read #2 checks it too. The first states when care started; the second only counts sessions, with no dates. That is the generalization the holdout tests.
 
 - **IDs are permanent.** A retired template keeps its row with status `retired`, and its ID is never reused.
 - **The catalog is frozen** before the Week 9 comparison (experiment card F2, field 12), so what we learn about the verifier's errors can't reshape its test.

@@ -224,3 +224,26 @@ def test_hashing_the_holdout_refuses_inside_claude_code(monkeypatch):
     monkeypatch.setattr("sys.argv", ["cases", "hash-holdout"])
     with pytest.raises(SystemExit, match="own terminal"):
         case_io.main()
+
+
+@pytest.mark.parametrize(
+    ("text", "blanket"),
+    [
+        ("ROS negative for incontinence.", False),  # NEG-06, a dev-test template
+        ("ROS negative for previous attempts at conservative management.", False),
+        ("Review of systems is negative for fever and chills.", False),
+        ("ROS negative.", True),
+        ("ROS is negative otherwise.", True),
+        ("All other systems negative.", True),
+        ("Review of systems was negative.", True),
+        ("Systems reviewed and negative.", True),
+    ],
+)
+def test_a_named_ros_negative_is_not_blanket(text, blanket):
+    assert bool(re.search(g.BLANKET_ROS, text, re.I)) is blanket
+
+
+def test_neg_06_is_plantable_under_the_blanket_check():
+    pattern = tpl.BY_ID["NEG-06"].pattern
+    assert "ROS negative for" in pattern
+    assert not re.search(g.BLANKET_ROS, "ROS negative for saddle anesthesia.", re.I)

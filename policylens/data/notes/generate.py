@@ -59,10 +59,12 @@ CUES = {
             r"temperature|\btemp\b|spo2|pulse|heart rate",
 }  # fmt: skip
 # A blanket review of systems is a vague red-flag screen nobody planted (Oct 30): never allowed.
+# "ROS negative for <finding>" names what is absent, so it isn't blanket: it is template NEG-06,
+# which v6 dev-test runs planted and this check refused, 12 slots in a row (Oct 30).
 BLANKET_ROS = (
-    r"all (other )?systems|systems (were |are )?(reviewed|negative)|"
-    r"otherwise negative|ros (is |was )?negative|negative review of systems|"
-    r"review of systems (is |was )?negative"
+    r"all (other )?systems|systems (were |are )?(reviewed|negative)(?! for)|"
+    r"otherwise negative|ros (is |was )?negative(?! for)|negative review of systems|"
+    r"review of systems (is |was )?negative(?! for)"
 )
 # Prompt wording that must never reach a note (v3 notes copied the episode-age line, Oct 30).
 COPIED = r"before this visit|elapsed time|not to be quoted|in your own (clinical )?words"

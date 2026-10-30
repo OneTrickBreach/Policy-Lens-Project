@@ -22,6 +22,11 @@ uv run python -m policylens.data.notes.generate --partition validation --limit 5
 - **The trial.** 4 exam-silent train slots passed on the first attempt (Oct 30).
 - **The silence check is unchanged.**
 
+**Blanket-ROS check fix (Oct 30, no prompt change).**
+- **The problem.** The check refused any "ROS negative". The dev-test template `NEG-06` reads "ROS negative for" followed by a finding, which names what is absent. So the check refused the template it was asked to plant: 12 dev-test slots failed all four attempts, and the run ran out of spares.
+- **The fix.** A named negative is no longer blanket, while a bare "ROS negative" still is.
+- **No regeneration needed.** Prompts and cache keys are unchanged, so the rerun replays the cached answers.
+
 ## What the model sees, and what it never sees
 
 - **It sees:**

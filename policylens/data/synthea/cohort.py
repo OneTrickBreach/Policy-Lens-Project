@@ -143,7 +143,10 @@ def facts(resources: list[dict]) -> PatientFacts:
     if len(episodes) != 1:
         raise CohortError(f"{patient['id']}: {len(episodes)} LBP episodes on or after onset start")
     episode = episodes[0]
-    episode_ref = f"urn:uuid:{episode['id']}"
+    # Synthea links care to whichever back-pain condition it finds first, which can be an
+    # earlier, resolved episode (Oct 30 review). So episode care is any care for back pain,
+    # dated within this episode: never decided by the condition reference alone.
+    back_refs = {f"urn:uuid:{c['id']}" for c in conditions if _coding(c)["code"] in EPISODE_CODES}
     orders = [p for p in procedures if _coding(p)["code"] == m.MRI_ORDER["code"]]
     if len(orders) != 1:
         raise CohortError(f"{patient['id']}: {len(orders)} MRI orders")
@@ -152,12 +155,12 @@ def facts(resources: list[dict]) -> PatientFacts:
     if not m.ONSET_START <= onset <= requested_on:
         raise CohortError(f"{patient['id']}: onset {onset} / order {requested_on} out of order")
 
-    def for_episode(r: dict) -> bool:
-        refs = [x.get("reference") for x in r.get("reasonReference", []) + r.get("addresses", [])]
-        return episode_ref in refs
-
     def in_episode(r: dict) -> bool:
         return onset <= _when(r) <= requested_on
+
+    def for_episode(r: dict) -> bool:
+        refs = {x.get("reference") for x in r.get("reasonReference", []) + r.get("addresses", [])}
+        return bool(refs & back_refs) and in_episode(r)
 
     flags = set()
     for c in conditions:
@@ -171,10 +174,13 @@ def facts(resources: list[dict]) -> PatientFacts:
         flags.add("trauma_osteoporosis")
     flags -= {"osteoporosis", "fall"}  # either alone is not a red flag here
 
-    visits = sorted(_when(p) for p in procedures
-                    if _coding(p)["code"] == m.PT_VISIT["code"] and for_episode(p)
-                    and in_episode(p))  # fmt: skip
-    course = PTCourse(reason=_coding(episode)["display"], visits=visits) if visits else None
+    episode_visits = [p for p in procedures
+                      if _coding(p)["code"] == m.PT_VISIT["code"] and for_episode(p)]  # fmt: skip
+    visits = sorted(_when(p) for p in episode_visits)
+    course = None
+    if visits:  # named as the record names it, so the PT summary line can be found by it
+        reason = (episode_visits[0].get("reasonReference") or [{}])[0].get("display")
+        course = PTCourse(reason=reason or _coding(episode)["display"], visits=visits)
     other_courses: dict[str, list[date]] = {}
     for p in procedures:
         if _coding(p)["code"] == m.PT_VISIT["code"] and not for_episode(p):
@@ -272,6 +278,8 @@ RATES = [
     *[(f"treatment_{t}", p, lambda f, t=t: f.treatment == t, lambda f: f.branch == "uncomplicated")
       for t, p in m.TREATMENT],
     ("prior_mri", 0.10, lambda f: f.prior_mri is not None, lambda f: True),
+    ("red_flag_nsaid", m.RED_FLAG_NSAID, lambda f: f.nsaid is not None,
+     lambda f: f.branch == "red_flag"),
 ]  # fmt: skip
 
 

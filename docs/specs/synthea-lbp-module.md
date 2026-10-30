@@ -66,6 +66,7 @@ Synthea doesn't export module attributes. They only steer the module's own branc
 | Radicular symptoms | 60% |
 | Aggressive treatment considered | surgery 30%; injection 40%; none 30% |
 | Prior lumbar MRI | 10% |
+| NSAID at the onset visit, red-flag branch | 40% (Phase 1 review: red-flag cases must not all share one status pattern) |
 
 The none and under-4-week shares give the conservative-care criterion real `NOT_MET` facts. In the gold and silver pools the rendered record always documents conservative care that happened; its `NOT_DOCUMENTED` cases are the PT-missing copies (B10.1).
 

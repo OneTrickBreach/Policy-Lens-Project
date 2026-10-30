@@ -1,10 +1,12 @@
 """Facts recomputed from a bundle (B6.1, cohort.py), on hand-built resources shaped like
 Synthea's export: every fact the spec names comes from the resources alone."""
 
+import json
 from datetime import date, timedelta
 
 import pytest
 
+from policylens import config
 from policylens.data.synthea import build_modules as m
 from policylens.data.synthea import cohort
 from tests.fixtures.synthea_bundle import ONSET, bundle, condition, proc
@@ -69,3 +71,36 @@ def test_summary_flags_a_rate_off_target():
     rows = {r["rate"]: r for r in s["rates"]}
     assert not rows["red_flag_branch"]["ok"] and not s["passed"]
     assert rows["care_w4_6"]["successes"] == 200
+
+
+def test_episode_care_linked_to_an_earlier_episode_is_still_this_episodes_care():
+    # Synthea can attach this episode's PT to an earlier, resolved LBP condition. The care is
+    # still this episode's: it is dated within it (blocker 1 of the Phase 1 review).
+    res = bundle(visits=11)
+    old = condition("old", m.LBP, date(2023, 6, 1), end=date(2023, 8, 1))
+    for r in res:
+        if r.get("reasonReference"):
+            r["reasonReference"] = [{"reference": "urn:uuid:old", "display": "Low back pain"}]
+        if r["resourceType"] == "CarePlan":
+            r["addresses"] = [{"reference": "urn:uuid:old"}]
+    f = cohort.facts([*res, old])
+    assert f.pt_course is not None and len(f.pt_course.visits) == 11
+    assert f.care_bucket == "w4_6" and f.earlier_back_episode
+
+
+COHORT_FACTS = config.DATA_DIR / "synthea" / "output" / "facts.jsonl"
+
+
+@pytest.mark.skipif(not COHORT_FACTS.exists(), reason="no generated cohort")
+def test_no_episode_pt_visit_is_left_without_a_course():
+    rows = [json.loads(x) for x in COHORT_FACTS.read_text("utf-8").splitlines()]
+    for row in rows:
+        res = cohort.load(COHORT_FACTS.parent / row["bundle"])
+        f = cohort.facts(res)
+        in_window = [r for r in res if r["resourceType"] == "Procedure"
+                     and r["code"]["coding"][0]["code"] == m.PT_VISIT["code"]
+                     and f.onset <= date.fromisoformat(r["performedPeriod"]["start"][:10])
+                     <= f.requested_on]  # fmt: skip
+        assert (f.pt_course is not None) == bool(in_window), row["patient_id"]
+        if in_window:
+            assert len(f.pt_course.visits) == len(in_window), row["patient_id"]

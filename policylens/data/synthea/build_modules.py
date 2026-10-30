@@ -93,6 +93,7 @@ RESPONSES = (("no_response", 0.75), ("partial", 0.15), ("resolved_recurred", 0.1
 # Follow-up pain scores, against an onset score fixed at 7 (spec, "Response to care").
 FOLLOW_UP_PAIN = {"no_response": (6, 7), "partial": (3, 4), "resolved_recurred": (6, 7)}
 TREATMENT = (("surgery", 0.30), ("injection", 0.40), ("none", 0.30))
+RED_FLAG_NSAID = 0.40  # red-flag patients given an NSAID at the onset visit
 
 
 # --- state helpers -------------------------------------------------------------------------
@@ -266,18 +267,26 @@ def episode() -> dict:
         (attr("lbp_red_flag", "infection"), "RF_Infection"),
         (attr("lbp_red_flag", "trauma_osteoporosis"), "RF_Fall"),
         (attr("lbp_red_flag", "weight_loss_night"), "RF_Weight"),
-        (None, "Onset_End"))  # cancer: the history is the flag  # fmt: skip
-    s["RF_Leg_Weakness"] = onset(LEG_WEAKNESS, "Onset_Encounter", "Onset_End")
+        (None, "RF_Maybe_NSAID"))  # cancer: the history is the flag  # fmt: skip
+    s["RF_Leg_Weakness"] = onset(LEG_WEAKNESS, "Onset_Encounter", "RF_Maybe_NSAID")
     s["RF_Saddle"] = onset(SADDLE_NUMBNESS, "Onset_Encounter", "RF_Retention")
-    s["RF_Retention"] = onset(URINE_RETENTION, "Onset_Encounter", "Onset_End")
+    s["RF_Retention"] = onset(URINE_RETENTION, "Onset_Encounter", "RF_Maybe_NSAID")
     s["RF_Infection"] = pick((0.4, "RF_Fever"), (0.3, "RF_IV_Drugs"), (0.3, "RF_Immuno"))
-    s["RF_Fever"] = onset(FEVER, "Onset_Encounter", "Onset_End")
-    s["RF_IV_Drugs"] = onset(IV_DRUG_USE, "Onset_Encounter", "Onset_End")
-    s["RF_Immuno"] = onset(IMMUNOSUPPRESSION, "Onset_Encounter", "Onset_End")
-    s["RF_Fall"] = onset(FALL, "Onset_Encounter", "Onset_End")
+    s["RF_Fever"] = onset(FEVER, "Onset_Encounter", "RF_Maybe_NSAID")
+    s["RF_IV_Drugs"] = onset(IV_DRUG_USE, "Onset_Encounter", "RF_Maybe_NSAID")
+    s["RF_Immuno"] = onset(IMMUNOSUPPRESSION, "Onset_Encounter", "RF_Maybe_NSAID")
+    s["RF_Fall"] = onset(FALL, "Onset_Encounter", "RF_Maybe_NSAID")
     s["RF_Weight"] = pick((0.5, "RF_Weight_Loss"), (0.5, "RF_Night_Pain"))
-    s["RF_Weight_Loss"] = onset(WEIGHT_LOSS, "Onset_Encounter", "Onset_End")
-    s["RF_Night_Pain"] = onset(NIGHT_PAIN, "Onset_Encounter", "Onset_End")
+    s["RF_Weight_Loss"] = onset(WEIGHT_LOSS, "Onset_Encounter", "RF_Maybe_NSAID")
+    s["RF_Night_Pain"] = onset(NIGHT_PAIN, "Onset_Encounter", "RF_Maybe_NSAID")
+    # 40% of red-flag patients get an NSAID at the onset visit, so red-flag cases are not all
+    # one status pattern (Phase 1 review). It runs until the order, under 4 weeks.
+    s["RF_Maybe_NSAID"] = pick(
+        (RED_FLAG_NSAID, "Choose_RF_NSAID"), (1 - RED_FLAG_NSAID, "Onset_End")
+    )
+    s["Choose_RF_NSAID"] = pick((0.40, "RF_NSAID_0"), (0.35, "RF_NSAID_1"), (0.25, "RF_NSAID_2"))
+    for i, drug in enumerate(NSAIDS):
+        s[f"RF_NSAID_{i}"] = medication(drug, "Onset_End", "lbp_nsaid", "lbp_condition")
     s["Onset_End"] = end("Route_Branch")
     s["Route_Branch"] = when((attr("lbp_branch", "red_flag"), "Red_Flag_Order_Delay"),
                              (None, "Care_Delay"))  # fmt: skip

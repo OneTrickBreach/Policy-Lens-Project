@@ -424,7 +424,7 @@
      "transition": "RF_Weight"
     },
     {
-     "transition": "Onset_End"
+     "transition": "RF_Maybe_NSAID"
     }
    ]
   },
@@ -438,7 +438,7 @@
      "display": "Weakness of muscle of lower limb"
     }
    ],
-   "direct_transition": "Onset_End"
+   "direct_transition": "RF_Maybe_NSAID"
   },
   "RF_Saddle": {
    "type": "ConditionOnset",
@@ -462,7 +462,7 @@
      "display": "Retention of urine"
     }
    ],
-   "direct_transition": "Onset_End"
+   "direct_transition": "RF_Maybe_NSAID"
   },
   "RF_Infection": {
    "type": "Simple",
@@ -491,7 +491,7 @@
      "display": "Fever"
     }
    ],
-   "direct_transition": "Onset_End"
+   "direct_transition": "RF_Maybe_NSAID"
   },
   "RF_IV_Drugs": {
    "type": "ConditionOnset",
@@ -503,7 +503,7 @@
      "display": "Intravenous drug user"
     }
    ],
-   "direct_transition": "Onset_End"
+   "direct_transition": "RF_Maybe_NSAID"
   },
   "RF_Immuno": {
    "type": "ConditionOnset",
@@ -515,7 +515,7 @@
      "display": "Immunosuppression"
     }
    ],
-   "direct_transition": "Onset_End"
+   "direct_transition": "RF_Maybe_NSAID"
   },
   "RF_Fall": {
    "type": "ConditionOnset",
@@ -527,7 +527,7 @@
      "display": "Fall"
     }
    ],
-   "direct_transition": "Onset_End"
+   "direct_transition": "RF_Maybe_NSAID"
   },
   "RF_Weight": {
    "type": "Simple",
@@ -552,7 +552,7 @@
      "display": "Unexplained weight loss"
     }
    ],
-   "direct_transition": "Onset_End"
+   "direct_transition": "RF_Maybe_NSAID"
   },
   "RF_Night_Pain": {
    "type": "ConditionOnset",
@@ -564,7 +564,100 @@
      "display": "Night pain"
     }
    ],
-   "direct_transition": "Onset_End"
+   "direct_transition": "RF_Maybe_NSAID"
+  },
+  "RF_Maybe_NSAID": {
+   "type": "Simple",
+   "distributed_transition": [
+    {
+     "distribution": 0.4,
+     "transition": "Choose_RF_NSAID"
+    },
+    {
+     "distribution": 0.6,
+     "transition": "Onset_End"
+    }
+   ]
+  },
+  "Choose_RF_NSAID": {
+   "type": "Simple",
+   "distributed_transition": [
+    {
+     "distribution": 0.4,
+     "transition": "RF_NSAID_0"
+    },
+    {
+     "distribution": 0.35,
+     "transition": "RF_NSAID_1"
+    },
+    {
+     "distribution": 0.25,
+     "transition": "RF_NSAID_2"
+    }
+   ]
+  },
+  "RF_NSAID_0": {
+   "type": "MedicationOrder",
+   "codes": [
+    {
+     "system": "RxNorm",
+     "code": "197806",
+     "display": "ibuprofen 600 MG Oral Tablet"
+    }
+   ],
+   "assign_to_attribute": "lbp_nsaid",
+   "direct_transition": "Onset_End",
+   "prescription": {
+    "dosage": {
+     "amount": 1,
+     "frequency": 2,
+     "period": 1,
+     "unit": "days"
+    }
+   },
+   "reason": "lbp_condition"
+  },
+  "RF_NSAID_1": {
+   "type": "MedicationOrder",
+   "codes": [
+    {
+     "system": "RxNorm",
+     "code": "198014",
+     "display": "naproxen 500 MG Oral Tablet"
+    }
+   ],
+   "assign_to_attribute": "lbp_nsaid",
+   "direct_transition": "Onset_End",
+   "prescription": {
+    "dosage": {
+     "amount": 1,
+     "frequency": 2,
+     "period": 1,
+     "unit": "days"
+    }
+   },
+   "reason": "lbp_condition"
+  },
+  "RF_NSAID_2": {
+   "type": "MedicationOrder",
+   "codes": [
+    {
+     "system": "RxNorm",
+     "code": "311486",
+     "display": "meloxicam 7.5 MG Oral Tablet"
+    }
+   ],
+   "assign_to_attribute": "lbp_nsaid",
+   "direct_transition": "Onset_End",
+   "prescription": {
+    "dosage": {
+     "amount": 1,
+     "frequency": 2,
+     "period": 1,
+     "unit": "days"
+    }
+   },
+   "reason": "lbp_condition"
   },
   "Onset_End": {
    "type": "EncounterEnd",

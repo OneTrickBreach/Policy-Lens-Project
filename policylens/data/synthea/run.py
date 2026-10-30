@@ -61,6 +61,13 @@ def synthea_args(jar: Path, out: Path, ages: str, patients: int, seed: int) -> l
     ]  # fmt: skip
 
 
+def relative_args(args: list[str]) -> list[str]:
+    """Arguments as recorded: paths relative to the repo, so the record names no local
+    folder or user (Phase 1 review)."""
+    root = str(config.REPO_ROOT)
+    return [a.replace(root, ".") for a in args]
+
+
 def run(jar: Path, out_root: Path, scale: float = 1.0) -> dict:
     if sha256_file(jar) != JAR_SHA256:
         raise SystemExit(f"{jar} is not Synthea {SYNTHEA_VERSION} (SHA-256 mismatch)")
@@ -74,7 +81,8 @@ def run(jar: Path, out_root: Path, scale: float = 1.0) -> dict:
         n = max(1, round(patients * scale))
         args = synthea_args(jar, out_root / folder, ages, n, seed)
         subprocess.run(args, check=True, cwd=out_root, stdout=subprocess.DEVNULL)
-        runs.append({"folder": folder, "ages": ages, "patients": n, "seed": seed, "args": args[3:]})
+        runs.append({"folder": folder, "ages": ages, "patients": n, "seed": seed,
+                     "args": relative_args(args[3:])})  # fmt: skip
 
     all_facts, ids = [], set()
     with open(out_root / "facts.jsonl", "w", encoding="utf-8", newline="\n") as f:

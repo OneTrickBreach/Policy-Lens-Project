@@ -1,0 +1,80 @@
+# Note generator v1 (B6.3)
+
+`policylens/data/notes/` writes each case's 1–3 clinical notes with the paid Gemma 4 31B (`policylens.llm`, role `generator`, D-023). It plants the case's injections and records every planted span with exact offsets. One call per case; each answer is cached.
+
+```bash
+uv run python -m policylens.data.notes.generate --partition validation --limit 5
+```
+
+## What the model sees, and what it never sees
+
+- **It sees:**
+  - the patient's age and sex;
+  - the request date;
+  - the rendered record (B6.2), as text;
+  - the notes to write, with their dates;
+  - a numbered list of content instructions written by us, one per planted item, in our own words.
+- **It never sees:**
+  - a criterion's claim text, the criteria tree or the policy text (experiment card F1, field 12). The generator sees criterion IDs and the structured record only, and v1 doesn't even see IDs. `policylens/data/notes/` imports no tree loader and reads no file under `data/criteria/` or `data/policies/`. A test runs the prompt builder against a tree whose claims hold a sentinel string and checks the sentinel never reaches a prompt;
+  - any commercial guideline text, or anything outside the synthetic record (D-014).
+- **What it returns** is JSON: `{"notes": [{"type", "date", "text"}], "spans": [{"id", "note", "quote"}]}`. Each `quote` must be one sentence copied from the note, word for word.
+
+## Concepts (until the criteria tree exists)
+
+A5.2's criteria aren't on `main` yet, so v1 plants by **concept**:
+
+| Concept | Means |
+|---|---|
+| `RF` | any LCD red flag is present |
+| `CONS` | at least four weeks of conservative care, without adequate response |
+| `TX` | surgery or another aggressive treatment (e.g. injection) is under consideration |
+| `ORD` | the order is signed and dated |
+| `EXAM` | clinical (exam) findings are documented |
+
+- **The generation record.** Each case's record (`data/manifests/concept/<partition>.jsonl`) holds per concept:
+  - an intended status;
+  - every planted span, with document ID, offsets, quote, role, injection and template ID.
+- **Mapping to the tree.** Once the tree lands, a concept→leaf map turns these into `InjectionManifest`s (`data/manifests/<partition>.jsonl`) checked with `check_manifest`. Notes are never regenerated for it.
+- **If the tree splits a concept** (say, duration and response as two leaves), the mapping reads the record's facts, which are stored with each case.
+- **Partial response.** `CONS` counts a partial response as `MET`: improvement, but persistent pain. That is rubric question Q6 in the paper-case answers, and the record keeps the response so the mapping can change it.
+
+**Intended status from the record and the plan:**
+- **`RF`:**
+  - any red flag gives `MET`;
+  - otherwise a negative screen gives `NOT_MET` (70%);
+  - or silence gives `NOT_DOCUMENTED` (30%; style, not a hard injection).
+- **`CONS`:**
+  - no care gives `NOT_MET`, and a note always states the absence;
+  - under 4 weeks gives `NOT_MET`, and the PT summary line is the refuting span;
+  - 4 weeks or more with no, partial or recurred response gives `MET`;
+  - a planted contradiction gives `NEEDS_JUDGMENT` in silver.
+- **`TX`:**
+  - a referral in the record gives `MET`;
+  - otherwise a note says imaging won't change management, or the patient declines, giving `NOT_MET` (40%);
+  - or it says nothing, giving `NOT_DOCUMENTED` (60%; a hard injection).
+- **`ORD`:** the order document is written deterministically, not by the model. It is signed and dated (`MET`) unless an `NM-ORD-` template makes it `NOT_MET`.
+- **`EXAM`:** the visit note describes the exam (`MET`), unless a "not documented" injection omits it (`NOT_DOCUMENTED`).
+
+## The plan (`injections.py`)
+
+- **The planner.** It is seeded and stratified per partition: for each hard injection, exactly `round(rate × cases)` of the partition's cases get it, from the eligible ones.
+- **Eligible** means a template's required state holds in this patient's record (`templates.py`; one predicate per template ID, tested against the catalog in `docs/difficulty-taxonomy.md`). It also means the case has no more than 3 hard injections, each on a different concept.
+- **Near-miss** cases get 1 or 2 near-miss spans.
+- **Slice minimums.** In dev-test the minimums are enforced: at least 40 near-miss spans in gold cases, and at least 30 compound-negation cases.
+
+## Checks before a case is kept (`generate.py`)
+
+- **The answer parses.** One JSON object, with the notes asked for, on the dates asked for.
+- **Every instruction has a span.** Each planted instruction's quote is found verbatim in its note, after `canonical_text`, and is placed at its first occurrence. The span is built with `Document.span`, so `text[start:end] == quote` holds by construction, and stage 1 confirms it (`verify_span.check_span`).
+- **Silence is really silence.** A concept planned as silent (`NOT_DOCUMENTED`) has none of its cue words in any note. For example, an omitted exam means no "strength", "reflex" or "sensation", and a silent `TX` means no "surgery", "surgeon", "injection" or "epidural".
+- **On failure.** The case is retried with the next sample index, at most twice. After that it is rejected and the partition's next spare takes its place (`docs/specs/cases-splits.md`).
+- **Cost guard.** `max_tokens` is 4,000. The spend cap and price ceiling come from `policylens.llm` (D-023). A run of more than 5 cases needs `--yes`.
+
+## Tests
+
+The LLM is never called in tests: a fake client returns canned answers.
+- **Prompts:** the claim-sentinel check; no tree or policy file is read.
+- **The planner:** exact counts per partition, eligibility respected, at most 3 hard injections per case, slice minimums on a fixture dev-test partition.
+- **Templates:** each template's predicate refuses a patient in the wrong state and accepts one in the right state; the code catalog equals the doc's table.
+- **Spans:** a paraphrased quote is rejected and retried; a found quote gives a span whose offsets quote the text exactly.
+- **Silence:** a silent concept whose cue words appear is rejected.

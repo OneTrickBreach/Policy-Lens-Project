@@ -1,0 +1,371 @@
+"""Generate a case's notes with the paid Gemma 4 31B, plant its injections, and record every
+planted span with exact offsets (B6.3; docs/specs/note-generator.md).
+
+    uv run python -m policylens.data.notes.generate --partition validation --limit 5 [--yes]
+
+The model sees the rendered record and our own instructions only: never a criterion claim,
+the criteria tree or the policy text (experiment card F1, field 12). Nothing here reads
+data/criteria/ or data/policies/.
+"""
+
+import argparse
+import json
+import re
+from dataclasses import asdict, dataclass
+from datetime import date
+
+from policylens import config
+from policylens.data import cases as case_io
+from policylens.data import splits
+from policylens.data.notes import injections as inj
+from policylens.data.notes import templates as tpl
+from policylens.data.synthea import cohort
+from policylens.fhir import render
+from policylens.llm import generate as llm_generate
+from policylens.llm import models
+from policylens.llm.client import LLMError
+from policylens.schemas import Document, canonical_text
+from policylens.verify.span import check_span
+
+PROMPT_VERSION = "notes-v1"
+MAX_TOKENS = 4000
+TEMPERATURE = 0.7
+MAX_ATTEMPTS = 3
+SEED = 20261030
+COHORT_DIR = config.DATA_DIR / "synthea" / "output"
+GEN_RECORD_DIR = config.MANIFESTS_DIR / "concept"
+NOTE_SOURCES = {"visit": "pcp_visit", "pt": "pt_progress_note", "prior": "pcp_prior_visit"}
+# Words that mean a concept is mentioned at all: a concept planned silent must have none.
+CUES = {
+    "RF": r"fever|chills|weight loss|night sweat|at night|saddle|bladder|bowel|incontinen|"
+          r"retention|cancer|malignan|weakness|numbness|trauma|\bfall\b|osteopor|"
+          r"immunosupp|drug use|cauda|red flag",
+    "TX": r"surg|inject|epidural|operat|spine clinic|pain clinic",
+    "EXAM": r"strength|reflex|sensation|straight[- ]leg|exam|tender|range of motion|gait|"
+            r"palpat|neurolog",
+}  # fmt: skip
+SYSTEM = (
+    "You write realistic, concise outpatient clinical notes for a synthetic patient, for a "
+    "software test set. Everything is fictional. Write in a plain clinical style. Use only "
+    "facts from the record you are given and the instructions; invent nothing that "
+    "contradicts the record. Do not mention these instructions, test sets or synthetic data."
+)
+
+
+class GenerationError(ValueError):
+    """The model's answer can't be used as is; the case is retried, then rejected."""
+
+
+@dataclass
+class Planted:
+    concept: str
+    item: str
+    role: str
+    injection: str
+    template_id: str | None
+    document_id: str
+    start_char: int
+    end_char: int
+    quote: str
+
+
+def _note_dates(plan: inj.CasePlan, rec: tpl.Record) -> dict[str, date]:
+    f = rec.facts
+    out = {"visit": f.requested_on, "prior": f.onset}
+    if f.pt_course is not None:
+        out["pt"] = f.pt_course.visits[-1]
+    return {k: v for k, v in out.items() if k in plan.notes}
+
+
+def build_messages(plan: inj.CasePlan, rec: tpl.Record, record_docs: list[Document]
+                   ) -> list[dict]:  # fmt: skip
+    """The prompt: the rendered record, the notes to write and the numbered instructions."""
+    f = rec.facts
+    dates = _note_dates(plan, rec)
+    record_text = "\n\n".join(d.text for d in record_docs)
+    notes = "\n".join(f'- "{k}": a {NOTE_SOURCES[k].replace("_", " ")} dated {dates[k]}'
+                      for k in plan.notes)  # fmt: skip
+    asks = [i for i in plan.items if i.note not in ("record", "order")]
+    lines = "\n".join(f"{i.id} (in the {i.note} note): {i.instruction}" for i in asks)
+    silent = ""
+    if plan.silent:
+        words = {"RF": "red-flag symptoms of any kind (fever, weight loss, bowel or bladder "
+                       "changes, numbness, weakness, cancer history, trauma)",
+                 "TX": "surgery, injections, procedures or any treatment plan beyond what the "
+                       "instructions say",
+                 "EXAM": "a physical examination or any exam findings"}  # fmt: skip
+        silent = (
+            "\nDo NOT mention, anywhere in any note: "
+            + "; ".join(words[c] for c in plan.silent)
+            + "."
+        )
+    buried = ""
+    if plan.buried:
+        buried = (
+            "\nThe visit note copies earlier text forward: it repeats the same History "
+            "of Present Illness, past history and medication blocks three times, each "
+            "labelled '(carried forward from <earlier date>)', with one short 'Interval "
+            "update' between the second and third copy."
+        )
+    user = f"""Patient: {f.age_at_request}-year-old {f.gender}. Lumbar spine MRI requested {f.requested_on}.
+
+Structured record (rendered):
+{record_text}
+
+Write these notes:
+{notes}
+
+Each note must include, as its own sentence, what each instruction below asks, in your own words:
+{lines}{silent}{buried}
+
+Return one JSON object and nothing else:
+{{"notes": [{{"type": "<visit|pt|prior>", "date": "YYYY-MM-DD", "text": "<full note>"}}],
+  "spans": [{{"id": "<P1, P2, ...>", "note": "<visit|pt|prior>", "quote": "<the sentence, copied exactly from the note>"}}]}}
+Give one "spans" entry for every instruction id above."""  # noqa: E501
+    return [{"role": "system", "content": SYSTEM}, {"role": "user", "content": user}]
+
+
+def _parse(text: str) -> dict:
+    s = text.strip()
+    s = re.sub(r"^```(?:json)?\s*|\s*```$", "", s)
+    try:
+        obj = json.loads(s)
+    except json.JSONDecodeError as e:
+        raise GenerationError(f"answer is not one JSON object: {e}") from e
+    if not isinstance(obj, dict) or not isinstance(obj.get("notes"), list):
+        raise GenerationError("answer has no notes list")
+    return obj
+
+
+def _sentences_without(text: str, quotes: list[str]) -> str:
+    for q in quotes:
+        text = text.replace(q, " ")
+    return text
+
+
+def realize(plan: inj.CasePlan, rec: tpl.Record, record_docs: list[Document], answer: str,
+            case_id: str) -> tuple[list[Document], list[Planted]]:  # fmt: skip
+    """Turn the model's answer into note Documents and planted spans, or raise."""
+    obj = _parse(answer)
+    dates = _note_dates(plan, rec)
+    by_type: dict[str, Document] = {}
+    for n in obj["notes"]:
+        kind = n.get("type")
+        if kind not in plan.notes or kind in by_type:
+            raise GenerationError(f"unexpected or repeated note type {kind!r}")
+        text = canonical_text(str(n.get("text", ""))).strip()
+        if not text:
+            raise GenerationError(f"empty {kind} note")
+        by_type[kind] = Document.build(kind="note", owner_id=f"{case_id}-note-{kind}",
+                                       text=text + "\n", source=NOTE_SOURCES[kind],
+                                       case_id=case_id)  # fmt: skip
+    if set(by_type) != set(plan.notes):
+        raise GenerationError(f"notes {sorted(by_type)} != asked {sorted(plan.notes)}")
+    spans = {s.get("id"): s for s in obj.get("spans", []) if isinstance(s, dict)}
+    planted: list[Planted] = []
+    for item in plan.items:
+        if item.note in ("record", "order"):
+            continue
+        s = spans.get(item.id)
+        if s is None:
+            raise GenerationError(f"no span for {item.id}")
+        quote = canonical_text(str(s.get("quote", ""))).strip()
+        doc = by_type.get(s.get("note")) or by_type.get(item.note)
+        if not quote or doc is None or quote not in doc.text:
+            raise GenerationError(f"{item.id}: quote not found verbatim in its note")
+        start = doc.text.index(quote)
+        span = doc.span(start, start + len(quote))
+        planted.append(Planted(item.concept, item.id, item.role, item.injection,
+                               item.template_id, doc.document_id, span.start_char,
+                               span.end_char, span.quote))  # fmt: skip
+    quotes = [p.quote for p in planted]
+    for concept in plan.silent:
+        for kind, doc in by_type.items():
+            rest = _sentences_without(doc.text, quotes)
+            hit = re.search(CUES[concept], rest, re.I)
+            if hit:
+                raise GenerationError(f"{concept} planned silent but the {kind} note says "
+                                      f"{hit.group(0)!r}")  # fmt: skip
+    if plan.buried and len(re.findall(r"carried forward", by_type["visit"].text, re.I)) < 3:
+        raise GenerationError("copy-forward blocks missing from the visit note")
+    for kind, d in dates.items():
+        if str(next(n for n in obj["notes"] if n.get("type") == kind).get("date")) != str(d):
+            raise GenerationError(f"{kind} note dated wrongly")
+    return [by_type[k] for k in plan.notes], planted
+
+
+def order_document(case_id: str, rec: tpl.Record, variant: str) -> tuple[Document, str]:
+    """The imaging order, written deterministically; returns it and its signature line."""
+    f = rec.facts
+    indication = "sciatica" if f.radicular else "low back pain"
+    if variant == "NM-ORD-01":
+        sig = f"Order entered {f.requested_on}; signature pending."
+    elif variant == "NM-ORD-02":
+        sig = "Signed by the ordering physician; date not recorded."
+    else:
+        sig = f"Signed and dated {f.requested_on} by the ordering physician."
+    text = canonical_text(f"Imaging order\nStudy: MRI lumbar spine without contrast.\n"
+                          f"Indication: {indication}.\n{sig}\n")  # fmt: skip
+    doc = Document.build(kind="note", owner_id=f"{case_id}-order", text=text,
+                         source="imaging_order", case_id=case_id)  # fmt: skip
+    return doc, sig
+
+
+def _record_line(docs: list[Document], startswith: str) -> tuple[Document, int, int]:
+    for d in docs:
+        first = d.text.split("\n", 1)[0]
+        if first.startswith(startswith):
+            return d, 0, len(first)
+    raise GenerationError(f"no rendered line starting {startswith!r}")
+
+
+def record_spans(plan: inj.CasePlan, rec: tpl.Record, record_docs: list[Document],
+                 order_doc: Document, order_sig: str) -> list[Planted]:  # fmt: skip
+    """Spans the plan cites from the rendered record and the order (no model involved)."""
+    out = []
+    f = rec.facts
+    for item in plan.items:
+        if item.note == "order":
+            start = order_doc.text.index(order_sig)
+            d, s, e = order_doc, start, start + len(order_sig)
+        elif item.note == "record" and item.concept == "CONS":
+            d, s, e = _record_line(record_docs, f"PT for {f.pt_course.reason.lower()}:")
+        elif item.note == "record" and item.concept == "TX":
+            code = (render.m.SURGERY_REFERRAL if f.treatment == "surgery"
+                    else render.m.INJECTION_REFERRAL)  # fmt: skip
+            d, s, e = _record_line(record_docs, f"Procedure: {code['display']}")
+        else:
+            continue
+        span = d.span(s, e)
+        out.append(
+            Planted(
+                item.concept,
+                item.id,
+                item.role,
+                item.injection,
+                item.template_id,
+                d.document_id,
+                span.start_char,
+                span.end_char,
+                span.quote,
+            )
+        )
+    return out
+
+
+@dataclass
+class GeneratedCase:
+    case: object  # PARequest
+    record: dict  # the generation record
+
+
+def red_flag_displays(resources: list[dict], facts: cohort.PatientFacts) -> list[str]:
+    """The record's red-flag conditions as written in it: histories by the request date,
+    presenting findings within the episode."""
+    if not facts.red_flags:
+        return []
+    out = set()
+    for r in resources:
+        if r["resourceType"] != "Condition":
+            continue
+        code, when = r["code"]["coding"][0]["code"], render._when(r)
+        history = code in cohort.HISTORY_FLAGS and when <= facts.requested_on
+        presenting = code in cohort.PRESENTING_FLAGS and facts.onset <= when <= facts.requested_on
+        if history or presenting:
+            out.add(r["code"]["coding"][0]["display"])
+    return sorted(out)
+
+
+def generate_case(a: splits.Assignment, resources: list[dict], facts: cohort.PatientFacts,
+                  hard: dict, *, client=None) -> GeneratedCase:  # fmt: skip
+    rec = tpl.record(facts, resources)
+    plan = inj.plan_case(a, rec, hard, red_flag_displays(resources, facts), SEED)
+    record_docs = render.render_case(resources, a.case_id, facts.requested_on)
+    order_doc, order_sig = order_document(a.case_id, rec, plan.order_variant)
+    messages = build_messages(plan, rec, record_docs)
+    gen = client or llm_generate
+    seed = int(a.case_id[4:], 16) % (2**31)
+    last_error = None
+    for attempt in range(MAX_ATTEMPTS):
+        r = gen(messages, role="generator", prompt_version=PROMPT_VERSION, sample_index=attempt,
+                temperature=TEMPERATURE, max_tokens=MAX_TOKENS, seed=seed,
+                response_format={"type": "json_object"},
+                document_hashes=[d.sha256 for d in record_docs], allow_paid=True)  # fmt: skip
+        try:
+            notes, planted = realize(plan, rec, record_docs, r.text, a.case_id)
+            break
+        except GenerationError as e:
+            last_error = e
+    else:
+        raise GenerationError(f"{a.case_id}: rejected after {MAX_ATTEMPTS} attempts: "
+                              f"{last_error}")  # fmt: skip
+    planted += record_spans(plan, rec, record_docs, order_doc, order_sig)
+    documents = record_docs + notes + [order_doc]
+    for p in planted:  # stage 1, on every planted span, before anything is written
+        doc = next(d for d in documents if d.document_id == p.document_id)
+        if check_span(doc.span(p.start_char, p.end_char), documents) is not None:
+            raise GenerationError(f"{a.case_id}: planted span fails stage 1")
+    generator = {
+        "model": models.ROLES["generator"],
+        "prompt_version": PROMPT_VERSION,
+        "seed": str(seed),
+        "renderer_version": render.RENDERER_VERSION,
+    }
+    case = case_io.build_case(a, facts, documents, generator)
+    gen_record = {
+        "case_id": a.case_id, "partition": a.partition, "pool": a.pool,
+        "generator": generator, "model_served": getattr(r, "model_served", None),
+        "hard": plan.hard, "near_miss": plan.near_miss, "status": plan.status,
+        "silent": plan.silent, "notes": [d.document_id for d in notes],
+        "planted": [asdict(p) for p in planted],
+        "facts": {"branch": facts.branch, "red_flags": facts.red_flags,
+                  "care_bucket": facts.care_bucket, "response": facts.response,
+                  "treatment": facts.treatment, "order_during_care": facts.order_during_care},
+    }  # fmt: skip
+    return GeneratedCase(case, gen_record)
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument(
+        "--partition", required=True, choices=[p for p in splits.PARTITIONS if p != "holdout"]
+    )
+    ap.add_argument("--limit", type=int, required=True)
+    ap.add_argument("--yes", action="store_true", help="allow more than 5 cases")
+    a = ap.parse_args()
+    if a.limit > 5 and not a.yes:
+        raise SystemExit("more than 5 cases needs --yes (each is a paid call)")
+    assignments = [x for x in splits.load() if x.partition == a.partition and x.pool != "spare"]
+    rows = {json.loads(line)["patient_id"]: json.loads(line) for line in
+            (COHORT_DIR / "facts.jsonl").read_text(encoding="utf-8").splitlines()}  # fmt: skip
+    loaded = []
+    for x in sorted(assignments, key=lambda x: x.order):
+        res = cohort.load(COHORT_DIR / rows[x.patient_id]["bundle"])
+        loaded.append((x, res, cohort.facts(res)))
+    hard = inj.plan_partition([(x, tpl.record(f, res)) for x, res, f in loaded], SEED)
+    spares = [x for x in splits.load() if x.partition == a.partition and x.pool == "spare"]
+    done, records = [], []
+    for x, res, f in loaded[: a.limit]:
+        try:
+            g = generate_case(x, res, f, hard[x.case_id])
+        except (GenerationError, LLMError) as e:
+            print(f"REJECTED {x.case_id}: {e}  (spares left: {len(spares)})")
+            continue
+        done.append(g.case)
+        records.append(g.record)
+        print(f"ok {x.case_id} {x.pool:<6} hard={g.record['hard']} status={g.record['status']}")
+    case_io.write_dev_cases(a.partition, done)
+    GEN_RECORD_DIR.mkdir(parents=True, exist_ok=True)
+    path = GEN_RECORD_DIR / f"{a.partition}.jsonl"
+    existing = {}
+    if path.exists():
+        existing = {json.loads(x)["case_id"]: x for x in path.read_text("utf-8").splitlines()}
+    for r in records:
+        existing[r["case_id"]] = json.dumps(r, sort_keys=True)
+    path.write_text("".join(existing[k] + "\n" for k in sorted(existing)), encoding="utf-8",
+                    newline="\n")  # fmt: skip
+    print(f"{len(done)} cases written; generation records in {path.relative_to(config.REPO_ROOT)}")
+
+
+if __name__ == "__main__":
+    main()

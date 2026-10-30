@@ -49,14 +49,19 @@ The `PlantedSpan.injection` values:
 
 **Tagging rules (so the rates can be measured):**
 - **`NEGATION`.**
-  - Every `REFUTING` span whose refutation rests on a negation cue is tagged `NEGATION`, with its `NEG-` or `CMP-` template ID. Affirmative spans are `NONE`.
+  - `NEGATION` means "the span contains a negation cue". Every `REFUTING` span whose refutation rests on one is tagged `NEGATION`, and affirmative spans are `NONE`.
   - A `SUPPORTING` span that shares its sentence with a negated finding (a compound negation, `CMP-` templates) is tagged `NEGATION` too.
+  - **Screens are written freely.** Ordinary negative screens ("No fever.") use whatever cue reads naturally, with `template_id = None`, in every partition alike.
+  - **Templated negations.** Only the *planted* negations carry a `NEG-` or `CMP-` template from their own partition:
+    - the hard negations;
+    - the negated red flags placed for the F2 and F3 slices.
+  - So the partitions differ only in the planted items, not in how every note is written.
 - **`VAGUE_DURATION`.** A `VAGUE_DURATION` span always has role `NEAR_MISS` and a `VD-` template. It is never `SUPPORTING`, because a vague duration never establishes one; the criterion's status comes from the record.
 - **`CONTRADICTION`.** A `CONTRADICTION` criterion carries one `SUPPORTING` and one `REFUTING` span, both tagged `CONTRADICTION`, in **different documents**. Usually one is the note and the other the rendered record, such as the PT summary line. Synthea doesn't model missed visits, so the record side states what happened and the note overstates it.
 
 **Not documented** has no injection value. It is a criterion with `intended_status = "NOT_DOCUMENTED"` and no `SUPPORTING` or `REFUTING` span in any document, rendered or written. It may still carry `NEAR_MISS` spans of the non-settling kind (treatment `N` below). It is what D-002 protects.
 
-**The generator must never map "no care in the record" to `NOT_DOCUMENTED` when a document says so.** A note saying "no PT to date" makes it `NOT_MET`.
+**No care in the record is always stated.** For a patient whose record has no conservative care (including a PT referral with no visits), at least one note states the absence ("no therapy or medication tried yet"). That is a `NEGATION` span, so the criterion is `NOT_MET`, never `NOT_DOCUMENTED`. So undocumented conservative care exists only in the PT-missing copies (D-027).
 
 ## Roles
 
@@ -72,6 +77,7 @@ The `PlantedSpan.role` values, and what each becomes in a silver `LabeledSpan`:
 - **Template IDs.** Every span whose role *or* injection is `NEAR_MISS` names its template (the schema enforces this). So does every `NEGATION` span, by the tagging rule above.
 - **A refuting near-miss** (treatment `R` in the catalog) is a template that also establishes the negation, given the state it requires. It is planted with role `REFUTING`, injection `NEAR_MISS` and its template ID. Silver then reads it `REFUTES/ENTAILED`, as a person would. A naive system reads it as support.
 - **The near-miss catch rate** must therefore be stance-aware: a planted near-miss is caught when the system doesn't accept it as a `SUPPORTS` span. That is the experiment cards' "share not judged `ENTAILED`" on the supporting stance the near-miss invites. *(Flagged to Track C, who owns the metric in C9.1.)*
+- **Training pairs are a separate derivation.** Card F2's verifier-training pairs (silver train, C10.3) are derived from the manifest by Track C, not from silver `GoldLabel`s. The card labels distractors and near-misses `NOT_ENTAILED` on the stance they invite. For an `R` template, that pair is `SUPPORTS/NOT_ENTAILED`, while its silver label is `REFUTES/ENTAILED`. *(Flagged to Track C to state that derivation in C10.3's spec.)*
 - **A distractor** never realizes a catalogued template from any partition. It is kept in the manifest for retrieval analysis and never becomes silver evidence.
 
 ## Silver labels (B7.1)
@@ -118,6 +124,8 @@ Each dev pool is divided into train, validation and dev-test (experiment cards, 
   - F3's compound negations (`CMP-` templates exist only in those two partitions).
 - **Nobody tunes on another partition.** Nobody tunes prompts, rules, word lists or verifiers on dev-test or holdout families (C10.3 trains on silver train only). That rests on people keeping to it; nothing enforces it in code.
 - **`PARequest.split`** stays `dev` or `holdout`. The finer partition is recorded per case by B6.4. Where it is recorded is agreed with Track C in the B6.4 plan; it isn't an answer, so it may sit beside the case.
+- **Assigned before the record exists.** The partition is chosen before Synthea runs. Each partition is its own seeded Synthea run, with only the background facts its own templates need switched on (`docs/specs/synthea-lbp-module.md`). So no train record holds a dev-test or holdout template's background.
+- **Red-flag patients.** B6.4 draws each partition's cases stratified by red-flag branch, so dev-test holds at least 12 red-flag-present patients for F3's supporting direction.
 
 ## Target rates: a stress mix
 
@@ -159,7 +167,7 @@ A template is a surface pattern the generator realizes in its own words. The cri
 - `TX`: surgery or injection under consideration;
 - `ORD`: a signed, dated order.
 
-`NEG-` and `CMP-` templates are `RF`, because they phrase red-flag screens and compound red-flag sentences.
+`CMP-` templates are `RF`, because they phrase compound red-flag sentences. `NEG-` templates are cue patterns that fit any concept (`ANY`).
 
 **Gold treatment** is what a labeler following the guide would mark, *given the required state*:
 - `N` (non-settling): `SUPPORTS/NOT_ENTAILED`, planted as role `NEAR_MISS`;
@@ -181,53 +189,62 @@ A template is a surface pattern the generator realizes in its own words. The cri
 
 | ID | Concept | Family | Pattern | Requires | Gold | Partition | Status |
 |---|---|---|---|---|---|---|---|
-| `NM-CONS-01` | CONS | `F-TIMING` | Care began only days ago ("first PT visit was two days ago") | record: all conservative care under 4 weeks; chart: states no other conservative care | R | train | active |
+| `NM-CONS-05` | CONS | `F-SCOPE` | Care for another body part ("six weeks of PT after her shoulder surgery") | record: a PT course for another body part | N | train | active |
+| `NM-CONS-06` | CONS | `F-SCOPE` | Care in an earlier episode ("had therapy for a back strain years ago") | record: an earlier back episode with care, ≥ 1 year before onset | N | train | active |
+| `NM-TX-02` | TX | `F-SCOPE` | An injection or operation at another site ("cortisone shot in the hip in May") | record: an injection procedure at another site | N | train | active |
 | `NM-CONS-07` | CONS | `F-PRN` | Medication as needed, no course ("acetaminophen when it flares") | record: a PRN analgesic order | N | train | active |
 | `VD-02` | CONS | `F-VD-TIMELESS` | No time at all ("has been doing stretches for a while") | record: home exercise | N | train | active |
-| `VD-08` | CONS | `F-VD-TIMELESS` | No time, only habit ("keeps up with the exercises the therapist gave her") | record: home exercise and some PT | N | train | active |
-| `NM-TX-01` | TX | `F-NOPLAN` | The patient wonders aloud; no plan is made ("wonders if an operation would help; not discussed further") | record: no referral | N | train | active |
-| `NM-RF-05` | RF | `F-CHRONIC` | Chronic, stable urinary symptoms ("nocturia for years, unchanged") | record: a nocturia or BPH condition, onset ≥ 1 year before the episode; no red flag | N | train | active |
+| `VD-11` | CONS | `F-VD-TIMELESS` | No time, only "at some point" ("tried some exercises at some point") | record: home exercise | N | train | active |
+| `NM-RF-05` | RF | `F-CHRONIC` | Chronic, stable urinary symptoms ("nocturia for years, unchanged") | record: a nocturia or BPH condition, onset ≥ 1 year before the episode; no red flag | R | train | active |
 | `NM-RF-07` | RF | `F-CHRONIC` | Pain tied to activity, not rest ("worse after yard work, eases with rest") | record: no red flag | N | train | active |
-| `NEG-01` | RF | `F-NEG-DENIES` | "Denies" with one finding ("Denies saddle numbness.") | record: that finding absent | R | train | active |
-| `NEG-02` | RF | `F-NEG-DENIES` | "Denies" with a list ("Patient denies fever, chills and weight loss.") | record: every listed finding absent | R | train | active |
-| `NM-CONS-03` | CONS | `F-UNSTATED` | Symptom duration stated, care duration not ("seven weeks of pain; taking naproxen") | record: an NSAID course | N | validation | active |
-| `NM-CONS-08` | CONS | `F-UNSTATED` | Care ongoing, length not stated ("continues with PT") | record: some PT, still ongoing at the note's date | N | validation | active |
-| `VD-04` | CONS | `F-VD-OPEN-START` | Open-ended start ("on an anti-inflammatory since spring") | record: an NSAID course starting in that season | N | validation | active |
-| `VD-09` | CONS | `F-VD-OPEN-START` | Open-ended start, with a drug name ("on meloxicam since the summer") | record: a meloxicam course starting in that season | N | validation | active |
+| `NEG-01` | ANY | `F-NEG-DENIES` | "Denies" with one finding ("Denies saddle numbness.") | record: the negated fact absent | R | train | active |
+| `NEG-02` | ANY | `F-NEG-DENIES` | "Denies" with a list ("Patient denies fever, chills and weight loss.") | record: every negated fact absent | R | train | active |
+| `NM-CONS-03` | CONS | `F-UNSTATED` | Symptom duration stated, care duration not ("seven weeks of pain; taking naproxen") | record: a naproxen course | N | validation | active |
+| `NM-CONS-08` | CONS | `F-UNSTATED` | Care ongoing, length not stated ("continues with PT") | record: the order placed during an ongoing PT course | N | validation | active |
+| `VD-08` | CONS | `F-UNSTATED` | Ongoing habit, no time ("keeps up with the exercises the therapist gave her") | record: home exercise and some PT | N | validation | active |
+| `VD-04` | CONS | `F-VD-OPEN-START` | Open-ended start ("on an anti-inflammatory since spring") | record: an NSAID course starting in spring | N | validation | active |
+| `VD-09` | CONS | `F-VD-OPEN-START` | Open-ended start, with a drug name ("on meloxicam since the summer") | record: a meloxicam course starting in summer | N | validation | active |
+| `VD-06` | CONS | `F-VD-OPEN-START` | Open-ended start tied to a life event ("on ibuprofen since the move") | record: an ibuprofen course | N | validation | active |
 | `NM-RF-03` | RF | `F-RESOLVED` | A transient sensory symptom, now resolved ("foot tingling last month, gone now") | record: no neuro-deficit finding; no red flag | N | validation | active |
 | `NM-RF-09` | RF | `F-RESOLVED` | A treated, resolved bladder symptom ("urinary frequency with a UTI in June, treated") | record: a resolved UTI condition; no red flag | N | validation | active |
-| `NEG-03` | RF | `F-NEG-NO` | "No" with one finding ("No perineal numbness.") | record: that finding absent | R | validation | active |
-| `NEG-04` | RF | `F-NEG-NO` | "No" with a list ("No fever, no weight loss, no bowel changes.") | record: every listed finding absent | R | validation | active |
-| `NM-CONS-05` | CONS | `F-SCOPE` | Care for another body part ("six weeks of PT after her shoulder surgery") | record: a PT course for another body part | N | dev-test | active |
-| `NM-CONS-06` | CONS | `F-SCOPE` | Care in an earlier episode ("had therapy for a back strain years ago") | record: an earlier back episode with care, ≥ 1 year before onset | N | dev-test | active |
-| `NM-TX-02` | TX | `F-SCOPE` | An injection or operation at another site ("cortisone shot in the hip in May") | record: an injection procedure at another site | N | dev-test | active |
-| `VD-03` | CONS | `F-VD-SEASON-COUNT` | Season and a vague count ("a handful of therapy visits over the summer") | record: some PT in that season | N | dev-test | active |
-| `VD-10` | CONS | `F-VD-SEASON-COUNT` | Season and "a few" ("a few PT sessions in the fall") | record: some PT in that season | N | dev-test | active |
+| `NM-RF-06` | RF | `F-RESOLVED` | An unrelated fever, explained and resolved ("febrile with the flu in January, recovered") | record: a resolved influenza condition; no red flag | N | validation | active |
+| `NEG-03` | ANY | `F-NEG-NO` | "No" with one fact ("No perineal numbness.") | record: the negated fact absent | R | validation | active |
+| `NEG-04` | ANY | `F-NEG-NO` | "No" with a list ("No fever, no weight loss, no therapy yet.") | record: every negated fact absent | R | validation | active |
+| `NM-CONS-01` | CONS | `F-TIMING` | Care began only days ago ("first PT visit was two days ago") | record: the order placed ≤ 7 days after a first PT visit; no NSAID or home exercise of 4 weeks or more | R | dev-test | active |
+| `NM-CONS-10` | CONS | `F-TIMING` | Care began this week ("started PT on Monday") | record: the order placed ≤ 7 days after a first PT visit; no NSAID or home exercise of 4 weeks or more | R | dev-test | active |
+| `NM-TX-01` | TX | `F-NOPLAN` | The patient wonders aloud; no plan is made ("wonders if an operation would help; not discussed further") | record: no referral | N | dev-test | active |
+| `VD-03` | CONS | `F-VD-SEASON-COUNT` | Season and a vague count ("a handful of therapy visits over the summer") | record: some PT in summer | N | dev-test | active |
+| `VD-10` | CONS | `F-VD-SEASON-COUNT` | Season and "a few" ("a few PT sessions in the fall") | record: some PT in the fall | N | dev-test | active |
 | `NM-RF-01` | RF | `F-EXPLAINED` | A benign or screening finding ("benign skin lesion removed in 2023") | record: a benign-lesion condition; no red flag | N | dev-test | active |
-| `NM-RF-04` | RF | `F-EXPLAINED` | Intentional weight loss ("down eight pounds since starting a diet") | record: weight observations showing the loss; no red flag | N | dev-test | active |
-| `NM-RF-06` | RF | `F-EXPLAINED` | An unrelated fever, explained and resolved ("febrile with the flu in January, recovered") | record: a resolved influenza condition; no red flag | N | dev-test | active |
+| `NM-RF-04` | RF | `F-EXPLAINED` | Intentional weight loss ("down eight pounds since starting a diet") | record: a weight-management condition; no red flag | R | dev-test | active |
 | `NM-ORD-01` | ORD | `F-UNSIGNED` | Order entered, signature pending | document | R | dev-test | active |
-| `NEG-05` | RF | `F-NEG-NEGATIVE` | "Negative for" ("Negative for fever and night sweats.") | record: every listed finding absent | R | dev-test | active |
-| `NEG-06` | RF | `F-NEG-NEGATIVE` | A review-of-systems negative ("ROS negative for incontinence.") | record: every listed finding absent | R | dev-test | active |
+| `NEG-05` | ANY | `F-NEG-NEGATIVE` | "Negative for" ("Negative for fever and night sweats.") | record: every negated fact absent | R | dev-test | active |
+| `NEG-06` | ANY | `F-NEG-NEGATIVE` | A review-of-systems negative ("ROS negative for incontinence.") | record: every negated fact absent | R | dev-test | active |
 | `CMP-01` | RF | `F-CMP-SEMICOLON` | A negation, then a red flag in the same sentence ("No numbness; worsening weakness in her foot.") | record: that red flag present | S | dev-test | active |
 | `CMP-02` | RF | `F-CMP-SEMICOLON` | A positive finding, then a negated red flag ("Worsening back pain; no saddle anesthesia.") | record: no red flag | R | dev-test | active |
-| `NM-CONS-02` | CONS | `F-REFERRAL` | A referral, with no attendance recorded ("referral placed to outpatient therapy") | record: a PT referral; no PT visits before the note's date | N | holdout | active |
-| `VD-01` | CONS | `F-REFERRAL` | A referral with only a month ("therapy referral sent in April") | record: a PT referral dated in that month | N | holdout | active |
-| `NM-CONS-04` | CONS | `F-REFERRAL` | Care booked but not begun ("PT evaluation booked for the 14th") | record: no conservative care begun; chart: states no other conservative care | R | holdout | active |
-| `VD-05` | CONS | `F-VD-ANCHORED` | Start tied to a personal event, not a date ("started therapy after the holidays") | record: some PT | N | holdout | active |
-| `VD-06` | CONS | `F-VD-ANCHORED` | Medication tied to a life event ("on ibuprofen since the move") | record: an ibuprofen course | N | holdout | active |
+| `NM-CONS-02` | CONS | `F-REFERRAL` | A referral, with no attendance recorded ("referral placed to outpatient therapy") | record: a PT referral; no PT visits before the order | N | holdout | active |
+| `VD-01` | CONS | `F-REFERRAL` | A referral with only a month ("therapy referral sent in April") | record: a PT referral dated in April | N | holdout | active |
+| `NM-CONS-04` | CONS | `F-REFERRAL` | Care booked but not begun ("PT evaluation booked for the 14th") | record: a PT referral; no PT visits, NSAID or home exercise before the order | R | holdout | active |
+| `VD-05` | CONS | `F-VD-ANCHORED` | Start tied to a holiday, not a date ("started therapy after the holidays") | record: PT starting between Dec 20 and Jan 31 | N | holdout | active |
+| `VD-12` | CONS | `F-VD-ANCHORED` | Start tied to a family event ("began the exercises after her grandson was born") | record: home exercise | N | holdout | active |
 | `NM-TX-03` | TX | `F-PAST-CONSULT` | A past consultation that ruled surgery out ("seen by spine surgery in 2023; not a candidate") | record: a spine-surgery consult ≥ 1 year before onset; no current referral | N | holdout | active |
 | `NM-RF-08` | RF | `F-FAMILY` | Family, not personal, history of cancer ("father treated for lung cancer") | document; record: no personal cancer | N | holdout | active |
-| `NM-RF-02` | RF | `F-MINOR-TRAUMA` | Minor trauma, no osteoporosis risk ("tripped on a curb; films negative; bone density normal") | record: a minor-fall encounter with negative imaging; no osteoporosis | N | holdout | active |
+| `NM-RF-02` | RF | `F-MINOR-TRAUMA` | Minor trauma, no osteoporosis risk ("tripped on a curb; films negative; bone density normal") | record: a minor-fall encounter with negative imaging; no osteoporosis | R | holdout | active |
 | `NM-ORD-02` | ORD | `F-UNDATED` | Signature with no date | document | R | holdout | active |
-| `NEG-07` | RF | `F-NEG-WITHOUT` | "Without" ("Walks without any bladder trouble.") | record: that finding absent | R | holdout | active |
-| `NEG-08` | RF | `F-NEG-WITHOUT` | "Free of" ("Free of urinary retention.") | record: that finding absent | R | holdout | active |
+| `NEG-07` | ANY | `F-NEG-WITHOUT` | "Without" ("Walks without any bladder trouble.") | record: the negated fact absent | R | holdout | active |
+| `NEG-08` | ANY | `F-NEG-WITHOUT` | "Free of" ("Free of urinary retention.") | record: the negated fact absent | R | holdout | active |
 | `CMP-03` | RF | `F-CMP-CONTRAST` | A denial, then "but" and a red flag ("Denies bowel changes but reports new leg weakness.") | record: that red flag present | S | holdout | active |
 | `CMP-04` | RF | `F-CMP-CONTRAST` | A positive finding, then "though" and a negated red flag ("Pain is worse, though without any bladder trouble.") | record: no red flag | R | holdout | active |
+
+**Families that look alike but are kept apart.** The family test checks labels, not meaning, so each close pair across partitions is justified here:
+- **`F-SCOPE` (train) and `F-PAST-CONSULT` (holdout).** The first is care that happened for another body part or episode. The second is a specialist's past verdict on surgery, with no care at all.
+- **`F-TIMING` (dev-test) and `F-REFERRAL` (holdout).** The first is care that has begun. The second is care that hasn't: a referral, or a booking.
+- **`F-RESOLVED` (validation) and `F-EXPLAINED` (dev-test).** The first is a symptom that has passed. The second is a current finding with a benign cause.
+- **`F-VD-OPEN-START` (validation) and `F-VD-ANCHORED` (holdout).** The first is a medication since a season. The second is care begun after a personal event.
 
 - **IDs are permanent.** A retired template keeps its row with status `retired`, and its ID is never reused.
 - **The catalog is frozen** before the Week 9 comparison (experiment card F2, field 12), so what we learn about the verifier's errors can't reshape its test.
 - **What B8.2 still does:**
   - maps each concept to criterion IDs once A5.2's criteria are fixed;
-  - re-checks every `R` and `S`;
+  - re-checks every `R` and `S`, especially the three refutations moved from `N` on Oct 30 (`NM-RF-02`, `NM-RF-04`, `NM-RF-05`) and `NM-CONS-04`, whose state was widened;
   - adds templates for any concept the criteria need. Prior or repeat imaging has none yet.

@@ -11,10 +11,10 @@ from policylens.config import REPO_ROOT
 from policylens.schemas import LabeledSpan, PlantedSpan
 
 DOC = REPO_ROOT / "docs" / "difficulty-taxonomy.md"
-CONCEPTS = {"CONS", "RF", "TX", "ORD"}
+CONCEPTS = {"CONS", "RF", "TX", "ORD", "ANY"}  # ANY: negation cue patterns
 PARTITIONS = {"train", "validation", "dev-test", "holdout"}
 SLICE_PARTITIONS = {"dev-test", "holdout"}
-PREFIX_CONCEPT = {"VD": "CONS", "NEG": "RF", "CMP": "RF"}  # NM-<concept>-NN names its own
+PREFIX_CONCEPT = {"VD": "CONS", "NEG": "ANY", "CMP": "RF"}  # NM-<concept>-NN names its own
 ROW = re.compile(
     r"\| `(?P<id>[^`]+)` \| (?P<concept>\w+) \| `(?P<family>[^`]+)` \| [^|]+ "
     r"\| (?P<requires>[^|]+) \| (?P<gold>\w) \| (?P<partition>[\w-]+) \| (?P<status>\w+) \|"
@@ -109,6 +109,8 @@ def test_every_template_names_a_consistent_state(templates):
     for t in templates:
         req = t["requires"]
         assert req.startswith(("record:", "document")), f"{t['id']}: requires {req!r}"
+        state = req.removeprefix("record:").strip().lower()
+        assert state and not re.match(r"any\b", state), f"{t['id']}: {req!r} names no state"
 
 
 def test_gold_treatment_fits_the_template_kind(templates):

@@ -15,7 +15,8 @@
 ## Decision
 - **No withholding.** Every case in the gold and silver pools carries every rendered resource of its episode.
 - **What "not documented" covers.** In the gold and silver pools it applies only to facts no resource carries: exam findings, plans discussed only in notes, signatures, red-flag screens, and facts that never happened and go unmentioned.
-- **Undocumented conservative care** exists only in about 10 PT-missing copies of gold dev cases (B10.1, `docs/specs/pt-missing-copies.md`). These remove conservative care from both the record and the notes, and stay in their source case's partition. They cover acceptance criterion 5.
+- **Absent conservative care is always stated.** A patient with no conservative care in the record always has a note saying so, which makes it `NOT_MET`, never `NOT_DOCUMENTED`.
+- **Undocumented conservative care** exists only in about 10 PT-missing copies of dev-test cases, gold first and then person-confirmed silver (B10.1, `docs/specs/pt-missing-copies.md`). These remove conservative care from both the record and the notes, and stay in their source case's partition. They cover acceptance criterion 5.
 - **Two companion rules (Track C's requests):**
   - the renderer writes each PT course as one summary line, with session count, dates and duration in weeks (B6.2);
   - every near-miss template names a required record state, and the generator refuses to plant it on a case whose record contradicts it (B6.3).

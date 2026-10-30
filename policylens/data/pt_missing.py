@@ -20,7 +20,9 @@ LEXICON_VERSION = "1"
 # Case-insensitive terms for conservative care; `\bPT\b` is matched case-sensitively, apart.
 CARE_TERMS = re.compile(
     r"therap|physiotherap|rehab|exercise|stretch|\bsessions?\b|ibuprofen|naproxen|meloxicam|celecoxib|"
-    r"acetaminophen|advil|motrin|aleve|mobic|celebrex|tylenol|nsaid|anti-inflammator",
+    r"acetaminophen|advil|motrin|aleve|mobic|celebrex|tylenol|nsaid|anti-inflammator|"
+    r"conservative|analgesic|\bHEP\b|physio\b|home program|activity modification|"
+    r"(pain|anti-?inflammatory) medication|heating pad|menthol|liniment|stay active|bed rest",
     re.I,
 )
 PT_ABBREV = re.compile(r"\bPT\b(?!/INR)")
@@ -39,7 +41,8 @@ CARE_CODES = {
     m.ACETAMINOPHEN["code"],
 } | {c["code"] for c in m.NSAIDS}
 CARE_TYPES = ("Procedure", "CarePlan", "MedicationRequest")
-SENTENCE = re.compile(r"[^\n.!?]*(?:[.!?]+|$)", re.M)
+# A sentence ends at . ! or ?, but not at a decimal point ("7.5 mg") (Phase 1 review).
+SENTENCE = re.compile(r"(?:[^\n.!?]|(?<=\d)\.(?=\d))*(?:[.!?]+|$)", re.M)
 
 
 class NotEligible(ValueError):
@@ -144,7 +147,9 @@ def make_copy(source: PARequest, record: dict, resources: list[dict],
     status = {**record["status"], "CONS": "NOT_DOCUMENTED"}
     copy_record = {**record, "case_id": cid, "pool": "adversarial", "status": status,
                    "planted": planted, "notes": [d.document_id for d in new_by_old.values()],
-                   "hard": [h for h in record["hard"] if h not in ("BURIED", "VAGUE")]}  # fmt: skip
+                   "hard": [h for h in record["hard"] if h not in ("BURIED", "VAGUE")],
+                   "near_miss": [t for t in record.get("near_miss", [])
+                                 if not t.startswith(("NM-CONS", "VD-"))]}  # fmt: skip
     side = {"case_id": cid, "derived_from": source.case_id, "transform": TRANSFORM,
             "lexicon_version": LEXICON_VERSION, "partition": record["partition"]}  # fmt: skip
     return Copy(case, copy_record, side)

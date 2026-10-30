@@ -45,7 +45,9 @@ A source case must be one where removing conservative care, and nothing else, ch
 - **No conservative care survives.** The test fails if any PT mention survives in a copy's notes, or in a rendered document of a conservative-care resource type (Procedure, CarePlan, MedicationRequest). Other rendered resources, such as a statin order, aren't scanned. The lexicon:
   - case-insensitive: `therap` (bare "therapy" included), `physiotherap`, `rehab`, `exercise`, `stretch`, `session(s)` (for "two sessions so far", `NM-CONS-11`);
   - `\bPT\b`, matched case-sensitively, except `PT/INR` (a prothrombin-time lab result);
-  - medication: the NSAID and analgesic generic names in the module's README (ibuprofen, naproxen, meloxicam, celecoxib, acetaminophen), their brand names (Advil, Motrin, Aleve, Mobic, Celebrex, Tylenol), `NSAID` and `anti-inflammatory`.
+  - medication: the NSAID and analgesic generic names in the module's README (ibuprofen, naproxen, meloxicam, celecoxib, acetaminophen), their brand names (Advil, Motrin, Aleve, Mobic, Celebrex, Tylenol), `NSAID` and `anti-inflammatory`;
+  - care in general: `conservative`, `analgesic`, `HEP`, `physio`, `home program`, `activity modification`, pain or anti-inflammatory `medication`, `heating pad`, `menthol`, `liniment`, `stay active`, `bed rest`;
+  - a decimal point ("7.5 mg") never ends a sentence.
 
   - **Exclusions,** which are never matched: statin, anticoagulation, radiation, chemo-, hormone or insulin therapy; "therapeutic"; "exercise tolerance"; "exercise stress test".
 

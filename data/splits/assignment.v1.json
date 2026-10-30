@@ -1,7 +1,7 @@
 {
  "version": 1,
  "seed": 20261030,
- "facts_sha256": "180627a19d19e01abe73f39b3bf0f3dbe37690ac99ce02786ad143149458ebab",
+ "facts_sha256": "2a7cdc9624f976890dda9f927a8465c6d29cf2f71d906ba703bae4c57fafe2f1",
  "quotas": {
   "train": {
    "gold": 0,
@@ -41,6 +41,7 @@
    "spare": 37
   }
  },
+ "note": "Stratified by red-flag branch; the branch itself is not committed (it predicts holdout statuses, D-008).",
  "patients": [
   {
    "patient_id": "e049c61e-9179-cf53-5144-f5ee2a218c82",
@@ -4242,6 +4243,5 @@
    "pool": "spare",
    "order": 91
   }
- ],
- "note": "Stratified by red-flag branch; the branch itself is not committed (it predicts holdout statuses, D-008)."
+ ]
 }

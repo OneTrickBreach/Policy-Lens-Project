@@ -1,0 +1,70 @@
+Patient/p1
+Patient: 76-year-old female.
+=====
+MedicationRequest/prn
+Medication: acetaminophen 325 MG Oral Tablet (RxNorm 313782).
+Prescribed: 2025-03-11.
+Dosage: as needed.
+=====
+CarePlan/wm
+Care plan: Weight management program (SNOMED 718361005).
+Started: 2025-06-19.
+Ongoing as of 2026-03-06.
+Activities: Weight management program.
+=====
+Condition/ep
+Condition: Low back pain (SNOMED 279039007).
+Onset: 2026-01-05.
+Status: active.
+=====
+Observation/o1
+Pain severity, 0-10 (reported): 7.
+Date: 2026-01-05.
+=====
+CarePlan/cp
+PT for low back pain: 5 sessions, Jan 8 to Jan 22, 2026, 2 weeks
+Care plan: Physiotherapy care plan (SNOMED 773513001).
+Started: 2026-01-08.
+Ended: 2026-01-22.
+Activities: Physical therapy procedure; Home exercise program.
+Reason: Low back pain.
+=====
+MedicationRequest/n1
+Medication: ibuprofen 600 MG Oral Tablet (RxNorm 197806).
+Prescribed: 2026-01-08.
+Dosage: twice daily.
+Reason: Low back pain.
+=====
+Procedure/v00
+Procedure: Physical therapy procedure (SNOMED 91251008).
+Date: 2026-01-08.
+Reason: Low back pain.
+=====
+Procedure/v01
+Procedure: Physical therapy procedure (SNOMED 91251008).
+Date: 2026-01-11.
+Reason: Low back pain.
+=====
+Procedure/v02
+Procedure: Physical therapy procedure (SNOMED 91251008).
+Date: 2026-01-15.
+Reason: Low back pain.
+=====
+Procedure/v03
+Procedure: Physical therapy procedure (SNOMED 91251008).
+Date: 2026-01-18.
+Reason: Low back pain.
+=====
+Procedure/v04
+Procedure: Physical therapy procedure (SNOMED 91251008).
+Date: 2026-01-22.
+Reason: Low back pain.
+=====
+Observation/o2
+Pain severity, 0-10 (reported): 6.
+Date: 2026-03-05.
+=====
+Procedure/order
+Procedure: Referral for magnetic resonance imaging (SNOMED 183832000).
+Date: 2026-03-06.
+Reason: Low back pain.

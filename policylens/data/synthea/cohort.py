@@ -14,6 +14,7 @@ from pathlib import Path
 
 from policylens.data.synthea import build_modules as m
 from policylens.eval.wilson import wilson
+from policylens.fhir.render import round_score
 
 EPISODE_CODES = {m.LBP["code"]: False, m.SCIATICA["code"]: True}  # code -> radicular
 HISTORY_FLAGS = {m.CANCER_HISTORY["code"]: "cancer", m.OSTEOPOROSIS["code"]: "osteoporosis"}
@@ -186,7 +187,7 @@ def facts(resources: list[dict]) -> PatientFacts:
         for cp in plans
     )
 
-    pains = sorted((_when(o), round(o["valueQuantity"]["value"]))
+    pains = sorted((_when(o), round_score(o["valueQuantity"]["value"]))
                    for o in by_type.get("Observation", [])
                    if _coding(o)["code"] == m.PAIN["code"] and in_episode(o))  # fmt: skip
     response = None

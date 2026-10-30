@@ -1,0 +1,181 @@
+"""Deterministic canonical text for a patient's FHIR resources (B6.2, D-015).
+
+Each rendered resource becomes one `fhir_resource` Document that stage 1 and stage 2 cite like
+a note. The formats are a contract: see docs/specs/fhir-render.md. Change any of them only
+with RENDERER_VERSION, which goes into every document ID.
+"""
+
+from collections.abc import Iterable
+from datetime import date
+from decimal import ROUND_HALF_UP, Decimal
+
+from policylens.data.synthea import build_modules as m
+from policylens.schemas import Document, canonical_text
+
+RENDERER_VERSION = "1"
+
+RENDERED_TYPES = ("Condition", "Procedure", "MedicationRequest", "CarePlan", "Observation")
+SYSTEM_NAMES = {
+    "http://snomed.info/sct": "SNOMED",
+    "http://loinc.org": "LOINC",
+    "http://www.nlm.nih.gov/research/umls/rxnorm": "RxNorm",
+}
+MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+
+
+def _module_codes() -> set[str]:
+    """Every code the two LBP modules emit: the allowlist of what is rendered."""
+    codes = set()
+    for value in vars(m).values():
+        items = value if isinstance(value, tuple) else (value,)
+        for item in items:
+            if isinstance(item, dict) and {"system", "code", "display"} <= item.keys():
+                codes.add(item["code"])
+    return codes
+
+
+MODULE_CODES = _module_codes()
+
+
+def round_score(value: float) -> int:
+    """Pain scores are rendered, and banded, as integers rounded half up."""
+    return int(Decimal(str(value)).quantize(Decimal(1), rounding=ROUND_HALF_UP))
+
+
+def _day(value: str) -> date:
+    return date.fromisoformat(value[:10])
+
+
+def _coding(r: dict) -> dict:
+    if r["resourceType"] == "MedicationRequest":
+        return r["medicationCodeableConcept"]["coding"][0]
+    if r["resourceType"] == "CarePlan":
+        return r["category"][-1]["coding"][0]
+    return r["code"]["coding"][0]
+
+
+def _when(r: dict) -> date:
+    for key in ("onsetDateTime", "authoredOn", "effectiveDateTime"):
+        if key in r:
+            return _day(r[key])
+    for key in ("performedPeriod", "period"):
+        if key in r:
+            return _day(r[key]["start"])
+    raise ValueError(f"{r['resourceType']}/{r['id']} has no date")
+
+
+def _named(c: dict) -> str:
+    system = SYSTEM_NAMES.get(c.get("system", ""), c.get("system", ""))
+    return f"{c['display']} ({system} {c['code']})"
+
+
+def _short(d: date, with_year: bool) -> str:
+    s = f"{MONTHS[d.month - 1]} {d.day}"
+    return f"{s}, {d.year}" if with_year else s
+
+
+def pt_summary(reason: str, visits: list[date]) -> str:
+    """The one-line PT course summary (spec, "The PT summary line")."""
+    visits = sorted(visits)
+    first, last = visits[0], visits[-1]
+    n, weeks = len(visits), (last - first).days // 7
+    sessions = f"{n} session{'s' if n != 1 else ''}"
+    if n == 1:
+        span = _short(first, True)
+    elif first.year == last.year:
+        span = f"{_short(first, False)} to {_short(last, True)}"
+    else:
+        span = f"{_short(first, True)} to {_short(last, True)}"
+    return f"PT for {reason.lower()}: {sessions}, {span}, {weeks} week{'s' if weeks != 1 else ''}"
+
+
+def _age(birth: date, on: date) -> int:
+    return on.year - birth.year - ((on.month, on.day) < (birth.month, birth.day))
+
+
+def _reason(r: dict, conditions: dict[str, dict]) -> str | None:
+    for ref in r.get("reasonReference", []) + r.get("addresses", []):
+        target = conditions.get(ref.get("reference", ""))
+        if target is not None:
+            return _coding(target)["display"]
+        if ref.get("display"):
+            return ref["display"]
+    return None
+
+
+def _render_one(r: dict, as_of: date, conditions: dict[str, dict],
+                pt_visits: list[dict]) -> str:  # fmt: skip
+    c = _coding(r)
+    t = r["resourceType"]
+    reason = _reason(r, conditions)
+    lines: list[str] = []
+    if t == "Condition":
+        lines += [f"Condition: {_named(c)}.", f"Onset: {_when(r).isoformat()}."]
+        ended = _day(r["abatementDateTime"]) if "abatementDateTime" in r else None
+        if ended is not None and ended <= as_of:
+            lines.append(f"Status: resolved on {ended.isoformat()}.")
+        else:
+            lines.append("Status: active.")
+    elif t == "Procedure":
+        lines += [f"Procedure: {_named(c)}.", f"Date: {_when(r).isoformat()}."]
+    elif t == "MedicationRequest":
+        as_needed = any(d.get("asNeededBoolean") for d in r.get("dosageInstruction", []))
+        lines += [f"Medication: {_named(c)}.", f"Prescribed: {_when(r).isoformat()}.",
+                  f"Dosage: {'as needed' if as_needed else 'twice daily'}."]  # fmt: skip
+    elif t == "Observation":
+        score = round_score(r["valueQuantity"]["value"])
+        lines += [f"Pain severity, 0-10 (reported): {score}.", f"Date: {_when(r).isoformat()}."]
+    elif t == "CarePlan":
+        start = _when(r)
+        end = _day(r["period"]["end"]) if "end" in r.get("period", {}) else None
+        if c["code"] == m.PT_CAREPLAN["code"]:
+            refs = {a.get("reference") for a in r.get("addresses", [])}
+            days = [_when(p) for p in pt_visits
+                    if {x.get("reference") for x in p.get("reasonReference", [])} & refs
+                    and start <= _when(p) <= min(end or as_of, as_of)]  # fmt: skip
+            if days:
+                lines.append(pt_summary(reason or "unspecified reason", days))
+        lines += [f"Care plan: {_named(c)}.", f"Started: {start.isoformat()}."]
+        lines.append(f"Ended: {end.isoformat()}." if end is not None and end <= as_of
+                     else f"Ongoing as of {as_of.isoformat()}.")  # fmt: skip
+        acts = [a["detail"]["code"]["coding"][0]["display"] for a in r.get("activity", [])
+                if "detail" in a]  # fmt: skip
+        if acts:
+            lines.append(f"Activities: {'; '.join(acts)}.")
+    if reason and t != "Condition":
+        lines.append(f"Reason: {reason}.")
+    return "\n".join(lines)
+
+
+def renderable(resources: Iterable[dict], as_of: date) -> list[dict]:
+    """The episode's and background's resources dated on or before `as_of`, in document
+    order (spec, "What is rendered")."""
+    keep = [r for r in resources
+            if r["resourceType"] in RENDERED_TYPES and _coding(r).get("code") in MODULE_CODES
+            and _when(r) <= as_of]  # fmt: skip
+    return sorted(keep, key=lambda r: (_when(r), r["resourceType"], r["id"]))
+
+
+def render_case(resources: list[dict], case_id: str, as_of: date) -> list[Document]:
+    """One Document for the patient (age and sex only) and one per renderable resource."""
+    patient = next(r for r in resources if r["resourceType"] == "Patient")
+    conditions = {f"urn:uuid:{r['id']}": r for r in resources if r["resourceType"] == "Condition"}
+    kept = renderable(resources, as_of)
+    pt_visits = [r for r in kept if r["resourceType"] == "Procedure"
+                 and _coding(r)["code"] == m.PT_VISIT["code"]]  # fmt: skip
+    age = _age(date.fromisoformat(patient["birthDate"]), as_of)
+    texts = [("Patient", patient["id"],
+              f"Patient: {age}-year-old {patient.get('gender', 'unknown')}.")]  # fmt: skip
+    texts += [(r["resourceType"], r["id"], _render_one(r, as_of, conditions, pt_visits))
+              for r in kept]  # fmt: skip
+    return [
+        Document.build(
+            kind="fhir_resource",
+            owner_id=f"{case_id}-{t}-{rid}-r{RENDERER_VERSION}",
+            text=canonical_text(text),
+            source=f"{t}/{rid}",
+            case_id=case_id,
+            renderer_version=RENDERER_VERSION,
+        )  # fmt: skip
+        for t, rid, text in texts
+    ]

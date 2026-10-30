@@ -138,7 +138,7 @@ None of these is a red flag. Each is drawn independently and seeded, and the coh
 
 Every FHIR resource of the patient's episode and background is rendered into the case, by `policylens/fhir/render.py`: deterministic, versioned and byte-identical (D-015). Each rendered resource becomes a `Document` of kind `fhir_resource` with `renderer_version` set.
 
-**One line per PT course (Ishan's request, Oct 30).**
+**One line per PT course (Track C's request, Oct 30).**
 - **The line.** The renderer writes each PT course as one line: the course's reason (body part and episode), then the session count, the start and end dates, and the duration in weeks. For example, "PT for low back pain: 12 sessions, Aug 1 to Sep 12, 2026, 6 weeks". The reason keeps a shoulder course or an earlier back episode from reading as this episode's care.
 - **Where it lives.** The line is the first line of the course's `CarePlan` document.
 - **The fields:**

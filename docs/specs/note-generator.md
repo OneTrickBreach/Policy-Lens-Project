@@ -74,6 +74,10 @@ A5.2's criteria aren't on `main` yet, so v1 plants by **concept**:
   - No note may hold a blanket review of systems ("all other systems negative"): it is a vague red-flag screen nobody planted.
   - No note may call an episode of 12 weeks or less chronic. The prompt states the episode's age in weeks.
   - Both faults were found by reading `notes-v2` output, along with a renderer one: a history finding shown as active (renderer v2).
+- **No copied wording (`notes-v4`, Oct 30).** v3 notes copied the episode-age instruction word for word in 10 of 20 cases, and a near-miss template's description in 9.
+  - v4 gives the episode age as data, not a sentence.
+  - It asks for every template to be paraphrased.
+  - It refuses a note that contains prompt wording, or a template's description of five words or more, word for word. A near-miss that matches its own catalog text by string would make it string-matchable (experiment cards, "By source: templates").
 - **Cost guard.** `max_tokens` is 4,000. The spend cap and price ceiling come from `policylens.llm` (D-023). A run of more than 5 cases needs `--yes`.
 
 ## Tests

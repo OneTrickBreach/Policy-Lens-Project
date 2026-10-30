@@ -27,7 +27,7 @@ from policylens.llm.client import LLMError
 from policylens.schemas import Document, canonical_text
 from policylens.verify.span import check_span
 
-PROMPT_VERSION = "notes-v3"  # v1 too terse; v2 said "chronic" too freely and blanket ROS
+PROMPT_VERSION = "notes-v4"  # v1 terse; v2 "chronic", blanket ROS; v3 copied its wording
 MAX_TOKENS = 4000
 TEMPERATURE = 0.7
 MAX_ATTEMPTS = 3
@@ -54,6 +54,8 @@ BLANKET_ROS = (
     r"otherwise negative|ros (is |was )?negative|negative review of systems|"
     r"review of systems (is |was )?negative"
 )
+# Prompt wording that must never reach a note (v3 notes copied the episode-age line, Oct 30).
+COPIED = r"before this visit|elapsed time|not to be quoted|in your own (clinical )?words"
 CHRONIC = r"chronic (low )?back pain|chronic (lumbar|sciatica|radicul)|chronic lbp"
 SYSTEM = (
     "You write realistic, concise outpatient clinical notes for a synthetic patient, for a "
@@ -132,7 +134,8 @@ How the notes should read:
 - Length: the visit note {PROMPT_WORDS["visit"]}-{PROMPT_WORDS["visit"] * 2} words; each other note {PROMPT_WORDS["pt"]}-{PROMPT_WORDS["pt"] * 3} words.
 - Draw ordinary detail from the record: past conditions, medications, prior procedures, the pain scores, with their dates. Add routine, neutral detail (work, sleep, activities, vital signs within normal limits) that doesn't bear on the instructions below.
 - Each instruction below becomes one sentence, placed naturally inside the note's prose, not as a list item and not as the note's first sentence.
-- The back pain began on {f.onset}, {weeks} weeks before this visit. If you name its duration, it is acute (under 6 weeks), subacute (6 to 12 weeks) or chronic (over 12 weeks); never call it chronic otherwise.
+- Background, not to be quoted: episode onset {f.onset}; elapsed time to this visit {weeks} wk. If a note names the duration of the back pain, it says acute (under 6 weeks), subacute (6 to 12 weeks) or chronic (over 12 weeks); never chronic otherwise.
+- Never copy wording from these instructions or descriptions: say each thing in your own clinical words.
 - In the Review of Systems, name only specific symptoms. Never write a blanket statement such as "all other systems negative" or "ROS otherwise negative".
 
 The instructions, one sentence each, in your own words:
@@ -155,6 +158,10 @@ def _parse(text: str) -> dict:
     if not isinstance(obj, dict) or not isinstance(obj.get("notes"), list):
         raise GenerationError("answer has no notes list")
     return obj
+
+
+def _words(text: str) -> list[str]:
+    return re.findall(r"[a-z0-9]+", text.lower())
 
 
 def _sentences_without(text: str, quotes: list[str]) -> str:
@@ -204,7 +211,16 @@ def realize(plan: inj.CasePlan, rec: tpl.Record, record_docs: list[Document], an
                                span.end_char, span.quote))  # fmt: skip
     quotes = [p.quote for p in planted]
     weeks = (rec.facts.requested_on - rec.facts.onset).days // 7
+    patterns = [_words(tpl.BY_ID[i.template_id].pattern) for i in plan.items
+                if i.template_id and i.concept != "ORD"]  # fmt: skip
     for kind, doc in by_type.items():
+        if hit := re.search(COPIED, doc.text, re.I):
+            raise GenerationError(f"the {kind} note copies the prompt: {hit.group(0)!r}")
+        words = " ".join(_words(doc.text))
+        for pw in patterns:
+            if len(pw) >= 5 and " ".join(pw) in words:
+                raise GenerationError(f"the {kind} note copies a template's wording: "
+                                      f"{' '.join(pw)!r}")  # fmt: skip
         if hit := re.search(BLANKET_ROS, doc.text, re.I):
             raise GenerationError(f"the {kind} note has a blanket ROS: {hit.group(0)!r}")
         if weeks <= 12 and (hit := re.search(CHRONIC, doc.text, re.I)):

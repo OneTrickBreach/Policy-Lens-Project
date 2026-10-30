@@ -190,7 +190,7 @@ def plan_case(a: Assignment, rec: tpl.Record, hard: dict, red_flag_displays: lis
                 "SUPPORTING",
                 "NEGATION",
                 f"One sentence following this pattern: "
-                f"{tpl.BY_ID[t].pattern}. The red flag is: {flags}.",
+                f"{tpl.BY_ID[t].pattern} (paraphrase it). The red flag is: {flags}.",
                 template=t,
             )
         else:
@@ -263,8 +263,8 @@ def plan_case(a: Assignment, rec: tpl.Record, hard: dict, red_flag_displays: lis
                 "NEAR_MISS",
                 "VAGUE_DURATION",
                 f"One sentence mentioning "
-                f"{tpl.BY_ID[t].pattern}. Give no number of weeks or visits anywhere in the "
-                f"notes.",
+                f"{tpl.BY_ID[t].pattern}, paraphrased. Give no number of weeks or visits "
+                "anywhere in the notes.",
                 note=pt_note,
                 template=t,
             )
@@ -359,7 +359,8 @@ def plan_case(a: Assignment, rec: tpl.Record, hard: dict, red_flag_displays: lis
             tm.concept,
             role,
             "NEAR_MISS",
-            f"One sentence mentioning {tm.pattern}. Add no detail that would say more than that.",
+            f"One sentence mentioning {tm.pattern}. Add no detail that would say more than "
+            "that. Paraphrase it; don't reuse its words.",
             template=t,
         )
 

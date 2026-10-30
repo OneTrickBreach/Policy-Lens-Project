@@ -304,4 +304,17 @@ def test_prompt_states_the_episode_age():
     res, f = _case()
     plan = _plan(_assignment(), res, f)
     prompt = g.build_messages(plan, tpl.record(f, res), [])[1]["content"]
-    assert f"began on {f.onset}, 8 weeks before this visit" in prompt
+    assert f"episode onset {f.onset}; elapsed time to this visit 8 wk" in prompt
+
+
+def test_copied_prompt_or_template_wording_is_rejected():
+    res, f = _case()
+    rec = tpl.record(f, res)
+    plan = _plan(_assignment(), res, f)
+    copied = _answer(plan, f, extra_text=" Pain began 8 weeks before this visit.")
+    with pytest.raises(g.GenerationError, match="copies the prompt"):
+        g.realize(plan, rec, [], copied, "lbp-0000000001")
+    nm = _plan(_assignment(), res, f, {"hard": ["NEAR_MISS"], "near_miss": ["NM-CONS-03"]})
+    pattern = tpl.BY_ID["NM-CONS-03"].pattern
+    with pytest.raises(g.GenerationError, match="template's wording"):
+        g.realize(nm, rec, [], _answer(nm, f, extra_text=f" Notes: {pattern}."), "lbp-0000000001")

@@ -149,7 +149,7 @@ def test_documents_are_valid_and_versioned(monkeypatch):
         Document.model_validate(d.model_dump())
         assert d.kind == "fhir_resource" and d.renderer_version == render.RENDERER_VERSION
         assert d.case_id == "c-test" and "/" in d.source
-    monkeypatch.setattr(render, "RENDERER_VERSION", "2")
+    monkeypatch.setattr(render, "RENDERER_VERSION", render.RENDERER_VERSION + "-bumped")
     again = _render(bundle(visits=3))
     assert {d.document_id for d in docs}.isdisjoint({d.document_id for d in again})
 
@@ -189,3 +189,12 @@ def test_cohort_sweep_pt_lines_match_visits():
         assert int(line["w"]) == (last - first).days // 7
         checked += 1
     assert checked > 400
+
+
+def test_history_findings_render_as_history_not_active():
+    # v1 rendered "H/O: malignant neoplasm" as "Status: active", and a note then called an old
+    # cancer active (Oct 30). A history finding says so.
+    res = bundle(visits=2, extra=[condition("hx", m.CANCER_HISTORY, ONSET - timedelta(days=900))])
+    text = next(t for t in _texts(_render(res)) if "H/O: malignant neoplasm" in t)
+    assert "Status: past history." in text and "active" not in text
+    assert text.splitlines()[1].startswith("Recorded: ")

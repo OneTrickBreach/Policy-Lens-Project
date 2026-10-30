@@ -28,6 +28,7 @@ Each document is one resource. Lines are separated by `\n`, and every date is IS
 |---|---|
 | Patient | `Patient: 74-year-old male.` |
 | Condition | `Condition: Sciatica (SNOMED 23056005).` / `Onset: 2026-01-03.` / `Status: active.` or `Status: resolved on 2024-03-10.` |
+| History finding (`H/O: …`) | `Condition: H/O: malignant neoplasm (SNOMED 266987004).` / `Recorded: 2023-05-22.` / `Status: past history.` |
 | Procedure | `Procedure: Referral to spinal surgeon (SNOMED 763251001).` / `Date: 2026-02-10.` / `Reason: Low back pain.` (when present) |
 | MedicationRequest | `Medication: naproxen 500 MG Oral Tablet (RxNorm 198014).` / `Prescribed: 2026-01-07.` / `Dosage: twice daily.` or `Dosage: as needed.` / `Reason: Low back pain.` |
 | Pain score | `Pain severity, 0-10 (reported): 7.` / `Date: 2026-01-03.` (rounded half up to an integer) |
@@ -48,6 +49,8 @@ Each document is one resource. Lines are separated by `\n`, and every date is IS
 - **Owner ID:** `<case_id>-<ResourceType>-<resource id>-r<RENDERER_VERSION>`.
 - **Source:** `<ResourceType>/<resource id>`.
 - **Order:** documents are sorted by (date, resource type, resource id).
+
+**Versions.** v2 (Oct 30) renders history findings as history. v1 printed `Status: active` for them, because they have no end date, and a generated note then called a cancer history active cancer.
 
 ## Tests
 

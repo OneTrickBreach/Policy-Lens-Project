@@ -12,7 +12,11 @@ from decimal import ROUND_HALF_UP, Decimal
 from policylens.data.synthea import build_modules as m
 from policylens.schemas import Document, canonical_text
 
-RENDERER_VERSION = "1"
+RENDERER_VERSION = "2"  # v2 (Oct 30): history findings render as history, not "active"
+
+# Findings that record a past history ("H/O: ..."). They have no end date, so v1 rendered them
+# "Status: active", and the note generator read an old cancer as active cancer.
+HISTORY_CODES = {m.CANCER_HISTORY["code"]}
 
 RENDERED_TYPES = ("Condition", "Procedure", "MedicationRequest", "CarePlan", "Observation")
 SYSTEM_NAMES = {
@@ -110,12 +114,16 @@ def _render_one(r: dict, as_of: date, conditions: dict[str, dict],
     reason = _reason(r, conditions)
     lines: list[str] = []
     if t == "Condition":
-        lines += [f"Condition: {_named(c)}.", f"Onset: {_when(r).isoformat()}."]
         ended = _day(r["abatementDateTime"]) if "abatementDateTime" in r else None
-        if ended is not None and ended <= as_of:
-            lines.append(f"Status: resolved on {ended.isoformat()}.")
+        if c["code"] in HISTORY_CODES:
+            lines += [f"Condition: {_named(c)}.", f"Recorded: {_when(r).isoformat()}.",
+                      "Status: past history."]  # fmt: skip
+        elif ended is not None and ended <= as_of:
+            lines += [f"Condition: {_named(c)}.", f"Onset: {_when(r).isoformat()}.",
+                      f"Status: resolved on {ended.isoformat()}."]  # fmt: skip
         else:
-            lines.append("Status: active.")
+            lines += [f"Condition: {_named(c)}.", f"Onset: {_when(r).isoformat()}.",
+                      "Status: active."]  # fmt: skip
     elif t == "Procedure":
         lines += [f"Procedure: {_named(c)}.", f"Date: {_when(r).isoformat()}."]
     elif t == "MedicationRequest":

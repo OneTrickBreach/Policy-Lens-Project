@@ -539,7 +539,7 @@ def generate_case(a: splits.Assignment, resources: list[dict], facts: cohort.Pat
         "generator": generator, "model_served": getattr(r, "model_served", None),
         "hard": plan.hard, "near_miss": plan.near_miss, "status": plan.status,
         "silent": plan.silent, "style_silent": plan.style_silent,
-        "rejected_attempts": rejected,
+        "rejected_attempts": rejected, "generated_on": date.today().isoformat(),
         "notes": [d.document_id for d in notes],
         "planted": [asdict(p) for p in planted],
         "facts": {"branch": facts.branch, "red_flags": facts.red_flags,

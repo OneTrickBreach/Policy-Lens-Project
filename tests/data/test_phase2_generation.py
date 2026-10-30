@@ -2,6 +2,8 @@
 generation records, and the holdout run's guarded paths (D-029). Holdout paths are only ever
 tmp_path here, or compared, never opened."""
 
+from datetime import date
+
 import pytest
 
 from policylens import config
@@ -58,6 +60,7 @@ def test_the_record_keeps_why_each_attempt_was_rejected():
     gen = g.generate_case(a, res, f, hard, client=FakeClient(["not json", good]))
     assert len(gen.record["rejected_attempts"]) == 1
     assert "not one JSON object" in gen.record["rejected_attempts"][0]
+    assert date.fromisoformat(gen.record["generated_on"])  # silver's labeled_on
 
 
 # --- resuming a partition --------------------------------------------------------------------

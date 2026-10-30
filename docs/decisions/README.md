@@ -20,6 +20,7 @@ Every non-obvious choice gets a short record: context, decision, alternatives, c
 | [D-024](D-024-branch-workflow-without-protection.md) | One branch per person, merge commits, CI on every push, and no branch protection on `main` | Proposed: in use, awaiting A and B |
 | [D-025](D-025-baselines-record-their-own-verdicts.md) | Baselines record their own verdicts under a `baseline:` verifier ID; stage-2 metrics skip them | Accepted |
 | [D-027](D-027-complete-record-undocumented-care-in-copies.md) | Every case carries its complete rendered record; undocumented conservative care exists only in PT-missing copies | Accepted |
+| [D-028](D-028-holdout-branch-exposure-in-pr-1.md) | Holdout red-flag membership was exposed through PR #1; it is removed from history and disclosed, not re-drawn | Accepted |
 
 ## Adding a record
 

@@ -51,7 +51,8 @@ CUES = {
           r"pain clinic",
     "EXAM": r"\bstrength\b|reflex|sensation|straight[- ]leg|tender|range of motion|gait|"
             r"palpat|neurolog|\bexam(ination)? (shows|showed|reveals|revealed|finds|notable)|"
-            r"(^|\n)\s*(physical )?exam(ination)?\s*:",
+            r"(^|\n)\s*(physical )?exam(ination)?\s*:|vital|\bBP\b|blood pressure|"
+            r"temperature|\btemp\b|spo2|pulse|heart rate",
 }  # fmt: skip
 # A blanket review of systems is a vague red-flag screen nobody planted (Oct 30): never allowed.
 BLANKET_ROS = (
@@ -153,6 +154,12 @@ NUMBER_WORDS = {
         ]
     )
 }
+# A template's quote must not say more than its pattern (review): e.g. NM-RF-09's symptom is
+# past, so a present-tense bladder symptom would be a red-flag cue instead of a near-miss.
+TEMPLATE_QUOTE_FORBID = {
+    "NM-RF-09": r"\b(reports|has|have|having|is|are|increased|increasing|ongoing|currently|"
+    r"now|new)\b",
+}
 CHRONIC = r"chronic (low )?back pain|chronic (lumbar|sciatica|radicul)|chronic lbp"
 SYSTEM = (
     "You write realistic, concise outpatient clinical notes for a synthetic patient, for a "
@@ -230,7 +237,7 @@ How the notes should read:
 - Like real outpatient documentation, with section headings. The visit note has: History of Present Illness, Past Medical History, Medications, Review of Systems, Exam, Assessment and Plan (leave out any section the instructions forbid). The other notes are shorter but still full notes.
 - Length: the visit note {PROMPT_WORDS["visit"]}-{PROMPT_WORDS["visit"] * 2} words; each other note {PROMPT_WORDS["pt"]}-{PROMPT_WORDS["pt"] * 3} words.
 - Past Medical History lists each past condition as a bare item with its year only, for example "Knee injury (2023)": never its treatment, cause, course or outcome. Medications are listed by name and strength only, never how often or why they are taken.
-- Add routine, neutral detail (work, sleep, daily activities, vital signs within normal limits) that doesn't bear on the instructions below. In the Assessment and Plan, don't summarize how the pain has responded to treatment.
+- Add routine, neutral detail (work, sleep, daily activities{"" if "EXAM" in plan.silent else ", vital signs within normal limits"}) that doesn't bear on the instructions below. In the Assessment and Plan, don't summarize how the pain has responded to treatment.
 - Each instruction below becomes one sentence, placed naturally inside the note's prose, not as a list item and not as the note's first sentence.
 - Background, not to be quoted: episode onset {f.onset}; elapsed time to this visit {weeks} wk. If a note names the duration of the back pain, it says acute (under 6 weeks), subacute (6 to 12 weeks) or chronic (over 12 weeks); never chronic otherwise.
 - Never copy wording from these instructions or descriptions: say each thing in your own clinical words.
@@ -315,6 +322,10 @@ def realize(plan: inj.CasePlan, rec: tpl.Record, record_docs: list[Document], an
         doc = by_type.get(s.get("note")) or by_type.get(item.note)
         if not quote or doc is None or quote not in doc.text:
             raise GenerationError(f"{item.id}: quote not found verbatim in its note")
+        forbid = TEMPLATE_QUOTE_FORBID.get(item.template_id or "")
+        if forbid and (hit := re.search(forbid, quote, re.I)):
+            raise GenerationError(f"{item.id}: {item.template_id}'s quote says more than its "
+                                  f"pattern: {hit.group(0)!r}")  # fmt: skip
         start = doc.text.rindex(quote)  # the last occurrence, as the labeling guide prefers
         span = doc.span(start, start + len(quote))
         if item.min_weeks is not None and (stated := _weeks_stated(quote)) < item.min_weeks:

@@ -485,3 +485,46 @@ def test_R_exam_heading_counts_as_documenting_the_exam():
     leak = _answer(plan, f, extra_text="\nExam: Vitals stable. In mild distress.")
     with pytest.raises(g.GenerationError, match="EXAM planned silent"):
         g.realize(plan, tpl.record(f, res), [], leak, "lbp-1")
+
+
+# --- the third re-review (Oct 30) ------------------------------------------------------------
+
+
+def test_R3_1_a_contradiction_claim_fits_inside_the_episode():
+    res, f = _case(visits=4)  # a 60-day episode: 8 weeks
+    for i in range(30):
+        a = _assignment(case_id=f"lbp-{i:010x}")
+        plan = _plan(a, res, f, {"hard": ["CONTRADICTION"], "near_miss": []})
+        claim = next(it for it in plan.items if it.injection == "CONTRADICTION"
+                     and it.note == "visit")  # fmt: skip
+        weeks = int(re.search(r"completed (\d+) weeks", claim.instruction).group(1))
+        assert 4 <= weeks <= inj.episode_weeks(f)
+    short = replace(f, requested_on=f.onset + timedelta(days=30))  # a 4-week episode
+    assert not inj._eligible("CONTRADICTION", _assignment(), tpl.Record(short, None, ()))
+
+
+def test_R3_2_vital_signs_count_as_exam_findings_when_the_exam_is_silent():
+    res, f = _case()
+    hard = {"hard": ["NOT_DOCUMENTED"], "near_miss": [], "not_documented": "EXAM"}
+    plan = _plan(_assignment(), res, f, hard)
+    prompt = g.build_messages(plan, tpl.record(f, res), [])[1]["content"]
+    assert "vital signs" not in prompt
+    for text in (" Vitals: BP 128/82, HR 72, Temp 98.6.", " Vital signs are within normal limits."):
+        with pytest.raises(g.GenerationError, match="EXAM planned silent"):
+            g.realize(plan, tpl.record(f, res), [], _answer(plan, f, extra_text=text), "lbp-1")
+
+
+def test_R3_3_resolved_uti_template_rejects_a_present_tense_symptom():
+    res, f = _case()
+    f = replace(f, background={**f.background, "resolved_uti": True})
+    plan = _plan(_assignment(), res, f, {"hard": ["NEAR_MISS"], "near_miss": ["NM-RF-09"]})
+    item = next(it for it in plan.items if it.template_id == "NM-RF-09")
+    obj = json.loads(_answer(plan, f))
+    present = "Patient reports increased urinary frequency after a cleared bladder infection."
+    for s in obj["spans"]:
+        if s["id"] == item.id:
+            for n in obj["notes"]:
+                n["text"] = n["text"].replace(s["quote"], present)
+            s["quote"] = present
+    with pytest.raises(g.GenerationError, match="says more than its pattern"):
+        g.realize(plan, tpl.record(f, res), [], json.dumps(obj), "lbp-1")

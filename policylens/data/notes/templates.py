@@ -166,8 +166,8 @@ CATALOG: tuple[Template, ...] = (
       "validation", lambda r: _drug(r, "meloxicam") and _season(r.nsaid_start) == "winter"),
     T("NM-RF-03", "RF", "F-RESOLVED", "foot tingling last month that has since gone", "N",
       "validation", lambda r: r.no_red_flag),
-    T("NM-RF-09", "RF", "F-RESOLVED", "urinary frequency with a past urinary tract infection, "
-      "treated and resolved", "N", "validation",
+    T("NM-RF-09", "RF", "F-RESOLVED", "urinary frequency that the patient had only during a "
+      "past urinary tract infection, treated and gone since, in the past tense", "N", "validation",
       lambda r: r.no_red_flag and r.facts.background["resolved_uti"]),
     T("NM-RF-06", "RF", "F-RESOLVED", "a fever with the flu some months ago, now recovered",
       "N", "validation", lambda r: r.no_red_flag and r.facts.background["resolved_influenza"]),

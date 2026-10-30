@@ -83,8 +83,9 @@ def _near_miss_options(a: Assignment, rec: tpl.Record) -> list[str]:
 
 def _eligible(kind: str, a: Assignment, rec: tpl.Record) -> bool:
     f = rec.facts
-    if kind == "CONTRADICTION":
-        return f.care_bucket == "under_4" and not f.order_during_care
+    if kind == "CONTRADICTION":  # the claimed 4+ weeks must fit inside the episode
+        return (f.care_bucket == "under_4" and not f.order_during_care
+                and episode_weeks(f) >= 5)  # fmt: skip
     if kind == "COMPOUND":
         return a.partition in SLICE_PARTITIONS
     if kind == "VAGUE":
@@ -257,6 +258,10 @@ def check_minimums(partition: str, records: Sequence[dict]) -> None:
                             f"{COMPOUND_SUPPORTING_SHARE:.0%}")  # fmt: skip
 
 
+def episode_weeks(f) -> int:
+    return (f.requested_on - f.onset).days // 7
+
+
 def _drug(rec: tpl.Record) -> str | None:
     return rec.facts.nsaid.split()[0] if rec.facts.nsaid else None
 
@@ -346,7 +351,8 @@ def plan_case(a: Assignment, rec: tpl.Record, hard: dict, red_flag_displays: lis
                 f"{days} days ago.")  # fmt: skip
     elif "CONTRADICTION" in kinds:
         status["CONS"] = "NOT_MET"  # the record's truth; silver derives NEEDS_JUDGMENT
-        claimed = 6 + rng.randrange(5)
+        # More than the record shows, but never more than the episode has lasted (review).
+        claimed = max(4, min(6 + rng.randrange(5), episode_weeks(f)))
         add("CONS", "SUPPORTING", "CONTRADICTION", f"One sentence in which the patient reports "
             f"having completed {claimed} weeks of physical therapy.", min_weeks=4)  # fmt: skip
         add("CONS", "REFUTING", "CONTRADICTION", "(the rendered PT summary line)", note="record")

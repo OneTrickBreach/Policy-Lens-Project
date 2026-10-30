@@ -13,18 +13,22 @@ GMF only simulates forward in time, so every step is placed after the one before
 Initial
  └─ Guard: date ≥ HISTORY_START                       (absolute dates; see "Timing")
      └─ choose branch: red flag (20%, and its type) or uncomplicated (80%)
-         ├─ red-flag history types (cancer, osteoporosis): Delay 0–12 months, history Condition
+         ├─ background facts for this partition's templates (see "Background facts")
          ├─ prior lumbar MRI (10%): Guard date ≥ ONSET_START − 24 months, Delay 0–18 months,
-         │  ImagingStudy                                   (so 6–31 months before onset)
+         │  ImagingStudy, so it falls in [ONSET_START − 24, ONSET_START − 6] months; then
+         │  history (if any): Delay 0–4 months, history Condition
+         │  no prior MRI: history (if any): Delay 0–12 months, history Condition
          └─ Guard: date ≥ ONSET_START, then Delay 0–7 months, so onsets spread
              └─ LBP onset: Encounter + Condition; pain score
                  ├─ red flag: the presenting finding (for non-history types), then Delay 0–14 days,
                  │  then MRI-order encounter
                  └─ uncomplicated
-                     ├─ Delay 0–14 days, then conservative care: PT visits, NSAID course, home
-                     │  exercise; mid-course pain score; then Delay 0–3 weeks
-                     ├─ follow-up encounter: pain score; surgery or injection referral (70%)
-                     └─ Delay 0–7 days, then MRI-order encounter
+                     ├─ Delay 0–14 days, then conservative care: PT referral and visits, NSAID
+                     │  course, home exercise; mid-course pain score
+                     ├─ order after care (85%): Delay 0–3 weeks, follow-up encounter (pain score;
+                     │  surgery or injection referral, 70%), Delay 0–7 days, MRI-order encounter
+                     └─ order during care (15%, PT courses only): the MRI-order encounter falls
+                        while the PT course is still running, 1–7 days after a visit
                          └─ Terminal
 ```
 
@@ -55,7 +59,8 @@ Synthea doesn't export module attributes. They only steer the module's own branc
 |---|---|
 | Red-flag branch | 20% |
 | Red-flag type, within the branch | cancer history 30%; significant or progressive neuro deficit 25%; cauda equina signs (saddle anesthesia, new bladder dysfunction) 15%; infection risk (fever, IV drug use, immunosuppression) 10%; trauma with osteoporosis risk 10%; unexplained weight loss or night pain 10% |
-| Conservative care duration (uncomplicated branch) | none 10%; under 4 weeks 25%; 4–6 weeks 25%; over 6 to 12 weeks 40% |
+| Conservative care duration (uncomplicated branch), measured as the renderer measures it: `floor((last − first).days / 7)` over the course's dated events | none 10%; under 4 weeks 25%; 4–6 weeks 25%; over 6 to 12 weeks 40% |
+| Order during care (uncomplicated, with PT) | 15%, half of them within 7 days of the first PT visit |
 | Response, among those with care | no response 75%; partial 15%; resolved but recurred 10% |
 | Radicular symptoms | 60% |
 | Aggressive treatment considered | surgery 30%; injection 40%; none 30% |
@@ -66,6 +71,8 @@ The none and under-4-week shares give the conservative-care criterion real `NOT_
 ## Background facts (for the near-miss templates)
 
 Each template in `docs/difficulty-taxonomy.md` may be planted only when the record is in its required state, so the module also generates the background those states need. Each is emitted in the pre-onset segment (between `HISTORY_START` and onset) and rendered like any other resource. The generator checks the state before planting (B6.3).
+
+**Only for the partition that uses it.** A background fact is switched on only in the Synthea run of the partition whose templates need it. Each partition is its own run (below), so a train record never holds a dev-test or holdout template's pattern unrecorded.
 
 | Background fact | FHIR resource | Rate | Used by |
 |---|---|---|---|
@@ -79,7 +86,7 @@ Each template in `docs/difficulty-taxonomy.md` may be planted only when the reco
 | Nocturia or BPH, onset ≥ 1 year before the episode | `Condition` | 15% of men | `NM-RF-05` |
 | Resolved UTI | `Condition` (resolved) | 8% | `NM-RF-09` |
 | Benign skin lesion removed | `Condition` + `Procedure` | 10% | `NM-RF-01` |
-| Intentional weight loss | body-weight `Observation`s showing the loss | 5% | `NM-RF-04` |
+| Intentional weight loss | a weight-management `Condition` (dieting), with no weight `Observation`s, so a rendered weight drop can never read as unexplained weight loss | 5% | `NM-RF-04` |
 | Resolved influenza with fever | `Condition` (resolved) + temperature `Observation` | 10% | `NM-RF-06` |
 | Minor fall with negative imaging, no osteoporosis | `Encounter` + imaging `Procedure` | 8% (uncomplicated branch only) | `NM-RF-02` |
 
@@ -93,13 +100,23 @@ None of these is a red flag. Each is drawn independently and seeded, and the coh
 ## Cohort and the Medicare skew
 
 - **At least 600 patients**, enough for ~520 cases (~120 gold, ~400 silver) plus regenerations.
-- **The skew** comes from two seeded runs:
-  - 480 patients aged 66–90 (80%);
-  - 120 patients aged 41–64 (20%), so age strata exist for B11.1.
+- **One run per partition, assigned before the run.** Partition membership is fixed before any record exists. The partitions run separately, each seeded, with only that partition's background facts switched on:
+
+  | Partition | Cases needed | Patients run |
+  |---|---|---|
+  | train | 120 | 140 |
+  | validation | 80 | 95 |
+  | dev-test | 80 | 95 |
+  | holdout | 240 | 280 |
+
+  The extra patients cover rejected generations. This is patient-level and assigned "at generation, before anyone reads a case" (PLAN.md §9.4). `data/splits.py` (B6.4) records it and draws the gold/silver split within each partition.
+- **The skew.** Each partition's run is split by age:
+  - 80% aged 66–90;
+  - 20% aged 41–64, so age strata exist for B11.1.
 
   The ages are at the reference date, and every onset and request falls within the 12 months before it. So the older run is 65 or over at the request (Medicare age), and the younger run is 40 or over at onset, with no age guard. B11.1 reports strata by age at the request.
 
-  The two runs use different seeds and separate output directories, and the script checks that patient IDs are unique across them.
+  The eight runs (four partitions × two age bands) use different seeds and separate output directories, and the script checks that patient IDs are unique across them.
 - **The run script** (`policylens/data/synthea/run.py`) records everything in `data/synthea/run_config.json`:
   - the Synthea release, pinned by version and jar SHA-256;
   - the seeds (`-s`, `-cs`), population (`-p`), age ranges (`-a`) and reference date (`-r`);
@@ -128,7 +145,8 @@ None of these is a red flag. Each is drawn independently and seeded, and the coh
 Every FHIR resource of the patient's episode and background is rendered into the case, by `policylens/fhir/render.py`: deterministic, versioned and byte-identical (D-015). Each rendered resource becomes a `Document` of kind `fhir_resource` with `renderer_version` set.
 
 **One line per PT course (Ishan's request, Oct 30).**
-- **The line.** The renderer writes each PT course as one line: the session count, the start and end dates, and the duration in weeks. For example, "12 sessions, Aug 1 to Sep 12, 2026, 6 weeks".
+- **The line.** The renderer writes each PT course as one line: the course's reason (body part and episode), then the session count, the start and end dates, and the duration in weeks. For example, "PT for low back pain: 12 sessions, Aug 1 to Sep 12, 2026, 6 weeks". The reason keeps a shoulder course or an earlier back episode from reading as this episode's care.
+- **Where it lives.** The line is the first line of the course's `CarePlan` document.
 - **The fields:**
   - the count is the number of PT visit `Procedure`s in the course;
   - the dates are the first and last visit;

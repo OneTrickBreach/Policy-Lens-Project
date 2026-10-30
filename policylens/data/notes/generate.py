@@ -640,6 +640,29 @@ def refuse_holdout_in_agent(environ=os.environ) -> None:
         raise SystemExit("holdout generation runs outside Claude Code: open your own terminal")
 
 
+class CountsOnly:
+    """The holdout run's log: progress counts, never a case ID, status, plan or note text. The
+    person running it later labels holdout gold cases blind (labeling guide §2; D-029)."""
+
+    def __init__(self, total: int, out=print):
+        self.total, self.out, self.ok, self.rejected = total, out, 0, 0
+
+    def __call__(self, msg: str) -> None:
+        if msg.startswith("REJECTED"):
+            self.rejected += 1
+        else:
+            self.ok += 1
+        self.out(f"{self.ok}/{self.total} new cases, {self.rejected} slots refilled by spares")
+
+
+def holdout_stop_message(err: Exception) -> str:
+    """Why a holdout run stopped, without note text. Planning and spending errors carry only
+    counts and opaque IDs; anything else is named by its type alone."""
+    detail = f": {err}" if isinstance(err, inj.PlanError | LLMError) else ""
+    return (f"holdout run stopped ({type(err).__name__}){detail}. Nothing was written; rerun "
+            f"the same command to continue from the cache.")  # fmt: skip
+
+
 def check_kept(kept: list[dict], case_ids: set[str]) -> None:
     """Every kept record has its case on disk, or a rerun would leave a hole (resume)."""
     missing = sorted(r["case_id"] for r in kept if r["case_id"] not in case_ids)
@@ -674,8 +697,15 @@ def main() -> None:
             out.append((x, res, cohort.facts(res)))
         return out
 
-    done, records = generate_partition(loaded(("gold", "silver")), loaded(("spare",)), a.limit,
-                                       kept=kept)  # fmt: skip
+    slots, spares = loaded(("gold", "silver")), loaded(("spare",))
+    if not holdout:
+        done, records = generate_partition(slots, spares, a.limit, kept=kept)
+    else:
+        log = CountsOnly(max(min(a.limit, len(slots)) - len(kept), 0))
+        try:
+            done, records = generate_partition(slots, spares, a.limit, kept=kept, log=log)
+        except Exception as err:  # never the chained GenerationError: it quotes note text
+            raise SystemExit(holdout_stop_message(err)) from None
     if holdout:
         case_io.write_holdout_cases(done)
     else:

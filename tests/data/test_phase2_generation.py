@@ -2,6 +2,7 @@
 generation records, and the holdout run's guarded paths (D-029). Holdout paths are only ever
 tmp_path here, or compared, never opened."""
 
+import re
 from datetime import date
 
 import pytest
@@ -184,3 +185,26 @@ def test_a_resumed_run_with_nothing_new_leaves_the_cases_as_they_were(tmp_path):
     before = (tmp_path / "validation.jsonl").read_bytes()
     case_io.write_dev_cases("validation", [], root=tmp_path)
     assert (tmp_path / "validation.jsonl").read_bytes() == before
+
+
+def test_the_holdout_log_prints_counts_never_ids_statuses_or_text():
+    seen = []
+    log = g.CountsOnly(3, out=seen.append)
+    log("ok lbp-0123456789 gold   hard=['NEAR_MISS'] status={'RF': 'MET'}")
+    log("REJECTED lbp-0123456789: the visit note says 'Knee joint inject'")
+    log("ok lbp-abcdef0123 silver hard=[] status={'CONS': 'NOT_MET'} (replaces lbp-0123456789)")
+    assert seen[-1] == "2/3 new cases, 1 slots refilled by spares"
+    assert not any(re.search(r"lbp-|status|hard=|MET|Knee", s) for s in seen)
+
+
+def test_a_stopped_holdout_run_never_shows_the_rejected_text():
+    try:
+        try:
+            raise g.GenerationError("the visit note says 'Knee joint inject'")
+        except g.GenerationError as e:
+            raise inj.PlanError("lbp-0123456789 rejected and no spare left") from e
+    except inj.PlanError as err:
+        msg = g.holdout_stop_message(err)
+    assert "no spare left" in msg and "Knee" not in msg
+    other = g.holdout_stop_message(g.GenerationError("quote: 'He notes weakness'"))
+    assert "weakness" not in other and "GenerationError" in other

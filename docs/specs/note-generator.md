@@ -11,7 +11,10 @@ uv run python -m policylens.data.notes.generate --partition validation --limit 5
 - **Resuming.** A run keeps every slot that the partition's generation record already fills, either as itself or as the spare that replaced it. It generates only the rest, and spares already used are spent. So `--limit 80` after a 20-case run makes 60 new cases and leaves the first 20 byte for byte. A record whose case is missing from the case file stops the run. The slice minimums are checked on kept and new cases together.
 - **Mixed prompt versions.** Validation's first 20 cases are `notes-v5`, and everything generated after Oct 30 is `notes-v6`. Each case's `generator.prompt_version` says which. Planning doesn't depend on the version, so the partition plan is the same.
 - **Rejected attempts** are kept in each record (`rejected_attempts`, the reason for each refused attempt), so retries and their cost can be counted.
-- **The holdout** (`--partition holdout`) runs only in a person's own terminal: it refuses when `CLAUDECODE` is set. Cases go to `holdout.jsonl` and records to `generation.jsonl`, both in the guarded holdout directory from `policylens.config` (D-029).
+- **The holdout** (`--partition holdout`) runs only in a person's own terminal.
+  - It refuses when `CLAUDECODE` is set.
+  - Cases go to `holdout.jsonl` and records to `generation.jsonl`, both in the guarded holdout directory from `policylens.config` (D-029).
+  - It prints counts only (`CountsOnly`). A stopped run says why without note text (`holdout_stop_message`), and nothing is written until the run ends. A rerun continues from the cache at no cost.
 
 **`notes-v6` (Oct 30): an exam-silent visit has no Exam section.**
 - **The problem.** v5 told the model to "leave out any section the instructions forbid". In 18 of 23 cached exam-silent answers it still wrote an `Exam:` heading or vital signs, and each answer was refused by the silence check and retried.

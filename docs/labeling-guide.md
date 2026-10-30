@@ -89,5 +89,5 @@ Authority:        LCD L34220, "<clause>"  |  ACR AC: <topic>, <variant>  (citati
 ## Changelog
 
 - v0 (2026-10-29): structure, statuses with their evidence rules, span rules. Sections 5 and 6 pending.
-- **The paper-case labels aren't fully blind.** The cases were written to cover the difficulty taxonomy, and the Track B owner, who labels them, owns that taxonomy. So one member who hasn't read the taxonomy (Track A, who doesn't review Track B's PRs) also labels 4 of the cases before Section 5 is written.
+- **The paper-case labels aren't fully blind.** The cases were written to cover the difficulty taxonomy, and the Track B owner, who labels them, owns that taxonomy. So a Track A member labels 4 of the cases **before reading the taxonomy**, and the date is recorded here before Section 5 is written.
 - **Gold labelers know the template catalog.** All three review or build from it, so gold labelers know the catalog exists. The datasheet (B12.1) says so.

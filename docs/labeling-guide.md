@@ -82,7 +82,7 @@ Authority:        LCD L34220, "<clause>"  |  ACR AC: <topic>, <variant>  (citati
 
 ## 7. Agreement and adjudication
 
-- **Shared cases.** All three label the same 30 gold-dev cases independently. B7.2 computes pairwise Cohen's κ per criterion. Below 0.70, that criterion's rubric is rewritten and the cases are relabeled.
+- **Shared cases.** All three label the same 30 gold validation cases independently (experiment cards, "Partitions"). B7.2 computes pairwise Cohen's κ per criterion. Below 0.70, that criterion's rubric is rewritten and the cases are relabeled.
 - **Reconciling spans.** When annotators agree on a status, they also reconcile their spans, because the evaluation uses one annotator's spans per criterion (`docs/specs/eval.md`).
 - **The 25 hardest cases** are adjudicated by the three of us against the rubric. Each is marked `adjudicated`, with `adjudicator = "team"` and a note naming who took part, by handle.
 

@@ -1,6 +1,6 @@
 # PT-missing copies (B10.1, first part)
 
-Acceptance criterion 5 (specification §7): *a case with its conservative-care record removed* gives `INSUFFICIENT_DOCUMENTATION`, with that criterion in the missing list. In the gold and silver pools the rendered record always documents conservative care that happened (`docs/difficulty-taxonomy.md`), so that case has to be built. `policylens/data/pt_missing.py` makes about 10 such copies of dev cases. They are the first part of B10.1's adversarial pool, which later grows to about 40 (PLAN.md §9.4). It runs in Phase 1, right after B6.4 commits the first 20 dev cases.
+Acceptance criterion 5 (specification §7): *a case with its conservative-care record removed* gives `INSUFFICIENT_DOCUMENTATION`, with that criterion in the missing list. In the gold and silver pools the rendered record always documents conservative care that happened (`docs/difficulty-taxonomy.md`), so that case has to be built. `policylens/data/pt_missing.py` makes about 10 such copies of dev cases. They are the first part of B10.1's adversarial pool, which later grows to about 40 (PLAN.md §9.4). The tool is built and tested in Phase 1, right after B6.4 commits the first 20 dev cases. The copies themselves need dev-test source cases, and the first 20 are validation cases. So the copies are made when dev-test is generated, in B7.1's bulk run, which needs no extra paid calls.
 
 ## Which cases are copied
 
@@ -43,7 +43,7 @@ A source case must be one where removing conservative care, and nothing else, ch
 ## Checks (tests, with `tmp_path` and fixture cases only)
 
 - **No conservative care survives.** The test fails if any PT mention survives in a copy's notes, or in a rendered document of a conservative-care resource type (Procedure, CarePlan, MedicationRequest). Other rendered resources, such as a statin order, aren't scanned. The lexicon:
-  - case-insensitive: `therap` (bare "therapy" included), `physiotherap`, `rehab`, `exercise`, `stretch`;
+  - case-insensitive: `therap` (bare "therapy" included), `physiotherap`, `rehab`, `exercise`, `stretch`, `session(s)` (for "two sessions so far", `NM-CONS-11`);
   - `\bPT\b`, matched case-sensitively, except `PT/INR` (a prothrombin-time lab result);
   - medication: the NSAID and analgesic generic names in the module's README (ibuprofen, naproxen, meloxicam, celecoxib, acetaminophen), their brand names (Advil, Motrin, Aleve, Mobic, Celebrex, Tylenol), `NSAID` and `anti-inflammatory`.
 

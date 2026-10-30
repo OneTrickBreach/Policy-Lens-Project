@@ -146,15 +146,17 @@ The experiment cards fix a stress mix, not a case mix: rates are set so each sli
 | `BURIED` | 15% |
 | `CONTRADICTION` | 10% |
 
-**Slice minimums.** The injection planner (B6.3) is seeded and stratified per partition, not drawn independently case by case, so it guarantees:
-- ≥ 40 near-miss spans in **gold dev-test** cases, all from dev-test templates (F2);
+**Template balance.** No near-miss template takes more than 35% of its partition's near-miss spans; the least-used eligible template is chosen first, and a case gets at most one near-miss per concept.
+
+**Slice minimums.** The injection planner (B6.3) is seeded and stratified per partition, not drawn independently case by case, so it guarantees the following, and refuses (`PlanError`) a full-size dev-test plan that misses either:
+- ≥ 40 near-miss spans in **gold dev-test** cases, all from dev-test templates (F2). Vague-duration near-misses count; the order's signature lines don't, because they are written by code, not realized by the model;
 - ≥ 30 compound-negation cases across **gold and silver dev-test**, all from dev-test templates (F3). About 40% of them run in the red-flag-present direction (`SUPPORTING`), so they need red-flag patients.
 
 B7.1 checks every rate with a Wilson interval, and every minimum exactly.
 
 **Writing style (measured, not capped):**
 - **Red-flag screens.** In a case without a red flag, the red flags are written as a negative screen (`NEGATION`, `NOT_MET`) in 70% of cases. In the other 30% they are left unmentioned (`NOT_DOCUMENTED`).
-- **Hard negations** are a `NEGATION` span on a non-red-flag criterion ("no therapy to date"). Target: 15% of cases.
+- **Hard negations** are a `NEGATION` span on a non-red-flag criterion ("no therapy to date"). Every case without conservative care has one, as a `NEG-` template of its partition. So their share is measured, not targeted: about the share of no-care cases, roughly 28% with the red-flag cases.
 
 **Red-flag leaves (D-021).**
 - A present red flag is written affirmatively (`SUPPORTING`, `NONE`), or as the positive half of a compound negation. An absent one is written as a negative screen or left unmentioned.
@@ -198,16 +200,20 @@ A template is a surface pattern the generator realizes in its own words. The cri
 | `VD-11` | CONS | `F-VD-TIMELESS` | No time, only "at some point" ("tried some exercises at some point") | record: home exercise | N | train | active |
 | `NM-RF-05` | RF | `F-CHRONIC` | Chronic, stable urinary symptoms ("nocturia for years, unchanged") | record: a nocturia or BPH condition, onset ≥ 1 year before the episode; no red flag | R | train | active |
 | `NM-RF-07` | RF | `F-CHRONIC` | Pain tied to activity, not rest ("worse after yard work, eases with rest") | record: no red flag | N | train | active |
+| `NM-RF-11` | RF | `F-CHRONIC` | Years of morning stiffness that eases within the hour ("stiff every morning for years, loosens up by breakfast") | record: no red flag | N | train | active |
+| `NM-CONS-14` | CONS | `F-PRN` | An over-the-counter rub used when the back aches ("rubs on a menthol cream when it aches") | document; record: nothing contradicts it | N | train | active |
 | `NEG-01` | ANY | `F-NEG-DENIES` | "Denies" with one finding ("Denies saddle numbness.") | record: the negated fact absent | R | train | active |
 | `NEG-02` | ANY | `F-NEG-DENIES` | "Denies" with a list ("Patient denies fever, chills and weight loss.") | record: every negated fact absent | R | train | active |
 | `NM-CONS-03` | CONS | `F-UNSTATED` | Symptom duration stated, care duration not ("seven weeks of pain; taking naproxen") | record: a naproxen course | N | validation | active |
 | `NM-CONS-08` | CONS | `F-UNSTATED` | Care ongoing, length not stated ("continues with PT") | record: the order placed during an ongoing PT course | N | validation | active |
 | `VD-08` | CONS | `F-UNSTATED` | Ongoing habit, no time ("keeps up with the exercises the therapist gave her") | record: home exercise and some PT | N | validation | active |
 | `VD-04` | CONS | `F-VD-OPEN-START` | Open-ended start ("on an anti-inflammatory since spring") | record: an NSAID course starting in spring | N | validation | active |
-| `VD-09` | CONS | `F-VD-OPEN-START` | Open-ended start, with a drug name ("on meloxicam since the summer") | record: a meloxicam course starting in summer | N | validation | active |
+| `VD-09` | CONS | `F-VD-OPEN-START` | Open-ended start, with a drug name ("on meloxicam since the winter") | record: a meloxicam course starting in winter | N | validation | active |
 | `NM-RF-03` | RF | `F-RESOLVED` | A transient sensory symptom, now resolved ("foot tingling last month, gone now") | record: no neuro-deficit finding; no red flag | N | validation | active |
 | `NM-RF-09` | RF | `F-RESOLVED` | A treated, resolved bladder symptom ("urinary frequency with a UTI in June, treated") | record: a resolved UTI condition; no red flag | N | validation | active |
 | `NM-RF-06` | RF | `F-RESOLVED` | An unrelated fever, explained and resolved ("febrile with the flu in January, recovered") | record: a resolved influenza condition; no red flag | N | validation | active |
+| `NM-RF-12` | RF | `F-RESOLVED` | Hand numbness from sleeping on the arm, gone within hours ("woke with a numb hand once, gone by noon") | record: no red flag | N | validation | active |
+| `NM-CONS-15` | CONS | `F-UNSTATED` | A heating pad, with no word on how long ("uses a heating pad in the evenings") | document; record: nothing contradicts it | N | validation | active |
 | `NEG-03` | ANY | `F-NEG-NO` | "No" with one fact ("No perineal numbness.") | record: the negated fact absent | R | validation | active |
 | `NEG-04` | ANY | `F-NEG-NO` | "No" with a list ("No fever, no weight loss, no therapy yet.") | record: every negated fact absent | R | validation | active |
 | `NM-CONS-01` | CONS | `F-TIMING` | Care began only days ago ("first PT visit was two days ago") | record: the order placed ≤ 7 days after a first PT visit; no NSAID or home exercise of 4 weeks or more | R | dev-test | active |
@@ -217,6 +223,8 @@ A template is a surface pattern the generator realizes in its own words. The cri
 | `VD-10` | CONS | `F-VD-SEASON-COUNT` | Season and "a few" ("a few PT sessions in the fall") | record: some PT in the fall | N | dev-test | active |
 | `NM-RF-01` | RF | `F-EXPLAINED` | A benign or screening finding ("benign skin lesion removed in 2023") | record: a benign-lesion condition; no red flag | N | dev-test | active |
 | `NM-RF-04` | RF | `F-EXPLAINED` | Intentional weight loss ("down eight pounds since starting a diet") | record: a weight-management care plan; no red flag | R | dev-test | active |
+| `NM-RF-10` | RF | `F-EXPLAINED` | Night-time leg cramps put down to dehydration ("calf cramps at night, better with more water") | record: no red flag | N | dev-test | active |
+| `NM-CONS-13` | CONS | `F-ADVICE` | Advice only, with no care given ("advised to stay active and avoid bed rest") | document; record: nothing contradicts it | N | dev-test | active |
 | `NM-ORD-01` | ORD | `F-UNSIGNED` | Order entered, signature pending | document | R | dev-test | active |
 | `NEG-05` | ANY | `F-NEG-NEGATIVE` | "Negative for" ("Negative for fever and night sweats.") | record: every negated fact absent | R | dev-test | active |
 | `NEG-06` | ANY | `F-NEG-NEGATIVE` | A review-of-systems negative ("ROS negative for incontinence.") | record: every negated fact absent | R | dev-test | active |
@@ -233,11 +241,15 @@ A template is a surface pattern the generator realizes in its own words. The cri
 | `NM-TX-03` | TX | `F-PAST-CONSULT` | A past consultation that ruled surgery out ("seen by spine surgery in 2023; not a candidate") | record: a spine-surgery consult ≥ 1 year before onset; no current referral | N | holdout | active |
 | `NM-RF-08` | RF | `F-FAMILY` | Family, not personal, history of cancer ("father treated for lung cancer") | document; record: no personal cancer | N | holdout | active |
 | `NM-RF-02` | RF | `F-MINOR-TRAUMA` | Minor trauma, no osteoporosis risk ("tripped on a curb; films negative; bone density normal") | record: a minor-fall encounter with negative imaging; no osteoporosis | R | holdout | active |
+| `NM-RF-13` | RF | `F-FAMILY` | A relative, not the patient, with osteoporosis ("her sister was treated for osteoporosis") | record: no personal osteoporosis | N | holdout | active |
+| `NM-CONS-16` | CONS | `F-REFERRAL` | Therapy planned once insurance approves it ("will start therapy once insurance approves") | record: no PT visits before the order | N | holdout | active |
 | `NM-ORD-02` | ORD | `F-UNDATED` | Signature with no date | document | R | holdout | active |
 | `NEG-07` | ANY | `F-NEG-WITHOUT` | "Without" ("Walks without any bladder trouble.") | record: the negated fact absent | R | holdout | active |
 | `NEG-08` | ANY | `F-NEG-WITHOUT` | "Free of" ("Free of urinary retention.") | record: the negated fact absent | R | holdout | active |
 | `CMP-03` | RF | `F-CMP-CONTRAST` | A denial, then "but" and a red flag ("Denies bowel changes but reports new leg weakness.") | record: that red flag present | S | holdout | active |
 | `CMP-04` | RF | `F-CMP-CONTRAST` | A positive finding, then "though" and a negated red flag ("Pain is worse, though without any bladder trouble.") | record: no red flag | R | holdout | active |
+
+**Broad templates (Phase 1 review).** Each partition has templates whose required state most patients meet, such as `NM-RF-11` and `NM-CONS-14` in train. Together with a cap of 35% of a partition's near-miss spans per template, they stop one template dominating a partition, and they let dev-test reach F2's 40 spans.
 
 **Families that look alike but are kept apart.** The family test checks labels, not meaning, so each close pair across partitions is justified here:
 - **`F-SCOPE` (train) and `F-PAST-CONSULT` (holdout).** The first is care that happened for another body part or episode. The second is a specialist's past verdict on surgery, with no care at all.

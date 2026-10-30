@@ -140,9 +140,9 @@ def test_paraphrased_quote_is_retried_then_rejected():
     client = FakeClient([bad, bad, _answer(plan, f)])
     g.generate_case(a, res, f, {"hard": [], "near_miss": []}, client=client)
     assert len(client.prompts) == 3  # two failures, then the good answer
-    with pytest.raises(g.GenerationError, match="rejected after 3"):
+    with pytest.raises(g.GenerationError, match=f"rejected after {g.MAX_ATTEMPTS}"):
         g.generate_case(a, res, f, {"hard": [], "near_miss": []},
-                        client=FakeClient([bad, bad, bad]))  # fmt: skip
+                        client=FakeClient([bad] * g.MAX_ATTEMPTS))  # fmt: skip
 
 
 def test_silent_concept_mentioned_is_rejected():
@@ -183,9 +183,16 @@ def test_order_document_variants():
     signed, sig = g.order_document("c1", rec, "signed")
     assert sig in signed.text and str(f.requested_on) in sig
     unsigned, sig = g.order_document("c1", rec, "NM-ORD-01")
-    assert "signature pending" in sig
+    assert re.search(r"signature pending|pending physician signature|not yet signed|awaiting "
+                     r"signature", sig, re.I)  # fmt: skip
     undated, sig = g.order_document("c1", rec, "NM-ORD-02")
-    assert "date not recorded" in sig and str(f.requested_on) not in undated.text.split("\n")[-2]
+    assert str(f.requested_on) not in sig and re.search(r"date|undated", sig, re.I)
+    assert g.order_document("c1", rec, "NM-ORD-01") == (unsigned, g.order_document(
+        "c1", rec, "NM-ORD-01")[1])  # deterministic per case  # fmt: skip
+    # The wording varies across cases, so no one string marks the near-miss.
+    wordings = {g.order_document(f"c{i}", rec, "NM-ORD-01")[1].replace(str(f.requested_on), "")
+                for i in range(40)}  # fmt: skip
+    assert len(wordings) >= 3
 
 
 # --- the plan --------------------------------------------------------------------------------
@@ -206,7 +213,7 @@ def _cohort(n, partition, care_visits=11):
 
 @pytest.mark.parametrize("partition", ["train", "validation", "dev-test"])
 def test_planner_counts_cap_and_eligibility(partition):
-    cases = _cohort(80, partition)
+    cases = _cohort(79, partition)  # below FULL_SIZE
     hard = inj.plan_partition(cases, seed=1)
     assert hard == inj.plan_partition(cases, seed=1)  # seeded
     by_id = dict(cases)
@@ -218,11 +225,21 @@ def test_planner_counts_cap_and_eligibility(partition):
                 a for a, _ in cases if a.case_id == cid)])  # fmt: skip
     counts = {k: sum(k in h["hard"] for h in hard.values()) for k in inj.HARD}
     if partition in inj.SLICE_PARTITIONS:
-        assert counts["COMPOUND"] == round(0.40 * 80)
+        assert counts["COMPOUND"] == round(0.40 * 79)
     else:
         assert counts["COMPOUND"] == 0  # compound negation exists only in the slice partitions
     for kind in ("NOT_DOCUMENTED",):  # always eligible: exactly its rate
-        assert counts[kind] == round(inj.RATES[kind] * 80)
+        assert counts[kind] == round(inj.RATES[kind] * 79)
+
+
+def test_full_size_dev_test_plan_that_misses_a_slice_minimum_is_refused(monkeypatch):
+    monkeypatch.setitem(inj.MIN_GOLD_NEAR_MISS_SPANS, "dev-test", 10_000)
+    with pytest.raises(inj.PlanError, match="F2"):
+        inj.plan_partition(_cohort(80, "dev-test"), seed=1)
+    monkeypatch.setitem(inj.MIN_GOLD_NEAR_MISS_SPANS, "dev-test", 0)
+    monkeypatch.setitem(inj.MIN_COMPOUND_CASES, "dev-test", 10_000)
+    with pytest.raises(inj.PlanError, match="F3"):
+        inj.plan_partition(_cohort(80, "dev-test"), seed=1)
 
 
 def test_red_flag_refuting_near_miss_comes_with_a_screen():

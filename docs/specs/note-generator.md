@@ -50,10 +50,16 @@ A5.2's criteria aren't on `main` yet, so v1 plants by **concept**:
   - a planted contradiction gives `NEEDS_JUDGMENT` in silver.
 - **`TX`:**
   - a referral in the record gives `MET`;
-  - otherwise a note says imaging won't change management, or the patient declines, giving `NOT_MET` (40%);
-  - or it says nothing, giving `NOT_DOCUMENTED` (60%; a hard injection).
+  - otherwise a note says the patient declines surgery and injections, giving `NOT_MET`;
+  - when the planner picks this case's "not documented" hard injection for `TX`, the notes say nothing, giving `NOT_DOCUMENTED`;
+  - on a red-flag case, `TX` is off the decision's path and goes unmentioned. That is style (`style_silent`), reported separately, not a hard injection.
+  - *(Amended Oct 30: the earlier 60/40 split double-counted the "not documented" hard rate.)*
 - **`ORD`:** the order document is written deterministically, not by the model. It is signed and dated (`MET`) unless an `NM-ORD-` template makes it `NOT_MET`.
-- **`EXAM`:** the visit note describes the exam (`MET`), unless a "not documented" injection omits it (`NOT_DOCUMENTED`).
+- **`EXAM`:** the visit note describes the exam (`MET`), unless a "not documented" injection omits it (`NOT_DOCUMENTED`). When red flags are unmentioned, the exam names no neurological finding at all, because a normal neuro exam documents the absence of a neurological red flag (Phase 1 review).
+- **`CONS` reflects all conservative care.** That is the longest of PT, NSAID and home exercise.
+  - With PT under 4 weeks and an NSAID, the notes state the NSAID's real, short course, which ended with PT in the module.
+  - With no PT, a note states the absence, as a `NEG-` template of the partition, and when there was an NSAID, how many days ago it started.
+  - A contradiction's note side claims 4 weeks or more of PT, so that the record really refutes it.
 
 ## The plan (`injections.py`)
 
@@ -78,6 +84,13 @@ A5.2's criteria aren't on `main` yet, so v1 plants by **concept**:
   - v4 gives the episode age as data, not a sentence.
   - It asks for every template to be paraphrased.
   - It refuses a note that contains prompt wording, or a template's description of five words or more, word for word. A near-miss that matches its own catalog text by string would make it string-matchable (experiment cards, "By source: templates").
+- **More checks (Phase 1 review).**
+  - **Silence.** A concept planned silent may not be mentioned anywhere except in its own planted spans. The red-flag cue list now also covers neurological and urinary words.
+  - **Background facts.** No note may write a background fact in the shape of a template family unless that template is planted: other-site PT, earlier-episode care, as-needed analgesics, other-site injections, urinary history, a removed lesion, diet, flu with fever, a minor fall, a past spine consult. Past history is listed as bare items with a year.
+  - **The opposite stance.** No note may argue against the planned conservative-care status outside its planted spans ("refractory to conservative management" on a `NOT_MET` case).
+  - **Placement.** A repeated quote is placed at its last occurrence (labeling guide §4).
+- **The rendered record is cited.** Its red-flag condition lines are planted spans of `RF`, as the PT summary line is of `CONS`.
+- **Spares.** A rejected slot is filled by the partition's next unused spare, which takes the slot's pool. The generation record names the slot it replaces. The partition plan covers spares too.
 - **Cost guard.** `max_tokens` is 4,000. The spend cap and price ceiling come from `policylens.llm` (D-023). A run of more than 5 cases needs `--yes`.
 
 ## Tests

@@ -9,6 +9,8 @@ data/criteria/ or data/policies/.
 """
 
 import argparse
+import dataclasses
+import hashlib
 import json
 import re
 from dataclasses import asdict, dataclass
@@ -27,10 +29,10 @@ from policylens.llm.client import LLMError
 from policylens.schemas import Document, canonical_text
 from policylens.verify.span import check_span
 
-PROMPT_VERSION = "notes-v4"  # v1 terse; v2 "chronic", blanket ROS; v3 copied its wording
+PROMPT_VERSION = "notes-v5"  # see the spec: v1-v4 and the Phase 1 review fixes
 MAX_TOKENS = 4000
 TEMPERATURE = 0.7
-MAX_ATTEMPTS = 3
+MAX_ATTEMPTS = 4
 PROMPT_WORDS = {"visit": 150, "pt": 60, "prior": 60}  # the lengths the prompt asks for
 # Gemma writes a little under what it is asked (visit notes of 110-145 words on Oct 30), so a
 # note is retried only below these.
@@ -43,7 +45,8 @@ NOTE_SOURCES = {"visit": "pcp_visit", "pt": "pt_progress_note", "prior": "pcp_pr
 CUES = {
     "RF": r"fever|chills|weight loss|night sweat|at night|saddle|bladder|bowel|incontinen|"
           r"retention|cancer|malignan|weakness|numbness|trauma|\bfall\b|osteopor|"
-          r"immunosupp|drug use|cauda|red flag",
+          r"immunosupp|drug use|cauda|red flag|strength|sensation|reflex|neuro|paresthesi|"
+          r"tingl|urinat|urinary|nocturia|prostat",
     "TX": r"surg|inject|epidural|operat|spine clinic|pain clinic",
     "EXAM": r"strength|reflex|sensation|straight[- ]leg|exam|tender|range of motion|gait|"
             r"palpat|neurolog",
@@ -56,6 +59,87 @@ BLANKET_ROS = (
 )
 # Prompt wording that must never reach a note (v3 notes copied the episode-age line, Oct 30).
 COPIED = r"before this visit|elapsed time|not to be quoted|in your own (clinical )?words"
+# Background facts written in another template family's shape (Phase 1 review): the notes may
+# list a past condition as a bare item, but never describe it as these templates do unless it
+# is planted. (name, pattern, red flags under which the pattern is the case's own evidence)
+CROSS_FAMILY = (
+    (
+        "other-site PT",
+        r"(physio|physical therap|\bPT\b|rehab)[^.\n]*\b(knee|shoulder|rotator)\b|"
+        r"\b(knee|shoulder|rotator)\b[^.\n]*(physio|physical therap|\bPT\b|rehab)",
+        (),
+    ),
+    (
+        "earlier-episode care",
+        r"\b(prior|previous|earlier|past|old)\b[^.\n]*\b(back|lumbar)\b"
+        r"[^.\n]*(therap|physio|\bPT\b)|(therap|physio|\bPT\b)[^.\n]*\b20(1\d|2[0-4])\b",
+        (),
+    ),
+    ("as-needed analgesic", r"\bas needed\b|\bprn\b|when (it|the pain) flares", ()),
+    (
+        "other-site injection",
+        r"(inject|shot)[^.\n]*\b(hip|knee|shoulder)\b|"
+        r"\b(hip|knee|shoulder)\b[^.\n]*(inject|shot)",
+        (),
+    ),
+    (
+        "urinary history",
+        r"nocturia|urinary (frequency|symptoms?)|frequent urination",
+        ("cauda_equina",),
+    ),
+    (
+        "skin lesion removed",
+        r"(lesion|nevus|mole)[^.\n]*(excis|remov)|(excis|remov)[^.\n]*"
+        r"(lesion|nevus|mole)",
+        (),
+    ),
+    (
+        "diet or weight",
+        r"\bdiet(ing)?\b|weight (loss|management|reduction)",
+        ("weight_loss_night",),
+    ),
+    (
+        "flu with fever",
+        r"(flu|influenza)[^.\n]*(fever|febrile)|(fever|febrile)[^.\n]*"
+        r"(flu|influenza)",
+        (),
+    ),
+    ("minor fall", r"\b(fell|tripped|slipped)\b|\bfall\b", ("trauma_osteoporosis",)),
+    (
+        "past spine consult",
+        r"not a (surgical )?candidate|\bsurg[^.\n]*\b(years ago|20(1\d|2[0-4]))",
+        (),
+    ),
+)
+# Unplanted text that argues the other way about conservative care (Phase 1 review).
+OPPOSITE = {
+    "NOT_MET": r"refractory|failed (conservative|therapy|treatment)|despite (conservative|"
+               r"therapy|physical therapy|treatment|pt)|(partial|minimal|no|limited) (response|"
+               r"relief|improvement|benefit) (to|with|from|despite)|conservative (management|"
+               r"therapy|care|treatment) (has|have) failed",
+    "MET": r"(has not|hasn't|not yet|never) (tried|attempted|started|had) (any )?(physical "
+           r"therapy|pt|therapy|treatment)|no (prior )?(therapy|treatment) (to date|yet)",
+}  # fmt: skip
+NUMBER_WORDS = {
+    w: i
+    for i, w in enumerate(
+        [
+            "zero",
+            "one",
+            "two",
+            "three",
+            "four",
+            "five",
+            "six",
+            "seven",
+            "eight",
+            "nine",
+            "ten",
+            "eleven",
+            "twelve",
+        ]
+    )
+}
 CHRONIC = r"chronic (low )?back pain|chronic (lumbar|sciatica|radicul)|chronic lbp"
 SYSTEM = (
     "You write realistic, concise outpatient clinical notes for a synthetic patient, for a "
@@ -132,7 +216,8 @@ Write these notes:
 How the notes should read:
 - Like real outpatient documentation, with section headings. The visit note has: History of Present Illness, Past Medical History, Medications, Review of Systems, Exam, Assessment and Plan (leave out any section the instructions forbid). The other notes are shorter but still full notes.
 - Length: the visit note {PROMPT_WORDS["visit"]}-{PROMPT_WORDS["visit"] * 2} words; each other note {PROMPT_WORDS["pt"]}-{PROMPT_WORDS["pt"] * 3} words.
-- Draw ordinary detail from the record: past conditions, medications, prior procedures, the pain scores, with their dates. Add routine, neutral detail (work, sleep, activities, vital signs within normal limits) that doesn't bear on the instructions below.
+- Past Medical History lists each past condition as a bare item with its year only, for example "Knee injury (2023)": never its treatment, cause, course or outcome. Medications are listed by name and strength only, never how often or why they are taken.
+- Add routine, neutral detail (work, sleep, daily activities, vital signs within normal limits) that doesn't bear on the instructions below. In the Assessment and Plan, don't summarize how the pain has responded to treatment.
 - Each instruction below becomes one sentence, placed naturally inside the note's prose, not as a list item and not as the note's first sentence.
 - Background, not to be quoted: episode onset {f.onset}; elapsed time to this visit {weeks} wk. If a note names the duration of the back pain, it says acute (under 6 weeks), subacute (6 to 12 weeks) or chronic (over 12 weeks); never chronic otherwise.
 - Never copy wording from these instructions or descriptions: say each thing in your own clinical words.
@@ -162,6 +247,13 @@ def _parse(text: str) -> dict:
 
 def _words(text: str) -> list[str]:
     return re.findall(r"[a-z0-9]+", text.lower())
+
+
+def _weeks_stated(quote: str) -> int:
+    """The largest duration in weeks a sentence states (0 when none)."""
+    found = [int(n) if n.isdigit() else NUMBER_WORDS.get(n.lower(), 0)
+             for n in re.findall(r"\b(\d+|[a-z]+)[- ]weeks?\b", quote, re.I)]  # fmt: skip
+    return max(found, default=0)
 
 
 def _sentences_without(text: str, quotes: list[str]) -> str:
@@ -204,8 +296,11 @@ def realize(plan: inj.CasePlan, rec: tpl.Record, record_docs: list[Document], an
         doc = by_type.get(s.get("note")) or by_type.get(item.note)
         if not quote or doc is None or quote not in doc.text:
             raise GenerationError(f"{item.id}: quote not found verbatim in its note")
-        start = doc.text.index(quote)
+        start = doc.text.rindex(quote)  # the last occurrence, as the labeling guide prefers
         span = doc.span(start, start + len(quote))
+        if item.min_weeks is not None and (stated := _weeks_stated(quote)) < item.min_weeks:
+            raise GenerationError(f"{item.id}: the claim states {stated} weeks, not "
+                                  f">= {item.min_weeks}")  # fmt: skip
         planted.append(Planted(item.concept, item.id, item.role, item.injection,
                                item.template_id, doc.document_id, span.start_char,
                                span.end_char, span.quote))  # fmt: skip
@@ -226,13 +321,28 @@ def realize(plan: inj.CasePlan, rec: tpl.Record, record_docs: list[Document], an
         if weeks <= 12 and (hit := re.search(CHRONIC, doc.text, re.I)):
             raise GenerationError(f"the {kind} note calls a {weeks}-week episode "
                                   f"{hit.group(0)!r}")  # fmt: skip
-    for concept in plan.silent:
+    for concept in plan.silent:  # only the concept's own planted quotes are exempt
+        own = [p.quote for p in planted if p.concept == concept]
         for kind, doc in by_type.items():
-            rest = _sentences_without(doc.text, quotes)
-            hit = re.search(CUES[concept], rest, re.I)
+            hit = re.search(CUES[concept], _sentences_without(doc.text, own), re.I)
             if hit:
                 raise GenerationError(f"{concept} planned silent but the {kind} note says "
                                       f"{hit.group(0)!r}")  # fmt: skip
+    flags = set(rec.facts.red_flags)
+    cons_own = [p.quote for p in planted if p.concept == "CONS"]
+    for kind, doc in by_type.items():
+        rest = _sentences_without(doc.text, quotes)
+        for name, pattern, own_flags in CROSS_FAMILY:
+            if flags & set(own_flags):
+                continue
+            if hit := re.search(pattern, rest, re.I):
+                raise GenerationError(f"the {kind} note writes a background fact as a "
+                                      f"template would ({name}): {hit.group(0)!r}")  # fmt: skip
+        opposite = OPPOSITE.get(plan.status.get("CONS", ""))
+        if opposite and (hit := re.search(opposite, _sentences_without(doc.text, cons_own),
+                                          re.I)):  # fmt: skip
+            raise GenerationError(f"the {kind} note argues against the planned conservative-"
+                                  f"care status: {hit.group(0)!r}")  # fmt: skip
     if plan.buried and len(re.findall(r"carried forward", by_type["visit"].text, re.I)) < 3:
         raise GenerationError("copy-forward blocks missing from the visit note")
     for kind, d in dates.items():
@@ -245,12 +355,22 @@ def order_document(case_id: str, rec: tpl.Record, variant: str) -> tuple[Documen
     """The imaging order, written deterministically; returns it and its signature line."""
     f = rec.facts
     indication = "sciatica" if f.radicular else "low back pain"
-    if variant == "NM-ORD-01":
-        sig = f"Order entered {f.requested_on}; signature pending."
-    elif variant == "NM-ORD-02":
-        sig = "Signed by the ordering physician; date not recorded."
-    else:
-        sig = f"Signed and dated {f.requested_on} by the ordering physician."
+    d = f.requested_on
+    wordings = {  # varied, so no one string marks the near-miss (Phase 1 review)
+        "NM-ORD-01": (f"Order entered {d}; signature pending.",
+                      f"Pending physician signature (order created {d}).",
+                      f"Order placed {d}, not yet signed.",
+                      f"Awaiting signature; entered {d}."),
+        "NM-ORD-02": ("Signed by the ordering physician; date not recorded.",
+                      "Electronically signed; no date on the order.",
+                      "Signature on file, undated.",
+                      "Signed (date missing)."),
+        "signed": (f"Signed and dated {d} by the ordering physician.",
+                   f"Electronically signed by the ordering physician on {d}.",
+                   f"Ordering physician signature: {d}."),
+    }[variant]  # fmt: skip
+    choice = int(hashlib.sha256(f"{case_id}:order".encode()).hexdigest(), 16) % len(wordings)
+    sig = wordings[choice]
     text = canonical_text(f"Imaging order\nStudy: MRI lumbar spine without contrast.\n"
                           f"Indication: {indication}.\n{sig}\n")  # fmt: skip
     doc = Document.build(kind="note", owner_id=f"{case_id}-order", text=text,
@@ -277,6 +397,8 @@ def record_spans(plan: inj.CasePlan, rec: tpl.Record, record_docs: list[Document
             d, s, e = order_doc, start, start + len(order_sig)
         elif item.note == "record" and item.concept == "CONS":
             d, s, e = _record_line(record_docs, f"PT for {f.pt_course.reason.lower()}:")
+        elif item.note == "record" and item.concept == "RF":
+            d, s, e = _record_line(record_docs, f"Condition: {item.instruction}")
         elif item.note == "record" and item.concept == "TX":
             code = (render.m.SURGERY_REFERRAL if f.treatment == "surgery"
                     else render.m.INJECTION_REFERRAL)  # fmt: skip
@@ -363,13 +485,52 @@ def generate_case(a: splits.Assignment, resources: list[dict], facts: cohort.Pat
         "case_id": a.case_id, "partition": a.partition, "pool": a.pool,
         "generator": generator, "model_served": getattr(r, "model_served", None),
         "hard": plan.hard, "near_miss": plan.near_miss, "status": plan.status,
-        "silent": plan.silent, "notes": [d.document_id for d in notes],
+        "silent": plan.silent, "style_silent": plan.style_silent,
+        "notes": [d.document_id for d in notes],
         "planted": [asdict(p) for p in planted],
         "facts": {"branch": facts.branch, "red_flags": facts.red_flags,
                   "care_bucket": facts.care_bucket, "response": facts.response,
                   "treatment": facts.treatment, "order_during_care": facts.order_during_care},
     }  # fmt: skip
     return GeneratedCase(case, gen_record)
+
+
+def generate_partition(slots, spares, limit, *, client=None, log=print):
+    """The first `limit` slots of a partition, in order. A slot whose generation is rejected
+    is filled by the partition's next unused spare, which takes the slot's pool; the record
+    says which slot it replaces (docs/specs/cases-splits.md, "Spares").
+
+    `slots` and `spares` are (Assignment, resources, facts) in assignment order. The plan
+    covers both, so a spare's injections are planned before anyone reads a case.
+    """
+    hard = inj.plan_partition([(x, tpl.record(f, res)) for x, res, f in [*slots, *spares]],
+                              SEED)  # fmt: skip
+    queue = list(spares)
+    done, records = [], []
+    for x, res, f in slots[:limit]:
+        candidates = [(x, res, f, None)]
+        while True:
+            a, ares, af, replaces = candidates[-1]
+            try:
+                g = generate_case(a, ares, af, hard[a.case_id], client=client)
+            except (GenerationError, LLMError) as e:
+                log(f"REJECTED {a.case_id}: {e}")
+                if not queue:
+                    log(f"no spare left for {x.case_id}")
+                    break
+                s, sres, sf = queue.pop(0)
+                candidates.append((dataclasses.replace(s, pool=x.pool), sres, sf, x.case_id))
+                continue
+            if replaces:
+                g.record["replaces"] = replaces
+            done.append(g.case)
+            records.append(g.record)
+            log(
+                f"ok {a.case_id} {a.pool:<6} hard={g.record['hard']} "
+                f"status={g.record['status']}{f' (replaces {replaces})' if replaces else ''}"
+            )
+            break
+    return done, records
 
 
 def main() -> None:
@@ -382,27 +543,18 @@ def main() -> None:
     a = ap.parse_args()
     if a.limit > 5 and not a.yes:
         raise SystemExit("more than 5 cases needs --yes (each is a paid call)")
-    assignments = [x for x in splits.load() if x.partition == a.partition and x.pool != "spare"]
     rows = {json.loads(line)["patient_id"]: json.loads(line) for line in
             (COHORT_DIR / "facts.jsonl").read_text(encoding="utf-8").splitlines()}  # fmt: skip
-    loaded = []
-    for x in sorted(assignments, key=lambda x: x.order):
-        res = cohort.load(COHORT_DIR / rows[x.patient_id]["bundle"])
-        loaded.append((x, res, cohort.facts(res)))
-    hard = inj.plan_partition([(x, tpl.record(f, res)) for x, res, f in loaded], SEED)
-    spares = [x for x in splits.load() if x.partition == a.partition and x.pool == "spare"]
-    done, records = [], []
-    for x, res, f in loaded:  # in assignment order, until `limit` cases are kept
-        if len(done) == a.limit:
-            break
-        try:
-            g = generate_case(x, res, f, hard[x.case_id])
-        except (GenerationError, LLMError) as e:
-            print(f"REJECTED {x.case_id}: {e}  (spares left: {len(spares)})")
-            continue
-        done.append(g.case)
-        records.append(g.record)
-        print(f"ok {x.case_id} {x.pool:<6} hard={g.record['hard']} status={g.record['status']}")
+
+    def loaded(pools):
+        out = []
+        for x in sorted((x for x in splits.load() if x.partition == a.partition
+                         and x.pool in pools), key=lambda x: x.order):  # fmt: skip
+            res = cohort.load(COHORT_DIR / rows[x.patient_id]["bundle"])
+            out.append((x, res, cohort.facts(res)))
+        return out
+
+    done, records = generate_partition(loaded(("gold", "silver")), loaded(("spare",)), a.limit)
     case_io.write_dev_cases(a.partition, done)
     GEN_RECORD_DIR.mkdir(parents=True, exist_ok=True)
     path = GEN_RECORD_DIR / f"{a.partition}.jsonl"

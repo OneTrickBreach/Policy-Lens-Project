@@ -208,3 +208,19 @@ def test_a_stopped_holdout_run_never_shows_the_rejected_text():
     assert "no spare left" in msg and "Knee" not in msg
     other = g.holdout_stop_message(g.GenerationError("quote: 'He notes weakness'"))
     assert "weakness" not in other and "GenerationError" in other
+
+
+def test_hashes_are_repo_relative_sha256(tmp_path):
+    f = tmp_path / "x" / "a.jsonl"
+    f.parent.mkdir()
+    f.write_bytes(b"{}\n")
+    assert case_io.hash_files([f], root=tmp_path) == {
+        "x/a.jsonl": "ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356"
+    }
+
+
+def test_hashing_the_holdout_refuses_inside_claude_code(monkeypatch):
+    monkeypatch.setenv("CLAUDECODE", "1")
+    monkeypatch.setattr("sys.argv", ["cases", "hash-holdout"])
+    with pytest.raises(SystemExit, match="own terminal"):
+        case_io.main()

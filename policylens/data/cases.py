@@ -5,7 +5,10 @@ directory in policylens.config, and only from a generation run a person starts o
 Code (D-008, D-029): write_holdout_cases is called by nothing else, and tests pass tmp_path.
 """
 
+import argparse
+import hashlib
 import json
+import os
 from collections.abc import Sequence
 from pathlib import Path
 
@@ -76,3 +79,35 @@ def _merge(path: Path, cases: Sequence[PARequest], split: str) -> Path:
 def read_cases(path: Path) -> list[PARequest]:
     return [PARequest.model_validate_json(line)
             for line in path.read_text(encoding="utf-8").splitlines() if line]  # fmt: skip
+
+
+HOLDOUT_HASHES = config.DATA_DIR / "splits" / "holdout_hashes.v1.json"
+
+
+def hash_files(paths: Sequence[Path], root: Path = config.REPO_ROOT) -> dict[str, str]:
+    """{repo-relative path: SHA-256} of each file."""
+    return {p.relative_to(root).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest()
+            for p in paths}  # fmt: skip
+
+
+def main() -> None:
+    """`hash-holdout`: write the holdout files' SHA-256 for the commit that precedes the freeze
+    (D-029). It reads the holdout, so a person runs it in their own terminal."""
+    ap = argparse.ArgumentParser(description="Case files: hash the holdout (D-029)")
+    ap.add_argument("cmd", choices=["hash-holdout"])
+    ap.parse_args()
+    if os.environ.get("CLAUDECODE"):
+        raise SystemExit("this reads the holdout: run it in your own terminal (D-029)")
+    hold = holdout_path().parent
+    files = [holdout_path(), hold / "generation.jsonl"]
+    missing = [p.name for p in files if not p.exists()]
+    if missing:
+        raise SystemExit(f"no {missing} yet: generate the holdout first")
+    hashes = hash_files(files)
+    HOLDOUT_HASHES.write_text(json.dumps({"files": hashes}, indent=2, sort_keys=True) + "\n",
+                              encoding="utf-8", newline="\n")  # fmt: skip
+    print(f"wrote {HOLDOUT_HASHES.relative_to(config.REPO_ROOT)} ({len(hashes)} files)")
+
+
+if __name__ == "__main__":
+    main()

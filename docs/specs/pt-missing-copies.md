@@ -5,7 +5,7 @@ Acceptance criterion 5 (specification §7): *a case with its conservative-care r
 ## Which cases are copied
 
 A source case must be one where removing conservative care, and nothing else, changes the outcome to `INSUFFICIENT_DOCUMENTATION`:
-- **The source pool.** It is a **gold** case in the **validation** or **dev-test** partition. It is never a holdout case, and never train, which has no gold labels.
+- **The source pool.** It is a case in the **dev-test** partition, as card F3's gate uses copies of dev-test cases. Gold sources come first. The expected yield is low: about 27% of cases pass the record conditions, and fewer once near-miss, order and contradiction blockers are counted, so roughly 6 of the 40 gold dev-test cases. Silver dev-test cases make up the rest of the 10, each confirmed by a person before copying. It is never a holdout, train or validation case.
 - **The source outcome.** Its outcome, derived from gold by `eval/derive.py`, is `AUTO_APPROVE` through the conservative-care path:
   - no red-flag leaf `MET` or doubtful;
   - every other leaf on that path `MET`.
@@ -26,25 +26,27 @@ A source case must be one where removing conservative care, and nothing else, ch
 ## The copy as a case
 
 - **IDs and pool.**
-  - `case_id = "<source case_id>-ptx"`;
+  - An opaque `case_id`, drawn like every other case's, so nothing in the ID says "copy";
   - the same `patient_id`;
   - `pool = "adversarial"`, `split = "dev"`.
 - **Partition.** The copy stays in its **source case's partition**: same patient, same partition (experiment cards, "By person").
-- **Provenance.** `generator` adds `derived_from` (the source case ID) and `transform` (`pt-missing-v1`).
+- **Provenance stays out of the case.** The `generator` field is the same shape as any case's. The source case, the transform (`pt-missing-v1`) and the lexicon version go to a side file, `data/manifests/pt_missing_sources.jsonl`, which no system under test is given, like the manifests.
+- **One leak remains.** `PARequest.pool = "adversarial"` is still visible in the case. *(Flagged to Track C: the runner should not pass `pool` to the system, or systems must be tested not to read it.)*
 - **Documents.** Every document is rebuilt with `Document.build`, so its text, hash and ID are new. Every planted span of the source's other criteria is located again in the new text with `Document.span`. The rebuilt manifest must pass `policylens.verify.span.check_manifest`. The conservative-care criterion becomes `intended_status = "NOT_DOCUMENTED"` with nothing planted.
 - **Gold labels.**
   - Gold labels for the copy are the source's gold labels, with every span located again and checked with `check_label`. The one change is the conservative-care label, which becomes `NOT_DOCUMENTED` with no evidence.
   - Labels come from people (D-007), so a person reads each copy in full and confirms it before it is committed. That person is recorded as the annotator, and the note says `derived from <source> by pt-missing-v1`.
+  - **Where they live.** The copies' gold labels go to `data/gold/adversarial_dev.jsonl`, never into `data/gold/dev.jsonl`, because the eval scores each label pool only on its own pool's cases. *(Flagged to Track C: the runner needs an `--adversarial` label input.)*
   - Gold labels for sources exist only from Phase 2 (B7.3). So Phase 1 builds the tool and the copies with their manifests, and the gold labels follow once the sources have them.
 
 ## Checks (tests, with `tmp_path` and fixture cases only)
 
 - **No conservative care survives.** The test fails if any PT mention survives in any document of a copy, rendered or written. The lexicon:
-  - case-insensitive: `physical therap`, `physiotherap`, `therapist`, `rehab`, `home exercise`, `exercise program`;
-  - `\bPT\b`, matched case-sensitively;
-  - the NSAID names (ibuprofen, naproxen, meloxicam, celecoxib), `NSAID` and `anti-inflammatory`.
+  - case-insensitive: `therap` (bare "therapy" included), `physiotherap`, `rehab`, `exercise`, `stretch`;
+  - `\bPT\b`, matched case-sensitively, except `PT/INR` (a prothrombin-time lab result);
+  - medication: the NSAID and analgesic generic names in the module's README (ibuprofen, naproxen, meloxicam, celecoxib, acetaminophen), their brand names (Advil, Motrin, Aleve, Mobic, Celebrex, Tylenol), `NSAID` and `anti-inflammatory`.
 
-  The lexicon is a versioned constant, and a test checks it catches every PT phrasing in the template catalog.
+  The lexicon is a versioned constant built from the template catalog and the module's README. A test checks it matches the CONS example of every `CONS` and `VD-` template in the catalog.
 - **Spans.** Every span in the copy's manifest and gold labels satisfies `text[start:end] == quote` and passes stage 1 in the copy.
 - **Nothing else changes.** Every criterion other than conservative care has the same status in the copy as in the source.
 - **The outcome.** `eval/derive.py` on the copy's labels gives `INSUFFICIENT_DOCUMENTATION`, and the conservative-care leaf is the only `NOT_DOCUMENTED` leaf blocking the path.

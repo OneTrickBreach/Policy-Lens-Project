@@ -159,7 +159,7 @@ def test_holdout_cases_and_names_are_refused(tmp_path):
                for c in fx.cases()]  # fmt: skip
     assert any("holdout" in p for p in _problems(_filled(), cases=holdout))
     with pytest.raises(sheets.SheetError, match="handle"):
-        _import(_filled(), annotator="Devadarshini Pazhanivel")
+        _import(_filled(), annotator="Jane Q Labeler")
     with pytest.raises(sheets.SheetError, match="holdout"):
         sheets.export(holdout, fx.TREE, tmp_path / "never")
     assert not (tmp_path / "never").exists()

@@ -68,6 +68,8 @@ A5.2's criteria aren't on `main` yet, so v1 plants by **concept**:
 - **Every instruction has a span.** Each planted instruction's quote is found verbatim in its note, after `canonical_text`, and is placed at its first occurrence. The span is built with `Document.span`, so `text[start:end] == quote` holds by construction, and stage 1 confirms it (`verify_span.check_span`).
 - **Silence is really silence.** A concept planned as silent (`NOT_DOCUMENTED`) has none of its cue words in any note. For example, an omitted exam means no "strength", "reflex" or "sensation", and a silent `TX` means no "surgery", "surgeon", "injection" or "epidural".
 - **On failure.** The case is retried with the next sample index, at most twice. After that it is rejected and the partition's next spare takes its place (`docs/specs/cases-splits.md`).
+- **Length.** The prompt asks for visit notes of 150–300 words and other notes of 60–180. Gemma writes a little under that: visit notes of 110–145 words on Oct 30. So a note is retried only below 100 words (visit) or 40 (PT, prior visit). The prompt asks for sectioned notes (HPI, past history, medications, ROS, exam, assessment and plan), with neutral detail drawn from the record and each planted sentence inside the prose. That is `notes-v2`.
+  - `notes-v1` (Oct 30, 5 cases, never committed) gave notes of 2 to 8 sentences, nearly every one a planted span. That would have made retrieval trivial (PLAN.md §16, "synthetic notes too clean").
 - **Cost guard.** `max_tokens` is 4,000. The spend cap and price ceiling come from `policylens.llm` (D-023). A run of more than 5 cases needs `--yes`.
 
 ## Tests

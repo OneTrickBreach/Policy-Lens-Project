@@ -64,7 +64,8 @@ def _answer(plan, f, *, paraphrase=None, extra_text=""):
     dates = {"visit": f.requested_on, "prior": f.onset}
     if f.pt_course:
         dates["pt"] = f.pt_course.visits[-1]
-    body = {k: [f"{k.title()} note for low back pain."] for k in plan.notes}
+    filler = "Routine history and neutral detail follow here as filler text. " * 30
+    body = {k: [f"{k.title()} note for low back pain.", filler] for k in plan.notes}
     spans = []
     for it in plan.items:
         if it.note in ("record", "order"):
@@ -153,6 +154,20 @@ def test_silent_concept_mentioned_is_rejected():
     leak = _answer(plan, f, extra_text=" Reflexes are symmetric.")
     with pytest.raises(g.GenerationError, match="EXAM planned silent"):
         g.realize(plan, tpl.record(f, res), [], leak, a.case_id)
+
+
+def test_terse_note_is_rejected():
+    res, f = _case()
+    plan = _plan(_assignment(), res, f)
+    obj = json.loads(_answer(plan, f))
+    for n in obj["notes"]:
+        n["text"] = (
+            " ".join(n["text"].split()[:20])
+            + " "
+            + " ".join(s["quote"] for s in obj["spans"] if s["note"] == n["type"])
+        )
+    with pytest.raises(g.GenerationError, match="words"):
+        g.realize(plan, tpl.record(f, res), [], json.dumps(obj), "lbp-0000000001")
 
 
 def test_not_json_is_rejected():

@@ -27,10 +27,14 @@ from policylens.llm.client import LLMError
 from policylens.schemas import Document, canonical_text
 from policylens.verify.span import check_span
 
-PROMPT_VERSION = "notes-v1"
+PROMPT_VERSION = "notes-v2"  # v1 notes were too terse (Oct 30): see the spec
 MAX_TOKENS = 4000
 TEMPERATURE = 0.7
 MAX_ATTEMPTS = 3
+PROMPT_WORDS = {"visit": 150, "pt": 60, "prior": 60}  # the lengths the prompt asks for
+# Gemma writes a little under what it is asked (visit notes of 110-145 words on Oct 30), so a
+# note is retried only below these.
+MIN_WORDS = {"visit": 100, "pt": 40, "prior": 40}
 SEED = 20261030
 COHORT_DIR = config.DATA_DIR / "synthea" / "output"
 GEN_RECORD_DIR = config.MANIFESTS_DIR / "concept"
@@ -115,7 +119,13 @@ Structured record (rendered):
 Write these notes:
 {notes}
 
-Each note must include, as its own sentence, what each instruction below asks, in your own words:
+How the notes should read:
+- Like real outpatient documentation, with section headings. The visit note has: History of Present Illness, Past Medical History, Medications, Review of Systems, Exam, Assessment and Plan (leave out any section the instructions forbid). The other notes are shorter but still full notes.
+- Length: the visit note {PROMPT_WORDS["visit"]}-{PROMPT_WORDS["visit"] * 2} words; each other note {PROMPT_WORDS["pt"]}-{PROMPT_WORDS["pt"] * 3} words.
+- Draw ordinary detail from the record: past conditions, medications, prior procedures, the pain scores, with their dates. Add routine, neutral detail (work, sleep, activities, vital signs within normal limits) that doesn't bear on the instructions below.
+- Each instruction below becomes one sentence, placed naturally inside the note's prose, not as a list item and not as the note's first sentence.
+
+The instructions, one sentence each, in your own words:
 {lines}{silent}{buried}
 
 Return one JSON object and nothing else:
@@ -159,6 +169,10 @@ def realize(plan: inj.CasePlan, rec: tpl.Record, record_docs: list[Document], an
         by_type[kind] = Document.build(kind="note", owner_id=f"{case_id}-note-{kind}",
                                        text=text + "\n", source=NOTE_SOURCES[kind],
                                        case_id=case_id)  # fmt: skip
+    for kind, doc in by_type.items():
+        words = len(doc.text.split())
+        if words < MIN_WORDS[kind]:
+            raise GenerationError(f"{kind} note has {words} words; at least {MIN_WORDS[kind]}")
     if set(by_type) != set(plan.notes):
         raise GenerationError(f"notes {sorted(by_type)} != asked {sorted(plan.notes)}")
     spans = {s.get("id"): s for s in obj.get("spans", []) if isinstance(s, dict)}
@@ -345,7 +359,9 @@ def main() -> None:
     hard = inj.plan_partition([(x, tpl.record(f, res)) for x, res, f in loaded], SEED)
     spares = [x for x in splits.load() if x.partition == a.partition and x.pool == "spare"]
     done, records = [], []
-    for x, res, f in loaded[: a.limit]:
+    for x, res, f in loaded:  # in assignment order, until `limit` cases are kept
+        if len(done) == a.limit:
+            break
         try:
             g = generate_case(x, res, f, hard[x.case_id])
         except (GenerationError, LLMError) as e:

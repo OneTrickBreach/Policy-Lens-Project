@@ -93,6 +93,23 @@ def pt_summary(reason: str, visits: list[date]) -> str:
     return f"PT for {reason.lower()}: {sessions}, {span}, {weeks} week{'s' if weeks != 1 else ''}"
 
 
+DAILY = {1: "once daily", 2: "twice daily", 3: "three times daily", 4: "four times daily"}
+
+
+def _dosage(r: dict) -> str:
+    """The order's dosage as written in its dosageInstruction; an unknown shape is an error,
+    never a guess (Phase 1 review)."""
+    instructions = r.get("dosageInstruction") or []
+    if any(d.get("asNeededBoolean") for d in instructions):
+        return "as needed"
+    for d in instructions:
+        rep = d.get("timing", {}).get("repeat", {})
+        daily = rep.get("periodUnit") == "d" and float(rep.get("period", 0)) == 1.0
+        if daily and (freq := rep.get("frequency")) in DAILY:
+            return DAILY[freq]
+    raise ValueError(f"MedicationRequest/{r.get('id')}: dosage not recognized")
+
+
 def _age(birth: date, on: date) -> int:
     return on.year - birth.year - ((on.month, on.day) < (birth.month, birth.day))
 
@@ -127,9 +144,8 @@ def _render_one(r: dict, as_of: date, conditions: dict[str, dict],
     elif t == "Procedure":
         lines += [f"Procedure: {_named(c)}.", f"Date: {_when(r).isoformat()}."]
     elif t == "MedicationRequest":
-        as_needed = any(d.get("asNeededBoolean") for d in r.get("dosageInstruction", []))
         lines += [f"Medication: {_named(c)}.", f"Prescribed: {_when(r).isoformat()}.",
-                  f"Dosage: {'as needed' if as_needed else 'twice daily'}."]  # fmt: skip
+                  f"Dosage: {_dosage(r)}."]  # fmt: skip
     elif t == "Observation":
         score = round_score(r["valueQuantity"]["value"])
         lines += [f"Pain severity, 0-10 (reported): {score}.", f"Date: {_when(r).isoformat()}."]

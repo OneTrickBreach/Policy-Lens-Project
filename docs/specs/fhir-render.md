@@ -30,7 +30,7 @@ Each document is one resource. Lines are separated by `\n`, and every date is IS
 | Condition | `Condition: Sciatica (SNOMED 23056005).` / `Onset: 2026-01-03.` / `Status: active.` or `Status: resolved on 2024-03-10.` |
 | History finding (`H/O: …`) | `Condition: H/O: malignant neoplasm (SNOMED 266987004).` / `Recorded: 2023-05-22.` / `Status: past history.` |
 | Procedure | `Procedure: Referral to spinal surgeon (SNOMED 763251001).` / `Date: 2026-02-10.` / `Reason: Low back pain.` (when present) |
-| MedicationRequest | `Medication: naproxen 500 MG Oral Tablet (RxNorm 198014).` / `Prescribed: 2026-01-07.` / `Dosage: twice daily.` or `Dosage: as needed.` / `Reason: Low back pain.` |
+| MedicationRequest | `Medication: naproxen 500 MG Oral Tablet (RxNorm 198014).` / `Prescribed: 2026-01-07.` / `Dosage: twice daily.` (read from `dosageInstruction`: as needed, or once to four times daily; any other shape is an error, never a guess) / `Reason: Low back pain.` |
 | Pain score | `Pain severity, 0-10 (reported): 7.` / `Date: 2026-01-03.` (rounded half up to an integer) |
 | PT care plan | the **summary line** first, then `Care plan: Physiotherapy care plan (SNOMED 773513001).` / `Started: 2026-01-07.` / `Ended: 2026-02-04.` or `Ongoing as of 2026-01-20.` / `Activities: Physical therapy procedure; Home exercise program.` / `Reason: Low back pain.` |
 | Other care plan | the same, without the summary line |

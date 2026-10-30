@@ -4,6 +4,7 @@ Synthetic and written for tests; never reported. `bundle()` gives one LBP episod
 optional PT course, pain scores and the MRI order; `extra` adds anything else.
 """
 
+import copy
 from datetime import date, timedelta
 
 from policylens.data.synthea import build_modules as m
@@ -49,10 +50,22 @@ def pain(rid, d, v):
             "effectiveDateTime": ts(d), "valueQuantity": {"value": v}}  # fmt: skip
 
 
+TAKE_AS_NEEDED = {"asNeededBoolean": True}
+TWICE_DAILY = {
+    "asNeededBoolean": False,
+    "timing": {"repeat": {"frequency": 2, "period": 1.0, "periodUnit": "d"}},
+}
+
+
 def med(rid, c, d, reason=None, as_needed=False):
-    r = {"resourceType": "MedicationRequest", "id": rid, "status": "completed",
-         "medicationCodeableConcept": coding(c), "authoredOn": ts(d),
-         "dosageInstruction": [{"asNeededBoolean": as_needed}]}  # fmt: skip
+    r = {
+        "resourceType": "MedicationRequest",
+        "id": rid,
+        "status": "completed",
+        "medicationCodeableConcept": coding(c),
+        "authoredOn": ts(d),
+        "dosageInstruction": [copy.deepcopy(TAKE_AS_NEEDED if as_needed else TWICE_DAILY)],
+    }
     if reason:
         r["reasonReference"] = ref(reason, "Low back pain")
     return r

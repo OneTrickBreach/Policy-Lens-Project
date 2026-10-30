@@ -26,7 +26,7 @@ from tests.fixtures.synthea_bundle import (
     proc,
 )
 
-GOLDEN = Path(__file__).parent / "golden" / "render_v1.txt"
+GOLDEN = Path(__file__).parent / "golden" / f"render_v{render.RENDERER_VERSION}.txt"
 COHORT = config.DATA_DIR / "synthea" / "output"
 LINE = re.compile(
     r"^PT for (?P<reason>.+): (?P<n>\d+) sessions?, (?P<span>.+), (?P<w>\d+) weeks?$", re.M

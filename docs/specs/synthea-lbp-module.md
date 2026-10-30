@@ -16,7 +16,7 @@ Initial
          ├─ prior lumbar MRI (10%): Guard date ≥ ONSET_START − 24 months, Delay 0–18 months,
          │  ImagingStudy, so it falls in [ONSET_START − 24, ONSET_START − 6] months; then
          │  history (if any): Delay 0–4 months, history Condition
-         │  no prior MRI: history (if any): Delay 0–12 months, history Condition
+         │  no prior MRI: the same history step (Delay 0–4 months, history Condition)
          └─ Guard: date ≥ ONSET_START, then Delay 0–7 months, so onsets spread
              └─ LBP onset: Encounter + Condition; pain score
                  ├─ red flag: the presenting finding (for non-history types), then Delay 0–14 days,
@@ -88,8 +88,8 @@ Every patient gets the same background rates whatever their partition, so record
 | Nocturia or BPH, onset ≥ 1 year before the episode | `Condition` | 15% of men | `NM-RF-05` |
 | Resolved UTI | `Condition` (resolved) | 8% | `NM-RF-09` |
 | Benign skin lesion removed | `Condition` + `Procedure` | 10% | `NM-RF-01` |
-| Intentional weight loss | a weight-management `Condition` (dieting), with no weight `Observation`s, so a rendered weight drop can never read as unexplained weight loss | 5% | `NM-RF-04` |
-| Resolved influenza with fever | `Condition` (resolved) + temperature `Observation` | 10% | `NM-RF-06` |
+| Intentional weight loss | a weight-management `CarePlan` (dieting), with no weight `Observation`s, so a rendered weight drop can never read as unexplained weight loss | 5% | `NM-RF-04` |
+| Resolved influenza | `Condition` (resolved); no temperature `Observation`, so no rendered fever can read as a current red flag | 10% | `NM-RF-06` |
 | Minor fall with negative imaging, no osteoporosis | `Encounter` + imaging `Procedure` | 8% (uncomplicated branch only) | `NM-RF-02` |
 
 None of these is a red flag. Each is drawn independently and seeded, and the cohort summary reports them with the other rates. Family history isn't modeled; `NM-RF-08` is a document-only fact.
@@ -103,7 +103,7 @@ None of these is a red flag. Each is drawn independently and seeded, and the coh
 
 - **At least 600 patients**, enough for ~520 cases (~120 gold, ~400 silver) plus regenerations.
 - **Partitions are drawn after the run, before any note.** `data/splits.py` (B6.4) draws each patient's partition by a seeded random draw. It is stratified by red-flag branch, and the patient is the unit (PLAN.md §9.4). The draw happens after Synthea and before any note is generated or read.
-  - **Sizes:** train 120, validation 80, dev-test 80, holdout 240. The margin of about 90 spare patients covers rejected generations.
+  - **Sizes:** train 120, validation 80, dev-test 80, holdout 240. The margin of about 80 spare patients (600 run, 520 needed) covers rejected generations.
 - **The skew** comes from two seeded runs:
   - 480 patients aged 66–90 (80%);
   - 120 patients aged 41–64 (20%), so age strata exist for B11.1.
@@ -148,7 +148,7 @@ Every FHIR resource of the patient's episode and background is rendered into the
 - **Formatting.**
   - A course that crosses a year gives both years: "Dec 15, 2025 to Jan 30, 2026".
   - One visit gives "1 session, Aug 1, 2026, 0 weeks".
-- **Other courses.** NSAID courses get the same treatment from their `MedicationRequest` dates.
+- **Other courses.** Synthea's `MedicationRequest` carries no end date, so an NSAID line gives the drug, its start date and its status only. The duration of conservative care comes from the PT line (B6.1 finding, `policylens/data/synthea/README.md`).
 - **Why one line.** It gives every temporal criterion a single span that states the duration, so a citation never has to add up separate visit documents.
 
 **B6.2 test plan:**
@@ -164,7 +164,7 @@ Every FHIR resource of the patient's episode and background is rendered into the
 - **Codes from PLAN.md §9.2:**
   - chronic low back pain, `278860009`, used only for episodes longer than 12 weeks;
   - physical therapy, `91251008`.
-- **Everything else is looked up and checked in B6.1**, against Synthea's own modules and the SNOMED, LOINC and RxNorm browsers, then listed in the module's README. Nothing is guessed here. That covers:
+- **Everything else was looked up and checked in B6.1** on HL7's terminology server (`tx.fhir.org`) and against Synthea's own modules. It is listed with its source in `policylens/data/synthea/README.md`. That covers:
   - low back pain and sciatica;
   - each red-flag finding;
   - the pain score (LOINC);

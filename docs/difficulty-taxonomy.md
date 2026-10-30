@@ -216,7 +216,7 @@ A template is a surface pattern the generator realizes in its own words. The cri
 | `VD-03` | CONS | `F-VD-SEASON-COUNT` | Season and a vague count ("a handful of therapy visits over the summer") | record: some PT in summer | N | dev-test | active |
 | `VD-10` | CONS | `F-VD-SEASON-COUNT` | Season and "a few" ("a few PT sessions in the fall") | record: some PT in the fall | N | dev-test | active |
 | `NM-RF-01` | RF | `F-EXPLAINED` | A benign or screening finding ("benign skin lesion removed in 2023") | record: a benign-lesion condition; no red flag | N | dev-test | active |
-| `NM-RF-04` | RF | `F-EXPLAINED` | Intentional weight loss ("down eight pounds since starting a diet") | record: a weight-management condition; no red flag | R | dev-test | active |
+| `NM-RF-04` | RF | `F-EXPLAINED` | Intentional weight loss ("down eight pounds since starting a diet") | record: a weight-management care plan; no red flag | R | dev-test | active |
 | `NM-ORD-01` | ORD | `F-UNSIGNED` | Order entered, signature pending | document | R | dev-test | active |
 | `NEG-05` | ANY | `F-NEG-NEGATIVE` | "Negative for" ("Negative for fever and night sweats.") | record: every negated fact absent | R | dev-test | active |
 | `NEG-06` | ANY | `F-NEG-NEGATIVE` | A review-of-systems negative ("ROS negative for incontinence.") | record: every negated fact absent | R | dev-test | active |

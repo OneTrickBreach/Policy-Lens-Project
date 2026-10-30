@@ -2,7 +2,7 @@
 
 - **Status:** Accepted
 - **Date:** 2026-10-30
-- **Decided by:** Devadarshini Pazhanivel Thenmozhi (Track B, data steward), with Ishan Biswas (Track C)
+- **Decided by:** Track B (data steward), with Track C
 
 ## Context
 - **Every resource is rendered.** Each case includes its Synthea record rendered as text (D-015). The record always documents conservative care that happened: PT visits, the care plan, NSAID orders.

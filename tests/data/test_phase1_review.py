@@ -358,7 +358,8 @@ def test_A_shipped_cases_are_checked_against_the_slice_minimums():
     records = [{"pool": "gold", "near_miss": ["NM-ORD-01"], "hard": ["NEAR_MISS"]}] * 40
     with pytest.raises(inj.PlanError, match="F2"):  # order lines don't count
         inj.check_minimums("dev-test", records)
-    ok = [{"pool": "gold", "near_miss": ["NM-RF-10"], "hard": ["NEAR_MISS", "COMPOUND"]}] * 40
+    ok = [{"pool": "gold", "near_miss": ["NM-RF-10"], "hard": ["NEAR_MISS", "COMPOUND"],
+           "facts": {"red_flags": ["cancer"] if i % 2 else []}} for i in range(40)]  # fmt: skip
     inj.check_minimums("dev-test", ok)
 
 
@@ -433,3 +434,54 @@ def test_24_make_copy_drops_conservative_care_near_miss_ids():
     gc.record["near_miss"] = ["NM-CONS-05", "NM-TX-02", "VD-03"]
     copy = ptm.make_copy(gc.case, gc.record, res, f.requested_on)
     assert copy.record["near_miss"] == ["NM-TX-02"]
+
+
+# --- the second re-review (Oct 30) -----------------------------------------------------------
+
+
+def test_R1_a_batch_is_a_prefix_of_the_whole_partitions_plan():
+    res, f = _case()
+    slots = [(_assignment(case_id=f"lbp-{i:010x}", order=i), res, f) for i in range(30)]
+    seen = {}
+
+    def fake(a, r, facts, hard, client=None):
+        seen[a.case_id] = hard
+        return type("G", (), {"case": a, "record": {"hard": hard["hard"], "status": {}}})()
+
+    import policylens.data.notes.generate as gen
+
+    orig, gen.generate_case = gen.generate_case, fake
+    try:
+        g.generate_partition(slots, [], 5, log=lambda *_: None)
+        first = dict(seen)
+        seen.clear()
+        g.generate_partition(slots, [], 30, log=lambda *_: None)
+    finally:
+        gen.generate_case = orig
+    for cid, hard in first.items():  # the same plan for the first 5, whatever the batch size
+        assert seen[cid] == hard
+
+
+def test_R2_a_spare_with_a_referral_does_not_inherit_tx_not_documented():
+    res, f = _case()
+    rec = tpl.record(replace(f, treatment="surgery"), res)
+    slot = {"hard": ["NOT_DOCUMENTED"], "near_miss": [], "not_documented": "TX"}
+    got = inj.inherit_plan(slot, _assignment(), rec)
+    assert got["hard"] == ["NOT_DOCUMENTED"] and got["not_documented"] == "EXAM"
+
+
+def test_R2_shipped_compound_cases_must_keep_both_directions():
+    f2 = [{"pool": "gold", "near_miss": ["NM-RF-10"], "hard": ["NEAR_MISS"]}] * 40
+    base = {"pool": "silver", "near_miss": [], "hard": ["COMPOUND"]}
+    refuting = f2 + [{**base, "facts": {"red_flags": []}}] * 30
+    with pytest.raises(inj.PlanError, match="red-flag-present"):
+        inj.check_minimums("dev-test", refuting)
+
+
+def test_R_exam_heading_counts_as_documenting_the_exam():
+    res, f = _case()
+    plan = _plan(_assignment(), res, f, {"hard": ["NOT_DOCUMENTED"], "near_miss": [],
+                                          "not_documented": "EXAM"})  # fmt: skip
+    leak = _answer(plan, f, extra_text="\nExam: Vitals stable. In mild distress.")
+    with pytest.raises(g.GenerationError, match="EXAM planned silent"):
+        g.realize(plan, tpl.record(f, res), [], leak, "lbp-1")

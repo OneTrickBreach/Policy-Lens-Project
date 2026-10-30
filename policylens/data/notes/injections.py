@@ -27,6 +27,7 @@ SCREEN_RATE = 0.70  # red-flag screen written, in cases without a red flag
 SLICE_PARTITIONS = ("dev-test", "holdout")
 # Slice minimums (experiment cards), enforced for a full-size partition (>= FULL_SIZE cases).
 MIN_GOLD_NEAR_MISS_SPANS = {"dev-test": 40}  # F2: non-order near-miss spans in gold cases
+PLAN_MARGIN = 4  # planned above F2's minimum, so one rejected gold case can't drop it below
 MIN_COMPOUND_CASES = {"dev-test": 30}  # F3: gold and silver together
 COMPOUND_SUPPORTING_SHARE = 0.40  # of compound cases, in the red-flag-present direction
 FULL_SIZE = 80
@@ -199,7 +200,7 @@ def plan_partition(cases: Sequence[tuple[Assignment, tpl.Record]], seed: int) ->
                        + ("VAGUE" in out[a.case_id]["hard"]) for a, _ in gold)  # fmt: skip
 
         for a, rec in gold:
-            if spans() >= need:
+            if spans() >= need + PLAN_MARGIN:
                 break
             slot = out[a.case_id]
             if slot["near_miss"] and len(slot["near_miss"]) < 2:
@@ -228,7 +229,10 @@ def inherit_plan(slot_plan: dict, spare: Assignment, rec: tpl.Record) -> dict:
         elif _eligible(kind, spare, rec):
             keep["hard"].append(kind)
             if kind == "NOT_DOCUMENTED":
-                keep["not_documented"] = slot_plan.get("not_documented", "EXAM")
+                concept = slot_plan.get("not_documented", "EXAM")
+                if concept == "TX" and (rec.facts.treatment != "none" or rec.facts.red_flags):
+                    concept = "EXAM"  # the spare's record documents TX: leave out its exam
+                keep["not_documented"] = concept
     return keep
 
 
@@ -242,9 +246,15 @@ def check_minimums(partition: str, records: Sequence[dict]) -> None:
             raise PlanError(f"{partition}: {got} gold near-miss spans shipped, F2 needs {need}")
     need = MIN_COMPOUND_CASES.get(partition)
     if need is not None:
-        got = sum("COMPOUND" in r["hard"] for r in records)
-        if got < need:
-            raise PlanError(f"{partition}: {got} compound cases shipped, F3 needs {need}")
+        compound = [r for r in records if "COMPOUND" in r["hard"]]
+        if len(compound) < need:
+            raise PlanError(f"{partition}: {len(compound)} compound cases shipped, F3 needs "
+                            f"{need}")  # fmt: skip
+        present = sum(bool(r.get("facts", {}).get("red_flags")) for r in compound)
+        if present < COMPOUND_SUPPORTING_SHARE * 0.85 * len(compound):
+            raise PlanError(f"{partition}: {present} of {len(compound)} compound cases in the "
+                            f"red-flag-present direction; F3 needs about "
+                            f"{COMPOUND_SUPPORTING_SHARE:.0%}")  # fmt: skip
 
 
 def _drug(rec: tpl.Record) -> str | None:

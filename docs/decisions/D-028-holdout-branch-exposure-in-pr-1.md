@@ -2,7 +2,7 @@
 
 - **Status:** Accepted
 - **Date:** 2026-10-30
-- **Decided by:** Devadarshini Pazhanivel Thenmozhi (Track B, data steward)
+- **Decided by:** Track B (data steward)
 
 ## Context
 - **What was committed.** `data/splits/assignment.v1.json` listed every patient's red-flag `branch`, holdout patients included. In this cohort the branch decides a case's red-flag status, and so predicts its conservative-care and treatment statuses too. That is case-level truth about the holdout (D-008's intent). The Phase 1 independent review found it.

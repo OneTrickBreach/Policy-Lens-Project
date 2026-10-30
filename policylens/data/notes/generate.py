@@ -50,7 +50,8 @@ CUES = {
     "TX": r"surg|(?<!drug )(?<!intravenous )inject(?!ion drug)|epidural|operat|spine clinic|"
           r"pain clinic",
     "EXAM": r"\bstrength\b|reflex|sensation|straight[- ]leg|tender|range of motion|gait|"
-            r"palpat|neurolog|\bexam(ination)? (shows|showed|reveals|revealed|finds|notable)",
+            r"palpat|neurolog|\bexam(ination)? (shows|showed|reveals|revealed|finds|notable)|"
+            r"(^|\n)\s*(physical )?exam(ination)?\s*:",
 }  # fmt: skip
 # A blanket review of systems is a vague red-flag screen nobody planted (Oct 30): never allowed.
 BLANKET_ROS = (
@@ -527,11 +528,13 @@ def generate_partition(slots, spares, limit, *, client=None, log=print):
     `slots` and `spares` are (Assignment, resources, facts) in assignment order. The plan
     covers both, so a spare's injections are planned before anyone reads a case.
     """
-    # Rates and minimums are planned over the slots that ship, not the spares (review A).
-    hard = inj.plan_partition([(x, tpl.record(f, res)) for x, res, f in slots[:limit]], SEED)
+    # Rates and minimums are planned over every slot of the partition, never the spares and
+    # never just this batch: a batch is a prefix of one fixed plan (re-review 1).
+    hard = inj.plan_partition([(x, tpl.record(f, res)) for x, res, f in slots], SEED)
     queue = list(spares)
     done, records = [], []
     for x, res, f in slots[:limit]:
+        x_facts = f
         candidates = [(x, res, f, None)]
         while True:
             a, ares, af, replaces = candidates[-1]
@@ -542,7 +545,10 @@ def generate_partition(slots, spares, limit, *, client=None, log=print):
                 if not queue:
                     raise inj.PlanError(f"{x.case_id} rejected and no spare left: the "
                                         f"partition can't be completed") from e  # fmt: skip
-                s, sres, sf = queue.pop(0)
+                # Prefer a spare of the slot's red-flag branch, so its plan carries over intact.
+                same = [i for i, (_, _, qf) in enumerate(queue) if bool(qf.red_flags) ==
+                        bool(x_facts.red_flags)]  # fmt: skip
+                s, sres, sf = queue.pop(same[0] if same else 0)
                 spare = dataclasses.replace(s, pool=x.pool)
                 hard[spare.case_id] = inj.inherit_plan(hard[x.case_id], spare,
                                                        tpl.record(sf, sres))  # fmt: skip

@@ -13,7 +13,6 @@ GMF only simulates forward in time, so every step is placed after the one before
 Initial
  └─ Guard: date ≥ HISTORY_START                       (absolute dates; see "Timing")
      └─ choose branch: red flag (20%, and its type) or uncomplicated (80%)
-         ├─ background facts for this partition's templates (see "Background facts")
          ├─ prior lumbar MRI (10%): Guard date ≥ ONSET_START − 24 months, Delay 0–18 months,
          │  ImagingStudy, so it falls in [ONSET_START − 24, ONSET_START − 6] months; then
          │  history (if any): Delay 0–4 months, history Condition
@@ -27,8 +26,9 @@ Initial
                      │  course, home exercise; mid-course pain score
                      ├─ order after care (85%): Delay 0–3 weeks, follow-up encounter (pain score;
                      │  surgery or injection referral, 70%), Delay 0–7 days, MRI-order encounter
-                     └─ order during care (15%, PT courses only): the MRI-order encounter falls
-                        while the PT course is still running, 1–7 days after a visit
+                     └─ order during care (drawn within the under-4-weeks bucket, PT only): the
+                        MRI-order encounter falls while the course is running, 1–7 days after a
+                        visit, with its own pain score and the same optional referral (70%)
                          └─ Terminal
 ```
 
@@ -60,7 +60,7 @@ Synthea doesn't export module attributes. They only steer the module's own branc
 | Red-flag branch | 20% |
 | Red-flag type, within the branch | cancer history 30%; significant or progressive neuro deficit 25%; cauda equina signs (saddle anesthesia, new bladder dysfunction) 15%; infection risk (fever, IV drug use, immunosuppression) 10%; trauma with osteoporosis risk 10%; unexplained weight loss or night pain 10% |
 | Conservative care duration (uncomplicated branch), measured as the renderer measures it: `floor((last − first).days / 7)` over the course's dated events | none 10%; under 4 weeks 25%; 4–6 weeks 25%; over 6 to 12 weeks 40% |
-| Order during care (uncomplicated, with PT) | 15%, half of them within 7 days of the first PT visit |
+| Order during care | 40% of the under-4-weeks bucket, half of them within 7 days of the first PT visit. Durations are measured at the order date, so the bucket shares are unaffected, and the order encounter's pain score and referral count toward response and treatment-considered like a follow-up's |
 | Response, among those with care | no response 75%; partial 15%; resolved but recurred 10% |
 | Radicular symptoms | 60% |
 | Aggressive treatment considered | surgery 30%; injection 40%; none 30% |
@@ -72,7 +72,9 @@ The none and under-4-week shares give the conservative-care criterion real `NOT_
 
 Each template in `docs/difficulty-taxonomy.md` may be planted only when the record is in its required state, so the module also generates the background those states need. Each is emitted in the pre-onset segment (between `HISTORY_START` and onset) and rendered like any other resource. The generator checks the state before planting (B6.3).
 
-**Only for the partition that uses it.** A background fact is switched on only in the Synthea run of the partition whose templates need it. Each partition is its own run (below), so a train record never holds a dev-test or holdout template's pattern unrecorded.
+**Every patient, every partition, the same rates.** Background facts come from a second module, `policylens/data/synthea/lbp_background.json`. Synthea runs it alongside the episode module, so its timers never delay the episode's states (in particular the prior-MRI window). It finishes before `ONSET_START`.
+
+Every patient gets the same background rates whatever their partition, so records don't differ by partition. The partition rule covers the note phrasings that are planted, not rendered structured lines: a rendered resource isn't a template.
 
 | Background fact | FHIR resource | Rate | Used by |
 |---|---|---|---|
@@ -100,23 +102,15 @@ None of these is a red flag. Each is drawn independently and seeded, and the coh
 ## Cohort and the Medicare skew
 
 - **At least 600 patients**, enough for ~520 cases (~120 gold, ~400 silver) plus regenerations.
-- **One run per partition, assigned before the run.** Partition membership is fixed before any record exists. The partitions run separately, each seeded, with only that partition's background facts switched on:
-
-  | Partition | Cases needed | Patients run |
-  |---|---|---|
-  | train | 120 | 140 |
-  | validation | 80 | 95 |
-  | dev-test | 80 | 95 |
-  | holdout | 240 | 280 |
-
-  The extra patients cover rejected generations. This is patient-level and assigned "at generation, before anyone reads a case" (PLAN.md §9.4). `data/splits.py` (B6.4) records it and draws the gold/silver split within each partition.
-- **The skew.** Each partition's run is split by age:
-  - 80% aged 66–90;
-  - 20% aged 41–64, so age strata exist for B11.1.
+- **Partitions are drawn after the run, before any note.** `data/splits.py` (B6.4) draws each patient's partition by a seeded random draw. It is stratified by red-flag branch, and the patient is the unit (PLAN.md §9.4). The draw happens after Synthea and before any note is generated or read.
+  - **Sizes:** train 120, validation 80, dev-test 80, holdout 240. The margin of about 90 spare patients covers rejected generations.
+- **The skew** comes from two seeded runs:
+  - 480 patients aged 66–90 (80%);
+  - 120 patients aged 41–64 (20%), so age strata exist for B11.1.
 
   The ages are at the reference date, and every onset and request falls within the 12 months before it. So the older run is 65 or over at the request (Medicare age), and the younger run is 40 or over at onset, with no age guard. B11.1 reports strata by age at the request.
 
-  The eight runs (four partitions × two age bands) use different seeds and separate output directories, and the script checks that patient IDs are unique across them.
+  The two runs use different seeds and separate output directories, and the script checks that patient IDs are unique across them.
 - **The run script** (`policylens/data/synthea/run.py`) records everything in `data/synthea/run_config.json`:
   - the Synthea release, pinned by version and jar SHA-256;
   - the seeds (`-s`, `-cs`), population (`-p`), age ranges (`-a`) and reference date (`-r`);

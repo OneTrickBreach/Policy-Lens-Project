@@ -247,3 +247,12 @@ def test_neg_06_is_plantable_under_the_blanket_check():
     pattern = tpl.BY_ID["NEG-06"].pattern
     assert "ROS negative for" in pattern
     assert not re.search(g.BLANKET_ROS, "ROS negative for saddle anesthesia.", re.I)
+
+
+@pytest.mark.parametrize("t", sorted(tpl.BY_ID.values(), key=lambda t: t.id), ids=lambda t: t.id)
+def test_no_template_trips_a_whole_note_check(t):
+    """BLANKET_ROS, COPIED and CHRONIC read the whole note, planted sentences included, so a
+    template worded like one of them can never be planted. That killed a dev-test run (NEG-06,
+    Oct 30); in a holdout run nobody could see why."""
+    for rx in (g.BLANKET_ROS, g.COPIED, g.CHRONIC):
+        assert not re.search(rx, t.pattern, re.I), (t.id, rx)

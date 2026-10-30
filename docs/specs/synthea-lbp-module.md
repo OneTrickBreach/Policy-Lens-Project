@@ -23,7 +23,8 @@ Initial
                  │  then MRI-order encounter
                  └─ uncomplicated
                      ├─ Delay 0–14 days, then conservative care: PT referral and visits, NSAID
-                     │  course, home exercise; mid-course pain score
+                     │  course, home exercise; mid-course pain score. In the "none" share, 40% get
+                     │  a PT referral after onset and no visits (for NM-CONS-02, VD-01, NM-CONS-04)
                      ├─ order after care (85%): Delay 0–3 weeks, follow-up encounter (pain score;
                      │  surgery or injection referral, 70%), Delay 0–7 days, MRI-order encounter
                      └─ order during care (drawn within the under-4-weeks bucket, PT only): the
@@ -78,7 +79,6 @@ Every patient gets the same background rates whatever their partition, so record
 
 | Background fact | FHIR resource | Rate | Used by |
 |---|---|---|---|
-| PT referral with no PT visits (within the "none" care share) | referral `Procedure` | 40% of "none" | `NM-CONS-02`, `VD-01` |
 | PRN analgesic order (acetaminophen) | `MedicationRequest`, as needed | 30% | `NM-CONS-07` |
 | NSAID drug and start season vary | `MedicationRequest` (ibuprofen, naproxen or meloxicam) | all NSAID courses | `VD-04`, `VD-06`, `VD-09`, `NM-CONS-03` |
 | PT course for another body part (shoulder, knee) | `Procedure` + `CarePlan` with another reason | 10% | `NM-CONS-05` |

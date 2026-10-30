@@ -88,6 +88,9 @@ def _span(case: PARequest, document_id: str, quote: str, start: str, where: str,
         except ValueError:
             problems.append(f"{where}: start_char {start!r} is not a number")
             return None
+        if s < 0:
+            problems.append(f"{where}: start_char {s} is negative")
+            return None
         if doc.text[s : s + len(quote)] != quote:
             problems.append(f"{where}: the quote is not at start_char {s}")
             return None

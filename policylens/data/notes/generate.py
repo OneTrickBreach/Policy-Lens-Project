@@ -12,9 +12,11 @@ import argparse
 import dataclasses
 import hashlib
 import json
+import os
 import re
 from dataclasses import asdict, dataclass, replace
 from datetime import date
+from pathlib import Path
 
 from policylens import config
 from policylens.data import cases as case_io
@@ -29,7 +31,9 @@ from policylens.llm.client import LLMError
 from policylens.schemas import Document, canonical_text
 from policylens.verify.span import check_span
 
-PROMPT_VERSION = "notes-v5"  # see the spec: v1-v4 and the Phase 1 review fixes
+PROMPT_VERSION = "notes-v6"  # see the spec: v1-v5 and the exam-silent section fix
+VISIT_SECTIONS = ("History of Present Illness", "Past Medical History", "Medications",
+                  "Review of Systems", "Exam", "Assessment and Plan")  # fmt: skip
 MAX_TOKENS = 4000
 TEMPERATURE = 0.7
 MAX_ATTEMPTS = 4
@@ -225,6 +229,17 @@ def build_messages(plan: inj.CasePlan, rec: tpl.Record, record_docs: list[Docume
             "update' between the second and third copy."
         )
     weeks = (f.requested_on - f.onset).days // 7
+    sections = ", ".join(s for s in VISIT_SECTIONS if s != "Exam" or "EXAM" not in plan.silent)
+    no_exam = ""
+    if "EXAM" in plan.silent:
+        # notes-v5 wrote an "Exam:" heading or vital signs in 18 of 23 exam-silent answers, each
+        # rejected and retried: "leave out any section the instructions forbid" wasn't enough.
+        no_exam = (
+            "\n- This visit was documented without an examination: no note has an Exam or "
+            "Physical Exam section, and none records vital signs, measurements, tenderness, "
+            "range of motion, strength, reflexes, sensation or any other test or finding. The "
+            "PT note describes attendance and exercises only."
+        )
     user = f"""Patient: {f.age_at_request}-year-old {f.gender}. Lumbar spine MRI requested {f.requested_on}.
 
 Structured record (rendered):
@@ -234,7 +249,7 @@ Write these notes:
 {notes}
 
 How the notes should read:
-- Like real outpatient documentation, with section headings. The visit note has: History of Present Illness, Past Medical History, Medications, Review of Systems, Exam, Assessment and Plan (leave out any section the instructions forbid). The other notes are shorter but still full notes.
+- Like real outpatient documentation, with section headings. The visit note has exactly these sections: {sections}. The other notes are shorter but still full notes.{no_exam}
 - Length: the visit note {PROMPT_WORDS["visit"]}-{PROMPT_WORDS["visit"] * 2} words; each other note {PROMPT_WORDS["pt"]}-{PROMPT_WORDS["pt"] * 3} words.
 - Past Medical History lists each past condition as a bare item with its year only, for example "Knee injury (2023)": never its treatment, cause, course or outcome. Medications are listed by name and strength only, never how often or why they are taken.
 - Add routine, neutral detail (work, sleep, daily activities{"" if "EXAM" in plan.silent else ", vital signs within normal limits"}) that doesn't bear on the instructions below. In the Assessment and Plan, don't summarize how the pain has responded to treatment.
@@ -491,6 +506,7 @@ def generate_case(a: splits.Assignment, resources: list[dict], facts: cohort.Pat
     gen = client or llm_generate
     seed = int(a.case_id[4:], 16) % (2**31)
     last_error = None
+    rejected: list[str] = []  # why each earlier attempt was refused, for the record
     for attempt in range(MAX_ATTEMPTS):
         r = gen(messages, role="generator", prompt_version=PROMPT_VERSION, sample_index=attempt,
                 temperature=TEMPERATURE, max_tokens=MAX_TOKENS, seed=seed,
@@ -501,6 +517,7 @@ def generate_case(a: splits.Assignment, resources: list[dict], facts: cohort.Pat
             break
         except GenerationError as e:
             last_error = e
+            rejected.append(str(e))
     else:
         raise GenerationError(f"{a.case_id}: rejected after {MAX_ATTEMPTS} attempts: "
                               f"{last_error}")  # fmt: skip
@@ -522,6 +539,7 @@ def generate_case(a: splits.Assignment, resources: list[dict], facts: cohort.Pat
         "generator": generator, "model_served": getattr(r, "model_served", None),
         "hard": plan.hard, "near_miss": plan.near_miss, "status": plan.status,
         "silent": plan.silent, "style_silent": plan.style_silent,
+        "rejected_attempts": rejected,
         "notes": [d.document_id for d in notes],
         "planted": [asdict(p) for p in planted],
         "facts": {"branch": facts.branch, "red_flags": facts.red_flags,
@@ -531,20 +549,32 @@ def generate_case(a: splits.Assignment, resources: list[dict], facts: cohort.Pat
     return GeneratedCase(case, gen_record)
 
 
-def generate_partition(slots, spares, limit, *, client=None, log=print):
+def generate_partition(slots, spares, limit, *, kept=(), client=None, log=print):
     """The first `limit` slots of a partition, in order. A slot whose generation is rejected
     is filled by the partition's next unused spare, which takes the slot's pool; the record
     says which slot it replaces (docs/specs/cases-splits.md, "Spares").
 
     `slots` and `spares` are (Assignment, resources, facts) in assignment order. The plan
     covers both, so a spare's injections are planned before anyone reads a case.
+
+    `kept` are generation records already written for this partition. A slot one of them
+    fills (as itself or as the spare that replaced it) is kept, not generated again, and
+    the spares they used are spent. Returns the new cases and the new records only.
     """
     # Rates and minimums are planned over every slot of the partition, never the spares and
     # never just this batch: a batch is a prefix of one fixed plan (re-review 1).
     hard = inj.plan_partition([(x, tpl.record(f, res)) for x, res, f in slots], SEED)
-    queue = list(spares)
-    done, records = [], []
+    filled = {r.get("replaces") or r["case_id"]: r for r in kept}
+    spent = {r["case_id"] for r in kept}
+    stray = sorted(set(filled) - {x.case_id for x, _, _ in slots})
+    if stray:
+        raise inj.PlanError(f"kept records fill no slot of this partition: {stray[:3]}")
+    queue = [s for s in spares if s[0].case_id not in spent]
+    done, records, kept_here = [], [], []
     for x, res, f in slots[:limit]:
+        if x.case_id in filled:
+            kept_here.append(filled[x.case_id])
+            continue
         x_facts = f
         candidates = [(x, res, f, None)]
         while True:
@@ -575,20 +605,64 @@ def generate_partition(slots, spares, limit, *, client=None, log=print):
             )
             break
     if limit >= len(slots):  # the whole partition: the slice minimums must hold as shipped
-        inj.check_minimums(slots[0][0].partition, records)
+        inj.check_minimums(slots[0][0].partition, kept_here + records)
     return done, records
+
+
+def record_path(partition: str) -> Path:
+    """Where a partition's generation records go. The holdout's sit inside the guarded holdout
+    directory, beside its cases, because they hold its planned statuses (D-029)."""
+    if partition == "holdout":
+        return config.CASES_HOLDOUT_DIR / "generation.jsonl"
+    return GEN_RECORD_DIR / f"{partition}.jsonl"
+
+
+def read_records(path: Path) -> list[dict]:
+    if not path.exists():
+        return []
+    return [json.loads(x) for x in path.read_text(encoding="utf-8").splitlines() if x]
+
+
+def write_records(path: Path, records: list[dict]) -> None:
+    """Merge records into the file by case ID, sorted for stable diffs."""
+    existing = {r["case_id"]: json.dumps(r, sort_keys=True) for r in read_records(path)}
+    for r in records:
+        existing[r["case_id"]] = json.dumps(r, sort_keys=True)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text("".join(existing[k] + "\n" for k in sorted(existing)), encoding="utf-8",
+                    newline="\n")  # fmt: skip
+
+
+def refuse_holdout_in_agent(environ=os.environ) -> None:
+    """Holdout generation is run by a person in their own terminal, never inside a Claude Code
+    session (D-008, D-029). Claude Code sets CLAUDECODE in every command it runs."""
+    if environ.get("CLAUDECODE"):
+        raise SystemExit("holdout generation runs outside Claude Code: open your own terminal")
+
+
+def check_kept(kept: list[dict], case_ids: set[str]) -> None:
+    """Every kept record has its case on disk, or a rerun would leave a hole (resume)."""
+    missing = sorted(r["case_id"] for r in kept if r["case_id"] not in case_ids)
+    if missing:
+        raise SystemExit(f"generation records without a case file entry: {missing[:3]}")
 
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument(
-        "--partition", required=True, choices=[p for p in splits.PARTITIONS if p != "holdout"]
-    )
+    ap.add_argument("--partition", required=True, choices=splits.PARTITIONS)
     ap.add_argument("--limit", type=int, required=True)
     ap.add_argument("--yes", action="store_true", help="allow more than 5 cases")
     a = ap.parse_args()
+    if a.partition == "holdout":
+        refuse_holdout_in_agent()
     if a.limit > 5 and not a.yes:
         raise SystemExit("more than 5 cases needs --yes (each is a paid call)")
+    holdout = a.partition == "holdout"
+    cases_path = case_io.holdout_path() if holdout else case_io.dev_path(a.partition)
+    rec_path = record_path(a.partition)
+    kept = read_records(rec_path)
+    on_disk = {c.case_id for c in case_io.read_cases(cases_path)} if cases_path.exists() else set()
+    check_kept(kept, on_disk)
     rows = {json.loads(line)["patient_id"]: json.loads(line) for line in
             (COHORT_DIR / "facts.jsonl").read_text(encoding="utf-8").splitlines()}  # fmt: skip
 
@@ -600,18 +674,16 @@ def main() -> None:
             out.append((x, res, cohort.facts(res)))
         return out
 
-    done, records = generate_partition(loaded(("gold", "silver")), loaded(("spare",)), a.limit)
-    case_io.write_dev_cases(a.partition, done)
-    GEN_RECORD_DIR.mkdir(parents=True, exist_ok=True)
-    path = GEN_RECORD_DIR / f"{a.partition}.jsonl"
-    existing = {}
-    if path.exists():
-        existing = {json.loads(x)["case_id"]: x for x in path.read_text("utf-8").splitlines()}
-    for r in records:
-        existing[r["case_id"]] = json.dumps(r, sort_keys=True)
-    path.write_text("".join(existing[k] + "\n" for k in sorted(existing)), encoding="utf-8",
-                    newline="\n")  # fmt: skip
-    print(f"{len(done)} cases written; generation records in {path.relative_to(config.REPO_ROOT)}")
+    done, records = generate_partition(loaded(("gold", "silver")), loaded(("spare",)), a.limit,
+                                       kept=kept)  # fmt: skip
+    if holdout:
+        case_io.write_holdout_cases(done)
+    else:
+        case_io.write_dev_cases(a.partition, done)
+    write_records(rec_path, records)
+    retries = sum(len(r["rejected_attempts"]) for r in records)
+    print(f"{len(done)} new cases ({len(kept)} kept, {retries} retried attempts); records in "
+          f"{rec_path.relative_to(config.REPO_ROOT)}")  # fmt: skip
 
 
 if __name__ == "__main__":

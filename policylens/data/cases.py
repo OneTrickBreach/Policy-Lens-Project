@@ -1,8 +1,8 @@
 """Assemble a case as a PARequest and write dev cases (B6.4; docs/specs/cases-splits.md).
 
-Dev cases go to data/cases/dev/<partition>.jsonl. Holdout cases are never written from here:
-a generation run a person starts outside Claude Code writes them, to the guarded path in
-policylens.config (D-008).
+Dev cases go to data/cases/dev/<partition>.jsonl. Holdout cases go only to the guarded
+directory in policylens.config, and only from a generation run a person starts outside Claude
+Code (D-008, D-029): write_holdout_cases is called by nothing else, and tests pass tmp_path.
 """
 
 import json
@@ -44,9 +44,22 @@ def dev_path(partition: str, root: Path = config.CASES_DEV_DIR) -> Path:
 def write_dev_cases(partition: str, cases: Sequence[PARequest],
                     root: Path = config.CASES_DEV_DIR) -> Path:  # fmt: skip
     """Merge `cases` into the partition's file, one case per line, sorted by case ID."""
-    path = dev_path(partition, root)
+    return _merge(dev_path(partition, root), cases, "dev")
+
+
+def holdout_path(root: Path = config.CASES_HOLDOUT_DIR) -> Path:
+    return root / "holdout.jsonl"
+
+
+def write_holdout_cases(cases: Sequence[PARequest],
+                        root: Path = config.CASES_HOLDOUT_DIR) -> Path:  # fmt: skip
+    """Merge holdout `cases` into the guarded holdout file (D-029)."""
+    return _merge(holdout_path(root), cases, "holdout")
+
+
+def _merge(path: Path, cases: Sequence[PARequest], split: str) -> Path:
     for c in cases:
-        if c.split != "dev":
+        if c.split != split:
             raise ValueError(f"{c.case_id} is a {c.split} case")
     existing: dict[str, str] = {}
     if path.exists():

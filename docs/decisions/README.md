@@ -21,6 +21,7 @@ Every non-obvious choice gets a short record: context, decision, alternatives, c
 | [D-025](D-025-baselines-record-their-own-verdicts.md) | Baselines record their own verdicts under a `baseline:` verifier ID; stage-2 metrics skip them | Accepted |
 | [D-027](D-027-complete-record-undocumented-care-in-copies.md) | Every case carries its complete rendered record; undocumented conservative care exists only in PT-missing copies | Accepted |
 | [D-028](D-028-holdout-branch-exposure-in-pr-1.md) | Holdout red-flag membership was exposed through PR #1; it is removed from history and disclosed, not re-drawn | Accepted |
+| [D-029](D-029-holdout-generation-run-and-paths.md) | Holdout generation is run by a person, and everything it writes stays in the guarded holdout directory | Proposed |
 
 ## Adding a record
 

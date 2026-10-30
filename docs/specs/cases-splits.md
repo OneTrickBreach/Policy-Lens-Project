@@ -37,7 +37,7 @@ A case is one `PARequest`:
 - **Generator:** `generator = {"model", "prompt_version", "seed", "renderer_version"}`. Nothing in it describes planted difficulty.
 - **Where cases go.**
   - Dev cases go to `data/cases/dev/<partition>.jsonl`, one JSON object per line, sorted by case ID.
-  - Holdout cases are written only by a generation run a person starts outside Claude Code, to the guarded path from `policylens.config`. Tests use `tmp_path` only.
+  - Holdout cases are written only by a generation run a person starts outside Claude Code, to the guarded path from `policylens.config`: `holdout.jsonl` in the holdout case directory (`write_holdout_cases`, D-029). Tests use `tmp_path` only.
 - **Checks before writing:**
   - every case validates as a `PARequest`;
   - every document belongs to the case;

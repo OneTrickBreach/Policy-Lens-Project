@@ -508,7 +508,9 @@ def test_R3_2_vital_signs_count_as_exam_findings_when_the_exam_is_silent():
     hard = {"hard": ["NOT_DOCUMENTED"], "near_miss": [], "not_documented": "EXAM"}
     plan = _plan(_assignment(), res, f, hard)
     prompt = g.build_messages(plan, tpl.record(f, res), [])[1]["content"]
-    assert "vital signs" not in prompt
+    # Never asked for. (notes-v6 names them only to forbid them: leaving them unmentioned in
+    # v5 still gave vitals in 7 of 23 exam-silent answers.)
+    assert "vital signs within normal limits" not in prompt
     for text in (" Vitals: BP 128/82, HR 72, Temp 98.6.", " Vital signs are within normal limits."):
         with pytest.raises(g.GenerationError, match="EXAM planned silent"):
             g.realize(plan, tpl.record(f, res), [], _answer(plan, f, extra_text=text), "lbp-1")

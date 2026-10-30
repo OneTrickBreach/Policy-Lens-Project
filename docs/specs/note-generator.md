@@ -6,6 +6,19 @@
 uv run python -m policylens.data.notes.generate --partition validation --limit 5
 ```
 
+## Running all pools (B7.1)
+
+- **Resuming.** A run keeps every slot that the partition's generation record already fills, either as itself or as the spare that replaced it. It generates only the rest, and spares already used are spent. So `--limit 80` after a 20-case run makes 60 new cases and leaves the first 20 byte for byte. A record whose case is missing from the case file stops the run. The slice minimums are checked on kept and new cases together.
+- **Mixed prompt versions.** Validation's first 20 cases are `notes-v5`, and everything generated after Oct 30 is `notes-v6`. Each case's `generator.prompt_version` says which. Planning doesn't depend on the version, so the partition plan is the same.
+- **Rejected attempts** are kept in each record (`rejected_attempts`, the reason for each refused attempt), so retries and their cost can be counted.
+- **The holdout** (`--partition holdout`) runs only in a person's own terminal: it refuses when `CLAUDECODE` is set. Cases go to `holdout.jsonl` and records to `generation.jsonl`, both in the guarded holdout directory from `policylens.config` (D-029).
+
+**`notes-v6` (Oct 30): an exam-silent visit has no Exam section.**
+- **The problem.** v5 told the model to "leave out any section the instructions forbid". In 18 of 23 cached exam-silent answers it still wrote an `Exam:` heading or vital signs, and each answer was refused by the silence check and retried.
+- **The fix.** v6 lists the visit note's sections explicitly, without Exam. It says the visit was documented without an examination: no note records vital signs, measurements or test findings, and the PT note describes attendance and exercises only.
+- **The trial.** 4 exam-silent train slots passed on the first attempt (Oct 30).
+- **The silence check is unchanged.**
+
 ## What the model sees, and what it never sees
 
 - **It sees:**

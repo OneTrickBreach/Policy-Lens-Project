@@ -1,0 +1,121 @@
+"""Labeling batches (B7.3): plan order, dealing, refusals and progress, on synthetic inputs."""
+
+from datetime import date
+
+import pytest
+
+from policylens.data.splits import Assignment
+from policylens.labels import batches as b
+from policylens.schemas import GoldLabel, PARequest
+from tests.fixtures import pipeline as fx
+
+HANDLES = ("ta", "tb", "tc")
+
+
+def _world(n_val=40, n_dev=40, spare_for=None):
+    """Assignments and gold cases; slot orders are deliberately not in case-ID order."""
+    assignments, cases = [], []
+    template = fx.cases()[0]
+    for part, n in (("validation", n_val), ("dev-test", n_dev)):
+        for i in range(n):
+            cid = f"lbp-{part[:3]}{(n - i):06d}"  # IDs sort opposite to slot order
+            assignments.append(Assignment(patient_id=f"p-{cid}", case_id=cid, branch="",
+                                          partition=part, pool="gold", order=i))  # fmt: skip
+            cases.append(template.model_copy(update={"case_id": cid, "pool": "gold"}))
+    records = [{"case_id": c.case_id} for c in cases]
+    if spare_for:  # a spare replaced this slot: the case on disk is the spare
+        sid = "lbp-spare00001"
+        assignments.append(Assignment(patient_id="p-s", case_id=sid, branch="",
+                                      partition="validation", pool="spare", order=99))  # fmt: skip
+        cases = [c for c in cases if c.case_id != spare_for]
+        cases.append(template.model_copy(update={"case_id": sid, "pool": "gold"}))
+        records = [r for r in records if r["case_id"] != spare_for]
+        records.append({"case_id": sid, "replaces": spare_for})
+    return assignments, records, cases
+
+
+def test_shared_are_the_first_30_validation_slots_and_singles_are_dealt_evenly():
+    a, r, c = _world()
+    plan = b.make_plan(b.gold_order(a, r, c), HANDLES)
+    by_order = [x.case_id for x in sorted(a, key=lambda x: (x.partition != "validation",
+                                                             x.order))]  # fmt: skip
+    assert plan["shared"] == by_order[:30]
+    singles = [x for h in HANDLES for x in plan["single"][h]]
+    assert sorted(singles) == sorted(by_order[30:60])
+    assert [len(plan["single"][h]) for h in HANDLES] == [10, 10, 10]
+    assert sum(x.startswith("lbp-val") for x in singles) == 10  # validation's last 10 first
+
+
+def test_a_spare_stands_in_its_slots_place():
+    a0, _, _ = _world()
+    slot = next(x.case_id for x in a0 if x.partition == "validation" and x.order == 2)
+    a, r, c = _world(spare_for=slot)
+    order = [cid for _, cid in b.gold_order(a, r, c)]
+    assert order[2] == "lbp-spare00001" and slot not in order
+
+
+def test_too_few_cases_are_refused():
+    a, r, c = _world(n_val=40, n_dev=10)
+    with pytest.raises(b.BatchError, match="needs 60"):
+        b.make_plan(b.gold_order(a, r, c), HANDLES)
+
+
+def test_a_shared_set_reaching_into_dev_test_is_refused():
+    a, r, c = _world(n_val=20, n_dev=50)
+    with pytest.raises(b.BatchError, match="validation gold cases"):
+        b.make_plan(b.gold_order(a, r, c), HANDLES)
+
+
+@pytest.mark.parametrize("handles", [("ta", "tb"), ("ta", "ta", "tb"),
+                                     ("ta", "tb", "Jane Doe"), ("ta", "tb", "x" * 13)])  # fmt: skip
+def test_bad_handles_are_refused(handles):
+    a, r, c = _world()
+    with pytest.raises(b.BatchError, match="handle"):
+        b.make_plan(b.gold_order(a, r, c), handles)
+
+
+def test_an_existing_plan_is_not_overwritten(tmp_path):
+    a, r, c = _world()
+    plan = b.make_plan(b.gold_order(a, r, c), HANDLES)
+    path = b.write_plan(plan, tmp_path / "p.json")
+    with pytest.raises(b.BatchError, match="--replace"):
+        b.write_plan(plan, path)
+    b.write_plan(plan, path, replace=True)
+    assert b"\r" not in path.read_bytes()
+
+
+def test_a_gold_case_nobody_assigned_is_refused():
+    a, r, c = _world()
+    stray = c[0].model_copy(update={"case_id": "lbp-nowhere000"})
+    with pytest.raises(b.BatchError, match="unassigned"):
+        b.gold_order(a, r, c + [stray])
+
+
+def _labels(handle, case_ids, leaves=(fx.RED, fx.CONSERVATIVE, fx.RADICULAR)):
+    return [GoldLabel(case_id=c, criterion_id=leaf, status="NOT_DOCUMENTED", evidence=[],
+                      annotator=handle, labeled_on=date(2026, 11, 1))
+            for c in case_ids for leaf in leaves]  # fmt: skip
+
+
+def test_status_counts_complete_cases_toward_60():
+    a, r, c = _world()
+    plan = b.make_plan(b.gold_order(a, r, c), HANDLES)
+    labels = []
+    for h in HANDLES:  # everyone finishes the first 5 shared
+        labels += _labels(h, plan["shared"][:5])
+    labels += _labels("ta", plan["shared"][5:7])  # only ta: not complete yet
+    labels += _labels("tb", plan["single"]["tb"][:3])
+    labels += _labels("tc", plan["single"]["tc"][:1], leaves=(fx.RED,))  # started, partial
+    labels += _labels("silver:notes-v6", plan["single"]["tc"])  # never counts
+    s = b.status(plan, labels, fx.TREE)
+    assert s["shared_complete"] == 5 and s["single_complete"] == 3 and s["gold_cases"] == 8
+    assert s["per_annotator"]["ta"] == {"assigned": 40, "started": 7, "complete": 7}
+    assert s["per_annotator"]["tc"] == {"assigned": 40, "started": 6, "complete": 5}
+
+
+def test_the_plan_holds_case_ids_and_handles_only():
+    a, r, c = _world()
+    plan = b.make_plan(b.gold_order(a, r, c), HANDLES)
+    assert set(plan) == {"version", "rule", "annotators", "shared", "single"}
+    assert all(isinstance(x, str) and x.startswith("lbp-") for x in plan["shared"])
+    assert isinstance(c[0], PARequest)

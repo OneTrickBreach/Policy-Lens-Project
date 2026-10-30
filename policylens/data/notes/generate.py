@@ -27,7 +27,7 @@ from policylens.llm.client import LLMError
 from policylens.schemas import Document, canonical_text
 from policylens.verify.span import check_span
 
-PROMPT_VERSION = "notes-v2"  # v1 notes were too terse (Oct 30): see the spec
+PROMPT_VERSION = "notes-v3"  # v1 too terse; v2 said "chronic" too freely and blanket ROS
 MAX_TOKENS = 4000
 TEMPERATURE = 0.7
 MAX_ATTEMPTS = 3
@@ -48,6 +48,13 @@ CUES = {
     "EXAM": r"strength|reflex|sensation|straight[- ]leg|exam|tender|range of motion|gait|"
             r"palpat|neurolog",
 }  # fmt: skip
+# A blanket review of systems is a vague red-flag screen nobody planted (Oct 30): never allowed.
+BLANKET_ROS = (
+    r"all (other )?systems|systems (were |are )?(reviewed|negative)|"
+    r"otherwise negative|ros (is |was )?negative|negative review of systems|"
+    r"review of systems (is |was )?negative"
+)
+CHRONIC = r"chronic (low )?back pain|chronic (lumbar|sciatica|radicul)|chronic lbp"
 SYSTEM = (
     "You write realistic, concise outpatient clinical notes for a synthetic patient, for a "
     "software test set. Everything is fictional. Write in a plain clinical style. Use only "
@@ -111,6 +118,7 @@ def build_messages(plan: inj.CasePlan, rec: tpl.Record, record_docs: list[Docume
             "labelled '(carried forward from <earlier date>)', with one short 'Interval "
             "update' between the second and third copy."
         )
+    weeks = (f.requested_on - f.onset).days // 7
     user = f"""Patient: {f.age_at_request}-year-old {f.gender}. Lumbar spine MRI requested {f.requested_on}.
 
 Structured record (rendered):
@@ -124,6 +132,8 @@ How the notes should read:
 - Length: the visit note {PROMPT_WORDS["visit"]}-{PROMPT_WORDS["visit"] * 2} words; each other note {PROMPT_WORDS["pt"]}-{PROMPT_WORDS["pt"] * 3} words.
 - Draw ordinary detail from the record: past conditions, medications, prior procedures, the pain scores, with their dates. Add routine, neutral detail (work, sleep, activities, vital signs within normal limits) that doesn't bear on the instructions below.
 - Each instruction below becomes one sentence, placed naturally inside the note's prose, not as a list item and not as the note's first sentence.
+- The back pain began on {f.onset}, {weeks} weeks before this visit. If you name its duration, it is acute (under 6 weeks), subacute (6 to 12 weeks) or chronic (over 12 weeks); never call it chronic otherwise.
+- In the Review of Systems, name only specific symptoms. Never write a blanket statement such as "all other systems negative" or "ROS otherwise negative".
 
 The instructions, one sentence each, in your own words:
 {lines}{silent}{buried}
@@ -193,6 +203,13 @@ def realize(plan: inj.CasePlan, rec: tpl.Record, record_docs: list[Document], an
                                item.template_id, doc.document_id, span.start_char,
                                span.end_char, span.quote))  # fmt: skip
     quotes = [p.quote for p in planted]
+    weeks = (rec.facts.requested_on - rec.facts.onset).days // 7
+    for kind, doc in by_type.items():
+        if hit := re.search(BLANKET_ROS, doc.text, re.I):
+            raise GenerationError(f"the {kind} note has a blanket ROS: {hit.group(0)!r}")
+        if weeks <= 12 and (hit := re.search(CHRONIC, doc.text, re.I)):
+            raise GenerationError(f"the {kind} note calls a {weeks}-week episode "
+                                  f"{hit.group(0)!r}")  # fmt: skip
     for concept in plan.silent:
         for kind, doc in by_type.items():
             rest = _sentences_without(doc.text, quotes)

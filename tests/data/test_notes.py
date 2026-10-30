@@ -285,3 +285,23 @@ def test_dev_cases_round_trip_sorted(tmp_path):
     back = case_io.read_cases(path)
     assert [c.case_id for c in back] == ["lbp-00000000a1", "lbp-00000000b2"]
     assert Path(path).read_bytes().count(b"\r") == 0
+
+
+@pytest.mark.parametrize(("extra", "match"), [
+    (" Review of Systems: all other systems negative.", "blanket ROS"),
+    (" ROS otherwise negative.", "blanket ROS"),
+    (" Assessment: chronic low back pain.", "week episode"),
+])  # fmt: skip
+def test_blanket_ros_and_wrong_chronicity_are_rejected(extra, match):
+    res, f = _case()  # onset to request: 60 days, under 12 weeks
+    plan = _plan(_assignment(), res, f)
+    with pytest.raises(g.GenerationError, match=match):
+        g.realize(plan, tpl.record(f, res), [], _answer(plan, f, extra_text=extra),
+                  "lbp-0000000001")  # fmt: skip
+
+
+def test_prompt_states_the_episode_age():
+    res, f = _case()
+    plan = _plan(_assignment(), res, f)
+    prompt = g.build_messages(plan, tpl.record(f, res), [])[1]["content"]
+    assert f"began on {f.onset}, 8 weeks before this visit" in prompt

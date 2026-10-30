@@ -70,6 +70,10 @@ A5.2's criteria aren't on `main` yet, so v1 plants by **concept**:
 - **On failure.** The case is retried with the next sample index, at most twice. After that it is rejected and the partition's next spare takes its place (`docs/specs/cases-splits.md`).
 - **Length.** The prompt asks for visit notes of 150–300 words and other notes of 60–180. Gemma writes a little under that: visit notes of 110–145 words on Oct 30. So a note is retried only below 100 words (visit) or 40 (PT, prior visit). The prompt asks for sectioned notes (HPI, past history, medications, ROS, exam, assessment and plan), with neutral detail drawn from the record and each planted sentence inside the prose. That is `notes-v2`.
   - `notes-v1` (Oct 30, 5 cases, never committed) gave notes of 2 to 8 sentences, nearly every one a planted span. That would have made retrieval trivial (PLAN.md §16, "synthetic notes too clean").
+- **Wording checks (`notes-v3`, Oct 30).**
+  - No note may hold a blanket review of systems ("all other systems negative"): it is a vague red-flag screen nobody planted.
+  - No note may call an episode of 12 weeks or less chronic. The prompt states the episode's age in weeks.
+  - Both faults were found by reading `notes-v2` output, along with a renderer one: a history finding shown as active (renderer v2).
 - **Cost guard.** `max_tokens` is 4,000. The spend cap and price ceiling come from `policylens.llm` (D-023). A run of more than 5 cases needs `--yes`.
 
 ## Tests

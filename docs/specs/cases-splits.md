@@ -16,7 +16,8 @@ Every patient is assigned a **partition** and a **pool** by a seeded draw. The d
 - **Spares.** The cohort (600) exceeds what's needed (520), so each partition gets its share of the remainder as `spare` silver cases. A gold case whose generation is rejected is replaced by the partition's next spare, never by a patient from another partition.
 - **Order.** Within a partition, patients keep their shuffled order. Gold slots come first, then silver, then spares, each stratified by branch. So "the first 20 validation cases" is a fixed, seeded list.
 - **Case IDs** are opaque: `lbp-` plus the first 10 hex characters of the SHA-256 of `"<seed>:<patient_id>"`. Nothing in an ID says partition, pool or difficulty.
-- **The record.** `data/splits/assignment.v1.json` (committed) holds, for each patient: patient ID, case ID, branch, partition, pool and order. It also holds the seed, the facts file's SHA-256 and the counts. It contains no case text and no labels.
+- **The record.** `data/splits/assignment.v1.json` (committed) holds, for each patient: patient ID, case ID, partition, pool and order. It also holds the seed, the facts file's SHA-256 and the counts. It contains no case text and no labels.
+- **No branch in the record.** The red-flag branch used for stratifying is **not** committed: it predicts the RF, CONS and TX statuses of holdout cases (D-008; Phase 1 review). It was removed from the branch's history on Oct 30. It stays in the git-ignored `data/synthea/output/facts.jsonl`, which holds every patient's facts, holdout included. Treat that file like the holdout: never read it for analysis.
 
   Committing it before any case exists is what shows the assignment came first. *(The partition's location was proposed to Track C in the Phase 1 plan; the runner reads partitions from this file.)*
 

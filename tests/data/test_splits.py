@@ -64,6 +64,8 @@ def test_too_few_patients_or_duplicates_are_refused():
 def test_round_trip_through_the_record(tmp_path):
     a = splits.assign(_cohort())
     path = splits.write(a, "0" * 64, tmp_path / "assignment.json")
-    assert sorted(splits.load(path), key=lambda x: x.patient_id) == sorted(
-        a, key=lambda x: x.patient_id
-    )
+
+    def key(x):
+        return (x.patient_id, x.case_id, x.partition, x.pool, x.order)
+
+    assert sorted(map(key, splits.load(path))) == sorted(map(key, a))

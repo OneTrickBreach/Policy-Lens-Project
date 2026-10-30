@@ -32,7 +32,7 @@ ASSIGNMENT = config.DATA_DIR / "splits" / "assignment.v1.json"
 class Assignment:
     patient_id: str
     case_id: str
-    branch: str
+    branch: str  # used for stratifying; never written to the committed record (D-008)
     partition: str
     pool: str  # gold | silver | spare
     order: int  # position within the partition
@@ -123,7 +123,12 @@ def write(assignments: Sequence[Assignment], facts_sha256: str, path: Path = ASS
         "facts_sha256": facts_sha256,
         "quotas": {p: {"gold": g, "silver": s} for p, (g, s) in QUOTAS.items()},
         "counts": counts,
-        "patients": [a.__dict__ for a in sorted(assignments, key=lambda a: (a.partition, a.order))],
+        "note": "Stratified by red-flag branch; the branch itself is not committed (it "
+        "predicts holdout statuses, D-008).",
+        "patients": [
+            {k: v for k, v in a.__dict__.items() if k != "branch"}
+            for a in sorted(assignments, key=lambda a: (a.partition, a.order))
+        ],
     }
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(record, indent=1) + "\n", encoding="utf-8", newline="\n")
@@ -132,7 +137,7 @@ def write(assignments: Sequence[Assignment], facts_sha256: str, path: Path = ASS
 
 def load(path: Path = ASSIGNMENT) -> list[Assignment]:
     record = json.loads(path.read_text(encoding="utf-8"))
-    return [Assignment(**row) for row in record["patients"]]
+    return [Assignment(branch="", **row) for row in record["patients"]]
 
 
 def main() -> None:

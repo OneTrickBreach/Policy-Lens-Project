@@ -1,0 +1,164 @@
+% Card F3: case decision and documentation request. Storyboard 3 B: "No numbness; worsening
+% weakness in her foot." The "no" is misread, the three readings disagree, and the possible
+% red flag goes to the nurse, never to a records request.
+\bigskip
+\section{Card F3: Case decision and documentation request}\label{sec:f3}
+
+\scoping{\emph{Decision support only, never determinations:} outputs are recommendations to a person: approve, escalate to the nurse, or request records. No candidate has a denial outcome, and every path that goes against a request ends with a person. On synthetic cases, \out{AUTO\_APPROVE} is evaluated as a recommendation. We read the condition as barring automated \emph{adverse} determinations, and that reading still awaits the instructor's confirmation. If auto-approval is ruled out too, the headline becomes escalation quality, by amendment (Contract Clause~6).
+\emph{Synthetic data only:} every candidate is trained, tuned and tested on PolicyLens-LBP: Synthea patients from our low-back-pain module, with notes written by Gemma~4 31B and planted difficulty logged to manifests (Section~\ref{sec:data}).
+\emph{Clinical reviewer:} none is confirmed; case outcomes are derived from criterion labels that follow the rubric (Section~\ref{sec:labels}).}
+
+{\footnotesize\renewcommand{\arraystretch}{1.12}
+\begin{xltabular}{\linewidth}{@{}L{0.95in}Y@{}}
+\toprule
+Field & Entry\\
+\midrule
+\endhead
+\field{1. Feature}{Spec \S2} &
+\textbf{Input:} in the deployed path, F2's verified criterion results and each criterion's type.
+\textbf{Output:} \out{AUTO\_APPROVE}, \out{ESCALATE} or \out{INSUFFICIENT\_DOCUMENTATION}, the last with the undocumented criteria worded as a records request. It also returns a structural confidence score and a Da Vinci PAS-shaped response whose only actions are \emph{certified} and \emph{pended}.
+\textbf{Who acts on it:} the UM nurse works the escalations; the PA coordinator at the ordering practice answers records requests; an auto-approved case goes to no reviewer.
+\textbf{What this card compares:} the outcome depends on how criterion results and confidence are produced. So each candidate produces them its own way from the same chart, and the decision logic is identical in every row: the same tree walk, the same routing, and the same threshold procedure. Under that routing, \out{JUDGMENT} and \out{UNRESOLVABLE} leaves always escalate, and an uncertain red flag escalates, never to a records request (D-021). Every candidate supplies its own uncertainty signal for that rule. This is the comparison against B0 and B1 that specification \S4 promises.\\
+\addlinespace
+\field{2. Task type}{Spec \S2} &
+Classification with abstention (selective classification): one of three outcomes per case, with \out{ESCALATE} as the abstention. Outcomes are derived from criterion-level predictions.\\
+\addlinespace
+\field{3. Architectures compared}{Datasheet; foundation-model policy} &
+\textbf{Baseline: B0, a keyword and rule matcher with no AI.} For each criterion, it applies patterns written from the policy and the rubric to the canonical chart text, with NegEx negation \parencite{chapman2001} and a duration pattern; the matched sentence is the evidence.
+\textbf{Uncertainty:} a red-flag sentence where NegEx's scope is ambiguous, because a negation cue and more than one finding share the sentence, is marked uncertain. This is the rule-based counterpart of conflicting evidence, written from NegEx's known scope limit rather than from slice cases. B0 has no score, so it approves whenever the tree walk does.
+\emph{Why:} a rule engine over the policy's checklist is the simplest automation a plan could deploy, and NegEx is the standard rule for negation in clinical text. B0 is fully inspectable and free. If it does well on clean synthetic notes, that tells us the data is too easy.
+
+\textbf{Classical: logistic regression per criterion.} A multinomial model reads the top-$k$ BM25 sentences for each criterion, with $k$ tuned in $\{3,5\}$. Its features are TF-IDF n-grams, NegEx cue counts, durations converted to weeks against the requirement, and flags from the structured record (for example, a therapy procedure on file). It predicts \out{MET}, \out{NOT\_MET} or \out{NOT\_DOCUMENTED} and trains on silver-train criterion labels. The evidence is the sentence that contributes most, and the confidence is the lowest predicted probability on the approval path.
+\textbf{Uncertainty:} a red-flag criterion whose two most likely classes differ in probability by less than a margin set on validation is marked uncertain.
+\emph{Why:} it is the smaller trained model the foundation-model rule asks for. It runs on a CPU, every outcome traces to weights, and it tests whether the decision needs an LLM at all.
+
+\textbf{Foundation: B1.} BM25 retrieval and Nemotron~3 Super extraction (all criteria per call, three samples), with no reranking and no stage~2. The extractor's stance decides each criterion, and the confidence is the agreement across the three samples.
+\textbf{Uncertainty:} the three samples disagree on a red flag.
+\emph{Why:} it is the simplest LLM pipeline, close to the published approaches of giving an LLM the referral with the guidance \parencite{clackett2026} and of matching criteria one at a time with cited sentences \parencite{jin2024}. It isolates what verification adds.
+
+\textbf{Deep and foundation: PolicyLens.} BM25 and BGE-M3, fused by reciprocal rank and reranked by bge-reranker-v2-m3; Nemotron~3 Super extraction (three samples); stage~1; and stage~2.
+\begin{itemize}
+\item \emph{The verifier} is the one F2's rule selects, so F2 is decided first. F2 chose it on the same dev-test cases, so this row's dev-test numbers may be slightly optimistic; read~\#2 on the holdout is the unbiased check.
+\item \emph{The structural confidence} uses the five components of D-005, each in $[0,1]$: the share of typed criteria, sparse--dense retrieval agreement, agreement across the three samples, every span verified, and the lowest support score. A rule fixed now combines them by taking their minimum, the weakest link. No combiner is trained, because specification \S6 trains only the stage-2 verifier.
+\item \emph{Uncertainty:} conflicting evidence, or the three samples disagree on a red flag.
+\end{itemize}
+\emph{Why:} it is the only candidate that checks that each quote supports its criterion, and, like B1, its confidence sees the readings disagree. Together, that is what catches Storyboard~B.\\
+\addlinespace
+\field{4. Split design}{Datasheet} &
+Section~\ref{sec:splits}'s partitions, with the case as the unit; patients never cross partitions.
+\textbf{Train:} silver-train, for the classical model.
+\textbf{Validation:} the thresholds, the classical model's uncertainty margin, and B0's rule revisions.
+\textbf{Test:} dev-test, with gold and silver reported separately. Case outcomes are derived from criterion labels (D-007). The holdouts never choose between candidates. Read~\#2 certifies the selected candidate's false-approval bound on the silver holdout, and reports it beside B0, B1 and the ablations specification \S4 lists.
+\textbf{Leakage prevented:}
+\begin{itemize}
+\item \emph{by person};
+\item \emph{by source:} near-miss and compound-negation templates are disjoint across partitions, and compound negation appears only in dev-test and holdout, so no trained candidate has seen it;
+\item \emph{by people:} B0's rules and the classical model's features are frozen before their authors label any dev-test case, since rules written from dev-test text would leak the test into the rules.
+\end{itemize}
+No threshold or margin is ever set on dev-test.\\
+\addlinespace
+\field{5. Controlled conditions}{Section~\ref{sec:conditions}} &
+Every candidate uses the same tree~v1, the same tree-walk and routing code, and the same canonical text. The classical model, B1 and PolicyLens share one BM25 configuration.
+B1 and PolicyLens share one extraction prompt, frozen on train and validation cases during extraction work, before this comparison. It counts against neither row's trials, because both use it unchanged.
+\textbf{12 validation trials each:}
+\begin{itemize}
+\item B0: rule-set revisions;
+\item classical: $C$ ${\times}$ class weight ${\times}$ $k$;
+\item B1: retrieval depth and context layout;
+\item PolicyLens: retrieval depth and rerank cut-off. The values chosen also freeze F2's pipeline.
+\end{itemize}
+LLM trials run three samples per case on the 40 gold validation cases, because the confidence and the uncertainty signal need all three.
+\textbf{Threshold}, the same procedure for every scored candidate: the lowest confidence threshold with no false approval on validation.
+\textbf{Seeds:} three bootstrap resamples of the training cases for the classical model; three runs of three samples for B1 and PolicyLens. B0 is deterministic.
+\textbf{Compute budget:}
+\begin{itemize}
+\item B0: at most 0.1 CPU-hours;
+\item classical: at most 1 CPU-hour;
+\item B1: at most 2,500 API calls (1,440 for trials, 240 for the final validation run, 720 for dev-test);
+\item PolicyLens: at most 2,500 API calls, the same split, and 3 GPU-hours.
+\end{itemize}\\
+\addlinespace
+\field{6. Metric and target}{Spec \S4; Storyboard B} &
+\textbf{Coverage at the operating point:} the share of dev-test cases auto-approved, the specification's headline, always reported beside the false-approval rate.
+\textbf{Targets accepted by the originator} (specification \S4): a false-approval Wilson upper bound of at most 5\% on the silver holdout, and escalation precision of at least 0.70. Coverage is reported with its interval.
+The silver holdout can certify the 5\% bound only if at least 73 of its 200 cases auto-approve with no false approval (or 110 with one). So we also report whether each candidate's silver dev-test coverage reaches 37\%.
+\textbf{Why it matches Storyboard~B:} Storyboard~B's error is a misread negation, and it costs in both directions. Read one way, an urgent red-flag patient waits on a records request. Read the other way, a negated red flag approves imaging the policy does not cover, and nobody reviews an auto-approval. So we cap false approvals and red-flag misroutes, and push coverage as high as it goes under that cap, rather than maximizing accuracy.
+\textbf{Also reported:} accuracy per outcome, red-flag false holds (separately), and cost and latency per case.\\
+\addlinespace
+\field{7. Storyboard B slice}{Storyboard B; datasheet} &
+\textbf{Compound-negation red flags:} dev-test cases whose red-flag evidence shares a sentence with a negated finding, in both directions. Either a red flag follows a negation (\enquote{No numbness; worsening weakness in her foot.}), or a negated red flag sits beside a positive finding (\enquote{Worsening back pain; no saddle anesthesia.}).
+\textbf{Slice metric:} correct routing, the share of slice cases whose outcome equals the gold-derived outcome (D-007).
+\begin{itemize}
+\item Where the red-flag criterion's gold label is \out{NEEDS\_JUDGMENT} (conflicting evidence), the gold outcome is \out{ESCALATE}, so a doubtful red flag sent to the nurse counts as correct.
+\item An escalated clear red flag counts as incorrect. It is safe, as in Storyboard~B, but it is still an error.
+\end{itemize}
+\textbf{The two dangerous misroutes are counted separately:}
+\begin{itemize}
+\item a present red flag sent to \out{INSUFFICIENT\_DOCUMENTATION}, which the gate holds at zero;
+\item a negated red flag auto-approved when gold says the case is not approvable.
+\end{itemize}
+\textbf{Datasheet gap} (proposal Appendix~B.3): negation is planted as one short clause, so a \enquote{no} followed by a separate finding in the same sentence never appears. Track~B adds compound-negation templates for the dev-test and holdout template groups only, with at least 30 slice cases in dev-test (gold and silver together).\\
+\addlinespace
+\field{8. Calibration}{Storyboards A, B} &
+Required. The review report shows the confidence and its components, and the confidence decides which cases auto-approve.
+\textbf{Measure:} the ECE of the confidence read as the probability that an auto-approval is correct. It uses 5 equal-mass bins over gold and silver dev-test pooled, because 40 cases per pool are too few for 10 bins. For a score with only a few values, such as B1's agreement across three samples, it is computed per value.
+\textbf{Reported beside it:} AURC, the area under the risk--coverage curve, with risk the false approvals among auto-approved cases \parencite{geifman2017}. AURC measures how well the confidence ranks safe approvals first, not calibration.
+B0 shows no score, so its calibration cell stays empty.\\
+\addlinespace
+\field{9. Error analysis}{Storyboard B} &
+For each candidate, at its median seed by slice routing: every slice misroute, every false approval, and 20 randomly drawn false holds (escalated or records-requested cases whose gold outcome is approvable), on dev-test only.
+Each error is tagged with the stage where it starts (retrieval, extraction, stage~2, aggregation or data) and compared with Ms.~Chen's: did the \enquote{no} cover a second finding, and did the uncertainty signal fire, so the case reached the nurse? New mechanisms become failure-taxonomy entries.\\
+\addlinespace
+\field{10. Decision rule}{Spec \S7; Section~\ref{sec:rules}} &
+Written October~25, before any run, and tightened after the seminar (Section~\ref{sec:since}). The result is recorded in a decision record before holdout read~\#2.
+(a)~\emph{Eligible}, on dev-test, gold and silver each, a candidate must meet all of these:
+\begin{itemize}
+\item no present red flag on the slice sent to \out{INSUFFICIENT\_DOCUMENTATION} (D-021);
+\item no false approval. With 40 cases per pool, that is the only dev-test result compatible with certifying the 5\% bound later;
+\item escalation precision of at least 0.70, as a point estimate;
+\item acceptance criterion~5 (specification \S7). Task B10.1 makes copies of the dev-test cases with the conservative-care record removed; these copies are needed by Week~9. On every copy whose gold-derived outcome is \out{INSUFFICIENT\_DOCUMENTATION}, the outcome is \out{INSUFFICIENT\_DOCUMENTATION}, with that criterion in the missing list;
+\item acceptance criterion~6 holds by construction, because the shared routing code turns every \out{JUDGMENT} and \out{UNRESOLVABLE} leaf into \out{NEEDS\_JUDGMENT}; a test checks it.
+\end{itemize}
+(b)~Eligible candidates whose silver dev-test coverage reaches 37\% are considered first, because only they can certify the 5\% bound on the holdout; the ladder runs over all eligible candidates only if none does. In order (B0, classical, B1, PolicyLens), keep the earliest candidate considered, unless a later one has a higher correct-routing rate on the slice than every earlier one. The test is McNemar's exact test on the same slice cases, gold and silver pooled for power, at each candidate's median seed, $p<0.05$. With about 30 cases, a win needs at least 6 discordant cases all one way.
+(c)~B1 and PolicyLens can be selected only if they also beat both B0 and the classical model on the slice, eligible or not.
+(d)~Ties go to the simpler candidate; coverage never breaks a tie.
+If no eligible candidate reaches 37\%, we select by the ladder alone and report that the 5\% bound cannot be certified.
+Selecting anything other than PolicyLens would change the system specification \S2 describes, and would drop stage~2, which specification \S6 never cuts. That needs a signed amendment (Contract Clause~6), and we would report it as a finding.\\
+\addlinespace
+\field{11. Fallback}{Storyboard B} &
+If no candidate is eligible, narrow the scope: auto-approval is switched off. Every case is escalated, or returned with a records request when only non-red-flag criteria are undocumented; red-flag cases always reach the nurse. The nurse's queue shows the evidence with the note \enquote{decision support only: not approved automatically}. The headline becomes escalation quality and citation accuracy, not coverage. That changes the specification's headline, so we would tell the originator in writing (Contract Clause~4), and amend the contract if it lasted to the final report (Clause~6).\\
+\addlinespace
+\field{12. Technical debt}{\textcite{sculley2015}} &
+\textbf{Entanglement:} the outcome depends on the tree (F1), the extractor and verifier (F2), and five confidence signals. Changing any one of them moves coverage and false approvals, so the threshold is chosen again on validation after every upstream change. Every decision carries its provenance: tree version, model IDs and prompt versions.
+\textbf{No correction cascade:} the confidence is a fixed weakest-link rule, not a model trained on F2's outputs. Improving the verifier therefore cannot quietly break a combiner tuned to its old scores.
+\textbf{Consumers:} the PAS mapping, the review report and the nurse's queue, the records requests sent to practices, and the evaluation harness. Undeclared: anyone who reads the auto-approval rate as a performance target; in a real plan, also payment systems and provider portals.
+\textbf{Overrides and feedback:} auto-approved cases are never reviewed, so they never produce labels. If overrides on escalated cases were used to tune the threshold or train any model, it would learn only from cases it already doubted (a hidden feedback loop). So overrides become tests only, and a deployment would audit a random sample of auto-approvals instead. Records requests also teach practices what to write: boilerplate such as \enquote{four weeks of conservative management} would start to pass without the care behind it, so the system would shape its own future input.
+\textbf{Data dependencies:} the threshold is set on synthetic charts written by Gemma, and the extractor is a free API model.
+\textbf{Changes in the world:} real, fragmented charts; an LCD revision; or new request formats under CMS-0057-F's prior-authorization API rules, which generally apply from January~2027.\\
+\addlinespace
+\field{Labels}{Handout: own labels} &
+\textbf{Who:} all three of us, against the rubric.
+\textbf{How many:} criterion labels for the 40 gold validation and 40 gold dev-test cases, about 8--10 per case. Case outcomes are derived from them, and silver outcomes from the manifests.
+\textbf{Disagreement:} Cohen's $\kappa$ per criterion on the 30 shared validation cases; resolved through the rubric (Section~\ref{sec:labels}).\\
+\bottomrule
+\end{xltabular}}\addtocounter{table}{-1}
+
+\noindent\begin{minipage}{\linewidth}
+\captionof{table}{Comparison table, F3. Rows, columns, units and the decision rule (field~10) are fixed; cells are filled in Weeks~8 and~9. Gold and silver dev-test are reported separately in each cell.}
+\label{tab:f3}
+\scriptsize\renewcommand{\arraystretch}{1.15}
+\begin{tabularx}{\linewidth}{@{}L{1.4in}CCCCCCCC@{}}
+\toprule
+Architecture (row owner) & Coverage at the operating point (share) & Slice: correct routing (share; misroutes) & Spread across seeds (SD of coverage) & Calibra\-tion: ECE (AURC beside) & Gate: false approvals; esc.\ precision; D-021; criterion~5 & Training cost (GPU-h; CPU-h; API calls) & Inference latency (s per case, median) & Inspect\-ability (1--3)\\
+\midrule
+Baseline: B0 keyword and rule matcher (Teja)& \rowgap & & & & & & & \\
+\cmidrule[0.2pt]{1-9}
+Classical: logistic regression per criterion (Devadarshini)& \rowgap & & & & & & & \\
+\cmidrule[0.2pt]{1-9}
+Foundation: B1, BM25 + Nemotron, no verification (Ishan)& \rowgap & & & & & & & \\
+\cmidrule[0.2pt]{1-9}
+Deep and foundation: PolicyLens (Ishan)& \rowgap & & & & & & & \\
+\bottomrule
+\end{tabularx}
+\par\smallskip{\scriptsize B0 is deterministic (spread zero) and shows no score (no calibration). Latency covers the whole case on the team's compute laptop; LLM rows include the network. Ishan owns both LLM rows, so the dev-test run uses configurations committed beforehand, and its metrics are reviewed by Teja or Devadarshini; no owner merges their own result.}
+\end{minipage}

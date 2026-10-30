@@ -1,0 +1,123 @@
+% Person-with-AI check, roles, changes from earlier documents, changes since the seminar,
+% and the decision records the cards cite.
+\bigskip
+\section{Person-with-AI check, planned for F2}\label{sec:person}
+\textbf{Question:} does a reviewer decide criteria better with F2's evidence view than with the chart and the policy alone? The check is planned now and run in Week~9.
+\begin{itemize}
+\item \lead{Participants.} Four classmates from outside the team, acting as UM nurses, each after a one-paragraph consent script; eight if we can recruit them. We record only an anonymous code (P1--P8), their answers and their times. They are not nurses, and that limits what the result can mean.
+\item \lead{Materials.} Six validation cases (never dev-test or holdout), split into two sets of three. Each case has three target criteria, including one planted near-miss and one negation.
+\item \lead{Conditions.} \emph{Without AI:} the chart and the policy text. \emph{With AI:} the review-report mock-up (task A8.2), which shows each clause beside its highlighted quote, \enquote{quote found} and \enquote{supports the criterion} as separate checks, and the score.
+One with-AI case shows a real verifier error taken from validation, so we see whether the participant catches it, as the nurse does in Storyboard~2~B. The planted error is disclosed when the session ends.
+\item \lead{Design.} Within subjects. Each participant reviews one set with AI and the other without. Four participants cover the four combinations of which set gets the AI view and which condition comes first, so every case is seen both ways, equally often.
+\item \lead{Measures.} Accuracy on the target criteria against gold (the near-miss criteria first), minutes per case, and whether the planted verifier error was caught.
+\item \lead{What counts as better:} higher accuracy with the evidence view, in no more time. With four to eight people we report counts, not significance.
+\item \lead{Owner:} Teja, who owns the review report; all three of us run the sessions.
+\end{itemize}
+
+\section{Roles}\label{sec:roles}
+Each member owns at least one row in every table; Ishan owns both deep-or-foundation rows on F2 and F3. A row owner chooses the specific model, builds it in Weeks~8 and~9, and reports its results. The team as a whole owns the partitions, the metrics, the Storyboard~B slices and the decision rules, so no row owner can change them alone. No one merges their own row's results: another member reviews them.
+
+\begin{table}[ht]
+\centering\footnotesize
+\caption{Row owners. Ishan's deep and foundation rows run on the team's compute laptop.}
+\label{tab:owners}
+\begin{tabularx}{\linewidth}{@{}L{1.4in}YYY@{}}
+\toprule
+Card & Baseline row & Classical row & Deep or foundation row\\
+\midrule
+F1 Criteria-tree drafting & Ishan: rule-based transcription & Devadarshini: logistic regression & Teja: Nemotron~3 Super draft\\
+F2 Evidence citation (presented) & Teja: zero-shot NLI & Devadarshini: logistic regression & Ishan: fine-tuned DeBERTa-v3-base; Inkling Small judge\\
+F3 Case decision & Teja: B0 rules & Devadarshini: logistic regression & Ishan: B1; PolicyLens\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Changes from earlier documents}\label{sec:changes}
+The handout asks each card to say where it disagrees with an earlier document, which one changed, and why. \emph{Spec} is the signed specification (Appendix~A of our Development Contract); \emph{PLAN} is our internal project plan; D-numbers are our decision records (Appendix~\ref{app:decisions}). None of these changes alters an acceptance criterion. Three move a specification date or extend one of its rules (baseline numbers, schedule, advisory mode), and the originator is told of them in writing (Contract Clause~4). Any change to a deliverable goes through a signed amendment first (Clause~6).
+
+{\footnotesize\renewcommand{\arraystretch}{1.1}
+\begin{xltabular}{\linewidth}{@{}L{0.95in}L{1.65in}YL{1.45in}@{}}
+\toprule
+Topic & Earlier document said & The cards say & Why\\
+\midrule
+\endhead
+Partitions & PLAN \S9.4 and datasheet B.2: dev and holdout only & Each dev pool is divided, by patient, into train, validation and dev-test (Section~\ref{sec:splits}); the holdouts are unchanged & A test set used once, and error analysis we are allowed to look at (D-008)\\
+\addlinespace
+Classical candidates & Spec \S2 names the DeBERTa-v3 verifiers and the Inkling judge; spec \S6: only the stage-2 verifier is trained & A logistic regression on every card & The handout requires a classical row. They are experiment arms; selecting one needs an amendment\\
+\addlinespace
+Baselines & Spec \S4: B0 and B1 are the benchmark's baselines & B0 and B1 are rows of F3; F2's baseline is the off-the-shelf NLI model; F1's is rule-based transcription & Each feature needs the simplest method a practitioner would deploy for its own output\\
+\addlinespace
+Choosing on the holdout & D-008: two holdout reads & Candidates are chosen on dev-test, once. The holdouts never choose: read \#2 reports the selected candidate beside B0, B1 and the ablations spec \S4 lists & Choosing on the holdout would bias the numbers reported from it\\
+\addlinespace
+Baseline numbers & Spec \S5: B0 and B1 measured on dev by Oct~27, the midpoint gate & Baseline rows filled by Nov~3 (Week~8), from a pipeline that runs end to end & The course places the baseline in Week~8. The Oct~27 gate was missed. Spec \S6's scope-cut ladder would cut first the criteria (10 to 6), then the gold set (120 to 80). The team, the originator included, chose to keep full scope and recover the schedule instead, and records this in writing (Contract Clause~4). A later cut would change only counts, never a rule\\
+\addlinespace
+Schedule & Spec \S5: aggregation, confidence, the operating point and the fine-tuned verifier by Nov~17 & Needed by Nov~10, for the Week~9 tables & The course fills every row in Week~9\\
+\addlinespace
+Development runs & PLAN \S11.2: a CI subset of 20 gold-dev cases, and full runs twice a week from Week~8 & Train and validation cases only, until Week~9 & Dev-test stays unread until it is scored\\
+\addlinespace
+Advisory mode & Spec \S2: stage~2 becomes advisory if it disagrees with gold on more than 10\% of spans & Also if no verifier passes the recall or calibration gate (F2, field~11) & A verifier that fails those cannot gate approvals; the originator is told in writing\\
+\addlinespace
+Row ownership & PLAN \S4: Track~C owns baselines, training and evaluation & At least one row per member on every card (Section~\ref{sec:roles}) & The handout's roles\\
+\addlinespace
+Compound negation & Datasheet B.3: negation is one short clause & Compound-negation templates, in dev-test and holdout only & F3's slice (Storyboard~3~B)\\
+\addlinespace
+Conservative care & Datasheet B.3: mostly physical-therapy referrals & Care without therapy planted in every partition & F1's check (Storyboard~1~B)\\
+\addlinespace
+Generator input & Not stated & The note generator never sees claim text & Claim wording would leak into the notes (F1, field~12)\\
+\addlinespace
+Calibration & Spec \S4 lists no calibration measure & ECE for F2 and F3, Brier for F2; AURC beside F3's ECE & The nurse sees these scores; reporting more needs no amendment\\
+\addlinespace
+F1 target & Spec \S4 sets none & Accepted by the originator on Oct~26: zero dangerous typing errors and a faithful-leaf rate ${\geq}\,0.80$ & A card states a target; this one is for the experiment, not a contract acceptance criterion\\
+\addlinespace
+Person-with-AI check & Not planned & A Week~9 walkthrough for F2 (Section~\ref{sec:person}) & The handout requires one\\
+\bottomrule
+\end{xltabular}}\addtocounter{table}{-1}
+
+\section{Changes since the seminar}\label{sec:since}
+No changes were requested in class on October~27. Before submitting, we reviewed the cards against the handout and the specification and tightened the following. Each change is a correction, not a response to results: no experiment has run.
+
+{\footnotesize\renewcommand{\arraystretch}{1.1}
+\begin{xltabular}{\linewidth}{@{}L{0.55in}YL{2.3in}@{}}
+\toprule
+Card & What changed & Why\\
+\midrule
+\endhead
+F2 & The precision gate is now a Wilson lower bound of at least 0.95 (it was a point estimate of 0.95). It is measured on the spans the frozen pipeline returns, with unmatched spans counted as unconfirmed, rather than on labeled pairs alone & A point estimate of 0.95 cannot pass read~\#1's interval test. Labeled pairs alone would overstate precision, and labeling pipeline output would mean looking at the holdout\\
+\addlinespace
+F2 & The slice is one pair per planted near-miss span, labeled in a new blind second pass. Inkling's few-shot examples now come from silver-train & First-pass labelers can skip planted spans, and examples drawn from validation would leak into validation scores\\
+\addlinespace
+F2 & Inkling must beat both smaller trained models on the slice & A stricter reading of the handout's foundation-model rule, which names one smaller trained model\\
+\addlinespace
+F3 & The slice metric is correct routing (it was a count of misroutes), and coverage no longer breaks ties & Misroute counts would mostly tie at zero, which would have let coverage, an overall metric, decide\\
+\addlinespace
+F3 & The gate requires no dev-test false approval (it allowed 5\%), plus acceptance criteria~5 and~6 & A 5\% point estimate on 40 cases cannot certify the 5\% bound later, and the rule must draw on spec \S7\\
+\addlinespace
+F3 & B0 and the logistic regression have an uncertainty signal for red-flag routing & Without one, neither could send a doubtful red flag to the nurse, so the comparison was biased against them\\
+\addlinespace
+F3 & PolicyLens's confidence is a fixed weakest-link rule, not a combiner fitted on silver-train. Candidates that can certify the 5\% bound are considered first. The acceptance-criterion-5 gate covers only copies whose gold outcome is a records request & A combiner fitted on the verifier's own training scores would be miscalibrated, and spec \S6 trains only the verifier. Choosing a candidate that cannot certify the target would waste the holdout\\
+\addlinespace
+F1 & The slice counts omitted leaves, and the accepted target is in the gate. Nemotron's tuning prompts see only validation text. The amendment a non-LLM drafter would need is stated & Before, the verbatim candidates had no scope errors by construction, so Nemotron could never be selected\\
+\addlinespace
+All & Budgets now cover the protocol: F2's LLM trials use one sample per case; F3's use three, on gold validation, at up to 2,500 calls per LLM row (B1 was 1,500). Every card states how its synthetic data is generated and carries its own labeling items. The injection mix is described as a stress mix. Development runs avoid dev-test & The earlier budgets did not add up, and the handout asks for these items on every card\\
+\bottomrule
+\end{xltabular}}\addtocounter{table}{-1}
+
+\appendix
+\renewcommand{\thesection}{\Alph{section}}
+\section{Decision records cited}\label{app:decisions}
+{\footnotesize\renewcommand{\arraystretch}{1.08}
+\begin{tabularx}{\linewidth}{@{}L{0.5in}Y@{}}
+\toprule
+Record & Decision\\
+\midrule
+D-001 & No denial outcome exists anywhere; only a plan physician may deny\\
+D-005 & Confidence is structural (criterion types, retrieval agreement, sample agreement, stage-2 scores), never a model's self-report\\
+D-007 & Labels are per criterion, never per case; case outcomes are derived from criterion labels\\
+D-008 & The holdouts are read twice, by a person: read \#1 (by Nov~10) for retrieval and citation, read \#2 (by Dec~1) for the reported numbers\\
+D-009 & Stage~2 sees only the claim and the span with a little context, never the retriever's reasoning\\
+D-010 & The note generator (Google's Gemma) and the pipeline's models come from different model families\\
+D-014 & The policy source is Medicare LCD L34220; commercial guidelines are never sent to a model\\
+D-021 & A clearly documented red flag approves at once; an uncertain one goes to the nurse, never to a records request\\
+D-022 & \enquote{Never determinations} is read as no automated adverse determinations; awaiting the instructor's confirmation\\
+\bottomrule
+\end{tabularx}}

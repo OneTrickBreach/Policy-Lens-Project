@@ -1,0 +1,64 @@
+# Labeling sheets (B6.5)
+
+`policylens/labels/sheets.py` exports what a person needs to label a case against the tree, and imports the filled sheet as `GoldLabel`s. Labels come from people (D-007, D-020): nothing here suggests, pre-fills or checks a label's judgment, only its form.
+
+```bash
+uv run python -m policylens.labels.sheets export --cases data/cases/dev/validation.jsonl --tree <tree.json> --out <dir> [--case-ids ...]
+uv run python -m policylens.labels.sheets import --cases ... --tree ... --sheet <file.csv> --annotator <handle> --labeled-on 2026-11-01 --out data/gold/dev.jsonl
+```
+
+## Export (blind)
+
+For each case, two files:
+- **`<case_id>.md`, the chart.** Every document with its ID, kind and source, and its text exactly as stored. That's every rendered FHIR document and every note, in case order.
+- **`<case_id>.csv`, the sheet.** One row per leaf criterion, with these columns:
+
+  `case_id, criterion_id, criterion_text, status, document_id, quote, start_char, stance, support, notes`
+
+  Only the first three are filled in. A criterion with more than one span gets one row per span, with its status repeated.
+
+**Blindness (labeling guide §2).** A sheet never contains a manifest, a planted span, a template ID, an injection or an intended status, and its case files carry none either. A test checks the exported text for every such field name.
+
+## Import
+
+**One `GoldLabel` per (case, leaf criterion).** Annotator and date come from the command line, and annotator handles are short team handles, never names (guide §1).
+
+**Every row is checked, and every problem is reported together with its row number.** Nothing is written unless the whole sheet passes:
+- **IDs.** The case is in `--cases`, and the criterion is a leaf of the tree. Every leaf of every case on the sheet is labeled.
+- **Status** is one of the four, and the same on every row of a criterion.
+- **Spans.**
+  - The quote is copied exactly: whitespace and punctuation count.
+  - It must occur in the named document. With `start_char` the span is exactly there, and must match. Without it, a quote that occurs more than once is an error, so the labeler adds `start_char`.
+  - The span is built with `Document.span` and checked with `policylens.verify.span.check_label`.
+- **Stance and support.**
+  - Stance is `SUPPORTS` or `REFUTES`; support is `ENTAILED` or `NOT_ENTAILED`.
+  - `CONTRADICTED` is refused in gold v0 (guide §4).
+- **Status against evidence** (guide §3):
+
+  | Status | Needs | Must not have |
+  |---|---|---|
+  | `MET` | ≥ 1 `SUPPORTS`/`ENTAILED` | any `REFUTES`/`ENTAILED` |
+  | `NOT_MET` | ≥ 1 `REFUTES`/`ENTAILED` | any `SUPPORTS`/`ENTAILED` |
+  | `NOT_DOCUMENTED` | — | any `ENTAILED` span |
+
+- **`NEEDS_JUDGMENT`** needs a note, unless the leaf is typed `JUDGMENT` or `UNRESOLVABLE`.
+- **Split.** A holdout case is refused. Holdout labels are written only by a labeling session a person runs, to the guarded path in `policylens.config`.
+
+**Output.** Labels are merged into the output file, keyed by (case, criterion, annotator), so several annotators per case are kept (B7.2) and a re-import replaces only that annotator's labels. The file is sorted for stable diffs.
+
+## Tests
+
+On the pipeline fixture's tree and cases, plus generated-shape cases:
+- **Round trip:** export, fill in, import, giving the same `GoldLabel`s.
+- **Refused, each with its row number:**
+  - an inexact quote;
+  - an ambiguous quote without `start_char`;
+  - a missing leaf;
+  - an unknown criterion;
+  - mixed statuses for one criterion;
+  - each status/evidence violation;
+  - `CONTRADICTED`;
+  - `NEEDS_JUDGMENT` without a note on an automatable leaf;
+  - a holdout case.
+- **Blindness:** no manifest field names in any exported file.
+- **Merging:** two annotators' labels for the same case both survive.

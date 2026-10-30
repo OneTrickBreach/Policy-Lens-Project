@@ -1,0 +1,162 @@
+% Card F2: evidence citation with two-stage verification. PRESENTED IN CLASS (Oct 27).
+% Storyboard 2 B: Mr. Park's note says "started physical therapy last week"; the verifier
+% leans "proves the rule", but its score is low, so the case goes to the nurse.
+\bigskip
+\section{\texorpdfstring{Card F2: Evidence citation with two-stage verification\enspace\presented}{Card F2: Evidence citation with two-stage verification (presented in class)}}\label{sec:f2}
+
+\scoping{\emph{Decision support only, never determinations:} verdicts are evidence shown to the nurse. No verdict denies anything, and the nurse can override every criterion.
+\emph{Synthetic data only:} every candidate is trained, tuned and tested on PolicyLens-LBP: Synthea patients from our low-back-pain module, with notes written by Gemma~4 31B and planted difficulty logged to manifests (Section~\ref{sec:data}).
+\emph{Clinical reviewer:} none is confirmed; support labels follow the per-criterion rubric (Section~\ref{sec:labels}).}
+
+{\footnotesize\renewcommand{\arraystretch}{1.12}
+\begin{xltabular}{\linewidth}{@{}L{0.95in}Y@{}}
+\toprule
+Field & Entry\\
+\midrule
+\endhead
+\field{1. Feature}{Spec \S2} &
+\textbf{Input:} one PA request (a Synthea record rendered as canonical text, plus 1--3 generated notes) and the frozen criteria tree.
+\textbf{Output:} for each criterion, verbatim chart quotes with document ID and offsets. Each quote has a stance (supports or refutes), a stage-1 result (the quote is word for word in this patient's chart), and a stage-2 verdict (\out{ENTAILED}, \out{NOT\_ENTAILED} or \out{CONTRADICTED}) with a support score.
+\textbf{Who acts on it:} the UM nurse, on an escalated case. The nurse reads each policy clause beside its highlighted quote, sees \enquote{quote found} and \enquote{supports the criterion} as separate checks with the score, and can override any criterion; overrides are logged. Section~\ref{sec:person} plans the check that the nurse decides better with this view.
+\textbf{What this card compares:} the stage-2 support verifier, the part that fails in Storyboard~B and the only model we train. Retrieval, extraction and stage~1 are frozen and identical for every candidate, so a difference in the table comes from the verifier. They are frozen at the retrieval depth and rerank cut-off that F3's validation trials choose for PolicyLens, so F2 is run after those trials. Stage~2 sees only the claim and the span with its context, never the retriever's reasoning (D-009).\\
+\addlinespace
+\field{2. Task type}{Spec \S2} &
+Classification: one of three verdicts for a (claim, span in context, stance) pair, with a score between 0 and 1.\\
+\addlinespace
+\field{3. Architectures compared}{Datasheet; foundation-model policy} &
+\textbf{Baseline: zero-shot NLI,} \texttt{\footnotesize MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli} \parencite{laurer2022}, off the shelf. The premise is the span with its sentence context; the hypothesis is the claim, or its negation for a refuting span.
+\emph{Why:} checking support with an off-the-shelf NLI model is how citation-quality work does it (ALCE; \cite{gao2023}), so it is what a competent practitioner would deploy first. Its three classes map one to one onto our verdicts, and it runs on our 12~GB laptop GPU, so no chart text leaves the machine.
+
+\textbf{Classical: logistic regression.} An L2-regularized multinomial model on pair features: claim--span TF-IDF cosine and word overlap; a NegEx negation cue and its scope \parencite{chapman2001}; any duration in the span, converted to weeks, minus the duration the claim requires; onset words, from a list built from the train templates only; and the stance.
+\emph{Why:} our datasheet plants negation, vague durations and near-misses as short surface patterns, which such features can capture. Every verdict traces to a few readable weights, and it trains in minutes on a CPU. It is one of the two smaller trained models the foundation-model rule compares against.
+
+\textbf{Deep: DeBERTa-v3-base, fine-tuned} \parencite{he2023}, starting from the NLI checkpoint \texttt{\footnotesize MoritzLaurer/DeBERTa-v3-base-mnli-fever-anli}. It gets one linear head and class-weighted cross-entropy.
+\emph{Why:} small fine-tuned checkers match LLM judges at a fraction of the cost \parencite{tang2024,yue2023}. At 184M parameters it fully fine-tunes in bf16 on our GPU, and it learns from the text itself rather than through hand-built features.
+
+\textbf{Foundation: Thinking Machines Inkling Small} through OpenRouter, on its free endpoint (the exact model ID is recorded at the first call). A judge prompt, zero-shot or with a few examples drawn from silver-train, takes all of a case's pairs in one call. Its score is the share of three samples that return \out{ENTAILED}, never a confidence the model reports about itself (D-005).
+\emph{Why:} it is a third model family, apart from the note generator (Gemma) and the extractor (Nemotron) (D-010). It tests whether a general LLM reads durations and the scope of a negation better than small trained models do. It is free, but rate-capped, it may log prompts (we send synthetic text only), and it can be retired.\\
+\addlinespace
+\field{4. Split design}{Datasheet} &
+Section~\ref{sec:splits}'s partitions.
+\textbf{Train:} silver-train pairs, labeled from the manifests, for the two learned candidates. Each planted support or refutation is \out{ENTAILED} with its own stance and \out{CONTRADICTED} with the opposite stance; near-miss and distractor spans are \out{NOT\_ENTAILED} with either stance. A sample of hard negatives mined by retrieval from the same cases is added.
+\textbf{Validation:} the support labels of the 40 gold validation cases, plus silver-validation pairs.
+\textbf{Test:} two item sets on dev-test, both judged against hand labels.
+\begin{itemize}
+\item \emph{Pipeline spans:} every stage-1-verified quote that the frozen retrieval and extraction return for the 40 gold dev-test cases. These are the overall metric. A span matches a hand-labeled or planted span when it shares at least 50\% of their union; a span that matches none counts as unconfirmed. The precision is therefore conservative, and it is computed the same way on the holdout, where no one labels pipeline output.
+\item \emph{Slice pairs:} the planted near-misses (field~7).
+\end{itemize}
+Silver dev-test is reported separately.
+\textbf{Leakage prevented:}
+\begin{itemize}
+\item \emph{by person:} a patient's history is copied forward across notes, so a random split by pair would put the same sentence in train and test;
+\item \emph{by source:} near-miss and negation templates are disjoint across train, validation, dev-test and holdout, so no verifier is tested on a phrasing it trained or was tuned on, and no verifier shares the generator's model family;
+\item \emph{by people:} each row owner freezes their features, prompts and settings before labeling any dev-test case, and few-shot examples come from silver-train, never from labeled partitions.
+\end{itemize}
+Training uses silver labels only, so the gold test also measures how labels that record the generator's intent carry over to hand labels, the gap behind this Storyboard~B.\\
+\addlinespace
+\field{5. Controlled conditions}{Section~\ref{sec:conditions}} &
+Every candidate sees the same pairs with the same context (the span's sentence plus one sentence on either side, from the pinned renderer), the same verdict mapping and the same metric code.
+\textbf{12 validation trials each:}
+\begin{itemize}
+\item baseline: 3 hypothesis templates ${\times}$ 2 context widths ${\times}$ 2 verdict mappings (whether a low-margin entailment counts as \out{NOT\_ENTAILED});
+\item classical: $C\in\{0.1,1,10\}$ ${\times}$ class weight $\{$none, balanced$\}$ ${\times}$ n-grams $\{1,\,1\text{--}2\}$;
+\item deep: learning rate $\{1,2,3\}\times10^{-5}$ ${\times}$ class weighting $\{$on, off$\}$ ${\times}$ $\{3,5\}$ epochs, with early stopping on validation macro-F1;
+\item foundation: 12 prompt versions (the wording, and 0, 3 or 6 examples from silver-train), scored with one sample per case.
+\end{itemize}
+Platt scaling is then fit on validation for all four.
+\textbf{Seeds:} three training seeds for the deep model; for the classical model, three seeds for the hard-negative sample; three runs of three samples for the foundation model. Baseline inference is deterministic, so its spread is zero by construction.
+\textbf{Compute budget:} classical, at most 1 CPU-hour; baseline, at most 1 GPU-hour; deep, at most 8 GPU-hours. The foundation model gets at most 2,000 API calls:
+\begin{itemize}
+\item 960 for the trials (12 $\times$ 80 validation cases);
+\item 240 for the final validation run;
+\item 720 for dev-test (3 runs $\times$ 3 samples $\times$ 80 cases).
+\end{itemize}\\
+\addlinespace
+\field{6. Metric and target}{Spec \S4; Storyboard B} &
+\textbf{Support precision} (specification \S4): the share of \out{ENTAILED} verdicts on the pipeline spans that gold confirms.
+\textbf{Target:} at least 0.95, accepted by the originator. A target counts as met only if the whole Wilson interval clears it.
+\textbf{Why it matches Storyboard~B:} in Storyboard~B the verifier leans \enquote{proves} on \enquote{started physical therapy last week}.
+\begin{itemize}
+\item A wrong \out{ENTAILED} makes a criterion \out{MET}, and an auto-approved case reaches no reviewer, so it becomes a false approval nobody sees.
+\item A wrong \out{NOT\_ENTAILED} sends the case to a person instead: the nurse, or a records request the practice must answer, when it removes a criterion's only support. That costs time, but a person sees it.
+\end{itemize}
+So we score the precision of \out{ENTAILED}, not accuracy.
+\textbf{Also reported:} support recall, macro-F1 over the three verdicts, refuting-citation precision, and disagreement with the gold support labels.
+\textbf{Evidence recall} (target ${\geq}\,0.85$) belongs to the frozen retrieval and extraction, so it is the same for every row; it is reported once, above the table.\\
+\addlinespace
+\field{7. Storyboard B slice}{Storyboard B; datasheet; spec \S7} &
+\textbf{Near-miss:} one pair per near-miss span planted in the gold dev-test cases, all from the dev-test template group. Each pair takes the supporting stance the near-miss invites. Its label is the blind pass's judgment of whether the span proves the claim (Section~\ref{sec:labels}).
+\textbf{Slice metric:} the near-miss catch rate, the share of these pairs not judged \out{ENTAILED}. This is acceptance criterion~4 (specification \S7: a planted near-miss leaves its criterion not \out{MET}), measured at scale.
+\textbf{Also reported on the slice:}
+\begin{itemize}
+\item how many wrong \out{ENTAILED} verdicts still score below 0.5 after calibration. This is the safety net Storyboard~B shows (the low score sent Mr.~Park's case to the nurse). It is reported, and it plays no part in the rule.
+\end{itemize}
+\textbf{Datasheet gap} (proposal Appendix~B.2): silver labels record what the generator meant, not what it wrote. Where a near-miss was labeled as support, a trained verifier learns to lean \enquote{proves}. So the slice is scored on hand labels, and silver--gold disagreement on slice pairs is reported.
+\textbf{Size:} Track~B plants at least 40 near-miss spans in the gold dev-test cases.\\
+\addlinespace
+\field{8. Calibration}{Storyboards A, B} &
+Required. The nurse sees the support score (Storyboard~B: \enquote{score 0.41, low}), and F3's confidence uses the lowest score on the approval path.
+\textbf{Measures:} expected calibration error (ECE) of the \out{ENTAILED} probability, with a reliability diagram, plus the Brier score \parencite{guo2017}. Both are measured on dev-test after the Platt scaling fit on validation.
+ECE uses 10 equal-mass bins for continuous scores. Inkling's score takes only four values (0, 1/3, 2/3, 1), so its ECE is computed per value.\\
+\addlinespace
+\field{9. Error analysis}{Storyboard B} &
+For each candidate, at its median seed by slice catch rate: every slice error (a near-miss judged \out{ENTAILED}), and 20 randomly drawn wrong \out{ENTAILED} verdicts among the pipeline spans (all of them, if there are fewer). These come from dev-test only, never the holdout.
+Two team members tag each error:
+\begin{itemize}
+\item \emph{Storyboard~B's mechanism:} the right concept, but an onset or a duration short of the requirement, as with Mr.~Park;
+\item \emph{negation scope};
+\item \emph{label error:} the generator actually wrote real support;
+\item \emph{new}.
+\end{itemize}
+We compare the tag counts across candidates, and each new mechanism becomes an entry in the failure taxonomy.\\
+\addlinespace
+\field{10. Decision rule}{Spec \S7; Section~\ref{sec:rules}} &
+Written October~25, before any run, and tightened after the seminar (Section~\ref{sec:since}). The result is recorded in a decision record before holdout read~\#1.
+(a)~\emph{Eligible}, on the gold dev-test pipeline spans, a candidate must meet four conditions:
+\begin{itemize}
+\item support precision with a Wilson lower bound ${\geq}\,0.95$, the form read~\#1 will test;
+\item disagreement with the gold support labels ${\leq}\,10\%$ (specification \S2's trigger for advisory mode);
+\item support recall ${\geq}\,0.80$, a team floor: below it, true support is rejected so often that approvals collapse into escalations;
+\item ECE ${\leq}\,0.10$.
+\end{itemize}
+(b)~In order (baseline, classical, deep, foundation), keep the earliest eligible candidate, unless a later one catches more near-misses on the slice than every earlier eligible one. The test is McNemar's exact test on the same pairs, at each candidate's median seed, $p<0.05$. With about 40 pairs, a win needs at least 6 discordant pairs all one way, or 8 to~1, or 10 to~2.
+(c)~Inkling can be selected only if it also beats the zero-shot baseline and both smaller trained models (the logistic regression and the fine-tuned DeBERTa) on the slice, by the same test, eligible or not.
+(d)~Ties go to the simpler candidate.
+Selecting the logistic regression would add a verifier the specification does not name, so it needs a signed amendment (Contract Clause~6) before it gates approvals.\\
+\addlinespace
+\field{11. Fallback}{Storyboard B} &
+If no candidate is eligible, stage~2 becomes advisory: it can force an escalation, never an approval. The candidate with the highest near-miss catch rate runs as a veto. The nurse sees its verdict and score with a warning, \enquote{support check not validated: read the sentence}, and no case auto-approves on its word. In practice this turns auto-approval off until a verifier qualifies, and we report escalation quality instead of coverage.
+If the cause is disagreement above 10\%, this is specification \S2's own rule. If a candidate fails only on recall or calibration, extending advisory mode to it is our choice, and we tell the originator in writing (Contract Clause~4).\\
+\addlinespace
+\field{12. Technical debt}{\textcite{sculley2015}} &
+\textbf{Shared inputs:} claims come from F1, so rewording one claim changes every verdict on that criterion (entanglement); every result therefore carries the tree version. Spans come from our retriever and from Nemotron, an external model that can change or be retired without notice (an unstable data dependency): model IDs are recorded and outputs cached. Context comes from the versioned FHIR renderer.
+\textbf{Consumers:} F3 counts a criterion \out{MET} only on \out{ENTAILED}, uses the lowest support score as a confidence component, and sets its threshold on this score's distribution. So changing the verifier silently moves F3's operating point, and any verifier change forces F3's threshold to be chosen again. The review report shows the verdict and the score, and the evaluation harness computes support precision from them. An undeclared consumer would be anything that compares raw scores across verifiers as if they were the same probability; the model card states what the score means for the selected verifier.
+\textbf{Overrides and feedback:} the nurse's overrides are logged, and become regression tests the next verifier must pass, never training labels. Only escalated cases reach a person, so training on overrides would teach the verifier only from cases it already doubted, while its confident mistakes, which auto-approve, would never be seen (a hidden feedback loop). Training labels come only from manifests and gold labels. The near-miss template catalog is frozen before the comparison, so what we learn about the verifier's errors cannot reshape its test.
+\textbf{Changes in the world that would void the Week~9 results:} real charts (outside-clinic records, scanned faxes, shorthand), a new LCD version, or a retired free model.\\
+\addlinespace
+\field{Labels}{Handout: own labels} &
+\textbf{Who:} all three of us, against the rubric.
+\textbf{How many:} the support labels of the 40 gold validation and 40 gold dev-test cases, covering the evidence labelers find and, through the blind pass, every planted span. Silver spans take their labels from the manifests.
+\textbf{Disagreement:} Cohen's $\kappa$ on support labels over the 30 shared validation cases; resolved through the rubric (Section~\ref{sec:labels}).\\
+\bottomrule
+\end{xltabular}}\addtocounter{table}{-1}
+
+\noindent\begin{minipage}{\linewidth}
+\captionof{table}{Comparison table, F2. Rows, columns, units and the decision rule (field~10) are fixed; cells are filled in Weeks~8 and~9. Both metrics are on gold dev-test, with silver reported beside them; evidence recall, the same for every row, is reported once above the table.}
+\label{tab:f2}
+\scriptsize\renewcommand{\arraystretch}{1.15}
+\begin{tabularx}{\linewidth}{@{}L{1.45in}CCCCCCCC@{}}
+\toprule
+Architecture (row owner) & Support precision on pipeline spans (share) & Slice: near-miss catch rate (share) & Spread across seeds (SD of both) & Calibra\-tion: ECE; Brier & Gate: support recall; disagree\-ment & Training cost (GPU-h; CPU-h; API calls) & Inference latency (ms per pair, median) & Inspect\-ability (1--3)\\
+\midrule
+Baseline: zero-shot NLI, DeBERTa-v3-large (Teja)& \rowgap & & & & & & & \\
+\cmidrule[0.2pt]{1-9}
+Classical: logistic regression on pair features (Devadarshini)& \rowgap & & & & & & & \\
+\cmidrule[0.2pt]{1-9}
+Deep: DeBERTa-v3-base, fine-tuned (Ishan)& \rowgap & & & & & & & \\
+\cmidrule[0.2pt]{1-9}
+Foundation: Inkling Small judge (Ishan)& \rowgap & & & & & & & \\
+\bottomrule
+\end{tabularx}
+\par\smallskip{\scriptsize Baseline inference is deterministic, so its spread is zero by construction. Latency is measured on the team's compute laptop; the foundation row includes the network.}
+\end{minipage}

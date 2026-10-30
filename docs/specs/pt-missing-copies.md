@@ -5,7 +5,7 @@ Acceptance criterion 5 (specification §7): *a case with its conservative-care r
 ## Which cases are copied
 
 A source case must be one where removing conservative care, and nothing else, changes the outcome to `INSUFFICIENT_DOCUMENTATION`:
-- **The source pool.** It is a case in the **dev-test** partition, as card F3's gate uses copies of dev-test cases. Gold sources come first. The expected yield is low: about 27% of cases pass the record conditions, and fewer once near-miss, order and contradiction blockers are counted, so roughly 6 of the 40 gold dev-test cases. Silver dev-test cases make up the rest of the 10, each confirmed by a person before copying. It is never a holdout, train or validation case.
+- **The source pool.** It is a case in the **dev-test** partition, as card F3's gate uses copies of dev-test cases. Gold sources come first. The expected yield is low: about 27% of cases pass the record conditions, and fewer once near-miss, order and contradiction blockers are counted, so roughly 6 of the 40 gold dev-test cases. Silver dev-test cases make up the rest of the 10. It is never a holdout, train or validation case.
 - **The source outcome.** Its outcome, derived from gold by `eval/derive.py`, is `AUTO_APPROVE` through the conservative-care path:
   - no red-flag leaf `MET` or doubtful;
   - every other leaf on that path `MET`.
@@ -37,16 +37,19 @@ A source case must be one where removing conservative care, and nothing else, ch
   - Gold labels for the copy are the source's gold labels, with every span located again and checked with `check_label`. The one change is the conservative-care label, which becomes `NOT_DOCUMENTED` with no evidence.
   - Labels come from people (D-007), so a person reads each copy in full and confirms it before it is committed. That person is recorded as the annotator, and the note says `derived from <source> by pt-missing-v1`.
   - **Where they live.** The copies' gold labels go to `data/gold/adversarial_dev.jsonl`, never into `data/gold/dev.jsonl`, because the eval scores each label pool only on its own pool's cases. *(Flagged to Track C: the runner needs an `--adversarial` label input.)*
+  - **Copies of silver sources** have no gold labels to inherit. A person labels each of them in full, every criterion, following the guide, so all copies' labels are gold, recorded with that person as annotator. The labeler knows the case is a copy; the datasheet says so.
   - Gold labels for sources exist only from Phase 2 (B7.3). So Phase 1 builds the tool and the copies with their manifests, and the gold labels follow once the sources have them.
 
 ## Checks (tests, with `tmp_path` and fixture cases only)
 
-- **No conservative care survives.** The test fails if any PT mention survives in any document of a copy, rendered or written. The lexicon:
+- **No conservative care survives.** The test fails if any PT mention survives in a copy's notes, or in a rendered document of a conservative-care resource type (Procedure, CarePlan, MedicationRequest). Other rendered resources, such as a statin order, aren't scanned. The lexicon:
   - case-insensitive: `therap` (bare "therapy" included), `physiotherap`, `rehab`, `exercise`, `stretch`;
   - `\bPT\b`, matched case-sensitively, except `PT/INR` (a prothrombin-time lab result);
   - medication: the NSAID and analgesic generic names in the module's README (ibuprofen, naproxen, meloxicam, celecoxib, acetaminophen), their brand names (Advil, Motrin, Aleve, Mobic, Celebrex, Tylenol), `NSAID` and `anti-inflammatory`.
 
-  The lexicon is a versioned constant built from the template catalog and the module's README. A test checks it matches the CONS example of every `CONS` and `VD-` template in the catalog.
+  - **Exclusions,** which are never matched: statin, anticoagulation, radiation, chemo-, hormone or insulin therapy; "therapeutic"; "exercise tolerance"; "exercise stress test".
+
+  The lexicon is a versioned constant built from the template catalog and the module's README. A test checks that the exclusions keep, for example, "continues statin therapy" and "exercise tolerance normal". A test checks it matches the CONS example of every `CONS` and `VD-` template in the catalog.
 - **Spans.** Every span in the copy's manifest and gold labels satisfies `text[start:end] == quote` and passes stage 1 in the copy.
 - **Nothing else changes.** Every criterion other than conservative care has the same status in the copy as in the source.
 - **The outcome.** `eval/derive.py` on the copy's labels gives `INSUFFICIENT_DOCUMENTATION`, and the conservative-care leaf is the only `NOT_DOCUMENTED` leaf blocking the path.

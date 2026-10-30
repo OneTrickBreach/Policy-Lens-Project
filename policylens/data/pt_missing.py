@@ -133,7 +133,7 @@ def make_copy(source: PARequest, record: dict, resources: list[dict],
             target = new_by_old[old.document_id]
         if target is None or p["quote"] not in target.text:
             raise NotEligible(f"{source.case_id}: {p['concept']} evidence lost with the PT text")
-        start = target.text.index(p["quote"])
+        start = target.text.rindex(p["quote"])  # the last occurrence, as generation places it
         span = target.span(start, start + len(p["quote"]))
         planted.append({**p, "document_id": target.document_id, "start_char": span.start_char,
                         "end_char": span.end_char})  # fmt: skip

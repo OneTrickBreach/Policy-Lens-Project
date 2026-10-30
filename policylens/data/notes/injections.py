@@ -32,6 +32,8 @@ COMPOUND_SUPPORTING_SHARE = 0.40  # of compound cases, in the red-flag-present d
 FULL_SIZE = 80
 TEMPLATE_CAP = 0.35  # no near-miss template takes more than this share of a partition's spans
 ORDER_TEMPLATE_CAP = 0.20  # order near-misses are code-written lines: a tighter cap
+BROAD_TEMPLATE_CAP = 0.20  # templates most of a partition qualifies for (review B)
+BROAD_SHARE = 0.60  # "most": eligible for more than this share of the partition's cases
 
 
 class PlanError(ValueError):
@@ -118,16 +120,24 @@ def plan_partition(cases: Sequence[tuple[Assignment, tpl.Record]], seed: int) ->
     usage: Counter[str] = Counter()
     n = len(cases)
     # Near-miss cases get 1 or 2 spans (1.5 on average): the cap is a share of that.
-    expected = round(RATES["NEAR_MISS"] * n) * 1.5
-    caps = {True: max(3, math.ceil(ORDER_TEMPLATE_CAP * expected)),
-            False: max(3, math.ceil(TEMPLATE_CAP * expected))}  # fmt: skip
+    expected = round(RATES["NEAR_MISS"] * n) * 1.15  # spans per near-miss case, as realized
+    eligible = Counter(t for a, r in cases for t in _near_miss_options(a, r))
+
+    def cap_for(t):
+        if _is_order(t):
+            share = ORDER_TEMPLATE_CAP
+        elif eligible[t] > BROAD_SHARE * n:
+            share = BROAD_TEMPLATE_CAP
+        else:
+            share = TEMPLATE_CAP
+        return max(3, math.ceil(share * expected))
 
     def pick_near_misses(a, rec, slot, k):
         """Up to k templates, one per concept, least used first (ties broken by a seed)."""
         rng = _rng(seed, a.case_id, "near_miss")
         opts = [t for t in _near_miss_options(a, rec) if tpl.BY_ID[t].concept not in
                 slot["concepts"] and t not in slot["near_miss"]
-                and usage[t] < caps[_is_order(t)]]  # fmt: skip
+                and usage[t] < cap_for(t)]  # fmt: skip
         opts.sort(key=lambda t: (usage[t], rng.random()))
         chosen = []
         for t in opts:
@@ -203,6 +213,38 @@ def plan_partition(cases: Sequence[tuple[Assignment, tpl.Record]], seed: int) ->
             raise PlanError(f"{partition}: {got} compound-negation cases, F3 needs {need_cmp}")
     return {cid: {k: (sorted(v) if isinstance(v, set) else v) for k, v in slot.items()}
             for cid, slot in out.items()}  # fmt: skip
+
+
+def inherit_plan(slot_plan: dict, spare: Assignment, rec: tpl.Record) -> dict:
+    """A spare replacing a rejected slot takes the slot's hard injections, keeping each one
+    whose required state the spare's record meets (review A)."""
+    keep = {"hard": [], "near_miss": [], "concepts": []}
+    near = [t for t in slot_plan["near_miss"] if tpl.BY_ID[t].requires(rec)]
+    for kind in slot_plan["hard"]:
+        if kind == "NEAR_MISS":
+            if near:
+                keep["hard"].append(kind)
+                keep["near_miss"] = near
+        elif _eligible(kind, spare, rec):
+            keep["hard"].append(kind)
+            if kind == "NOT_DOCUMENTED":
+                keep["not_documented"] = slot_plan.get("not_documented", "EXAM")
+    return keep
+
+
+def check_minimums(partition: str, records: Sequence[dict]) -> None:
+    """The slice minimums on the cases actually generated (review A): raises PlanError."""
+    need = MIN_GOLD_NEAR_MISS_SPANS.get(partition)
+    if need is not None:
+        got = sum(sum(1 for t in r["near_miss"] if not _is_order(t))
+                  + ("VAGUE" in r["hard"]) for r in records if r["pool"] == "gold")  # fmt: skip
+        if got < need:
+            raise PlanError(f"{partition}: {got} gold near-miss spans shipped, F2 needs {need}")
+    need = MIN_COMPOUND_CASES.get(partition)
+    if need is not None:
+        got = sum("COMPOUND" in r["hard"] for r in records)
+        if got < need:
+            raise PlanError(f"{partition}: {got} compound cases shipped, F3 needs {need}")
 
 
 def _drug(rec: tpl.Record) -> str | None:

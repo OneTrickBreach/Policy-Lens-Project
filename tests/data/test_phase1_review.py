@@ -46,7 +46,10 @@ def _rf_silent_plan(res, f, partition="validation", hard=None):
 def _partition_plan(partition):
     rows = {json.loads(x)["patient_id"]: json.loads(x)
             for x in (COHORT / "facts.jsonl").read_text("utf-8").splitlines()}  # fmt: skip
-    xs = sorted((x for x in splits.load() if x.partition == partition), key=lambda x: x.order)
+    xs = sorted(
+        (x for x in splits.load() if x.partition == partition and x.pool != "spare"),
+        key=lambda x: x.order,
+    )  # the slots that ship, as generate_partition plans them
     cases = []
     for x in xs:
         res = cohort.load(COHORT / rows[x.patient_id]["bundle"])
@@ -133,7 +136,7 @@ def test_6_18_dev_test_meets_both_slice_minimums_in_both_directions():
 @pytest.mark.parametrize("text", [
     " History of knee injury in 2023, resolved following physiotherapy.",
     " She had a steroid injection in her hip in 2023.",
-    " Takes acetaminophen as needed.",
+    " Takes acetaminophen only when the pain flares.",
     " A benign skin lesion was excised in 2023.",
 ])  # fmt: skip
 def test_7_background_facts_in_a_template_families_shape_are_rejected(text):
@@ -143,11 +146,20 @@ def test_7_background_facts_in_a_template_families_shape_are_rejected(text):
         g.realize(plan, tpl.record(f, res), [], _answer(plan, f, extra_text=text), "lbp-0000000001")
 
 
-def test_7_a_bare_background_item_is_fine():
+@pytest.mark.parametrize("text", [
+    " Knee injury (2023).",  # a bare history item
+    "\nNocturia (2023)\n",  # record-true, bare
+    " Medications: acetaminophen 325 mg as needed.",  # a recorded PRN order, plainly listed
+    " Follow up as needed.",
+    " Leaves are starting to fall.",
+    " Core strengthening exercises reviewed.",
+])  # fmt: skip
+def test_7_c_plain_record_facts_and_ordinary_words_are_fine(text):
+    """Review C: the checks must not reject what the record states plainly, or ordinary words
+    ("as needed", the season, strengthening)."""
     res, f = _case()
     plan = _plan(_assignment(), res, f)
-    g.realize(plan, tpl.record(f, res), [], _answer(plan, f, extra_text=" Knee injury (2023)."),
-              "lbp-0000000001")  # fmt: skip
+    g.realize(plan, tpl.record(f, res), [], _answer(plan, f, extra_text=text), "lbp-0000000001")
 
 
 def test_8_the_assignment_record_never_holds_the_branch(tmp_path):
@@ -174,7 +186,11 @@ def test_10_a_rejected_slot_is_filled_by_a_spare():
     slot = _assignment(case_id="lbp-00000000a1", pool="gold", order=0)
     spare = _assignment(case_id="lbp-00000000b2", pool="spare", order=40)
     bad = "not json"
-    good = _answer(_plan(replace(spare, pool="gold"), res, f), f)
+    rec = tpl.record(f, res)
+    slot_plan = inj.plan_partition([(slot, rec)], g.SEED)[slot.case_id]  # slots only (review A)
+    inherited = inj.inherit_plan(slot_plan, replace(spare, pool="gold"), rec)
+    assert inherited["hard"] == slot_plan["hard"]  # same record: the spare takes it all
+    good = _answer(_plan(replace(spare, pool="gold"), res, f, inherited), f)
     client = FakeClient([bad] * g.MAX_ATTEMPTS + [good])
     done, records = g.generate_partition([(slot, res, f)], [(spare, res, f)], 1, client=client,
                                          log=lambda *_: None)  # fmt: skip
@@ -335,10 +351,85 @@ def test_23_run_record_names_no_local_folder():
         assert str(config.REPO_ROOT) not in a and str(Path.home()) not in a
 
 
-def test_24_copies_drop_conservative_care_near_miss_ids():
-    record = {"partition": "dev-test", "pool": "gold", "status": {}, "hard": [],
-              "near_miss": ["NM-CONS-05", "NM-TX-02", "VD-03"], "planted": []}  # fmt: skip
-    kept = [t for t in record["near_miss"] if not t.startswith(("NM-CONS", "VD-"))]
-    assert kept == ["NM-TX-02"]  # the rule make_copy applies (see its record)
-    src = Path(ptm.__file__).read_text("utf-8")
-    assert 'startswith(("NM-CONS", "VD-"))' in src
+# --- the re-review (Oct 30) ------------------------------------------------------------------
+
+
+def test_A_shipped_cases_are_checked_against_the_slice_minimums():
+    records = [{"pool": "gold", "near_miss": ["NM-ORD-01"], "hard": ["NEAR_MISS"]}] * 40
+    with pytest.raises(inj.PlanError, match="F2"):  # order lines don't count
+        inj.check_minimums("dev-test", records)
+    ok = [{"pool": "gold", "near_miss": ["NM-RF-10"], "hard": ["NEAR_MISS", "COMPOUND"]}] * 40
+    inj.check_minimums("dev-test", ok)
+
+
+def test_A_spares_carry_no_planned_injections_of_their_own():
+    res, f = _case()
+    slot = _assignment(case_id="lbp-00000000a1", order=0)
+    spare = _assignment(case_id="lbp-00000000b2", pool="spare", order=40)
+    seen = {}
+
+    def fake_generate_case(a, r, facts, hard, client=None):
+        seen[a.case_id] = hard
+        raise g.GenerationError("reject")
+
+    import policylens.data.notes.generate as gen
+
+    orig = gen.generate_case
+    gen.generate_case = fake_generate_case
+    try:
+        with pytest.raises(inj.PlanError, match="no spare left"):
+            g.generate_partition([(slot, res, f)], [(spare, res, f)], 1, log=lambda *_: None)
+    finally:
+        gen.generate_case = orig
+    assert set(seen) == {slot.case_id, spare.case_id}  # the spare was tried with the slot's plan
+
+
+def test_B_advice_template_requires_no_care():
+    res, f = _case(visits=11)
+    assert not tpl.BY_ID["NM-CONS-13"].requires(tpl.record(f, res))
+    res0, f0 = _case(visits=0)
+    f0 = replace(f0, nsaid=None)
+    assert tpl.BY_ID["NM-CONS-13"].requires(tpl.Record(f0, None, ()))
+    assert "no care" not in tpl.BY_ID["NM-CONS-13"].pattern
+
+
+@needs_cohort
+def test_B_broad_templates_are_capped_lower():
+    for partition in ("train", "validation", "dev-test"):
+        cases, hard = _partition_plan(partition)
+        spans = Counter(t for h in hard.values() for t in h["near_miss"])
+        total = sum(spans.values())
+        n = len(cases)
+        for t, k in spans.items():
+            eligible = sum(t in inj._near_miss_options(a, r) for a, r in cases)
+            if eligible > inj.BROAD_SHARE * n:
+                assert k / total <= 0.23, (partition, t, k, total)  # about 20% of spans
+
+
+def test_2_a_normal_neuro_exam_is_rf_refuting_evidence_too():
+    res, f = _case()
+    for i in range(400):
+        a = _assignment(case_id=f"lbp-{i:010x}")
+        plan = _plan(a, res, f)
+        if plan.status["RF"] == "NOT_MET":
+            break
+    obj = json.loads(_answer(plan, f))
+    exam = next(it for it in plan.items if it.concept == "EXAM")
+    normal = "Strength, sensation and reflexes are normal in both legs."
+    for s in obj["spans"]:
+        if s["id"] == exam.id:
+            for n in obj["notes"]:
+                n["text"] = n["text"].replace(s["quote"], normal)
+            s["quote"] = normal
+    _, planted = g.realize(plan, tpl.record(f, res), [], json.dumps(obj), a.case_id)
+    rf = [p for p in planted if p.concept == "RF" and p.quote == normal]
+    assert rf and rf[0].role == "REFUTING"
+
+
+def test_24_make_copy_drops_conservative_care_near_miss_ids():
+    from tests.data.test_pt_missing import _source
+
+    gc, res, f = _source()
+    gc.record["near_miss"] = ["NM-CONS-05", "NM-TX-02", "VD-03"]
+    copy = ptm.make_copy(gc.case, gc.record, res, f.requested_on)
+    assert copy.record["near_miss"] == ["NM-TX-02"]

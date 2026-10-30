@@ -196,8 +196,8 @@ CATALOG: tuple[Template, ...] = (
       "dev-test", lambda r: r.no_red_flag and r.facts.background["weight_management"]),
     T("NM-RF-10", "RF", "F-EXPLAINED", "night-time calf cramps put down to dehydration", "N",
       "dev-test", lambda r: r.no_red_flag),
-    T("NM-CONS-13", "CONS", "F-ADVICE", "advice to stay active and avoid bed rest, with no care "
-      "given", "N", "dev-test", _document_only),
+    T("NM-CONS-13", "CONS", "F-ADVICE", "advice to stay active and avoid bed rest", "N",
+      "dev-test", lambda r: r.facts.pt_course is None and r.nsaid_start is None),
     T("NM-ORD-01", "ORD", "F-UNSIGNED", "order entered, signature pending", "R", "dev-test",
       lambda r: True),
     T("NEG-05", "ANY", "F-NEG-NEGATIVE", "'Negative for' followed by absent findings", "R",

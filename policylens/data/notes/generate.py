@@ -13,7 +13,7 @@ import dataclasses
 import hashlib
 import json
 import re
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, replace
 from datetime import date
 
 from policylens import config
@@ -36,7 +36,7 @@ MAX_ATTEMPTS = 4
 PROMPT_WORDS = {"visit": 150, "pt": 60, "prior": 60}  # the lengths the prompt asks for
 # Gemma writes a little under what it is asked (visit notes of 110-145 words on Oct 30), so a
 # note is retried only below these.
-MIN_WORDS = {"visit": 100, "pt": 40, "prior": 40}
+MIN_WORDS = {"visit": 90, "pt": 35, "prior": 35}  # v5 visit notes ran 93-98 words at times
 SEED = 20261030
 COHORT_DIR = config.DATA_DIR / "synthea" / "output"
 GEN_RECORD_DIR = config.MANIFESTS_DIR / "concept"
@@ -44,12 +44,13 @@ NOTE_SOURCES = {"visit": "pcp_visit", "pt": "pt_progress_note", "prior": "pcp_pr
 # Words that mean a concept is mentioned at all: a concept planned silent must have none.
 CUES = {
     "RF": r"fever|chills|weight loss|night sweat|at night|saddle|bladder|bowel|incontinen|"
-          r"retention|cancer|malignan|weakness|numbness|trauma|\bfall\b|osteopor|"
-          r"immunosupp|drug use|cauda|red flag|strength|sensation|reflex|neuro|paresthesi|"
-          r"tingl|urinat|urinary|nocturia|prostat",
-    "TX": r"surg|inject|epidural|operat|spine clinic|pain clinic",
-    "EXAM": r"strength|reflex|sensation|straight[- ]leg|exam|tender|range of motion|gait|"
-            r"palpat|neurolog",
+          r"retention|cancer|malignan|weakness|numbness|trauma|\b(fell|a fall)\b|osteopor|"
+          r"immunosupp|drug use|cauda|red flag|\bstrength\b|sensation|reflex|neuro|"
+          r"paresthesi|tingl|urinat|urinary|nocturia",
+    "TX": r"surg|(?<!drug )(?<!intravenous )inject(?!ion drug)|epidural|operat|spine clinic|"
+          r"pain clinic",
+    "EXAM": r"\bstrength\b|reflex|sensation|straight[- ]leg|tender|range of motion|gait|"
+            r"palpat|neurolog|\bexam(ination)? (shows|showed|reveals|revealed|finds|notable)",
 }  # fmt: skip
 # A blanket review of systems is a vague red-flag screen nobody planted (Oct 30): never allowed.
 BLANKET_ROS = (
@@ -75,7 +76,12 @@ CROSS_FAMILY = (
         r"[^.\n]*(therap|physio|\bPT\b)|(therap|physio|\bPT\b)[^.\n]*\b20(1\d|2[0-4])\b",
         (),
     ),
-    ("as-needed analgesic", r"\bas needed\b|\bprn\b|when (it|the pain) flares", ()),
+    (
+        "as-needed analgesic",
+        r"(only )?when (it|the pain|the back|her back|his back) "
+        r"(flares|acts up|is bad)|(acetaminophen|tylenol)[^.\n]*\bonly\b",
+        (),
+    ),
     (
         "other-site injection",
         r"(inject|shot)[^.\n]*\b(hip|knee|shoulder)\b|"
@@ -84,7 +90,8 @@ CROSS_FAMILY = (
     ),
     (
         "urinary history",
-        r"nocturia|urinary (frequency|symptoms?)|frequent urination",
+        r"(nocturia|urinary frequency|frequent urination)[^.\n]*(years|unchanged|long-standing"
+        r"|stable)|(long-standing|years of)[^.\n]*(nocturia|urinat)",
         ("cauda_equina",),
     ),
     (
@@ -95,7 +102,8 @@ CROSS_FAMILY = (
     ),
     (
         "diet or weight",
-        r"\bdiet(ing)?\b|weight (loss|management|reduction)",
+        r"\b(on|started|began|following) a diet\b|\bdieting\b|weight (loss|management|"
+        r"reduction) (program|plan|diet)|lost [^.\n]*(pounds|lb|kg)",
         ("weight_loss_night",),
     ),
     (
@@ -104,7 +112,11 @@ CROSS_FAMILY = (
         r"(flu|influenza)",
         (),
     ),
-    ("minor fall", r"\b(fell|tripped|slipped)\b|\bfall\b", ("trauma_osteoporosis",)),
+    (
+        "minor fall",
+        r"\b(fell|tripped|slipped)\b|\b(a|her|his) (minor )?fall\b",
+        ("trauma_osteoporosis",),
+    ),
     (
         "past spine consult",
         r"not a (surgical )?candidate|\bsurg[^.\n]*\b(years ago|20(1\d|2[0-4]))",
@@ -256,10 +268,16 @@ def _weeks_stated(quote: str) -> int:
     return max(found, default=0)
 
 
+# A bare past-history item, as the prompt asks for them: "Knee injury (2023)".
+BARE_ITEM = re.compile(r"^\s*(?:[-*\u2022]\s*)?[A-Z][^.\n:;]{0,60}\(\d{4}\)\.?\s*$", re.M)
+
+
 def _sentences_without(text: str, quotes: list[str]) -> str:
+    """The text without the given quotes, and without bare past-history items, which state a
+    recorded fact and nothing more."""
     for q in quotes:
         text = text.replace(q, " ")
-    return text
+    return BARE_ITEM.sub(" ", text)
 
 
 def realize(plan: inj.CasePlan, rec: tpl.Record, record_docs: list[Document], answer: str,
@@ -348,6 +366,12 @@ def realize(plan: inj.CasePlan, rec: tpl.Record, record_docs: list[Document], an
     for kind, d in dates.items():
         if str(next(n for n in obj["notes"] if n.get("type") == kind).get("date")) != str(d):
             raise GenerationError(f"{kind} note dated wrongly")
+    if plan.status.get("RF") == "NOT_MET" and not rec.facts.red_flags:
+        # The normal neuro exam sentence refutes a neurological red flag too (Phase 1 review).
+        for p in [p for p in planted if p.concept == "EXAM"]:
+            if re.search(r"normal|intact", p.quote, re.I) and re.search(
+                    r"strength|sensation|reflex|neuro", p.quote, re.I):  # fmt: skip
+                planted.append(replace(p, concept="RF", item=p.item + "-rf", role="REFUTING"))
     return [by_type[k] for k in plan.notes], planted
 
 
@@ -503,8 +527,8 @@ def generate_partition(slots, spares, limit, *, client=None, log=print):
     `slots` and `spares` are (Assignment, resources, facts) in assignment order. The plan
     covers both, so a spare's injections are planned before anyone reads a case.
     """
-    hard = inj.plan_partition([(x, tpl.record(f, res)) for x, res, f in [*slots, *spares]],
-                              SEED)  # fmt: skip
+    # Rates and minimums are planned over the slots that ship, not the spares (review A).
+    hard = inj.plan_partition([(x, tpl.record(f, res)) for x, res, f in slots[:limit]], SEED)
     queue = list(spares)
     done, records = [], []
     for x, res, f in slots[:limit]:
@@ -516,10 +540,13 @@ def generate_partition(slots, spares, limit, *, client=None, log=print):
             except (GenerationError, LLMError) as e:
                 log(f"REJECTED {a.case_id}: {e}")
                 if not queue:
-                    log(f"no spare left for {x.case_id}")
-                    break
+                    raise inj.PlanError(f"{x.case_id} rejected and no spare left: the "
+                                        f"partition can't be completed") from e  # fmt: skip
                 s, sres, sf = queue.pop(0)
-                candidates.append((dataclasses.replace(s, pool=x.pool), sres, sf, x.case_id))
+                spare = dataclasses.replace(s, pool=x.pool)
+                hard[spare.case_id] = inj.inherit_plan(hard[x.case_id], spare,
+                                                       tpl.record(sf, sres))  # fmt: skip
+                candidates.append((spare, sres, sf, x.case_id))
                 continue
             if replaces:
                 g.record["replaces"] = replaces
@@ -530,6 +557,8 @@ def generate_partition(slots, spares, limit, *, client=None, log=print):
                 f"status={g.record['status']}{f' (replaces {replaces})' if replaces else ''}"
             )
             break
+    if limit >= len(slots):  # the whole partition: the slice minimums must hold as shipped
+        inj.check_minimums(slots[0][0].partition, records)
     return done, records
 
 

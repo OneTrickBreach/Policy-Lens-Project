@@ -224,7 +224,7 @@ A template is a surface pattern the generator realizes in its own words. The cri
 | `NM-RF-01` | RF | `F-EXPLAINED` | A benign or screening finding ("benign skin lesion removed in 2023") | record: a benign-lesion condition; no red flag | N | dev-test | active |
 | `NM-RF-04` | RF | `F-EXPLAINED` | Intentional weight loss ("down eight pounds since starting a diet") | record: a weight-management care plan; no red flag | R | dev-test | active |
 | `NM-RF-10` | RF | `F-EXPLAINED` | Night-time leg cramps put down to dehydration ("calf cramps at night, better with more water") | record: no red flag | N | dev-test | active |
-| `NM-CONS-13` | CONS | `F-ADVICE` | Advice only, with no care given ("advised to stay active and avoid bed rest") | document; record: nothing contradicts it | N | dev-test | active |
+| `NM-CONS-13` | CONS | `F-ADVICE` | Advice only ("advised to stay active and avoid bed rest") | record: no PT and no NSAID | N | dev-test | active |
 | `NM-ORD-01` | ORD | `F-UNSIGNED` | Order entered, signature pending | document | R | dev-test | active |
 | `NEG-05` | ANY | `F-NEG-NEGATIVE` | "Negative for" ("Negative for fever and night sweats.") | record: every negated fact absent | R | dev-test | active |
 | `NEG-06` | ANY | `F-NEG-NEGATIVE` | A review-of-systems negative ("ROS negative for incontinence.") | record: every negated fact absent | R | dev-test | active |
@@ -249,7 +249,7 @@ A template is a surface pattern the generator realizes in its own words. The cri
 | `CMP-03` | RF | `F-CMP-CONTRAST` | A denial, then "but" and a red flag ("Denies bowel changes but reports new leg weakness.") | record: that red flag present | S | holdout | active |
 | `CMP-04` | RF | `F-CMP-CONTRAST` | A positive finding, then "though" and a negated red flag ("Pain is worse, though without any bladder trouble.") | record: no red flag | R | holdout | active |
 
-**Broad templates (Phase 1 review).** Each partition has templates whose required state most patients meet, such as `NM-RF-11` and `NM-CONS-14` in train. Together with a cap of 35% of a partition's near-miss spans per template, they stop one template dominating a partition, and they let dev-test reach F2's 40 spans.
+**Broad templates (Phase 1 review).** Each partition has templates whose required state most patients meet, such as `NM-RF-11` and `NM-CONS-14` in train. Together with a cap of 35% of a partition's near-miss spans per template (20% for a template more than 60% of the partition qualifies for, and for the code-written order lines), they stop one template dominating a partition, and they let dev-test reach F2's 40 spans.
 
 **Families that look alike but are kept apart.** The family test checks labels, not meaning, so each close pair across partitions is justified here:
 - **`F-SCOPE` (train) and `F-PAST-CONSULT` (holdout).** The first is care that happened for another body part or episode. The second is a specialist's past verdict on surgery, with no care at all.

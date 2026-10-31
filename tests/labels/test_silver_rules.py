@@ -272,9 +272,12 @@ def test_the_committed_map_covers_every_red_flag_template_and_type():
 
 
 @pytest.mark.parametrize(
-    "line", __import__("policylens.data.notes.order", fromlist=["SCREEN_LINES"]).SCREEN_LINES
-)
-def test_the_orders_screen_line_refutes_every_group(line):
+    "line", ["Red-flag screen: none identified on history and exam.",
+             "Red flags: none on history or examination.", "Red-flag symptoms and signs: none."]
+)  # fmt: skip
+def test_a_whole_list_chart_line_refutes_every_group(line):
+    # The order no longer carries a screen line (G1), but a chart line like these still
+    # refutes every group under tree v0's whole-group rule.
     partial = "Denies saddle anesthesia and any bowel or bladder changes."
     case = _case(f"Seen for back pain. {partial}", order=line)
     rec = _record(case, [_p(case, partial, "RF", "REFUTING", "NEGATION"),

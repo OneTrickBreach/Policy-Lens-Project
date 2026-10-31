@@ -496,9 +496,9 @@ def generate_case(a: splits.Assignment, resources: list[dict], facts: cohort.Pat
     planted += record_spans(plan, rec, record_docs)
     # The imaging order (docs/specs/imaging-order.md): written by code after the notes, since
     # an order line is never omitted when a note already settles it.
-    o = order.build(a.case_id, facts, tx_status=plan.status["TX"], variant=plan.order_variant,
-                    notes_text="\n".join(d.text for d in notes),
-                    record_docs=record_docs, rf_status=plan.status["RF"])  # fmt: skip
+    o = order.build(a.case_id, a.partition, facts, tx_status=plan.status["TX"],
+                    variant=plan.order_variant, notes_text="\n".join(d.text for d in notes),
+                    record_docs=record_docs)  # fmt: skip
     planted += [Planted(**vars(s)) for s in o.spans]
     documents = record_docs + notes + [o.doc]
     for p in planted:  # stage 1, on every planted span, before anything is written
@@ -516,7 +516,7 @@ def generate_case(a: splits.Assignment, resources: list[dict], facts: cohort.Pat
         "case_id": a.case_id, "partition": a.partition, "pool": a.pool,
         "generator": generator, "model_served": getattr(r, "model_served", None),
         "hard": plan.hard, "near_miss": plan.near_miss, "status": {**plan.status, **o.status},
-        "order_omitted": o.omitted, "order_screened": o.screened,
+        "order_omitted": o.omitted, "order_layout": o.layout,
         "silent": plan.silent, "style_silent": plan.style_silent,
         "rejected_attempts": rejected, "generated_on": date.today().isoformat(),
         "notes": [d.document_id for d in notes],

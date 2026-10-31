@@ -1,14 +1,17 @@
 """The imaging order (docs/specs/imaging-order.md): lines and statuses per state, omissions,
-spans that pass stage 1, and the rebuild of committed cases that touches nothing else."""
+the partition wording banks and layouts (G1), spans that pass stage 1, and the rebuild of
+committed cases that touches nothing else, the person-run holdout rebuild among them."""
 
 import json
 import math
+import random
 import re
 from dataclasses import replace
 from datetime import date
 
 import pytest
 
+from policylens.data import cases as case_io
 from policylens.data.notes import generate as g
 from policylens.data.notes import order
 from policylens.data.notes import templates as tpl
@@ -47,9 +50,13 @@ def _ids(pred, n=1):
     return out[:n]
 
 
-def _build(case_id, f, prior=False, tx="MET", variant="signed", notes="", rf="NOT_DOCUMENTED"):
-    return order.build(case_id, f, tx_status=tx, variant=variant, notes_text=notes,
-                       record_docs=_record(prior, case_id), rf_status=rf)  # fmt: skip
+def _build(case_id, f, prior=False, tx="MET", variant="signed", notes="", partition="dev-test"):
+    return order.build(case_id, partition, f, tx_status=tx, variant=variant, notes_text=notes,
+                       record_docs=_record(prior, case_id))  # fmt: skip
+
+
+def _bank(slot, partition="dev-test"):
+    return order.BANKS[slot][order.bank(partition)]
 
 
 def _check(o, prior=False, case_id="lbp-1"):
@@ -65,11 +72,13 @@ def test_a_full_order_carries_every_line_and_span():
     f = _facts(prior_mri=None, red_flags=[], treatment="surgery")
     o = _build(cid, f, tx="MET")
     lines = o.doc.text.splitlines()
-    assert lines[0] == "Imaging order" and lines[3].startswith(
-        ("Ordered by:", "Ordering provider:")
-    )
-    assert any(x.startswith("Clinical question:") and "surg" in x for x in lines)
-    assert "Prior lumbar imaging: none." in lines
+    assert lines[0] in _bank("header")
+    assert lines[-1] in {w.format(d=f.requested_on) for w in _bank("sig:signed")}
+    text = o.doc.text
+    assert any(w in text for w in _bank("ordered_by")) and any(w in text for w in _bank("study"))
+    [q] = [s.quote for s in o.spans if s.concept == "PURPOSE"]
+    assert "surg" in q and q.startswith(_bank("question_label") + _bank("question_lead"))
+    assert any(w in text for w in _bank("img:none"))
     assert o.status == {"PURPOSE": "MET", "IMG": "MET"} and o.omitted == []
     by = {(s.concept, s.role) for s in o.spans}
     assert by == {("ORD", "SUPPORTING"), ("PURPOSE", "SUPPORTING"), ("IMG", "SUPPORTING")}
@@ -90,8 +99,9 @@ def test_a_full_order_carries_every_line_and_span():
 )
 def test_the_clinical_question_follows_the_record_and_plan(flags, tx, treatment, radicular, want):
     f = _facts(red_flags=flags, treatment=treatment, radicular=radicular)
-    for cid in _ids(lambda c: True, 6):  # every phrasing
-        assert re.search(want, order.question(cid, f, tx), re.I)
+    for partition in ("validation", "dev-test"):
+        for cid in _ids(lambda c: True, 24):  # every phrasing, in both banks
+            assert re.search(want, order.question(cid, partition, f, tx), re.I)
 
 
 def test_a_prior_mri_refutes_img_from_the_record_even_when_omitted():
@@ -99,8 +109,10 @@ def test_a_prior_mri_refutes_img_from_the_record_even_when_omitted():
     [shown] = _ids(_kept)
     o = _build(shown, f, prior=True)
     assert o.status["IMG"] == "NOT_MET"
-    assert "Prior lumbar imaging: MRI lumbar spine, October 2024." in o.doc.text
     img = [s for s in o.spans if s.concept == "IMG"]
+    lines = {w.format(d=f.prior_mri) for w in _bank("img:prior")}
+    assert sum(s.quote in lines for s in img) == 1
+    assert all("2024" in x and re.search(r"Oct", x) for x in lines)
     assert {s.role for s in img} == {"REFUTING"} and len(img) == 2  # order line and record line
     _check(o, prior=True, case_id=shown)
     [omit] = _ids(lambda c: order.omit_draw(c, "IMG"))
@@ -121,7 +133,9 @@ def test_omitted_lines_are_not_documented():
     [cid] = _ids(lambda c: order.omit_draw(c, "IMG") and order.omit_draw(c, "PURPOSE"))
     o = _build(cid, f, tx="NOT_MET")
     assert o.status == {"PURPOSE": "NOT_DOCUMENTED", "IMG": "NOT_DOCUMENTED"}
-    assert "Clinical question" not in o.doc.text and "Prior lumbar imaging" not in o.doc.text
+    words = order.WORDINGS
+    assert not any(w in o.doc.text for w in words["question_label"] + words["question_lead"])
+    assert not any(w in o.doc.text for w in words["img:none"])
     assert {s.concept for s in o.spans} == {"ORD"}
 
 
@@ -153,16 +167,79 @@ def test_an_unsigned_order_keeps_no_supporting_ord_span(variant):
                                                                      variant)]  # fmt: skip
 
 
-def test_signature_wordings_vary_and_are_the_notes_v6_ones():
+def test_signature_wordings_vary_and_carry_the_date_when_signed():
     f = _facts()
-    sigs = {_build(c, f, variant="NM-ORD-01").spans[0].quote.replace(str(f.requested_on), "")
-            for c in _ids(lambda c: True, 40)}  # fmt: skip
-    assert len(sigs) >= 3
-    # the same hash as notes-v6, so committed signature lines don't change in a rebuild
-    cid = "lbp-0798becf04"
-    old = order.SIGNATURES["signed"][int(__import__("hashlib").sha256(f"{cid}:order".encode())
-                                         .hexdigest(), 16) % 3]  # fmt: skip
-    assert old.format(d=f.requested_on) in _build(cid, f).doc.text
+    for variant in ("signed", "NM-ORD-01"):
+        sigs = {[s for s in _build(c, f, variant=variant).spans if s.item == "ORD-sig"][0].quote
+                for c in _ids(lambda c: True, 60)}  # fmt: skip
+        assert len(sigs) == len(_bank(f"sig:{variant}"))
+    for w in order.WORDINGS["sig:signed"]:
+        assert str(f.requested_on.year) in w.format(d=f.requested_on)
+    for w in order.WORDINGS["sig:NM-ORD-02"]:
+        assert "{d" not in w  # signed but undated: no date to fill
+
+
+# --- the wording banks and the layout (G1) ----------------------------------------------------
+
+
+def test_every_value_is_one_list_dealt_in_half_into_two_disjoint_banks():
+    for slot, words in order.WORDINGS.items():
+        a, b = order.BANKS[slot]["A"], order.BANKS[slot]["B"]
+        assert len(words) % 2 == 0 and len(set(words)) == len(words), slot
+        assert len(a) == len(b) == len(words) // 2 and not set(a) & set(b), slot
+        assert sorted(a + b) == sorted(words), slot
+        shuffled = list(words)
+        random.Random(slot).shuffle(shuffled)
+        assert order.deal(slot, tuple(shuffled)) == order.BANKS[slot]  # seeded, not by position
+
+
+def test_tuning_partitions_use_bank_a_and_scored_partitions_bank_b():
+    assert {p: order.bank(p) for p in order.BANK_OF} == {
+        "train": "A", "validation": "A", "dev-test": "B", "holdout": "B"}  # fmt: skip
+    with pytest.raises(ValueError):
+        order.bank("spare")
+    f = _facts(prior_mri=None, red_flags=[], treatment="surgery")
+    plain = [s for s, w in order.WORDINGS.items() if not any("{" in x for x in w)]
+    for partition, other in (("validation", "B"), ("train", "B"), ("dev-test", "A"),
+                             ("holdout", "A")):  # fmt: skip
+        for cid in _ids(lambda c: True, 40):
+            text = _build(cid, f, partition=partition).doc.text
+            for slot in plain:
+                for w in order.BANKS[slot][other]:
+                    assert w not in text, (partition, slot, w)
+
+
+def test_both_banks_get_the_same_layouts_omissions_and_statuses():
+    # The bank changes the words only: the same case in a tuning and a scored partition gets
+    # the same layout, field order, omissions, statuses and span concepts.
+    f = _facts(prior_mri=None, red_flags=[], treatment="injection")
+    for cid in _ids(lambda c: True, 200):
+        a, b = _build(cid, f, partition="validation"), _build(cid, f, partition="dev-test")
+        assert (a.layout, a.omitted, a.status) == (b.layout, b.omitted, b.status)
+        assert [(s.concept, s.role) for s in a.spans] == [(s.concept, s.role) for s in b.spans]
+        assert len(a.doc.text.splitlines()) == len(b.doc.text.splitlines())
+
+
+def test_the_prose_rate_is_close_to_thirty_percent_and_every_field_order_is_used():
+    ids = [f"lbp-{i:010x}" for i in range(4000)]
+    draws = [order.layout(c) for c in ids]
+    ci = wilson(sum(style == "prose" for style, _ in draws), len(ids))
+    assert ci.low <= order.PROSE_RATE <= ci.high
+    assert {o for _, o in draws} == set(order.LINE_ORDERS)
+    for line_order in order.LINE_ORDERS:
+        assert sorted(line_order) == sorted(order.LINE_ORDERS[0])
+
+
+@pytest.mark.parametrize("style", ["form", "prose"])
+def test_both_layouts_keep_header_first_signature_last_and_spans_that_pass_stage_1(style):
+    f = _facts(prior_mri=date(2024, 10, 19))
+    [cid] = _ids(lambda c: _kept(c) and order.layout(c)[0] == style)
+    o = _build(cid, f, prior=True)
+    lines = o.doc.text.splitlines()
+    assert o.layout == style and len(lines) == (7 if style == "form" else 3)
+    assert lines[0] in _bank("header")
+    assert lines[-1] in {w.format(d=f.requested_on) for w in _bank("sig:signed")}
+    _check(o, prior=True, case_id=cid)
 
 
 # --- generation and the rebuild --------------------------------------------------------------
@@ -184,7 +261,7 @@ def test_generated_cases_carry_the_new_order_and_its_statuses():
     for p in rec["planted"]:
         assert docs[p["document_id"]].text[p["start_char"] : p["end_char"]] == p["quote"]
     orders = [d for d in gc.case.documents if d.source == "imaging_order"]
-    assert len(orders) == 1 and "Ordered by" in orders[0].text
+    assert len(orders) == 1 and any(w in orders[0].text for w in order.WORDINGS["ordered_by"])
 
 
 def _old_format(gc):
@@ -209,8 +286,7 @@ def _old_format(gc):
     for k in ("IMG", "PURPOSE"):
         rec["status"].pop(k)
     rec.pop("order_omitted")
-    rec.pop("order_screened")
-    rec["planted"] = [p for p in rec["planted"] if p["item"] != "RF-screen"]
+    rec.pop("order_layout")
     return case, rec
 
 
@@ -244,43 +320,153 @@ def test_a_rebuild_is_idempotent():
 
 def test_no_template_is_named_in_an_order_line():
     # an order line must never realize a catalogued template's wording (taxonomy, distractors)
-    every = [*order.ORDERED_BY, *[q for v in order.RED_FLAG_QUESTION.values() for q in v],
-             *[q for v in order.TREATMENT_QUESTION.values() for q in v],
-             *[q for v in order.DISC_QUESTION.values() for q in v]]  # fmt: skip
+    every = [w for slot, ws in order.WORDINGS.items() if not slot.startswith("sig:NM-")
+             for w in ws]  # fmt: skip
     for t in tpl.BY_ID.values():
         words = " ".join(re.findall(r"[a-z]+", t.pattern.lower()))
         for line in every:
             assert words not in " ".join(re.findall(r"[a-z]+", line.lower())), (t.id, line)
 
 
-# --- the red-flag screen line (option A) ------------------------------------------------------
+# --- the red-flag screen line is gone (G1) ----------------------------------------------------
 
 
-def test_the_screen_line_goes_on_most_screened_no_red_flag_cases_only():
+def test_no_order_carries_a_red_flag_screen_line():
     from policylens.labels import silver
 
-    f = _facts(red_flags=[], prior_mri=None)
-    [cid] = _ids(lambda c: order.screen_draw(c) and _kept(c))
-    o = _build(cid, f, rf="NOT_MET")
-    assert o.screened
-    [span] = [s for s in o.spans if s.concept == "RF"]
-    assert (span.role, span.injection, span.item) == ("REFUTING", "NONE", "RF-screen")
-    assert span.quote in order.SCREEN_LINES and silver.WHOLE_GROUP.search(span.quote)
-    _check(o, case_id=cid)
-    # never on a red-flag case, nor one planned silent on red flags, nor a lost draw
-    assert not _build(cid, _facts(red_flags=["cancer"], prior_mri=None), rf="MET").screened
-    assert not _build(cid, f, rf="NOT_DOCUMENTED").screened
-    [lost] = _ids(lambda c: not order.screen_draw(c))
-    assert not _build(lost, f, rf="NOT_MET").screened
+    for slot, words in order.WORDINGS.items():
+        assert not any(silver.WHOLE_GROUP.search(w) or re.search(r"red[- ]flag", w, re.I)
+                       for w in words), slot  # fmt: skip
+    gc, _ = _generated()
+    assert "order_screened" not in gc.record
+    assert not any(p["concept"] == "RF" and p["document_id"] == _order_id(gc.case)
+                   for p in gc.record["planted"])  # fmt: skip
 
 
-def test_every_screen_wording_is_a_whole_list_denial():
-    from policylens.labels import silver
-
-    assert all(silver.WHOLE_GROUP.search(x) for x in order.SCREEN_LINES)
+def _order_id(case):
+    return next(d.document_id for d in case.documents if d.source == "imaging_order")
 
 
-def test_the_screen_rate_is_close_to_seventy_percent():
-    ids = [f"lbp-{i:010x}" for i in range(4000)]
-    ci = wilson(sum(order.screen_draw(c) for c in ids), len(ids))
-    assert ci.low <= order.SCREEN_RATE <= ci.high
+def test_a_rebuild_drops_an_old_screen_line_and_its_span():
+    gc, f = _generated()
+    case, rec = _old_format(gc)
+    old = next(d for d in case["documents"] if d["source"] == "imaging_order")
+    line = "Red-flag screen: none identified on history and exam."
+    text = old["text"].replace("Indication: sciatica.\n", f"Indication: sciatica.\n{line}\n")
+    doc = Document.build(kind="note", owner_id=f"{case['case_id']}-order", text=text,
+                         source="imaging_order", case_id=case["case_id"])  # fmt: skip
+    case["documents"] = [json.loads(doc.model_dump_json()) if d is old else d
+                         for d in case["documents"]]  # fmt: skip
+    start = text.index(line)
+    for p in rec["planted"]:
+        if p["document_id"] == old["document_id"]:
+            p["document_id"] = doc.document_id
+            p["start_char"], p["end_char"] = (
+                text.index(p["quote"]),
+                text.index(p["quote"]) + len(p["quote"]),
+            )
+    rec["planted"].append({"concept": "RF", "item": "RF-screen", "role": "REFUTING",
+                           "injection": "NONE", "template_id": None,
+                           "document_id": doc.document_id, "start_char": start,
+                           "end_char": start + len(line), "quote": line})  # fmt: skip
+    rec["order_screened"] = True
+    new_case, new_rec = order.rebuild_case(case, rec, f)
+    assert "order_screened" not in new_rec
+    assert not any(p["item"] == "RF-screen" for p in new_rec["planted"])
+    assert line not in next(d["text"] for d in new_case["documents"]
+                            if d["source"] == "imaging_order")  # fmt: skip
+    assert order.check_rebuild(case, rec, new_case, new_rec) == []
+
+
+# --- the rebuild checks and the person-run holdout rebuild -------------------------------------
+
+
+def test_the_rebuild_check_names_what_broke_without_case_text():
+    gc, f = _generated()
+    case, rec = _old_format(gc)
+    new_case, new_rec = order.rebuild_case(case, rec, f)
+    assert order.check_rebuild(case, rec, new_case, new_rec) == []
+    bad = json.loads(json.dumps(new_case))
+    i, note = next((i, d) for i, d in enumerate(bad["documents"]) if d["kind"] == "note"
+                   and d["source"] != "imaging_order")  # fmt: skip
+    edited = Document.build(kind="note", owner_id=f"{bad['case_id']}-edited", text=note["text"]
+                            + "x\n", source=note["source"], case_id=bad["case_id"])  # fmt: skip
+    bad["documents"][i] = json.loads(edited.model_dump_json())
+    flipped = dict(new_rec, status={**new_rec["status"], "TX": "NOT_DOCUMENTED"})
+    order_id = next(d["document_id"] for d in new_case["documents"]
+                    if d["source"] == "imaging_order")  # fmt: skip
+    moved = dict(new_rec, planted=[dict(p, start_char=p["start_char"] + 1)
+                                   if p["document_id"] == order_id else p
+                                   for p in new_rec["planted"]])  # fmt: skip
+    assert order.check_rebuild(case, rec, bad, new_rec)[0] == "other documents changed"
+    assert order.check_rebuild(case, rec, new_case, flipped) == ["a status changed"]
+    assert order.check_rebuild(case, rec, new_case, moved) == ["a span fails stage 1"]
+
+
+def _holdout_files(tmp_path):
+    """A holdout case in the old order format, its record and its patient's bundle, all in
+    tmp_path. No real holdout path is touched."""
+    res, f = _case()
+    a = _assignment(partition="holdout")
+    hard = {"hard": [], "near_miss": []}
+    gc = g.generate_case(a, res, f, hard, client=FakeClient([_answer(_plan(a, res, f, hard), f)]))
+    case, rec = _old_format(gc)
+    hold = tmp_path / "hold"
+    case_io.write_holdout_cases([PARequest.model_validate(case)], root=hold)
+    g.write_records(hold / "generation.jsonl", [rec])
+    cohort_dir = tmp_path / "cohort"
+    cohort_dir.mkdir()
+    (cohort_dir / "b.json").write_text(json.dumps({"entry": [{"resource": r} for r in res]}))
+    (cohort_dir / "facts.jsonl").write_text(json.dumps({"patient_id": case["patient_id"],
+                                                        "bundle": "b.json"}) + "\n")  # fmt: skip
+    return hold / "holdout.jsonl", hold / "generation.jsonl", cohort_dir, gc
+
+
+OFFLINE = {"POLICYLENS_LLM_OFFLINE": "1"}
+
+
+def test_the_holdout_rebuild_refuses_inside_claude_code_and_without_offline(tmp_path):
+    cases, recs, cohort_dir, _ = _holdout_files(tmp_path)
+    before = cases.read_bytes(), recs.read_bytes()
+    with pytest.raises(SystemExit, match="your own terminal"):
+        order.rebuild_holdout(cases, recs, cohort_dir, environ={**OFFLINE, "CLAUDECODE": "1"})
+    with pytest.raises(SystemExit, match="POLICYLENS_LLM_OFFLINE"):
+        order.rebuild_holdout(cases, recs, cohort_dir, environ={})
+    assert (cases.read_bytes(), recs.read_bytes()) == before
+    assert sorted(x.name for x in cases.parent.iterdir()) == ["generation.jsonl", "holdout.jsonl"]
+
+
+def test_the_holdout_rebuild_backs_up_rewrites_and_prints_counts_only(tmp_path):
+    cases, recs, cohort_dir, gc = _holdout_files(tmp_path)
+    before = cases.read_bytes(), recs.read_bytes()
+    said = []
+    order.rebuild_holdout(cases, recs, cohort_dir, environ=OFFLINE, out=said.append)
+    backups = cases.with_name("holdout.jsonl.pre-g1"), recs.with_name("generation.jsonl.pre-g1")
+    assert (backups[0].read_bytes(), backups[1].read_bytes()) == before
+    [case] = case_io.read_cases(cases)
+    assert [d.text for d in case.documents] == [d.text for d in gc.case.documents]
+    assert said and not any(gc.case.case_id in x or gc.case.patient_id in x for x in said)
+    assert re.fullmatch(r"holdout: 1 orders rebuilt, \d with an omitted line, \d in prose; "
+                        r"every other document, span and status unchanged", said[0])  # fmt: skip
+    # a rerun keeps the first backup, the generated original
+    order.rebuild_holdout(cases, recs, cohort_dir, environ=OFFLINE, out=said.append)
+    assert backups[0].read_bytes() == before[0]
+
+
+def test_a_failed_holdout_check_writes_nothing(tmp_path):
+    cases, recs, cohort_dir, _ = _holdout_files(tmp_path)
+    [rec] = g.read_records(recs)
+    g.write_records(recs, [dict(rec, status={**rec["status"], "IMG": "NOT_MET"})])
+    before = cases.read_bytes(), recs.read_bytes()
+    with pytest.raises(SystemExit, match="nothing written") as e:
+        order.rebuild_holdout(cases, recs, cohort_dir, environ=OFFLINE)
+    assert "a status changed" in str(e.value) and "lbp-" not in str(e.value)
+    assert (cases.read_bytes(), recs.read_bytes()) == before
+    assert not cases.with_name("holdout.jsonl.pre-g1").exists()
+
+
+def test_the_holdout_command_takes_its_paths_from_config(monkeypatch):
+    seen = {}
+    monkeypatch.setattr(order, "rebuild_holdout", lambda *a, **k: seen.setdefault("args", a))
+    order.main(["--partition", "holdout"])
+    assert seen["args"][:2] == (case_io.holdout_path(), g.record_path("holdout"))

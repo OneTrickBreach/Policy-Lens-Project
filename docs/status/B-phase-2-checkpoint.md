@@ -20,6 +20,17 @@
 | C2 | 30 of 189 | the rendered PT summary line |
 | C9 | 5 of 180 | the coded condition (record) |
 
+**How the table is computed** (asked by Track C, Oct 31). It was computed on the silver dev labels before the G1 rebuild:
+- **Field used.** Each evidence span's `span.document_id` is looked up in the case's `documents`. The document's `source` and `kind` fields decide its class:
+  - `source == "imaging_order"`: code-written (the order);
+  - `kind == "fhir_resource"`: code-written (the rendered record);
+  - any other document, which is a `kind == "note"` document from the generator: note text.
+- **Which spans count.** Only evidence with `support == "ENTAILED"`. A `NOT_ENTAILED` span never settles a label.
+- **Which labels count.** Only labels with `status` `MET` or `NOT_MET`.
+- **The rule.** A label is "settled only by code-written text" when it has at least one `ENTAILED` span and none of them is in a note.
+- **One edge case.** A settled label with no `ENTAILED` span would count on the note side, but silver has none: every settled silver label cites one.
+- **Ready for the B0 report.** The same split comes from the case files alone, with no manifest, so the B0 report can use it on gold labels.
+
 **What the wording looks like now:**
 - **Field labels never vary:** "Clinical question:", "Prior lumbar imaging:", "Ordered by:".
 - **Some values have one wording only.** The `MET` prior-imaging line is always "Prior lumbar imaging: none."
@@ -27,44 +38,56 @@
 - **The screen line** has 3 wordings, and all of them say "red flag".
 - **The PT summary** is one canonical rendering, by design (D-015).
 
-**Proposal (not built; needs the team's OK).** 0 paid calls: everything is rebuilt from the cache, for dev and holdout alike.
+**Approved by Track C (Oct 31), with four conditions:**
+1. Each value's wordings are written as one list, then dealt with a seed into bank A (train, validation) and bank B (dev-test, holdout). Both get the same layout mix (form or prose, field order) and the same rates. Only wordings a real order form would use; nothing written to dodge a regex.
+2. Every system tunes on bank A only.
+3. Track C asked which field the table above uses (answered above).
+4. The PT summary stays canonical, and the screen line is dropped.
 
-1. **Partition-disjoint wording.** Every code-written line draws from one of two phrase banks, like the note templates' partition gating (`templates.py`):
-   - bank A for train and validation, where systems are tuned;
-   - bank B for dev-test and the holdout, where they are scored.
+**Built on Oct 31 (D-034; `docs/specs/imaging-order.md`).**
+- **The banks.** Every code-written order line draws from its partition's bank: header, study, indication, ordering provider, clinical-question label and value, prior imaging and signature (NM-ORD ones too). There are 3–4 wordings per value per bank, and the field labels vary ("Reason for exam:", "Question for radiology:", ...).
+- **Layout.** Each order is a fielded form, or one prose paragraph (30%). The fields come in one of 4 orders. The draws don't depend on the bank.
+- **Screen line.** Dropped.
+- **PT summary.** Unchanged (D-015).
+- **The rebuild checks.** It refuses to write if any other document, span outside the order or status changes, or if a span fails stage 1.
+- **Tests:** 32 order tests. Among them: bank disjointness and the seeded deal, no other-bank wording in any partition, the same layouts, omissions and statuses in both banks, the prose rate, and the holdout command's refusals, backup, counts-only output and paths.
 
-   A rule tuned on validation then meets wording it hasn't seen when it is scored, which is the honest test. This is the main fix: no fixed set of phrasings survives being tuned on, however large.
-2. **Larger, structurally varied banks for the order.**
-   - **Labels and values:** about 6–8 wordings per value, field labels included ("Clinical question:", "Reason for exam:", "Question for radiology:"), and several negative forms for prior imaging ("No previous lumbar MRI.", "First lumbar MRI.").
-   - **Layout:** sometimes a fielded form, sometimes one prose paragraph, with lines in a varied order.
-   - **Unchanged:** statuses, omission draws, the NM-ORD wordings' meanings, and which line carries which concept.
-3. **The red-flag screen line is dropped** (decided by Track B, Oct 31). Rubric v1's Q4 makes any documented screen refute every red-flag leaf, so the line is no longer needed. On all 94 silver dev cases that carry it, the notes also deny red flags. Those cases' red-flag leaves stay `NOT_MET`, now settled by note text, and 3 code-only labels go from each of them.
-4. **The PT summary stays canonical.** The FHIR rendering is deterministic and versioned on purpose (D-015): a real structured record reads the same every time, and reading it with a rule is fair. Varying it would need D-015 amended, and Track B doesn't propose that. Instead:
-   - the B0 report splits its per-criterion numbers by whether the deciding evidence is note text or code-written text, using the table above;
-   - so "B0 matches silver" is read as "B0 reads the form fields". That is expected, and C8, C10 and C12 are form-field criteria by nature.
+**Dev rebuilt (Oct 31, 0 model calls).**
+- **Result.** 280 orders rebuilt: 43 with an omitted line, 78 in prose.
+- **Checked against the files before it:**
+  - every note and record document, every status and every omission is identical;
+  - the 130 `RF-screen` spans are gone;
+  - no dev-test order carries a bank-A wording.
+- **B0 v0's order patterns now miss dev-test.** Its `Clinical question:` pattern matches 0 dev-test orders, down from 76 of 80. Its `Prior lumbar imaging: none` pattern matches 17, down from 66.
+- **Silver dev is stale until G3.** `data/gold/silver_dev.jsonl` and the silver manifests (`data/manifests/{train,validation,dev-test}.jsonl`) still cite the old order documents: 1,034 of the 2,000 labels name a document that no longer exists. They are rewritten on tree v1, after Track A's freeze, and nothing should read them before then.
 
-**What it changes.**
-- **The order document's text and its span offsets, and the screen line's removal.** Notes, records and every other span stay byte-identical. Every status stays the same, so the silver outcome mix (66/67/67) is unchanged. The rebuild checks that.
-- **B0 rules v0** are retuned by Track C on validation (bank A). Their reported numbers come from dev-test (bank B).
+**The holdout rebuild (person-run, ready).** `POLICYLENS_LLM_OFFLINE=1 uv run python -m policylens.data.notes.order --partition holdout`, in the person's own terminal:
+- it refuses inside Claude Code or without the offline flag;
+- it runs the dev checks;
+- it backs up both holdout files to `<name>.pre-g1` inside the guarded directory;
+- it prints counts only.
 
-**Status:** waiting on Ishan's answer. Nothing is built until then.
+G3's holdout record spans (Q9) come in a second, later run of the same command, once G3 is built.
 
-**Cost and timing.**
-- **$0 and 0 model calls.** Dev is rebuilt with `policylens.data.notes.order --partition <p>` from the cache, as was done twice on Oct 30. Silver is rewritten after.
-- **About half a day of work:** the banks, the partition split, silver's item-based screen rule, the tests (bank disjointness, rates, and the rebuild leaving everything else identical), the dev rebuild and the silver rewrite.
-- **The holdout is already generated** (240 cases, Oct 31; not yet hashed or labeled). So it is rebuilt from the cache as well, by a person, with a holdout-only `order --partition holdout` command:
-  - the command refuses inside Claude Code, backs up the holdout files inside the guarded directory, checks that every non-order document and every status is unchanged, and prints counts only;
-  - it runs with `POLICYLENS_LLM_OFFLINE=1`, so any model call fails;
-  - only then come the holdout silver labels, `hash-holdout` and the hash commit.
+**What it changes.** The order document's text and span offsets, and the screen line's removal. Notes, records and every other span stay byte-identical, and every generation-record status stays the same. Silver's red-flag leaves in the 94 cases that carried the screen line are settled by note text under rubric v1's Q4 (G3).
+
+**Cost.** $0 and 0 model calls.
 
 ### G3: Silver under rubric v1 (A7.1)
 
-**Status:** Track B accepted three push-backs on Track A's rubric draft (`data/criteria/rubric.v1.md` on `track-a`), and they are with Track A. Nothing is built until Track A confirms them and freezes tree v1.
+**Status:** Track B accepted three push-backs on Track A's rubric draft (`data/criteria/rubric.v1.md` on `track-a`), and they are with Track A.
+- **Track C agrees** with the C9 and C2 push-backs (Oct 31).
+- **On Q13, Track C proposed a change, and Track B agrees** (below).
+- Nothing is built until Track A confirms them and freezes tree v1.
 
 **The push-backs:**
 1. **C9:** a clinician's symptom history and a coded diagnosis aren't findings. An exam finding, a clinician-stated finding or a coded finding (a deficit) is. Otherwise C9 can never be `NOT_DOCUMENTED`, and 10 silver dev cases flip from a records request to approval.
 2. **C2:** a quote that the patient has tried no conservative care is `NOT_MET`.
-3. **Q13:** patient interest the physician only records is `NEEDS_JUDGMENT` only when nothing else settles C15. A recorded decline still makes C15 `NOT_MET`.
+3. **Q13** *(revised Oct 31, on Track C's proposal):*
+   - Patient interest the physician only records doesn't settle C15. It is quoted `SUPPORTS`/`NOT_ENTAILED`.
+   - So C15 is `NOT_DOCUMENTED` unless something else settles it. A recorded decline still makes C15 `NOT_MET`.
+   - The earlier push-back made it `NEEDS_JUDGMENT` when nothing else settles C15.
+   - **No silver dev label changes.** All 10 silver dev cases with the patient-interest template (NM-TX-01) already quote the line `SUPPORTS`/`NOT_ENTAILED`, and something else settles C15 in every one: a refuting TX span in 5, a red flag in 5.
 
 **What changes, if they are accepted** (0 model calls, everything rebuilt from the cache):
 
@@ -89,11 +112,15 @@ This is disclosed in `docs/datasheet.md`. The B7.2 report runs with `--unblinded
 
 ## Order of the remaining Phase 2 steps
 
-1. **Waiting:**
-   - Ishan's answer on G1;
-   - Track A's answer on the push-backs, and tree v1's freeze (G3).
-2. **Track B builds** G1 and G3, then rebuilds dev from the cache (0 calls) and rewrites silver dev on tree v1.
-3. **A person rebuilds the holdout** orders and record spans from the cache, outside Claude Code. The holdout's 240 cases were generated on Oct 31.
-4. **Holdout silver labels and `hash-holdout`** follow, and the hashes are committed. Both `.gitignore` rules are in.
-5. **The checkpoint review** fills in this file.
-6. **One PR from `track-b` to `main`** for Phases 0 to 2, so Track C can score.
+1. **Done (Oct 31):** G1 built, and dev rebuilt from the committed files.
+2. **Waiting:** Track A's answer on the push-backs (with the revised Q13), and tree v1's freeze (G3).
+3. **Track B builds** G3, then rewrites silver dev on tree v1. That fixes silver's stale order citations.
+4. **A person rebuilds the holdout** from the committed files, outside Claude Code, with `order --partition holdout`:
+   - G1 can run now;
+   - G3's record spans need a second run once G3 is built.
+
+   The holdout's 240 cases were generated on Oct 31.
+5. **The PT-missing copies** are made from the rebuilt dev-test (B10.1).
+6. **Holdout silver labels and `hash-holdout`** follow, and the hashes are committed. Both `.gitignore` rules are in.
+7. **The checkpoint review** fills in this file.
+8. **One PR from `track-b` to `main`** for Phases 0 to 2, so Track C can score.

@@ -26,6 +26,7 @@ Every non-obvious choice gets a short record: context, decision, alternatives, c
 | [D-030](D-030-tree-v0-and-the-drafting-model.md) | Tree v0 comes from the steward's list; the free Nemotron 3.5 Super drafts alongside for the A7.1 sign-off | Proposed: awaiting Tracks B and C; contract question flagged |
 | [D-031](D-031-holdout-generation-run-and-paths.md) | Holdout generation is run by a person, and everything it writes stays in the guarded holdout directory | Accepted |
 | [D-033](D-033-track-c-validation-manifest-exposure.md) | Track C read the validation concept manifests while tuning B0; it is disclosed, and its labels on validation are flagged | Accepted |
+| [D-034](D-034-order-wording-banks-by-partition.md) | The imaging order's code-written lines use two wording banks: one for the tuning partitions, one for the scored partitions | Accepted |
 
 ## Adding a record
 

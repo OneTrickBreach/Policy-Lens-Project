@@ -173,11 +173,9 @@ A template is a surface pattern the generator realizes in its own words. The cri
 - `IMG`: no previous lumbar MRI (tree v0's C12). It is planned with the order, not by the partition planner, and has no templates;
 - `PURPOSE`: the order states what the MRI is to decide (C10, and the first half of C15). It is also planned with the order and has no templates.
 
-**Order omissions aren't hard injections.** Each of the order's `Clinical question:` and `Prior lumbar imaging:` lines is left out of about 10% of cases. The draw is seeded per case and independent of the planner. It is skipped when a note already settles the line. The record lists omissions in `order_omitted`, and they don't count towards the at-most-3 rule. *(Added Oct 30 after the A5.2 review: without them, C10 and C12 would be `NOT_DOCUMENTED` on almost every case.)*
+**Order omissions aren't hard injections.** Each of the order's clinical-question and prior-imaging lines is left out of about 10% of cases. The draw is seeded per case and independent of the planner. It is skipped when a note already settles the line. The record lists omissions in `order_omitted`, and they don't count towards the at-most-3 rule. *(Added Oct 30 after the A5.2 review: without them, C10 and C12 would be `NOT_DOCUMENTED` on almost every case.)*
 
-**The red-flag screen line** ("Red-flag screen: none identified on history and exam.") goes on about 70% of no-red-flag cases whose notes screen for red flags.
-- It is an `RF` `REFUTING` span, not a hard injection, and the RF status is unchanged.
-- It exists so the red-flag leaves can be refuted under the proposed whole-group rule (labeling guide §6, `docs/specs/imaging-order.md`).
+**The order's wording comes from two banks (G1, D-034).** Train and validation orders use bank A, and dev-test and holdout orders bank B, with the same layouts and rates. The red-flag screen line that went on most no-red-flag orders from Oct 30 was dropped in the same rebuild (`docs/specs/imaging-order.md`).
 
 `CMP-` templates are `RF`, because they phrase compound red-flag sentences. `NEG-` templates are cue patterns that fit any concept (`ANY`).
 

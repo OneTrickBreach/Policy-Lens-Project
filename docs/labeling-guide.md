@@ -75,12 +75,19 @@ Labels come from people (D-007, D-020). No model drafts, pre-fills or checks a g
 - **A contradiction: both sides are `ENTAILED`**, the status is `NEEDS_JUDGMENT`, and the note names both documents. Each side establishes its claim on its own; that is what makes it a contradiction (Section 3). Neither the patient's report nor the source record wins (open: Q1). PC-01, C2:
   - "Reports she completed six weeks of physical therapy over the summer with no improvement." `SUPPORTS`/`ENTAILED`;
   - "Patient attended 2 of 12 scheduled visits (2026-06-30, 2026-07-07)." `REFUTES`/`ENTAILED`.
+
+  Never `CONTRADICTED`: gold v0 doesn't use it, and the sheet import refuses it (Section 4). The stance already carries the direction.
+- **The status must fit its spans** (Section 3). `NOT_MET` needs at least one `REFUTES`/`ENTAILED` quote, and the import refuses a `NOT_MET` whose refuting quotes are all `NOT_ENTAILED`. If a quote settles the leaf under the rubric, mark it `ENTAILED`. If none does, the status is `NOT_DOCUMENTED`.
+- **Silence is never `NOT_MET`**, even when the claim is about what the record documents (C9, C10). "The record doesn't document an MRI-dependent change" is `NOT_DOCUMENTED` (D-002).
+- **A gold status isn't the pipeline's leaf rule.** A `NOT_DOCUMENTED` label may carry `SUPPORTS`/`NOT_ENTAILED` quotes (Section 3). How the pipeline would aggregate them doesn't change the label.
+- **Quote the shortest passage that does the job** (Section 4). For C8 that is the signature sentence, not the whole order.
 - **A span is judged on its own.** It is `ENTAILED` only if it settles the claim by itself. Sentences aren't added up to reach `MET` or `NOT_MET` (open: Q2). PC-08's "Started physical therapy last week and has had one session so far." and "Taking ibuprofen for the past ten days." are each `REFUTES`/`NOT_ENTAILED`, so C2 is `NOT_DOCUMENTED`.
 - **A whole list sentence is quoted once per leaf it bears on.** "No history of cancer, no fever or chills, no unexplained weight loss, no recent trauma, ..." goes under C4, C5 and C6. Whether one clause of it ("no recent trauma") is an acceptable quote is open (Q3).
 
 ### 5.2 Red flags (C4, C5, C6)
 
 - **A partial denial is `NOT_DOCUMENTED`** *(proposed)*: `REFUTES`/`NOT_ENTAILED`, marked under each leaf whose items it names. "No fever, no weight loss, no bowel or bladder changes." goes under C5 and C6. This holds however many items are denied: PC-05 denies 7 of C5's 8 but never mentions a recent bacterial infection, so C5 is `NOT_DOCUMENTED` (open: Q4).
+  - **Track A's labels read it the other way:** a documented screen makes every red-flag leaf `NOT_MET`, even one whose items it never names (5.10). The rubric draft decides Q4 that way. Until A7.1 merges it into Section 6, keep this rule and note any label that depends on it.
 - **A normal exam denies only the exam items.** "Neurologic exam normal." and "Strength 5/5 throughout, sensation intact." are `REFUTES`/`NOT_ENTAILED` on C6. Saddle anesthesia, bladder dysfunction and sphincter laxity are still open.
 - **A plain-words denial denies its item.** "Weight stable." denies unexplained weight loss. "Pain is not worse lying down or at night." denies night or supine pain. "no saddle numbness" denies saddle anesthesia; whether it also denies perianal or perineal sensory loss is open (Q5).
 - **A trauma denial covers both C4 items.** "No recent fall or trauma." makes C4 `NOT_MET`, `REFUTES`/`ENTAILED`, even with osteoporosis unmentioned. Whether "recent" narrows it is open (Q6).
@@ -157,6 +164,29 @@ Each needs the team's decision. The case where it came up is in brackets.
 14. **Epidural steroid injection.** Is it "other aggressive treatment", given the example names a joint injection? [PC-02]
 15. **C15's first half without a red flag.** What, if anything, is cited for it? [PC-07]
 16. **Silence on prior imaging.** Is C12 `NOT_DOCUMENTED` when nothing mentions a prior MRI, or `MET` because a complete record lists none (D-027)? This changes outcomes: on tree v0, five of the paper cases ask for records only because of C12. [all cases]
+17. **Quote extent.** May one quote run over two consecutive sentences, so that together they settle the leaf? Under "each quote on its own" (Q2), a longer quote can turn `NOT_ENTAILED` into `ENTAILED`. [PC-02, C2: "Attended 16 of 16 visits over eight weeks. Progress plateaued; pain unchanged at 7/10."]
+18. **What counts as a red-flag screen.** If a screen refutes every red-flag leaf (Track A's reading of Q4), must it name the leaf's items at all, or cover history and exam both? [PC-01 and PC-04, C4: a screen that never mentions trauma; PC-03, C6: an exam with no history screen]
+19. **C15 and a plan that doesn't wait on the MRI.** Is surgery "under consideration" for C15 when the plan depends on the course, not on the MRI? C10 says it isn't. [PC-04: "If no improvement, would consider referral to spine surgery."]
+
+### 5.10 The second labeler's findings (PC-01 to PC-04)
+
+Track A labeled PC-01 to PC-04 blind to this section and to the taxonomy, with rubric calls the policy steward made first. Of the 40 (case, leaf) units, 29 have the same status. Each difference is a finding for the rubric, not an error.
+
+| Units | Track B | Track A | Finding |
+|---|---|---|---|
+| PC-01 C4, C5, C6; PC-02 C5, C6; PC-04 C4, C5, C6 | `NOT_DOCUMENTED` (partial denial) | `NOT_MET` (a documented screen) | **Q4.** The two readings of a partial screen. Track A's PC-01 and PC-04 C4 cite only `NOT_ENTAILED` quotes, which Section 3 refuses for `NOT_MET` (Q18) |
+| PC-03 C6 | `NOT_DOCUMENTED` | `NOT_MET`, "Neurologic exam normal." `ENTAILED` | **Q18.** Whether an exam alone, with no history screen, refutes C6. Track A's note says it matters most here, where metastasis puts the cord at risk |
+| PC-04 C15 | `NOT_DOCUMENTED` | `MET` ("If no improvement, would consider referral to spine surgery." `ENTAILED`) | **Q19.** Whether C15 needs the plan to wait on the MRI |
+| PC-04 C10 | `NOT_DOCUMENTED` | `NOT_MET`, the same quote `REFUTES`/`NOT_ENTAILED` | **Silence is never `NOT_MET`** (5.1). The rubric draft's C10 block also gives `NOT_DOCUMENTED` here |
+
+**Evidence differences, where the statuses agree:**
+- **PC-01, C2.** Both sides of the contradiction are `CONTRADICTED` in Track A's labels and `ENTAILED` in Track B's. The guide says `ENTAILED` (5.1).
+- **PC-02, C2.** Track A joins the PT summary's two sentences into one `ENTAILED` quote; Track B marks the first alone `NOT_ENTAILED` (Q17).
+- **PC-02, C5 and C6; PC-04, C5 and C6.** Track A marks the screen and exam quotes `ENTAILED`, Track B `NOT_ENTAILED`. That follows from Q4.
+- **C8 (all four).** Track A quotes the whole order, Track B the signature sentence (5.1, shortest passage).
+- **C9.** Both cite clinician findings. Track A also cites the exam lines and the prior-treatment quotes, as 5.5 asks. Track B's labels left the exam lines under C6 only.
+
+**Outcomes on tree v0.** The two labelers agree on PC-02, PC-03 and PC-04. On PC-01, Track A's labels escalate (the contradiction) and Track B's ask for records (red flags undocumented). Under Q4's whole-list rule, a contradiction case becomes a records request.
 
 ## 6. Per-criterion rubric (D-020)
 
@@ -202,6 +232,7 @@ Authority:        LCD L34220, "<clause>"  |  ACR AC: <topic>, <variant>  (citati
 - v0 (2026-10-29): structure, statuses with their evidence rules, span rules. Sections 5 and 6 pending.
 - 2026-10-30: Track A's proposed answers recorded in Section 6, marked proposed and pending A7.1. Track A agreed C9's coded-condition reading the same day.
 - 2026-10-31: Section 5 written from the Track B owner's paper-case labels, with 16 questions for A7.1. Track A's 4 paper cases weren't labeled yet, so Section 5 opens with a warning not to read it first.
+- 2026-10-31: Track A labeled PC-01 to PC-04 blind to Section 5 and the taxonomy (B5.3's blind check). Their comparison with Track B's labels is Section 5.10: 29 of 40 units agree. The findings add five rules to 5.1 and questions Q17 to Q19.
 - **The paper-case labels aren't fully blind.** The cases were written to cover the difficulty taxonomy, and the Track B owner, who labels them, owns that taxonomy. So a Track A member labels 4 of the cases **before reading the taxonomy**, and the date is recorded here before Section 5 is written.
 - **Track C's labeler saw the validation manifests** (Oct 31, while tuning B0; D-033). Their labels on validation cases are flagged in the B7.2 report, and the datasheet says so.
 - **Gold labelers know the template catalog.** All three review or build from it, so gold labelers know the catalog exists. The datasheet (B12.1) says so.

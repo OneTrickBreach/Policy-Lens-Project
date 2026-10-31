@@ -125,7 +125,7 @@ def test_a_refutation_dropped_for_a_bad_passage_id_needs_a_person_not_records():
 def test_an_item_for_an_unknown_criterion_leaves_no_silence_behind():
     case = next(c for c in fx.cases() if c.case_id == "fx-02-near-miss")
     labels = [g for g in fx.gold() if g.case_id == case.case_id]
-    spoiled = Garbled(labels, "Started physical therapy last week.", criterion_id="C3")
+    spoiled = Garbled(labels, "Started physical therapy last week.", criterion_id="C9")
     result = run_case(case, spoiled)
     assert result.extraction.unattributed == 1
     statuses = {r.criterion_id: r.status for r in result.decision.criterion_results}
@@ -134,11 +134,11 @@ def test_an_item_for_an_unknown_criterion_leaves_no_silence_behind():
 
 
 def test_a_lost_refutation_with_an_unknown_criterion_cannot_auto_approve():
-    # Re-check: in fx-07 the discharge note's refutation tagged "C3" left conservative care
+    # Re-check: in fx-07 the discharge note's refutation tagged an unknown ID left conservative care
     # MET, and the case auto-approved; gold says escalate.
     case = next(c for c in fx.cases() if c.case_id == "fx-07-contradiction")
     labels = [g for g in fx.gold() if g.case_id == case.case_id]
     quote = ("Physical therapy discharge: attended 2 of 12 scheduled visits, then stopped "
              "coming.")  # fmt: skip
-    result = run_case(case, Garbled(labels, quote, criterion_id="C3"))
+    result = run_case(case, Garbled(labels, quote, criterion_id="C9"))
     assert result.decision.outcome == "ESCALATE"

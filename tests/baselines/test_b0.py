@@ -146,3 +146,33 @@ def test_rules_load_from_json(tmp_path):
     ruleset = load_rules(path)
     assert ruleset.tree_version == "v0"
     assert ruleset.rules[PT].min_weeks == 4 and ruleset.rules[PT].refutes == ()
+
+
+ROS = "He denies any saddle anesthesia, bowel or bladder dysfunction, or lower extremity weakness."
+
+
+def test_a_wider_negation_window_reaches_the_end_of_a_denied_list():
+    weak = {RED: Rule(supports=(r"weakness",)), PT: RULES[PT]}
+    assert status(run(ROS, rules=weak))[RED] == "MET"  # five words back miss "denies"
+    wide = {RED: Rule(supports=(r"weakness",), negation_window=30), PT: RULES[PT]}
+    assert status(run(ROS, rules=wide))[RED] == "NOT_MET"
+
+
+def test_on_negation_ignore_makes_a_denial_say_nothing():
+    quiet = {RED: Rule(supports=(r"saddle anesthesia",), on_negation="ignore"), PT: RULES[PT]}
+    assert status(run("Denies saddle anesthesia.", rules=quiet))[RED] == "NOT_DOCUMENTED"
+    assert status(run("Denies saddle anesthesia."))[RED] == "NOT_MET"
+
+
+@pytest.mark.parametrize("bad", [{"on_negation": "flip"}, {"negation_window": 0}])
+def test_bad_negation_options_are_refused(bad):
+    with pytest.raises(ValueError):
+        Rule(supports=("x",), **bad)
+
+
+def test_negation_options_load_from_json(tmp_path):
+    path = tmp_path / "b0_rules.v0.json"
+    rule = {"supports": ["x"], "negation_window": 30, "on_negation": "ignore"}
+    path.write_text(json.dumps({"tree_version": "v0", "rules": {RED: rule}}), encoding="utf-8")
+    loaded = load_rules(path).rules[RED]
+    assert (loaded.negation_window, loaded.on_negation) == (30, "ignore")

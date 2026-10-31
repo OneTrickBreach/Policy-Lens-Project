@@ -35,7 +35,10 @@ No AI and no retrieval. For each leaf, a **rule**:
 **Rules file.**
 - One JSON file per tree version: `{"tree_version": "v0", "rules": {"<criterion id>": {"supports": [...], "refutes": [...], "min_weeks": 4}}}`, loaded as a `RuleSet`.
 - B0 refuses rules written for another tree version.
-- **Who writes them.** v0 is Track C's (C6.2). From v1, after the A7.1 freeze, the rules are Track A's, as card F3's baseline row: Track A knows the clause wording best, and the baseline isn't tuned by the person who builds the system it's compared with. The matcher stays Track C's.
+- **Who writes them.** Track C writes every version, v1 included (agreed with Track A on Oct 31), and Track A reviews each one as card F3's baseline row.
+  - **Why not Track A, as first planned.** Tuning means reading validation against silver, and the 30 shared gold cases are validation cases. Track C's labeler is already unblinded there (D-033). If Track A tuned B0 too, κ would have no blind pair left.
+  - **Against sandbagging.** Track A checks that the rules keep to the policy's words and aren't weakened. B0's reported numbers come from dev-test, whose code-written wording it is never tuned on (Track B's G1).
+  - The matcher stays Track C's.
 
 **Rules v0** (`policylens/baselines/rules/b0_rules.v0.json`, tree v0). It was tuned on the validation partition only: never on dev-test, train or the holdout. On validation it was checked against silver as Track B's leaf rules define it (`docs/specs/silver-labels.md`), approximated from the concept manifests, because `data/gold/silver_dev.jsonl` didn't exist yet. Each leaf reads:
 

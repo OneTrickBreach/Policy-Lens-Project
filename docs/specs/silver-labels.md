@@ -70,7 +70,7 @@ A map entry is either a concept name or an object `{"concept": ..., "rule": ...,
 | Pools | Manifests | Silver labels |
 |---|---|---|
 | train, validation, dev-test | `data/manifests/<partition>.jsonl` | `data/gold/silver_dev.jsonl` (silver-pool cases only) |
-| holdout | `manifests.jsonl` in the guarded holdout case directory (D-029) | the guarded silver holdout file from `policylens.config` |
+| holdout | `manifests.jsonl` in the guarded holdout case directory (D-031) | the guarded silver holdout file from `policylens.config` |
 
 - **The holdout** is written by `--partition holdout`. It refuses to run inside Claude Code, and a person runs it in their own terminal.
 - **Output files** are fully rewritten, sorted by case and criterion, LF only.

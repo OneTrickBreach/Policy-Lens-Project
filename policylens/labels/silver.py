@@ -381,7 +381,7 @@ def main() -> None:
     leaf_map, templates = load_map(map_obj, tree), load_templates(map_obj)
     try:
         if a.partition == "holdout":
-            if os.environ.get("CLAUDECODE"):  # D-029: a person runs this, in their own terminal
+            if os.environ.get("CLAUDECODE"):  # D-031: a person runs this, in their own terminal
                 raise SystemExit("holdout silver labels are written outside Claude Code")
             hold = config.CASES_HOLDOUT_DIR
             ms, labels = build(_records(hold / "generation.jsonl"),

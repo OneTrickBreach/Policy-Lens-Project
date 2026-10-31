@@ -37,8 +37,8 @@ A case is one `PARequest`:
 - **Generator:** `generator = {"model", "prompt_version", "seed", "renderer_version"}`. Nothing in it describes planted difficulty.
 - **Where cases go.**
   - Dev cases go to `data/cases/dev/<partition>.jsonl`, one JSON object per line, sorted by case ID.
-  - Holdout cases are written only by a generation run a person starts outside Claude Code, to the guarded path from `policylens.config`: `holdout.jsonl` in the holdout case directory (`write_holdout_cases`, D-029). Tests use `tmp_path` only.
-  - **Before the freeze, only hashes are committed.** `uv run python -m policylens.data.cases hash-holdout` writes `data/splits/holdout_hashes.v1.json`, the SHA-256 of the holdout cases and records. A person runs it in their own terminal, and it refuses inside Claude Code (D-029).
+  - Holdout cases are written only by a generation run a person starts outside Claude Code, to the guarded path from `policylens.config`: `holdout.jsonl` in the holdout case directory (`write_holdout_cases`, D-031). Tests use `tmp_path` only.
+  - **Before the freeze, only hashes are committed.** `uv run python -m policylens.data.cases hash-holdout` writes `data/splits/holdout_hashes.v1.json`, the SHA-256 of the holdout cases and records. A person runs it in their own terminal, and it refuses inside Claude Code (D-031).
 - **Checks before writing:**
   - every case validates as a `PARequest`;
   - every document belongs to the case;

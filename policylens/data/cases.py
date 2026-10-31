@@ -2,7 +2,7 @@
 
 Dev cases go to data/cases/dev/<partition>.jsonl. Holdout cases go only to the guarded
 directory in policylens.config, and only from a generation run a person starts outside Claude
-Code (D-008, D-029): write_holdout_cases is called by nothing else, and tests pass tmp_path.
+Code (D-008, D-031): write_holdout_cases is called by nothing else, and tests pass tmp_path.
 """
 
 import argparse
@@ -56,7 +56,7 @@ def holdout_path(root: Path = config.CASES_HOLDOUT_DIR) -> Path:
 
 def write_holdout_cases(cases: Sequence[PARequest],
                         root: Path = config.CASES_HOLDOUT_DIR) -> Path:  # fmt: skip
-    """Merge holdout `cases` into the guarded holdout file (D-029)."""
+    """Merge holdout `cases` into the guarded holdout file (D-031)."""
     return _merge(holdout_path(root), cases, "holdout")
 
 
@@ -92,12 +92,12 @@ def hash_files(paths: Sequence[Path], root: Path = config.REPO_ROOT) -> dict[str
 
 def main() -> None:
     """`hash-holdout`: write the holdout files' SHA-256 for the commit that precedes the freeze
-    (D-029). It reads the holdout, so a person runs it in their own terminal."""
-    ap = argparse.ArgumentParser(description="Case files: hash the holdout (D-029)")
+    (D-031). It reads the holdout, so a person runs it in their own terminal."""
+    ap = argparse.ArgumentParser(description="Case files: hash the holdout (D-031)")
     ap.add_argument("cmd", choices=["hash-holdout"])
     ap.parse_args()
     if os.environ.get("CLAUDECODE"):
-        raise SystemExit("this reads the holdout: run it in your own terminal (D-029)")
+        raise SystemExit("this reads the holdout: run it in your own terminal (D-031)")
     hold = holdout_path().parent
     files = [holdout_path(), hold / "generation.jsonl"]
     missing = [p.name for p in files if not p.exists()]

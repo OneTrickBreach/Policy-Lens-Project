@@ -13,7 +13,7 @@ uv run python -m policylens.data.notes.generate --partition validation --limit 5
 - **Rejected attempts** are kept in each record (`rejected_attempts`, the reason for each refused attempt), so retries and their cost can be counted.
 - **The holdout** (`--partition holdout`) runs only in a person's own terminal.
   - It refuses when `CLAUDECODE` is set.
-  - Cases go to `holdout.jsonl` and records to `generation.jsonl`, both in the guarded holdout directory from `policylens.config` (D-029).
+  - Cases go to `holdout.jsonl` and records to `generation.jsonl`, both in the guarded holdout directory from `policylens.config` (D-031).
   - It prints counts only (`CountsOnly`). A stopped run says why without note text (`holdout_stop_message`), and nothing is written until the run ends. A rerun continues from the cache at no cost.
 
 **`notes-v6` (Oct 30): an exam-silent visit has no Exam section.**

@@ -590,7 +590,7 @@ def generate_partition(slots, spares, limit, *, kept=(), client=None, log=print)
 
 def record_path(partition: str) -> Path:
     """Where a partition's generation records go. The holdout's sit inside the guarded holdout
-    directory, beside its cases, because they hold its planned statuses (D-029)."""
+    directory, beside its cases, because they hold its planned statuses (D-031)."""
     if partition == "holdout":
         return config.CASES_HOLDOUT_DIR / "generation.jsonl"
     return GEN_RECORD_DIR / f"{partition}.jsonl"
@@ -614,14 +614,14 @@ def write_records(path: Path, records: list[dict]) -> None:
 
 def refuse_holdout_in_agent(environ=os.environ) -> None:
     """Holdout generation is run by a person in their own terminal, never inside a Claude Code
-    session (D-008, D-029). Claude Code sets CLAUDECODE in every command it runs."""
+    session (D-008, D-031). Claude Code sets CLAUDECODE in every command it runs."""
     if environ.get("CLAUDECODE"):
         raise SystemExit("holdout generation runs outside Claude Code: open your own terminal")
 
 
 class CountsOnly:
     """The holdout run's log: progress counts, never a case ID, status, plan or note text. The
-    person running it later labels holdout gold cases blind (labeling guide §2; D-029)."""
+    person running it later labels holdout gold cases blind (labeling guide §2; D-031)."""
 
     def __init__(self, total: int, out=print):
         self.total, self.out, self.ok, self.rejected = total, out, 0, 0

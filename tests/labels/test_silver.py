@@ -207,7 +207,7 @@ def test_output_is_sorted_and_lf(tmp_path):
 
 
 def test_holdout_outputs_are_the_guarded_paths():
-    # compared, never opened (D-029)
+    # compared, never opened (D-031)
     assert case_io.holdout_path().parent == config.CASES_HOLDOUT_DIR
     assert config.SILVER_DEV.name == "silver_dev.jsonl"
     assert silver.DEV_PARTITIONS == ("train", "validation", "dev-test")

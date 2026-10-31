@@ -1,5 +1,5 @@
 """B7.1 generation changes: the exam-silent prompt (notes-v6), resuming a partition from its
-generation records, and the holdout run's guarded paths (D-029). Holdout paths are only ever
+generation records, and the holdout run's guarded paths (D-031). Holdout paths are only ever
 tmp_path here, or compared, never opened."""
 
 import re
@@ -141,7 +141,7 @@ def test_records_merge_by_case_id(tmp_path):
     assert path.read_bytes().count(b"\r") == 0
 
 
-# --- the holdout run (D-029) -----------------------------------------------------------------
+# --- the holdout run (D-031) -----------------------------------------------------------------
 
 
 def test_holdout_generation_refuses_to_run_inside_claude_code():

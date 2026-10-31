@@ -47,7 +47,7 @@
 5. **The no-red-flag path (C14) comes before the red flags under `C1`.** A chart silent on both then asks for conservative-care records, not for "a red flag" (the records request breaks ties by child order).
 6. **`C15` keeps the degenerative-disc limitation's own scope.**
    - Its clause is the whole sentence, and its claim is met either way the policy allows: the MRI isn't for uncomplicated disc disease or a herniated disc, or surgery or another aggressive treatment, such as an injection, is under consideration.
-   - It is `NOT_MET` only for an MRI for uncomplicated disc disease with no such treatment considered. A refutation has to show both, so in practice C15 will often read `NOT_DOCUMENTED` unless the chart says what the MRI is for.
+   - **Rubric (decided Oct 31, `rubric.v1.md`).** Without a red flag, an MRI for low back pain or sciatica is presumed to evaluate disc disease, unless the chart names another purpose. So C15 turns on whether surgery or an injection is under consideration: `NOT_MET` when the chart rules them out, `NOT_DOCUMENTED` when it is silent.
    - The claim is a disjunction, which may be harder for the stage-2 NLI model. That is the price of matching the clause's scope.
 
 ## Tree
@@ -258,14 +258,15 @@ The only `JUDGMENT` leaf, C13, is reached only when a prior lumbar MRI is docume
 | Contraindications: contrast allergy, pregnancy, technical component alone | About how or whether the scan can be done safely, not about whether it is medically necessary. The policy leaves pregnancy "to be handled at the discretion of the primary doctor". |
 | MRI description, contrast uses, FDA-approved units, investigational uses, sequences, professional-component payment, multi-position MRI, IDTF enrollment, ICD-10 support, legibility, multiple scans | Facility, technique, billing or coding rules, not something the patient's chart shows. |
 
-## Open questions
+## Open questions (settled Oct 31)
 
-- **Red-flag conditions missing from the list.** "Suspected tumor", "herniated intervertebral disc with nerve compression" and "a major neurological problem" are named in the first red-flag sentence, but not in the list. Without them, a patient with, say, a suspected tumor but no listed red flag goes down the no-red-flag path: a false hold, the costliest error. The options:
+The policy steward settled both for v1. The labeling rubric for every leaf is in `rubric.v1.md`.
+- **Red-flag conditions missing from the list.** **Decided: (b),** through the C5 and C6 rubrics. "Suspected tumor", "herniated intervertebral disc with nerve compression" and "a major neurological problem" are named in the first red-flag sentence, but not in the list. Without them, a patient with, say, a suspected tumor but no listed red flag goes down the no-red-flag path: a false hold, the costliest error. The options:
   - (a) A fourth red-flag leaf. Its clause would be that sentence, and the tree would have 11 leaves, so one must go. C9 is the most redundant, because a met indication leaf already is documented findings.
   - (b) The C5 and C6 rubrics count a documented suspicion of tumor, or of nerve compression.
 
   "A major neurological problem" would probably be `UNRESOLVABLE` as its own leaf; it is reported here rather than hidden.
-- **CT duplication:** should it join the imaging-history branch?
+- **CT duplication:** should it join the imaging-history branch? **Decided: no.** The cohort has no prior lumbar CT, so a check would never fire. It stays in "Clauses left out".
 
 ## Flags for the other tracks
 

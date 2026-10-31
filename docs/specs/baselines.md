@@ -11,12 +11,14 @@ No AI and no retrieval. For each leaf, a **rule**:
 | `supports` | regexes (case-insensitive) whose match supports the leaf |
 | `refutes` | regexes whose match refutes it |
 | `min_weeks` | optional: a support match needs a duration stated near it ("six weeks", "3 months", "10-day", "1 yr") |
+| `negation_window` | optional, default 5: how many words before a match a negation cue reaches, within its clause. A review-of-systems list ("denies saddle anesthesia, bowel or bladder dysfunction, or lower extremity weakness") needs more |
+| `on_negation` | optional, `refute` (default) or `ignore`: whether a negated support refutes the leaf or says nothing. `ignore` is for a leaf where a partial denial settles nothing |
 
 - **Units and clauses.**
   - B0 reads each document a sentence or line at a time, using the same units as the chunker.
   - Within a sentence, a clause ends at `;`, "but", "despite", "however", "although", "though", "except", "yet" and "aside from". Negation and duration are read only inside the match's clause.
 - **Negation.**
-  - A support match becomes a refutation, NegEx-style, when a negation cue sits in the five words before it, in its clause. The cues are `no`, `not`, `nor`, `never`, `none`, `without`, `deny`/`denies`/`denied`/`denying`, `refused`, `declined`, `negative for`, `absence of`, `free of`, and any `…n't`.
+  - A support match becomes a refutation, NegEx-style, when a negation cue sits in the five words before it (or the rule's `negation_window`), in its clause. With `on_negation: ignore` it says nothing instead. The cues are `no`, `not`, `nor`, `never`, `none`, `without`, `deny`/`denies`/`denied`/`denying`, `refused`, `declined`, `negative for`, `absence of`, `free of`, and any `…n't`.
   - "Not improved despite PT for 6 weeks" isn't negated: "despite" ends the clause.
   - A negated refute match is ignored.
 - **Duration.** With `min_weeks`, B0 looks for a stated duration within six words of the match, in its clause.
@@ -33,7 +35,23 @@ No AI and no retrieval. For each leaf, a **rule**:
 **Rules file.**
 - One JSON file per tree version: `{"tree_version": "v0", "rules": {"<criterion id>": {"supports": [...], "refutes": [...], "min_weeks": 4}}}`, loaded as a `RuleSet`.
 - B0 refuses rules written for another tree version.
-- The rules for LCD L34220 are written once Track A's criteria draft (A5.2) and tree v0 (A6.2) exist. Until then, B0 is tested on a test tree.
+- **Who writes them.** v0 is Track C's (C6.2). From v1, after the A7.1 freeze, the rules are Track A's, as card F3's baseline row: Track A knows the clause wording best, and the baseline isn't tuned by the person who builds the system it's compared with. The matcher stays Track C's.
+
+**Rules v0** (`policylens/baselines/rules/b0_rules.v0.json`, tree v0). It was tuned on the validation partition only: never on dev-test, train or the holdout. On validation it was checked against silver as Track B's leaf rules define it (`docs/specs/silver-labels.md`), approximated from the concept manifests, because `data/gold/silver_dev.jsonl` didn't exist yet. Each leaf reads:
+
+| Leaf | Supports | Refutes |
+|---|---|---|
+| C2 conservative care (`min_weeks` 4) | physical therapy, physiotherapy, home exercise, conservative management, an NSAID by name; the rendered `PT for …` care-plan line, taken whole because it states its weeks at the end | negation, a too-short duration, or a treatment "started today" |
+| C15 aggressive treatment | a referral or consultation for surgery or an injection, "findings will decide …", or a clinical question about a red-flag cause (malignancy, infection, cauda equina, weakness) | declining or avoiding surgery or injections, "non-invasive care" |
+| C4, C5, C6 red flags (`negation_window` 30, `on_negation` `ignore`) | the policy's own words for the group's items | only a whole-list denial ("Red flags: none", "no red flags"), as in silver's `red_flag_group` rule |
+| C8 signed order | "signed and dated", "electronically signed", "physician signature: <date>" | a pending or missing signature, "unsigned" |
+| C9 findings documented (`on_negation` `ignore`) | an exam that shows or reveals something, straight-leg raise, tenderness, strength, sensation or reflexes described, or a coded deficit | none: a normal exam is still documented |
+| C10 treatment change | the order's "Clinical question:" line, "findings will decide" | none |
+| C12 first lumbar MRI | "Prior lumbar imaging: none", "no prior MRI" | a prior lumbar MRI, in the order or the record |
+
+- **Kept to the policy's words.** Each red-flag rule matches the policy's own terms for the group's items, plus their usual spellings. Bare "neoplasm" is out, because a benign neoplasm isn't cancer.
+- **Blindness.** This section names no case content on purpose. The shared gold cases are validation cases, and annotators must not learn what was planted there before they label (`docs/labeling-guide.md`, section 2).
+- **On validation** B0 v0 agrees with that silver on 79 of 80 outcomes, and makes no approval silver disagrees with. That number is a tuning-set number, so it's optimistic. Dev-test changes the note phrasings and near-miss templates, but not the rendered record and order lines (`docs/difficulty-taxonomy.md`, "Partitions"), so expect much of it to carry over.
 
 **What B0 is expected to get wrong.** This is the point of a floor:
 - "PT for 6 weeks, stopped after one session" is `MET`;

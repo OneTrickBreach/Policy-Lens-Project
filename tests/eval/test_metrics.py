@@ -213,14 +213,15 @@ def _labels(spans_by_annotator, adjudicator=None):
     return doc, out
 
 
-def _recall_n(doc, labels, found=((0, 16),)):
+def _recall_n(doc, labels, found=((0, 16),), unblinded=()):
     ev = [Evidence(criterion_id=fx.CONSERVATIVE, span=doc.span(s, e), stance="SUPPORTS",
                    span_verified=True, support_verdict="ENTAILED", support_score=1.0,
                    verifier="test") for s, e in found]  # fmt: skip
     d = decision("ESCALATE", results=[
         CriterionResult(criterion_id=fx.CONSERVATIVE, status="MET", evidence=ev)
     ]).model_copy(update={"case_id": "m"})  # fmt: skip
-    r = metrics.evidence_recall([d], labels, [make_case(doc, case_id="m")])[fx.CONSERVATIVE]
+    r = metrics.evidence_recall([d], labels, [make_case(doc, case_id="m")],
+                                unblinded=unblinded)[fx.CONSERVATIVE]  # fmt: skip
     return r.successes, r.n
 
 
@@ -235,6 +236,14 @@ def test_an_adjudicated_label_replaces_the_ones_it_settled():
     doc, labels = _labels({"a": [(0, 16, "ENTAILED"), (17, 27, "ENTAILED")],
                            "z": [(0, 16, "ENTAILED")]}, adjudicator="z")  # fmt: skip
     assert _recall_n(doc, labels) == (1, 1)  # a's second span is superseded, not missed
+
+
+def test_an_unblinded_annotators_spans_give_way_to_a_blind_ones():
+    # D-033: "a" sorts first, but saw the manifests, so the blind "z" sets the gold spans.
+    doc, labels = _labels({"a": [(0, 16, "ENTAILED"), (17, 27, "ENTAILED")],
+                           "z": [(0, 16, "ENTAILED")]})  # fmt: skip
+    assert _recall_n(doc, labels) == (1, 2)
+    assert _recall_n(doc, labels, unblinded={"a"}) == (1, 1)
 
 
 def test_a_gold_near_miss_is_not_evidence_to_recall():

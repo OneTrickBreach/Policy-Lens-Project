@@ -35,7 +35,7 @@ def run(
     out = runner.refuse_holdout(Path(out_root) / f"{now.date().isoformat()}-{name}")
     if out.exists():
         raise FileExistsError(f"{out} exists; a run is never overwritten. Pick another name.")
-    tree, cases, labels = runner.load(inputs)
+    tree, cases, labels = runner.load(inputs, decides=False)
     by_mode = {mode: {c.case_id: retriever.retrieve(c, tree, mode) for c in cases}
                for mode in modes}  # fmt: skip
     first = next(iter(by_mode.values()))
@@ -50,7 +50,10 @@ def run(
             mode: {
                 cid: runner._proportion(p)
                 for cid, p in metrics.retrieval_recall(
-                    {i: r.hits for i, r in found.items() if i in ids}, rows, own
+                    {i: r.hits for i, r in found.items() if i in ids},
+                    rows,
+                    own,
+                    unblinded=inputs.unblinded,
                 ).items()
             }
             for mode, found in by_mode.items()
@@ -61,6 +64,7 @@ def run(
         "git_sha": commit or git_sha(),
         "git_dirty": runner._dirty(),
         "tree_version": tree.tree_version,
+        "unblinded": sorted(inputs.unblinded),
         "retriever": retriever.name,
         "k": retriever.k,
         "pool": retriever.pool,

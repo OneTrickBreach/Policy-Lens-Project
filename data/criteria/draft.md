@@ -1,9 +1,18 @@
 # LCD L34220 v40: criteria draft (A5.2)
 
-- **Status:** draft. Drafted with Claude Code from the policy text, and checked by the policy steward. The changes since that check, listed below, need checking too. Agreement from Track B and Track C is still pending.
+- **Status:** the list for tree v1. Drafted with Claude Code from the policy text, and checked by the policy steward. Every v1 node was signed off by the steward on Oct 31 (`signoffs.v1.json`), and Tracks B and C agreed the rubric (`rubric.v1.md`). Tree v1 is not frozen yet.
 - **Source:** the pinned LCD L34220 version 40 (`data/policies/manifest.json`), sections *Coverage Indications, Limitations, and/or Medical Necessity* and *Associated Information* (`docs/specs/ingest.md`).
 - **Role in the experiments:** experiment card F1 scores every drafter against this list: rules, logistic regression and Nemotron. Card F1 describes the reference as the steward's; it was drafted with Claude and checked by the steward. Claude is not one of the drafters F1 compares.
-- **Feeds:** criteria tree v0 (A6.2), `red_flags.v0.json`, the B0 rules, the labeling guide (B5.3) and the generator's manifests.
+- **Feeds:** criteria trees v0 (A6.2) and v1 (A7.1), their red-flag files, the B0 rules, the labeling guide (B5.3) and the generator's manifests.
+
+## Changed for tree v1 (A7.1, Oct 31)
+
+- **The rubric for every leaf** is in `rubric.v1.md`. Tracks B and C agreed to it, with changes.
+- **C8's and C9's claims now say what their rubric says.** Stage 2 checks each quote against the claim alone (D-009). In Track C's first run it rejected every C8 and C9 span checked against the old wording. As with C2, the claim carries the rubric's reading, and drifts slightly from its clause.
+  - C8 drops "attending or treating". The ordering physician is taken as the treating one, and no leaf checks who signs: in this cohort the order comes from the treating visit, and that is a reported limit.
+  - C9 drops "relevant prior treatment", which C2 checks where the policy needs it, and "that support the need", because C9 checks that a finding is present, not whether it justifies the MRI.
+- **C5's claim adds "a suspected tumor",** from the policy's first red-flag sentence (open question (b)). Stage 2 can then confirm "Concern for metastatic disease" instead of reading it as silence, which would be a red-flag false hold. The claim is now wider than its list clause.
+- **The coverage row for acceptance criterion 4** now names a case whose symptoms are under four weeks. Under the rubric, the "started PT last week" near-miss reads `NOT_DOCUMENTED`, and the criterion holds either way.
 
 ## Changed since the steward's check (Phase 0 independent review, Oct 30)
 
@@ -47,7 +56,7 @@
 5. **The no-red-flag path (C14) comes before the red flags under `C1`.** A chart silent on both then asks for conservative-care records, not for "a red flag" (the records request breaks ties by child order).
 6. **`C15` keeps the degenerative-disc limitation's own scope.**
    - Its clause is the whole sentence, and its claim is met either way the policy allows: the MRI isn't for uncomplicated disc disease or a herniated disc, or surgery or another aggressive treatment, such as an injection, is under consideration.
-   - **Rubric (decided Oct 31, `rubric.v1.md`).** Without a red flag, an MRI for low back pain or sciatica is presumed to evaluate disc disease, unless the chart names another purpose. So C15 turns on whether surgery or an injection is under consideration: `NOT_MET` when the chart rules them out, `NOT_DOCUMENTED` when it is silent.
+   - **Rubric (decided Oct 31, `rubric.v1.md`).** Without a red flag, an MRI for low back pain or sciatica is presumed to evaluate disc disease. Only a red-flag condition is another purpose; stenosis, spondylosis and other degenerative labels count as disc disease. So C15 turns on whether surgery or an injection is under consideration: `NOT_MET` when the chart rules them out, `NOT_DOCUMENTED` when it is silent.
    - The claim is a disjunction, which may be harder for the stage-2 NLI model. That is the price of matching the clause's scope.
 
 ## Tree
@@ -138,7 +147,7 @@ Clauses are copied from the policy text. The text mixes curly and straight quote
 - **Verbatim clause:** from "History of cancer" through "Pain that worsens when supine or at night" (8 list items: history of cancer, fever, chills, unexplained weight loss, recent bacterial infection, IV drug abuse, immune suppression, pain that worsens when supine or at night)
 - **Type:** OBJECTIVE
 - **Why this type:** Documented history or symptoms.
-- **Claim:** "The patient has at least one of these: a history of cancer, fever, chills, unexplained weight loss, a recent bacterial infection, IV drug abuse, immune suppression, or pain that worsens when supine or at night."
+- **Claim:** "The patient has at least one of these: a history of cancer, a suspected tumor, fever, chills, unexplained weight loss, a recent bacterial infection, IV drug abuse, immune suppression, or pain that worsens when supine or at night."
 - **Red flag:** yes
 
 ### C6.rf_neurologic
@@ -164,7 +173,7 @@ Clauses are copied from the policy text. The text mixes curly and straight quote
 - **Verbatim clause:** "An attending/treating physician’s order is required for each test. The order must be properly signed and dated."
 - **Type:** OBJECTIVE
 - **Why this type:** An order in the record, with a signature and a date.
-- **Claim:** "The MRI was ordered by the patient's attending or treating physician, and the order is signed and dated."
+- **Claim:** "The MRI order is signed and dated by the physician who ordered it."
 - **Red flag:** no
 
 ### C9.findings_documented
@@ -174,7 +183,7 @@ Clauses are copied from the policy text. The text mixes curly and straight quote
 - **Verbatim clause:** "The clinical findings and relevant prior treatment that support the need for the MRI must be documented in the MRI report or clinical record"
 - **Type:** OBJECTIVE
 - **Why this type:** Findings written in the record.
-- **Claim:** "The clinical record documents the clinical findings, and any relevant prior treatment, that support the need for the MRI."
+- **Claim:** "A clinician has documented a clinical finding about the patient's back condition, such as an examination finding or a stated deficit."
 - **Red flag:** no
 
 ### C10.treatment_change
@@ -225,7 +234,7 @@ Clauses are copied from the policy text. The text mixes curly and straight quote
 
 The only `JUDGMENT` leaf, C13, is reached only when a prior lumbar MRI is documented. If decision 1 or 2 goes to `JUDGMENT`, the check changes, as described there.
 
-**Checked on Oct 30** against Track C's tree walk (`decide.status_outcome`, version 0), with red flags C4–C6.
+**Checked on Oct 30, and re-checked by code on Oct 31** (`verify_cli coverage`, which runs every row below), against Track C's tree walk (`decide.status_outcome`, version 0), with red flags C4–C6.
 - **These are leaf statuses, not real cases.** Each row assumes every leaf is `MET`, except two:
   - C13 is `NEEDS_JUDGMENT` (as always);
   - the three red flags are `NOT_MET` (refuted, "no red flags").
@@ -237,7 +246,7 @@ The only `JUDGMENT` leaf, C13, is reached only when a prior lumbar MRI is docume
 | C6 met; C2 and C15 not documented | C6 `MET`; C2, C15 `NOT_DOCUMENTED` | `AUTO_APPROVE` |
 | Acceptance criterion 5: C2 not documented (conservative-care record removed) | C2 `NOT_DOCUMENTED` | `INSUFFICIENT_DOCUMENTATION`, missing C2 |
 | Red flags and C2 not documented (a silent chart) | C4, C5, C6, C2 `NOT_DOCUMENTED` | `INSUFFICIENT_DOCUMENTATION`, missing C2 |
-| Acceptance criterion 4: C2 refuted (near-miss, "started PT last week") | C2 `NOT_MET` | `ESCALATE` |
+| Acceptance criterion 4: a planted negation, symptoms under four weeks | C2 `NOT_MET` | `ESCALATE` |
 | C2 refuted, red flags not documented | C2 `NOT_MET`; C4, C5, C6 `NOT_DOCUMENTED` | `INSUFFICIENT_DOCUMENTATION`, missing C4. The only open path is a red flag, and the tie-break picks C4; see the flags for Track C. |
 | C15 refuted (an MRI for uncomplicated disc disease, with no surgery or injection considered) | C15 `NOT_MET` | `ESCALATE` |
 | C15 not documented | C15 `NOT_DOCUMENTED` | `INSUFFICIENT_DOCUMENTATION`, missing C15 |

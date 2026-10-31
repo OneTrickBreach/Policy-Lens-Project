@@ -1,6 +1,6 @@
 # D-032: A sign-off covers the node as shown, and a frozen tree's hash is checked in CI
 
-- **Status:** Proposed. Accepted once Track B and Track C agree.
+- **Status:** Proposed. Track C agreed (Oct 31); accepted once Track B agrees.
 - **Date:** 2026-10-31
 - **Decided by:** Track A (policy steward)
 
@@ -34,4 +34,4 @@
 ## Consequences
 - **Any change after the freeze** is v2, with an ADR, and every run says which tree it used.
 - **The sign-off record is committed** with v1, and CI checks it against the frozen tree, so the review can be audited node by node.
-- **Track C:** nothing yet checks a run's `Provenance.tree_sha256` against `frozen.json`. The eval harness could refuse a run on an unfrozen tree.
+- **Track C:** the eval runner refuses a scored run on a tree past v0 that isn't in `frozen.json`, or whose hash or red flags differ from its entry (on `main`, C7.2).

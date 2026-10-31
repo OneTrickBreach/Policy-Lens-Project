@@ -1,0 +1,118 @@
+{
+ "tree_version": "v1",
+ "signoffs": [
+  {
+   "criterion_id": "C0.root",
+   "verified_by": "policy steward",
+   "verified_on": "2026-10-31",
+   "note": "Root: indication AND documentation AND imaging history; framing clause, as no single policy sentence covers all three.",
+   "node_sha256": "00104e8b23b97946f9d84edd376e9d1019fa3deed749f45fee480a07429726fc"
+  },
+  {
+   "criterion_id": "C1.indication",
+   "verified_by": "policy steward",
+   "verified_on": "2026-10-31",
+   "note": "OR: four-week conservative path, or a red flag; clause sets up both.",
+   "node_sha256": "c1f094d387eed3969aea103ab0bbf9467ca9d6292d397344742e337c72413f37"
+  },
+  {
+   "criterion_id": "C14.no_red_flag",
+   "verified_by": "policy steward",
+   "verified_on": "2026-10-31",
+   "note": "AND: four weeks failed care plus the disc-disease limit (C15, from the next paragraph); radicular pain without signs takes this path (rubric call 2).",
+   "node_sha256": "179fdbbe4ed08256ce63f8a71c92f398560563a8dfe63781bff81b0c8ce14a9e"
+  },
+  {
+   "criterion_id": "C2.conservative_mgmt",
+   "verified_by": "policy steward",
+   "verified_on": "2026-10-31",
+   "note": "TEMPORAL per decision 1 (acceptance criterion 5, F3); claim states the rubric's reading of \"reasonable trial\" (D-009).",
+   "node_sha256": "c81e6ab93668d68de778d40b10f9441717eaa43385c462d71e7c0867e3e4c96f"
+  },
+  {
+   "criterion_id": "C15.aggressive_treatment",
+   "verified_by": "policy steward",
+   "verified_on": "2026-10-31",
+   "note": "OBJECTIVE because rubric.v1.md presumes disc disease without a red flag, so the leaf turns on a documented surgery or injection plan; claim is the clause's condition as an either/or.",
+   "node_sha256": "00c65052324d22d86e69566c2b84c372acd703760b77f831381d7cad61fa7854"
+  },
+  {
+   "criterion_id": "C3.red_flag",
+   "verified_by": "policy steward",
+   "verified_on": "2026-10-31",
+   "note": "OR of the three red-flag groups (decision 4); the 17 list items grouped in policy order.",
+   "node_sha256": "41d719629672ea19312f92f16aea43b4c636eb5deb0ad2b513803038c8f61349"
+  },
+  {
+   "criterion_id": "C4.rf_trauma",
+   "verified_by": "policy steward",
+   "verified_on": "2026-10-31",
+   "note": "Clause verbatim; \"potentially osteoporotic\" settled in rubric.v1.md (documented risk, else NEEDS_JUDGMENT).",
+   "node_sha256": "ca2808cd6e2fdb53a4a4cdf4420f2bfa89d22c056b83127334894e7319791b12"
+  },
+  {
+   "criterion_id": "C6.rf_neurologic",
+   "verified_by": "policy steward",
+   "verified_on": "2026-10-31",
+   "note": "The seven list items verbatim; qualifiers need an objective sign per rubric.v1.md (call 2).",
+   "node_sha256": "8f3880ab05158deed2f6083fd7d15c6680f9acb8c17b435e52461b4a16090fa4"
+  },
+  {
+   "criterion_id": "C7.documentation",
+   "verified_by": "policy steward",
+   "verified_on": "2026-10-31",
+   "note": "AND of the section's three chart-checkable requirements; billing, coding and legibility rules left out (draft.md).",
+   "node_sha256": "1e054da692be9f818d331efdb55969d4ae9516dbe2dc38c025e82b298b59aa6c"
+  },
+  {
+   "criterion_id": "C10.treatment_change",
+   "verified_by": "policy steward",
+   "verified_on": "2026-10-31",
+   "note": "OBJECTIVE per decision 2: checks that the record states what the MRI decides, not whether it will.",
+   "node_sha256": "ce631212f10d47ed448b73839b71a56ab37ec9b31e17f79bcf0a4491f5777ec7"
+  },
+  {
+   "criterion_id": "C11.imaging_history",
+   "verified_by": "policy steward",
+   "verified_on": "2026-10-31",
+   "note": "OR: first lumbar MRI, or a repeat a nurse judges (C13, acceptance criterion 6); any prior lumbar MRI counts, no time window.",
+   "node_sha256": "4bb194c5e052bfdf31ae3d2cdbb84c0d5599d53250ab35038fa350e8d42a5d95"
+  },
+  {
+   "criterion_id": "C12.first_lumbar_mri",
+   "verified_by": "policy steward",
+   "verified_on": "2026-10-31",
+   "note": "Claim operationalizes \"only one MRI is sufficient\"; silence is NOT_DOCUMENTED per rubric.v1.md, so charts need an imaging-history line.",
+   "node_sha256": "dcbbaaea1181fa5b5090b691d1f63cf242392529350cc326c48a1b1cfaae0f58"
+  },
+  {
+   "criterion_id": "C13.repeat_mri_needed",
+   "verified_by": "policy steward",
+   "verified_on": "2026-10-31",
+   "note": "The tree's JUDGMENT leaf (acceptance criterion 6): always NEEDS_JUDGMENT, so a repeat MRI always goes to the nurse.",
+   "node_sha256": "66121a23bfb89023df9fc069b7f0dac01b044116dd72789bdae33221279e2206"
+  },
+  {
+   "criterion_id": "C8.signed_order",
+   "verified_by": "policy steward",
+   "verified_on": "2026-10-31",
+   "note": "Claim matches the order's wording; \"attending/treating\" read in per rubric Q10 (stage-2 fix).",
+   "node_sha256": "e544457efe36f9e410d92859e371914959493da85221508fa5aa61c604f0211c"
+  },
+  {
+   "criterion_id": "C9.findings_documented",
+   "verified_by": "policy steward",
+   "verified_on": "2026-10-31",
+   "note": "Claim states the rubric's presence reading (call 3, Track B's narrowing); prior treatment checked by C2; stage-2 fix.",
+   "node_sha256": "2cdb455c55f6a67ab8db6898422d37868a43ee86985a2bfcc61a26b8d445be5c"
+  },
+  {
+   "criterion_id": "C5.rf_cancer_infection",
+   "verified_by": "policy steward",
+   "verified_on": "2026-10-31",
+   "note": "Claim adds \"a suspected tumor\" from the red-flag sentence (open question (b)) so stage 2 can confirm it; wider than the list clause.",
+   "node_sha256": "f65a6a191265f6146cc850121d8bdfa315a16066faf6425fb811d11be5da334e"
+  }
+ ],
+ "rejected": []
+}

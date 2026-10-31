@@ -15,7 +15,7 @@
 | `signoffs.v1.json` | The steward's sign-offs and rejections, each with a fingerprint of the node it covers (D-032). |
 | `criteria_tree.v1.json`, `red_flags.v1.json` | Written only by the freeze: v1 with one `NodeSignoff` per node. Never edited. |
 | `frozen.json` | Per frozen version: `tree_sha256`, red flags, policy document ID and date. |
-| `rubric.v1.md` | Track A's draft of the labeling rubric for every leaf (D-020), with the steward's decisions. It goes into `docs/labeling-guide.md` §6, which all three finish. |
+| `rubric.v1.md` | The labeling rubric for every leaf of v1 (D-020): drafted by Track A, agreed by Tracks B and C. It is merged into `docs/labeling-guide.md` §6. |
 
 ## Building the tree (`criteria/tree.py`)
 

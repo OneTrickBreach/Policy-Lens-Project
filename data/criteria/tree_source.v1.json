@@ -52,7 +52,7 @@
                 "operator": "LEAF",
                 "clause": {"from": "History of cancer", "through": "Pain that worsens when supine or at night"},
                 "type": "objective",
-                "claim": "The patient has at least one of these: a history of cancer, fever, chills, unexplained weight loss, a recent bacterial infection, IV drug abuse, immune suppression, or pain that worsens when supine or at night.",
+                "claim": "The patient has at least one of these: a history of cancer, a suspected tumor, fever, chills, unexplained weight loss, a recent bacterial infection, IV drug abuse, immune suppression, or pain that worsens when supine or at night.",
                 "red_flag": true
               },
               {
@@ -77,7 +77,7 @@
             "operator": "LEAF",
             "clause": "An attending/treating physician’s order is required for each test. The order must be properly signed and dated.",
             "type": "objective",
-            "claim": "The MRI was ordered by the patient's attending or treating physician, and the order is signed and dated.",
+            "claim": "The MRI order is signed and dated by the physician who ordered it.",
             "red_flag": false
           },
           {
@@ -85,7 +85,7 @@
             "operator": "LEAF",
             "clause": "The clinical findings and relevant prior treatment that support the need for the MRI must be documented in the MRI report or clinical record",
             "type": "objective",
-            "claim": "The clinical record documents the clinical findings, and any relevant prior treatment, that support the need for the MRI.",
+            "claim": "A clinician has documented a clinical finding about the patient's back condition, such as an examination finding or a stated deficit.",
             "red_flag": false
           },
           {

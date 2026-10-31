@@ -170,3 +170,18 @@ def test_the_call_is_cached_by_tree_and_documents_with_a_bounded_answer():
     assert kwargs["max_tokens"] == spans.MAX_TOKENS
     # Thinking is bounded, so the answer always has room (2 of 7 fixture cases ran out).
     assert kwargs["reasoning"]["max_tokens"] < spans.MAX_TOKENS // 2
+
+
+@pytest.mark.parametrize("given", ["C3", " C3 ", " C3.conservative "])
+def test_a_short_or_padded_criterion_id_naming_one_leaf_is_read_as_that_leaf(given):
+    # The free model writes "C2" for tree v0's "C2.conservative_mgmt".
+    p = parse(answer((given, "P1", "Six weeks of PT done.", "SUPPORTS")), LEAVES, PASSAGES)
+    [c] = p.candidates
+    assert (c.criterion_id, p.unattributed) == (fx.CONSERVATIVE, 0)
+
+
+def test_a_short_criterion_id_naming_two_leaves_is_still_unknown():
+    two = ["C3.conservative", "C3.other"]
+    p = parse(answer(("C3", "P1", "Six weeks of PT done.", "SUPPORTS")), two, PASSAGES)
+    assert (p.candidates, p.unattributed) == ([], 1)
+    assert "unknown criterion" in p.problems[0]

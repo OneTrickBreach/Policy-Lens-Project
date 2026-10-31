@@ -67,6 +67,19 @@ Labels come from people (D-007, D-020). No model drafts, pre-fills or checks a g
 - **ACR is a citation only:** the topic and variant. Never quote or paraphrase ACR text here, because this file is read by Claude Code.
 - **A labeling disagreement** means the block is underspecified: fix the block, then relabel.
 
+### Proposed answers (Track A, Oct 30): proposed, pending A7.1
+
+Track A proposed these after the criteria draft (A5.2) was reviewed. They are **not the rubric yet**: A7.1 confirms or changes them, and all three of us write the full blocks. Until then, label only the paper cases. If a gold label depends on one of these, say so in its note.
+
+| Criterion | Proposed answer |
+|---|---|
+| `C8.signed_order` | An order whose signature is pending, or which is signed but undated, is `NOT_MET` (the case escalates). That is decided, not proposed. |
+| `C4.rf_trauma`, `C5.rf_cancer_infection`, `C6.rf_neurologic` | **Only a denial covering the leaf's whole list, or a statement of "no red flags", makes the leaf `NOT_MET`.** A denial of some of its items ("denies fever, saddle anesthesia, bowel or bladder changes") is `NOT_DOCUMENTED`. Mark it `REFUTES`/`NOT_ENTAILED`: it names the leaf without settling it. |
+| Red-flag conditions outside the list | "Suspected tumor", "herniated disc with nerve compression" and "a major neurological problem" are read into C5 and C6 by the rubric (option (b) of the draft's open question), not added as a leaf. |
+| `C15.aggressive_treatment` | Without a red flag, an MRI for low back pain or sciatica counts as evaluating degenerative disc disease or a herniated disc. So C15 turns on whether surgery or another aggressive treatment, such as an injection, is under consideration. |
+| `C2.conservative_mgmt` | Symptoms present at the latest visit, after at least four weeks of care, count as persisted, even after partial improvement. |
+| `C9.findings_documented` | A deficit counts only when a clinician states it as a finding or assessment. Track B's reading, for A7.1 to confirm: a coded condition in the record (for example "Condition: Weakness of muscle of lower limb") is a clinician's statement of a finding. A symptom the patient reports ("he notes weakness") isn't. |
+
 Template:
 
 ```
@@ -89,5 +102,6 @@ Authority:        LCD L34220, "<clause>"  |  ACR AC: <topic>, <variant>  (citati
 ## Changelog
 
 - v0 (2026-10-29): structure, statuses with their evidence rules, span rules. Sections 5 and 6 pending.
+- 2026-10-30: Track A's proposed answers recorded in Section 6, marked proposed and pending A7.1.
 - **The paper-case labels aren't fully blind.** The cases were written to cover the difficulty taxonomy, and the Track B owner, who labels them, owns that taxonomy. So a Track A member labels 4 of the cases **before reading the taxonomy**, and the date is recorded here before Section 5 is written.
 - **Gold labelers know the template catalog.** All three review or build from it, so gold labelers know the catalog exists. The datasheet (B12.1) says so.

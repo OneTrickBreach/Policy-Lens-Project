@@ -85,6 +85,22 @@ def refuse_holdout(path: Path) -> Path:
     return resolved
 
 
+def red_flags_from_file(path: Path, tree_path: Path) -> list[str]:
+    """The red-flag leaf IDs in Track A's `red_flags.vN.json` (PLAN.md section 7.4), refused
+    when they were written for another version of the tree."""
+    data = json.loads(refuse_holdout(path).read_text(encoding="utf-8"))
+    tree = json.loads(refuse_holdout(tree_path).read_text(encoding="utf-8"))
+    if data.get("tree_version") != tree.get("tree_version"):
+        raise ValueError(
+            f"{path} is for tree {data.get('tree_version')!r}, but the tree is "
+            f"{tree.get('tree_version')!r}"
+        )
+    flags = data.get("red_flags")
+    if not isinstance(flags, list) or not all(isinstance(f, str) and f for f in flags):
+        raise ValueError(f"{path}: red_flags must be a list of leaf IDs")
+    return flags
+
+
 def _read_jsonl(path: Path, model):
     lines = refuse_holdout(path).read_text(encoding="utf-8").splitlines()
     return [model.model_validate_json(line) for line in lines if line.strip()]

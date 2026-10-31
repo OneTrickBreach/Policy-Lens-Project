@@ -106,5 +106,7 @@ class PolicyManifest(StrictModel):
     id: Literal["LCD L34220"]
     url: str = Field(min_length=1)
     version: str = Field(min_length=1)
-    sha256: str = Field(pattern=r"^[0-9a-f]{64}$")  # of the retrieved document's bytes
+    # Of the retrieved page with its per-request values (CSP nonce, request token) blanked:
+    # raw page bytes never repeat between downloads (D-026, docs/specs/ingest.md).
+    sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
     retrieved_on: date

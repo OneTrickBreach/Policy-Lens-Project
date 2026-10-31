@@ -167,6 +167,12 @@ def leaf_plan(record: Mapping, cid: str, r: Rule, templates: Mapping[str, str]) 
         if flags and status.get("PURPOSE") == "MET":
             return LeafPlan("MET", [_with(p, "SUPPORTING") for p in purpose])
         tx = status["TX"]
+        if tx == "NOT_MET" and not flags and status.get("PURPOSE") != "MET":
+            # Criteria draft, decision 6: a refutation shows both halves. With the chart silent
+            # on what the MRI is for, treatment ruled out refutes only the second: unsettled.
+            spans = _of(record, "TX")
+            return LeafPlan("NOT_DOCUMENTED", [p for p in spans if p["role"] != "REFUTING"],
+                            [p for p in spans if p["role"] == "REFUTING"])  # fmt: skip
         extra = {"MET": "SUPPORTING", "NOT_MET": "REFUTING"}.get(tx)
         return LeafPlan(tx, _of(record, "TX") + ([_with(p, extra) for p in purpose]
                                                   if extra else []))  # fmt: skip

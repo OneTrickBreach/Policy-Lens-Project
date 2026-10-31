@@ -189,6 +189,28 @@ def test_c15_follows_tx_without_a_red_flag():
     assert labels["T.aggressive"].evidence == []
 
 
+def test_c15_is_not_documented_when_the_chart_never_says_what_the_mri_is_for():
+    # Criteria draft, decision 6: treatment ruled out refutes only C15's second half.
+    cancer = "Condition: Malignant neoplasm of prostate."
+    case = _case("Patient declines surgery and injections.", record_lines=[cancer],
+                 order="Study: MRI lumbar spine.")  # fmt: skip
+    tx = _p(case, "Patient declines surgery and injections.", "TX", "REFUTING")
+    rec = _record(case, [tx], {"TX": "NOT_MET", "PURPOSE": "NOT_DOCUMENTED"})
+    m, labels = _labels(case, rec)
+    assert labels["T.aggressive"].status == "NOT_DOCUMENTED"
+    assert _ev(labels["T.aggressive"]) == [
+        ("Patient declines surgery and injections.", "REFUTES", "NOT_ENTAILED")
+    ]
+    c15 = next(c for c in m.criteria if c.criterion_id == "T.aggressive")
+    assert c15.planted == []  # a manifest's refuting span would settle the leaf
+    # A red-flag case is outside the limitation, and keeps following TX.
+    rf = _p(case, cancer, "RF", "SUPPORTING")
+    rec = _record(case, [tx, rf], {"TX": "NOT_MET", "PURPOSE": "NOT_DOCUMENTED", "RF": "MET"},
+                  ["cancer"])  # fmt: skip
+    _, labels = _labels(case, rec)
+    assert labels["T.aggressive"].status == "NOT_MET"
+
+
 def test_a_judgment_leaf_is_needs_judgment_with_no_planted_status():
     case = _case("Seen for back pain.")
     m, labels = _labels(case, _record(case, [], {}))

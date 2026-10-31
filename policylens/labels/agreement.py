@@ -1,7 +1,8 @@
 """Inter-annotator agreement: pairwise Cohen's kappa per criterion, the status disagreements
 to settle, and the span differences to reconcile (B7.2; docs/specs/labels-agreement.md).
 
-    uv run python -m policylens.labels.agreement --labels data/gold/dev.jsonl
+    uv run python -m policylens.labels.agreement --labels data/gold/dev.jsonl \
+        --unblinded <handle>   # D-033: Track C's labeler saw the validation manifests
 
 It reads people's labels only (silver annotators are skipped) and never changes one.
 """
@@ -10,7 +11,7 @@ import argparse
 import itertools
 import json
 from collections import defaultdict
-from collections.abc import Sequence
+from collections.abc import Collection, Sequence
 from pathlib import Path
 
 from policylens.schemas import CriteriaTree, GoldLabel
@@ -46,7 +47,10 @@ def cohen_kappa(a: Sequence[str], b: Sequence[str]) -> tuple[float, float | None
     return p_o, (p_o - p_e) / (1 - p_e)
 
 
-def kappa_report(labels: Sequence[GoldLabel], tree: CriteriaTree | None = None) -> dict:
+def kappa_report(labels: Sequence[GoldLabel], tree: CriteriaTree | None = None,
+                 unblinded: Collection[str] = ()) -> dict:  # fmt: skip
+    """Per criterion, each pair's kappa. A pair with an `unblinded` annotator (D-033) is
+    marked, and `blind_mean_kappa` leaves it out."""
     by_unit = units(labels)
     crits = sorted({c for _, c in by_unit} | ({n.id for n in tree.leaves()} if tree else set()))
     out = {}
@@ -60,20 +64,29 @@ def kappa_report(labels: Sequence[GoldLabel], tree: CriteriaTree | None = None) 
                 continue
             p_o, k = cohen_kappa([mine[c][a].status for c in shared],
                                  [mine[c][b].status for c in shared])  # fmt: skip
+            seen = sorted({a, b} & set(unblinded))
             pairs.append({"pair": [a, b], "n": len(shared), "p_o": round(p_o, 4),
                           "kappa": None if k is None else round(k, 4),
                           **({"why_null": "both used one status throughout"} if k is None
-                             else {})})  # fmt: skip
-        ks = [p["kappa"] for p in pairs if p["kappa"] is not None]
-        mean = round(sum(ks) / len(ks), 4) if ks else None
+                             else {}), **({"unblinded": seen} if seen else {})})  # fmt: skip
+        mean = _mean([p["kappa"] for p in pairs])
+        blind = _mean([p["kappa"] for p in pairs if "unblinded" not in p])
         out[crit] = {
             "units": len(mine),
             "pairs": pairs,
             "mean_kappa": mean,
             "below_threshold": mean is not None and mean < THRESHOLD,
             "no_shared_units": not pairs,
-        }
+            **({"blind_mean_kappa": blind,
+                "blind_below_threshold": blind is not None and blind < THRESHOLD}
+               if unblinded else {}),
+        }  # fmt: skip
     return out
+
+
+def _mean(ks: Sequence[float | None]) -> float | None:
+    vals = [k for k in ks if k is not None]
+    return round(sum(vals) / len(vals), 4) if vals else None
 
 
 def _evidence(x: GoldLabel) -> set[tuple]:
@@ -81,16 +94,20 @@ def _evidence(x: GoldLabel) -> set[tuple]:
             for e in x.evidence}  # fmt: skip
 
 
-def to_settle(labels: Sequence[GoldLabel]) -> dict:
+def to_settle(labels: Sequence[GoldLabel], unblinded: Collection[str] = ()) -> dict:
     """Status disagreements, and span differences where statuses agree (adjudicated units are
-    settled already). For a span difference, `used` is whose spans derive.py takes."""
+    settled already). For a span difference, `used` is whose spans derive.py takes. An entry
+    involving an `unblinded` annotator (D-033) names them."""
     disagree, spans = [], []
     for (case, crit), v in sorted(units(labels).items()):
         if len(v) < 2 or any(x.adjudicated for x in v.values()):
             continue
         statuses = {a: x.status for a, x in sorted(v.items())}
+        who = sorted(set(v) & set(unblinded))
+        seen = {"unblinded": who} if who else {}
         if len(set(statuses.values())) > 1:
-            disagree.append({"case_id": case, "criterion_id": crit, "statuses": statuses})
+            disagree.append({"case_id": case, "criterion_id": crit, "statuses": statuses,
+                             **seen})  # fmt: skip
             continue
         ev = {a: _evidence(x) for a, x in v.items()}
         if len({frozenset(s) for s in ev.values()}) > 1:
@@ -98,7 +115,8 @@ def to_settle(labels: Sequence[GoldLabel]) -> dict:
             used = min(v.values(), key=lambda x: (x.annotator, x.labeled_on)).annotator
             spans.append({
                 "case_id": case, "criterion_id": crit, "status": next(iter(statuses.values())),
-                "used": used,
+                "used": used, **seen,
+                **({"used_unblinded": True} if used in unblinded else {}),
                 "only": {a: sorted(list(t) for t in s - common) for a, s in sorted(ev.items())
                          if s - common},
             })  # fmt: skip
@@ -113,15 +131,24 @@ def read_labels(path: Path) -> list[GoldLabel]:
 
 
 def summary(report: dict) -> str:
-    lines = ["| criterion | units | pairs (n, kappa) | mean kappa | |", "|---|---|---|---|---|"]
+    unblinded = report.get("unblinded", [])
+    extra = " blind mean kappa |" if unblinded else ""
+    lines = [f"| criterion | units | pairs (n, kappa) | mean kappa |{extra} |",
+             "|---|---|---|---|" + ("---|" if unblinded else "") + "---|"]  # fmt: skip
     for crit, r in report["kappa"].items():
-        pairs = "; ".join(f"{'/'.join(p['pair'])} ({p['n']}, {p['kappa']})" for p in r["pairs"])
-        flag = ("REWRITE RUBRIC" if r["below_threshold"]
+        pairs = "; ".join(f"{'/'.join(p['pair'])}{'*' if 'unblinded' in p else ''} "
+                          f"({p['n']}, {p['kappa']})" for p in r["pairs"])  # fmt: skip
+        low = r["below_threshold"] or r.get("blind_below_threshold", False)
+        flag = ("REWRITE RUBRIC" if low
                 else "no shared units" if r["no_shared_units"] else "")  # fmt: skip
-        lines.append(f"| {crit} | {r['units']} | {pairs or '-'} | {r['mean_kappa']} | {flag} |")
+        b = f" {r.get('blind_mean_kappa')} |" if unblinded else ""
+        lines.append(f"| {crit} | {r['units']} | {pairs or '-'} | {r['mean_kappa']} |{b} {flag} |")
     s = report["settle"]
     lines.append(f"\n{len(s['status_disagreements'])} status disagreements, "
                  f"{len(s['span_differences'])} span differences to reconcile.")  # fmt: skip
+    if unblinded:
+        lines.append(f"* a pair with {', '.join(unblinded)}, who saw the validation manifests "
+                     "(D-033). Their labels on validation cases are flagged.")  # fmt: skip
     return "\n".join(lines)
 
 
@@ -130,12 +157,21 @@ def main() -> None:
     ap.add_argument("--labels", type=Path, required=True)
     ap.add_argument("--tree", type=Path)
     ap.add_argument("--out", type=Path, help="write the full report as JSON")
+    ap.add_argument(
+        "--unblinded",
+        action="append",
+        default=[],
+        metavar="HANDLE",
+        help="an annotator who saw the validation manifests (D-033); repeatable",
+    )
     a = ap.parse_args()
     labels = read_labels(a.labels)
     tree = (CriteriaTree.model_validate_json(a.tree.read_text(encoding="utf-8"))
             if a.tree else None)  # fmt: skip
-    report = {"threshold": THRESHOLD, "kappa": kappa_report(labels, tree),
-              "settle": to_settle(labels)}  # fmt: skip
+    report = {"threshold": THRESHOLD, "kappa": kappa_report(labels, tree, a.unblinded),
+              "settle": to_settle(labels, a.unblinded),
+              **({"unblinded": sorted(a.unblinded), "unblinded_why": "D-033"}
+                 if a.unblinded else {})}  # fmt: skip
     print(summary(report))
     if a.out:
         a.out.parent.mkdir(parents=True, exist_ok=True)

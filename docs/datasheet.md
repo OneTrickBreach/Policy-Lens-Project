@@ -1,0 +1,15 @@
+# Datasheet: PolicyLens synthetic lumbar MRI cases
+
+**Stub.** The full datasheet is written at B12.1. Until then, this file collects the disclosures it must make, as they happen, so none is lost.
+
+## Disclosures
+
+Each one is stated in the B12.1 datasheet and in the Read #1 pre-registration.
+
+| Date | What | Who it affects | Record |
+|---|---|---|---|
+| 2026-10-29 to 10-30 | Holdout red-flag membership was visible through PR #1 (the assignment's `branch` field) | All three team members; no system read it | D-028 |
+| 2026-10-31 | Track C's session read the validation concept manifests (planned statuses and planted spans) while tuning B0 rules v0 | Track C's gold labels on validation cases, including the 30 shared ones; B0's validation numbers are tuning numbers only | D-033 |
+| standing | Gold labelers know the injection template catalog exists; all three review or build from it | All gold labels | labeling guide, changelog |
+| standing | The paper cases were written by the Track B owner, who also labels them; a Track A member labels 4 of them before reading the taxonomy | The labeling guide's Section 5 | labeling guide, changelog |
+| 2026-10-31 | Code-written chart lines (imaging order, red-flag screen, PT summary) use a small fixed set of phrasings, so a keyword baseline tuned on validation reads them nearly as well as silver does | B0 and any reading of how hard the dev cases are | Phase 2 checkpoint, known gap G1 |

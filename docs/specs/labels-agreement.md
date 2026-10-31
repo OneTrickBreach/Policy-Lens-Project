@@ -20,6 +20,16 @@ uv run python -m policylens.labels.agreement --labels data/gold/dev.jsonl [--tre
 - **No confidence interval** is computed. With 30 shared cases a κ interval is wide, so the report states n beside every κ.
 - **With `--tree`,** a leaf with no shared units is listed, so a missing criterion can't pass unnoticed.
 
+## Unblinded annotators (D-033)
+
+Track C's labeler saw the validation concept manifests while tuning B0, before any gold label existed. So B7.2 runs with `--unblinded <Track C's handle>` (repeatable):
+- **Every pair** with that handle carries `"unblinded": [handle]`, and the summary stars it.
+- **Each criterion** also gets `blind_mean_kappa`, the mean over pairs without an unblinded annotator, and `blind_below_threshold`. "REWRITE RUBRIC" is shown when either mean is below 0.70. If the two means disagree, the team decides, with both in front of it.
+- **Settle entries.** A status disagreement or span difference that involves the handle names it. A span difference whose `used` annotator is the handle has `"used_unblinded": true`.
+- **The report** records `"unblinded"` and `"unblinded_why": "D-033"`.
+
+The run omits the flag only if D-033 is superseded.
+
 ## What the team settles
 
 - **Status disagreements.** These are the units where annotators gave different statuses and no label is `adjudicated`. Each is listed with every annotator's status. It is settled by a rubric fix and a relabel, or by adjudication (guide §7). `derive.py` refuses the labels until then.
@@ -42,3 +52,4 @@ uv run python -m policylens.labels.agreement --labels data/gold/dev.jsonl [--tre
 - Status disagreements are listed; an adjudicated unit isn't.
 - A span difference names the first-sorting annotator; identical spans give no entry.
 - A holdout-named path is refused.
+- An unblinded annotator's pairs are marked and left out of the blind mean; the settle entries involving them name them, and the summary stars them and cites D-033.

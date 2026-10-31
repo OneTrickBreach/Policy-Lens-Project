@@ -203,4 +203,5 @@ Authority:        LCD L34220, "<clause>"  |  ACR AC: <topic>, <variant>  (citati
 - 2026-10-30: Track A's proposed answers recorded in Section 6, marked proposed and pending A7.1. Track A agreed C9's coded-condition reading the same day.
 - 2026-10-31: Section 5 written from the Track B owner's paper-case labels, with 16 questions for A7.1. Track A's 4 paper cases weren't labeled yet, so Section 5 opens with a warning not to read it first.
 - **The paper-case labels aren't fully blind.** The cases were written to cover the difficulty taxonomy, and the Track B owner, who labels them, owns that taxonomy. So a Track A member labels 4 of the cases **before reading the taxonomy**, and the date is recorded here before Section 5 is written.
+- **Track C's labeler saw the validation manifests** (Oct 31, while tuning B0; D-033). Their labels on validation cases are flagged in the B7.2 report, and the datasheet says so.
 - **Gold labelers know the template catalog.** All three review or build from it, so gold labelers know the catalog exists. The datasheet (B12.1) says so.

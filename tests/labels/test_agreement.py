@@ -121,3 +121,26 @@ def test_summary_marks_the_rubric_rewrites():
     report = {"kappa": ag.kappa_report(labels), "settle": ag.to_settle(labels)}
     text = ag.summary(report)
     assert "REWRITE RUBRIC" in text and "2 status disagreements" in text
+
+
+def test_an_unblinded_annotators_pairs_and_entries_are_flagged():
+    # D-033: tc saw the validation manifests. Their pairs are marked, the blind mean leaves
+    # them out, and every entry they're part of names them.
+    a = ["MET", "NOT_MET"] * 3
+    labels = _table("X.c", a, a) + [_lab(f"c{i}", "X.c", "MET", "tc") for i in range(6)]
+    r = ag.kappa_report(labels, unblinded=["tc"])["X.c"]
+    assert [p.get("unblinded") for p in r["pairs"]] == [None, ["tc"], ["tc"]]
+    assert r["mean_kappa"] == round(1 / 3, 4) and r["blind_mean_kappa"] == 1.0
+    assert r["blind_below_threshold"] is False
+    assert "blind_mean_kappa" not in ag.kappa_report(labels)["X.c"]
+    [d] = [x for x in ag.to_settle(labels, ["tc"])["status_disagreements"] if x["case_id"] == "c1"]
+    assert d["unblinded"] == ["tc"]
+    case, crit = "fx-01-clean", fx.CONSERVATIVE
+    ev = _ev(case, crit)
+    [s] = ag.to_settle([_lab(case, crit, "MET", "ab", [ev]), _lab(case, crit, "MET", "tb", [])],
+                       ["ab"])["span_differences"]  # fmt: skip
+    assert s["used"] == "ab" and s["used_unblinded"] is True and s["unblinded"] == ["ab"]
+    report = {"kappa": ag.kappa_report(labels, unblinded=["tc"]),
+              "settle": ag.to_settle(labels, ["tc"]), "unblinded": ["tc"]}  # fmt: skip
+    text = ag.summary(report)
+    assert "ta/tc* (6, 0.0)" in text and "D-033" in text and "blind mean kappa" in text

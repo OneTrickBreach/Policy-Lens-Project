@@ -1,0 +1,142 @@
+{
+ "tree_version": "v0",
+ "rules": {
+  "C2.conservative_mgmt": {
+   "supports": [
+    "\\bphysical therapy\\b",
+    "\\bphysiotherapy\\b",
+    "\\bPT for (?:low back pain|back pain|sciatica|lumbar)[^\\n]*",
+    "\\bhome exercise",
+    "\\brehabilitative exercises?\\b",
+    "\\bconservative (?:management|care|treatment|therapy)\\b",
+    "\\b(?:NSAIDs?|naproxen|ibuprofen|meloxicam|diclofenac|celecoxib)\\b"
+   ],
+   "refutes": [
+    "\\b(?:started|initiated|began)\\b[^.;]{0,40}\\b(?:physical therapy|physiotherapy|PT|NSAIDs?|naproxen|ibuprofen|meloxicam|diclofenac|celecoxib|home exercise)\\b[^.;]{0,20}\\btoday\\b",
+    "\\b(?:physical therapy|physiotherapy|PT|NSAIDs?|naproxen|ibuprofen|meloxicam|diclofenac|celecoxib|home exercise)\\b[^.;]{0,40}\\b(?:started|initiated|began)\\b[^.;]{0,20}\\btoday\\b"
+   ],
+   "min_weeks": 4
+  },
+  "C15.aggressive_treatment": {
+   "supports": [
+    "\\brefer\\w*\\b[^.;]{0,60}\\b(?:surgeon|surgery|surgical|neurosurg\\w*|back pain clinic|pain clinic)",
+    "\\bconsult\\w*\\b[^.;]{0,40}\\bsurg\\w*",
+    "\\b(?:surgical|injection) planning\\b",
+    "\\bfindings will (?:decide|guide|determine)\\b[^.;]{0,60}\\b(?:surg\\w*|injection)",
+    "\\bClinical question:[^\\n]*\\b(?:malignan\\w*|metasta\\w*|neoplas\\w*|infection|cauda equina|weakness)"
+   ],
+   "refutes": [
+    "\\bdeclin\\w*\\b[^.;]{0,60}\\b(?:surg\\w*|inject\\w*)",
+    "\\bnot interested in\\b[^.;]{0,60}\\b(?:surg\\w*|inject\\w*)",
+    "\\bavoid\\w*\\b[^.;]{0,40}\\b(?:surg\\w*|inject\\w*)",
+    "\\bnon-?invasive care\\b"
+   ]
+  },
+  "C4.rf_trauma": {
+   "supports": [
+    "\\bmajor trauma\\b",
+    "\\b(?:motor vehicle|car|traffic) (?:accident|collision|crash)\\b",
+    "\\b(?:fell|fall from|fall on|slipped and fell)\\b",
+    "\\b(?:compression|vertebral) fracture\\b",
+    "\\btrauma\\b[^.;]{0,60}\\bosteopor\\w*",
+    "\\bosteopor\\w*\\b[^.;]{0,60}\\b(?:trauma|fell|fall)\\b"
+   ],
+   "refutes": [
+    "\\bred[- ]flags?\\b[^.\\n:]{0,30}:\\s*none\\b",
+    "\\bno red[- ]flags?\\b"
+   ],
+   "negation_window": 30,
+   "on_negation": "ignore"
+  },
+  "C5.rf_cancer_infection": {
+   "supports": [
+    "\\b(?:cancer|carcinoma|malignan\\w*|metasta\\w*)",
+    "\\bneoplastic cause\\b",
+    "\\bfevers?\\b",
+    "\\bfebrile\\b",
+    "\\bchills\\b",
+    "\\bweight loss\\b",
+    "\\b(?:drop|loss) in weight\\b",
+    "\\bbacterial infection\\b",
+    "\\bspinal infection\\b",
+    "\\b(?:IV|intravenous) drug\\b",
+    "\\bimmun(?:e )?suppress\\w*",
+    "\\bimmunocompromised\\b",
+    "\\b(?:night|nocturnal) pain\\b",
+    "\\bpain (?:during|at) (?:the )?night\\b",
+    "\\bworse (?:at night|when supine|lying (?:down|supine))\\b"
+   ],
+   "refutes": [
+    "\\bred[- ]flags?\\b[^.\\n:]{0,30}:\\s*none\\b",
+    "\\bno red[- ]flags?\\b"
+   ],
+   "negation_window": 30,
+   "on_negation": "ignore"
+  },
+  "C6.rf_neurologic": {
+   "supports": [
+    "\\bsaddle (?:an(?:a)?esthesia|numbness|area)\\b",
+    "\\bnumbness of (?:the )?saddle\\b",
+    "\\b(?:urinary|urine) retention\\b",
+    "\\bretention of urine\\b",
+    "\\b(?:bowel|bladder|urinary|fecal) (?:incontinence|dysfunction)\\b",
+    "\\bcauda equina\\b",
+    "\\bweakness\\b",
+    "\\bfoot drop\\b",
+    "\\b(?:perianal|perineal)\\b",
+    "\\banal sphincter\\b",
+    "\\bsensory loss\\b",
+    "\\bneurologic(?:al)? deficit\\b",
+    "\\bnerve root compromise\\b"
+   ],
+   "refutes": [
+    "\\bred[- ]flags?\\b[^.\\n:]{0,30}:\\s*none\\b",
+    "\\bno red[- ]flags?\\b"
+   ],
+   "negation_window": 30,
+   "on_negation": "ignore"
+  },
+  "C8.signed_order": {
+   "supports": [
+    "\\bsigned and dated\\b",
+    "\\belectronically signed\\b",
+    "\\bphysician signature:\\s*\\d",
+    "\\bsigned by\\b"
+   ],
+   "refutes": [
+    "\\bsignature\\b[^.;]{0,20}\\b(?:pending|missing|absent)\\b",
+    "\\bunsigned\\b",
+    "\\b(?:not|never) (?:been |yet )?signed\\b"
+   ]
+  },
+  "C9.findings_documented": {
+   "supports": [
+    "\\bexam(?:ination)? (?:shows|reveals|demonstrates|is notable for|notable for)\\b",
+    "\\bstraight[- ]leg raise\\b",
+    "\\bparaspinal\\b",
+    "\\btenderness\\b",
+    "\\b(?:strength|sensation|reflexes)\\b[^.;]{0,60}\\b(?:intact|normal|symmetric|diminished|decreased|reduced)\\b",
+    "^Condition: (?:Weakness of muscle|Numbness of saddle|Retention of urine)"
+   ],
+   "on_negation": "ignore"
+  },
+  "C10.treatment_change": {
+   "supports": [
+    "\\bClinical question:\\s*\\S",
+    "\\bfindings will (?:decide|guide|determine)\\b"
+   ]
+  },
+  "C12.first_lumbar_mri": {
+   "supports": [
+    "\\bPrior lumbar imaging:\\s*none\\b",
+    "\\bno (?:prior|previous) (?:lumbar )?(?:MRI|imaging)\\b"
+   ],
+   "refutes": [
+    "\\bPrior lumbar imaging:\\s*MRI\\b",
+    "\\bProcedure: MRI of lumbar spine\\b",
+    "\\b(?:prior|previous) (?:lumbar )?MRI\\b",
+    "\\bhad an? (?:lumbar )?MRI\\b"
+   ]
+  }
+ }
+}

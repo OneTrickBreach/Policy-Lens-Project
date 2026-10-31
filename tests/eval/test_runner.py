@@ -253,3 +253,17 @@ def test_unknown_systems_and_missing_rules_are_errors(files, tmp_path):
     with pytest.raises(ValueError, match="rules"):
         runner.run("b0", inputs(files, b0_rules=None), name="y", out_root=tmp_path,
                    commit="a" * 7, now=NOW)  # fmt: skip
+
+
+def test_the_red_flags_file_must_be_for_the_same_tree_version(tmp_path, files):
+    good = tmp_path / "red_flags.v0.json"
+    good.write_text(json.dumps({"tree_version": "v0", "red_flags": [fx.RED]}), encoding="utf-8")
+    assert runner.red_flags_from_file(good, files["tree"]) == [fx.RED]
+    stale = tmp_path / "red_flags.v1.json"
+    stale.write_text(json.dumps({"tree_version": "v1", "red_flags": [fx.RED]}), encoding="utf-8")
+    with pytest.raises(ValueError, match="for tree 'v1'"):
+        runner.red_flags_from_file(stale, files["tree"])
+    broken = tmp_path / "red_flags.bad.json"
+    broken.write_text(json.dumps({"tree_version": "v0", "red_flags": "C1"}), encoding="utf-8")
+    with pytest.raises(ValueError, match="list of leaf IDs"):
+        runner.red_flags_from_file(broken, files["tree"])

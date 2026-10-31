@@ -9,7 +9,7 @@ uv run python scripts/run_eval.py b0 --tree <criteria_tree.vN.json> --cases <dev
 uv run python scripts/run_eval.py b1 ... [--extraction-role extraction_fast] --name b1-dev [--yes]
 ```
 
-`--red-flags` is required. It names the tree's red-flag leaves for §5 rule 3 (D-021), because the tree schema can't mark them yet. Give it no IDs only for a tree that has no red flags.
+One of `--red-flags-file` or `--red-flags` is required. Either names the tree's red-flag leaves for §5 rule 3 (D-021), because the tree schema can't mark them yet. The file is Track A's `red_flags.vN.json` (PLAN.md §7.4), and it is refused when its `tree_version` isn't the tree's. `--red-flags` lists the IDs by hand. Give it no IDs only for a tree that has no red flags.
 
 ## What a run writes
 

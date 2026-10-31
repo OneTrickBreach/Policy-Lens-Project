@@ -479,12 +479,17 @@ class GoldLabel(BaseModel):                   # criterion-level ONLY; no case-le
 
 | File | Schema | Producer → consumers | First version due |
 |---|---|---|---|
-| `data/policies/manifest.json` | id, url, version, sha256, retrieved_on | A → all | Oct 16 (A5.1) |
+| `data/policies/manifest.json` | id, url, version, sha256 (the page with its per-request values blanked, D-026), retrieved_on | A → all | Oct 16 (A5.1) |
 | `data/criteria/criteria_tree.vN.json` | `CriteriaTree` | A → B, C | draft Oct 20 (A6.2); frozen v1 Oct 27 (A7.1) |
-| `data/cases/{dev,holdout}/*.jsonl` | `PARequest` | B → C | first 20 cases Oct 20 (B6.4) |
-| `data/manifests/*.jsonl` | `InjectionManifest` | B → C | with cases |
+| `data/criteria/red_flags.vN.json` | `{"tree_version", "red_flags": [leaf IDs]}`: the red-flag leaves for §5 rule 3 (D-021), until the tree schema can mark them | A → B, C | with each tree version (A6.2) |
+| `data/cases/dev/<partition>.jsonl` | `PARequest`, one file per partition: `validation`, `dev-test`, `train` (experiment cards) | B → C | first 20 cases Oct 20 (B6.4) |
+| `data/cases/holdout/holdout.jsonl` | `PARequest`; generation records beside it. Person-run, uncommitted until the Week 9 freeze, read only by `eval/holdout.py` (D-031) | B → C (steward) | Week 9 freeze |
+| `data/splits/assignment.vN.json` | patient → partition and pool, seeded; no red-flag branch (D-028) | B → all | with the first cases (B6.4) |
+| `data/manifests/concept_map.vN.json`, `data/manifests/concept/<partition>.jsonl` | concept-level generation manifests and their map onto tree leaves; per-leaf `InjectionManifest`s are derived from them | B → C | with cases |
 | `data/gold/dev.jsonl` | `GoldLabel` | B (all label) → C | 60 cases by Oct 27 (B7.3) |
 | `data/gold/silver_dev.jsonl` | `GoldLabel` derived from manifests | B → C | Oct 27 (B7.1) |
+| `data/gold/adversarial_dev.jsonl` | `GoldLabel` for the PT-missing copies (B10.1, acceptance criterion 5) | B → C | with B10.1 |
+| `policylens/baselines/rules/b0_rules.vN.json` | B0's `RuleSet` for tree vN: v0 by C, from v1 owned by A as card F3's baseline row | C (v0), A (v1 on) → C | with each tree version |
 | `evals/results/<run>/decisions.jsonl` | `Decision` | C → A (report, API) | Oct 27 (C7.2) |
 | `policylens/llm` client + cache | Python API | C → B (generator) | Oct 16 (C5.6) |
 | `policylens/verify/span.py` | Python API | C → A (policy spans), B (label import) | Oct 20 (C6.3) |

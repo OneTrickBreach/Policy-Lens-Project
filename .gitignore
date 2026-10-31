@@ -33,6 +33,10 @@ data/policies/**/*.pdf
 data/policies/**/*.html
 data/synthea/output/
 data/generated/
+# Holdout cases and their generation records stay uncommitted until the Week 9 freeze
+# (D-031), so a stray `git add -A` can't put holdout text in a diff. The freeze commit adds
+# them deliberately, with `git add -f`.
+data/cases/holdout/
 
 # ---- Local-only notes and coursework ----------------------------------------------
 # Course handouts, graded work, teammates' drafts and personal context notes live in

@@ -1,17 +1,18 @@
 """Run B0 or B1 over dev cases and score them (C7.2). Dev only; holdout paths are refused.
 
-    uv run python scripts/run_eval.py b0 --tree data/criteria/criteria_tree.v1.json \\
-        --cases data/cases/dev/gold.jsonl --gold data/gold/dev.jsonl \\
-        --red-flags C1.red_flag --rules data/criteria/b0_rules.v1.json --name b0-gold-dev
-    uv run python scripts/run_eval.py b1 ... --name b1-gold-dev [--yes]
-    uv run python scripts/run_eval.py pipeline ... --name v0-gold-dev [--yes]  # GPU
+    uv run python scripts/run_eval.py b0 --tree data/criteria/criteria_tree.v0.json \\
+        --cases data/cases/dev/validation.jsonl --gold data/gold/dev.jsonl \\
+        --red-flags-file data/criteria/red_flags.v0.json \\
+        --rules policylens/baselines/rules/b0_rules.v0.json --name b0-validation
+    uv run python scripts/run_eval.py b1 ... --name b1-validation [--yes]
+    uv run python scripts/run_eval.py pipeline ... --name v0-validation [--yes]  # GPU
 
---red-flags names the tree's red-flag leaves (D-021). It is required; give it no IDs only
-for a tree without red flags. B1 makes one free LLM call per case not already cached and the
-pipeline three, plus retries when the model errors. More than 20 calls needs --yes, and the
-group should hear about bulk runs first: the free allowance is shared. The pipeline needs
-the Track C GPU and the pinned local models. Results go to
-evals/results/<date>-<name>/.
+--red-flags-file (Track A's red_flags.vN.json) or --red-flags names the tree's red-flag
+leaves (D-021). One is required; give --red-flags no IDs only for a tree without red
+flags. B1 makes one free LLM call per case not already cached and the pipeline three,
+plus retries when the model errors. More than 20 calls needs --yes, and the group should
+hear about bulk runs first: the free allowance is shared. The pipeline needs the Track C
+GPU and the pinned local models. Results go to evals/results/<date>-<name>/.
 """
 
 import argparse
@@ -29,12 +30,17 @@ def main(argv: list[str]) -> int:
     p.add_argument("system", choices=runner.SYSTEMS)
     p.add_argument("--tree", type=Path, required=True)
     p.add_argument("--cases", type=Path, nargs="+", required=True)
-    p.add_argument(
+    flags = p.add_mutually_exclusive_group(required=True)
+    flags.add_argument(
         "--red-flags",
         nargs="*",
-        required=True,
         metavar="LEAF_ID",
         help="the tree's red-flag leaf IDs (none for a tree without red flags)",
+    )
+    flags.add_argument(
+        "--red-flags-file",
+        type=Path,
+        help="data/criteria/red_flags.vN.json, Track A's list for the tree (PLAN.md section 7.4)",
     )
     p.add_argument("--gold", type=Path, help="gold labels (GoldLabel JSONL)")
     p.add_argument("--silver", type=Path, help="silver labels (GoldLabel JSONL)")
@@ -54,7 +60,12 @@ def main(argv: list[str]) -> int:
     )
     args = p.parse_args(argv)  # fmt: skip
     labels = {k: v for k, v in (("gold", args.gold), ("silver", args.silver)) if v}
-    inputs = runner.Inputs(tree=args.tree, cases=args.cases, red_flags=args.red_flags,
+    red_flags = (
+        runner.red_flags_from_file(args.red_flags_file, args.tree)
+        if args.red_flags_file
+        else args.red_flags
+    )
+    inputs = runner.Inputs(tree=args.tree, cases=args.cases, red_flags=red_flags,
                            labels=labels, b0_rules=args.rules,
                            extraction_role=args.extraction_role)  # fmt: skip
     per_case = runner.CALLS_PER_CASE[args.system]

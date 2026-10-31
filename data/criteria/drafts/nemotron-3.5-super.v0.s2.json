@@ -1,0 +1,255 @@
+{
+ "sample_index": 2,
+ "model": "nvidia/nemotron-3.5-super-vl:free",
+ "failed": null,
+ "raw": "{\"root\": {\"id\": \"C0.root\", \"operator\": \"AND\", \"clause\": \"History and clinical findings are critical factors to determine when a lumbar MRI is needed in order to efficiently manage low back pain and related disorders.\", \"children\": [{\"id\": \"C1.red_flag_or_conservative\", \"operator\": \"OR\", \"clause\": \"Therefore, spinal imaging tests are not generally necessary during the first month of symptoms except when a \\\"red flag\\\" (suggesting a medically emergent condition) is noted on the medical history and physical examination. For a \\\"non-red flag\\\" condition, the MRI may be appropriate after 1 month of symptoms.\", \"children\": [{\"id\": \"C2.red_flag\", \"operator\": \"LEAF\", \"clause\": \"Lumbar MRI may be indicated for a patient with a “red-flag” condition , such as a suspected tumor, infection, herniated intervertebral disc with nerve compression, or a major neurological problem.\", \"type\": \"objective\", \"claim\": \"The patient has a red-flag condition such as a suspected tumor, infection, herniated intervertebral disc with nerve compression, or a major neurological problem.\"}, {\"id\": \"C3.non_red_flag_conservative\", \"operator\": \"AND\", \"clause\": \"For example, for a patient with low back pain syndrome where there is no known injury, history of cancer, or septic disorder and there are no symptoms or signs suggesting nerve root disorder or spinal cord dysfunction (i.e. no \\\"red flags\\\"), MRI will be covered only if the patient has not responded to a reasonable trial of conservative management lasting at least four weeks.\", \"children\": [{\"id\": \"C4.no_red_flags\", \"operator\": \"LEAF\", \"clause\": \"there is no known injury, history of cancer, or septic disorder and there are no symptoms or signs suggesting nerve root disorder or spinal cord dysfunction (i.e. no \\\"red flags\\\")\", \"type\": \"objective\", \"claim\": \"The patient has no known injury, no history of cancer, no septic disorder, and no symptoms or signs suggesting nerve root disorder or spinal cord dysfunction (no red flags).\"}, {\"id\": \"C5.conservative_four_weeks\", \"operator\": \"LEAF\", \"clause\": \"the patient has not responded to a reasonable trial of conservative management lasting at least four weeks.\", \"type\": \"temporal\", \"claim\": \"The patient has not responded to a reasonable trial of conservative management lasting at least four weeks.\"}]}, {\"id\": \"C6.symptoms_persist_four_weeks\", \"operator\": \"LEAF\", \"clause\": \"If a patient's limitations due to low back symptoms do not improve within four weeks, findings on reassessment may reveal an indication for a MRI.\", \"type\": \"temporal\", \"claim\": \"The patient's limitations due to low back symptoms do not improve within four weeks.\"}]}, {\"id\": \"C7.treatment_impact\", \"operator\": \"LEAF\", \"clause\": \"When a lumbar MRI is ordered, Medicare expects that the information gained from the test will be used for medical decision-making. When the findings will not affect the treatment choices, the test is not reasonable or necessary.\", \"type\": \"judgment\", \"claim\": \"The information gained from the lumbar MRI will be used for medical decision-making and the findings will affect the patient's treatment choices.\"}, {\"id\": \"C8.surgery_or_aggressive_under_consideration\", \"operator\": \"LEAF\", \"clause\": \"A lumbar MRI used to evaluate uncomplicated degenerative disc disease or herniated nucleus pulposus is not considered medically necessary when a surgical intervention or other aggressive treatment (e.g. intervertebral joint injection) is not under consideration.\", \"type\": \"judgment\", \"claim\": \"If the lumbar MRI is to evaluate uncomplicated degenerative disc disease or herniated nucleus pulposus, a surgical intervention or other aggressive treatment is under consideration.\"}]}}",
+ "answer": {
+  "root": {
+   "id": "C0.root",
+   "operator": "AND",
+   "clause": "History and clinical findings are critical factors to determine when a lumbar MRI is needed in order to efficiently manage low back pain and related disorders.",
+   "children": [
+    {
+     "id": "C1.red_flag_or_conservative",
+     "operator": "OR",
+     "clause": "Therefore, spinal imaging tests are not generally necessary during the first month of symptoms except when a \"red flag\" (suggesting a medically emergent condition) is noted on the medical history and physical examination. For a \"non-red flag\" condition, the MRI may be appropriate after 1 month of symptoms.",
+     "children": [
+      {
+       "id": "C2.red_flag",
+       "operator": "LEAF",
+       "clause": "Lumbar MRI may be indicated for a patient with a “red-flag” condition , such as a suspected tumor, infection, herniated intervertebral disc with nerve compression, or a major neurological problem.",
+       "type": "objective",
+       "claim": "The patient has a red-flag condition such as a suspected tumor, infection, herniated intervertebral disc with nerve compression, or a major neurological problem."
+      },
+      {
+       "id": "C3.non_red_flag_conservative",
+       "operator": "AND",
+       "clause": "For example, for a patient with low back pain syndrome where there is no known injury, history of cancer, or septic disorder and there are no symptoms or signs suggesting nerve root disorder or spinal cord dysfunction (i.e. no \"red flags\"), MRI will be covered only if the patient has not responded to a reasonable trial of conservative management lasting at least four weeks.",
+       "children": [
+        {
+         "id": "C4.no_red_flags",
+         "operator": "LEAF",
+         "clause": "there is no known injury, history of cancer, or septic disorder and there are no symptoms or signs suggesting nerve root disorder or spinal cord dysfunction (i.e. no \"red flags\")",
+         "type": "objective",
+         "claim": "The patient has no known injury, no history of cancer, no septic disorder, and no symptoms or signs suggesting nerve root disorder or spinal cord dysfunction (no red flags)."
+        },
+        {
+         "id": "C5.conservative_four_weeks",
+         "operator": "LEAF",
+         "clause": "the patient has not responded to a reasonable trial of conservative management lasting at least four weeks.",
+         "type": "temporal",
+         "claim": "The patient has not responded to a reasonable trial of conservative management lasting at least four weeks."
+        }
+       ]
+      },
+      {
+       "id": "C6.symptoms_persist_four_weeks",
+       "operator": "LEAF",
+       "clause": "If a patient's limitations due to low back symptoms do not improve within four weeks, findings on reassessment may reveal an indication for a MRI.",
+       "type": "temporal",
+       "claim": "The patient's limitations due to low back symptoms do not improve within four weeks."
+      }
+     ]
+    },
+    {
+     "id": "C7.treatment_impact",
+     "operator": "LEAF",
+     "clause": "When a lumbar MRI is ordered, Medicare expects that the information gained from the test will be used for medical decision-making. When the findings will not affect the treatment choices, the test is not reasonable or necessary.",
+     "type": "judgment",
+     "claim": "The information gained from the lumbar MRI will be used for medical decision-making and the findings will affect the patient's treatment choices."
+    },
+    {
+     "id": "C8.surgery_or_aggressive_under_consideration",
+     "operator": "LEAF",
+     "clause": "A lumbar MRI used to evaluate uncomplicated degenerative disc disease or herniated nucleus pulposus is not considered medically necessary when a surgical intervention or other aggressive treatment (e.g. intervertebral joint injection) is not under consideration.",
+     "type": "judgment",
+     "claim": "If the lumbar MRI is to evaluate uncomplicated degenerative disc disease or herniated nucleus pulposus, a surgical intervention or other aggressive treatment is under consideration."
+    }
+   ]
+  }
+ },
+ "problems": [],
+ "leaves": [
+  {
+   "id": "C2.red_flag",
+   "type": "objective",
+   "claim": "The patient has a red-flag condition such as a suspected tumor, infection, herniated intervertebral disc with nerve compression, or a major neurological problem.",
+   "start": 2487,
+   "end": 2683
+  },
+  {
+   "id": "C4.no_red_flags",
+   "type": "objective",
+   "claim": "The patient has no known injury, no history of cancer, no septic disorder, and no symptoms or signs suggesting nerve root disorder or spinal cord dysfunction (no red flags).",
+   "start": 4104,
+   "end": 4282
+  },
+  {
+   "id": "C5.conservative_four_weeks",
+   "type": "temporal",
+   "claim": "The patient has not responded to a reasonable trial of conservative management lasting at least four weeks.",
+   "start": 4312,
+   "end": 4419
+  },
+  {
+   "id": "C6.symptoms_persist_four_weeks",
+   "type": "temporal",
+   "claim": "The patient's limitations due to low back symptoms do not improve within four weeks.",
+   "start": 4420,
+   "end": 4566
+  },
+  {
+   "id": "C7.treatment_impact",
+   "type": "judgment",
+   "claim": "The information gained from the lumbar MRI will be used for medical decision-making and the findings will affect the patient's treatment choices.",
+   "start": 5017,
+   "end": 5245
+  },
+  {
+   "id": "C8.surgery_or_aggressive_under_consideration",
+   "type": "judgment",
+   "claim": "If the lumbar MRI is to evaluate uncomplicated degenerative disc disease or herniated nucleus pulposus, a surgical intervention or other aggressive treatment is under consideration.",
+   "start": 4754,
+   "end": 5016
+  }
+ ],
+ "tree": {
+  "tree_version": "v0",
+  "policy_id": "LCD L34220",
+  "policy_version": "40",
+  "retrieved_on": "2026-10-29",
+  "policy_document_id": "policy:L34220-v40:f1e697369cd1",
+  "root": {
+   "id": "C0.root",
+   "text": "History and clinical findings are critical factors to determine when a lumbar MRI is needed in order to efficiently manage low back pain and related disorders.",
+   "policy_source": {
+    "document_id": "policy:L34220-v40:f1e697369cd1",
+    "start_char": 2327,
+    "end_char": 2486,
+    "quote": "History and clinical findings are critical factors to determine when a lumbar MRI is needed in order to efficiently manage low back pain and related disorders."
+   },
+   "operator": "AND",
+   "type": null,
+   "claim": null,
+   "children": [
+    {
+     "id": "C1.red_flag_or_conservative",
+     "text": "Therefore, spinal imaging tests are not generally necessary during the first month of symptoms except when a \"red flag\" (suggesting a medically emergent condition) is noted on the medical history and physical examination. For a \"non-red flag\" condition, the MRI may be appropriate after 1 month of symptoms.",
+     "policy_source": {
+      "document_id": "policy:L34220-v40:f1e697369cd1",
+      "start_char": 3735,
+      "end_char": 4042,
+      "quote": "Therefore, spinal imaging tests are not generally necessary during the first month of symptoms except when a \"red flag\" (suggesting a medically emergent condition) is noted on the medical history and physical examination. For a \"non-red flag\" condition, the MRI may be appropriate after 1 month of symptoms."
+     },
+     "operator": "OR",
+     "type": null,
+     "claim": null,
+     "children": [
+      {
+       "id": "C2.red_flag",
+       "text": "Lumbar MRI may be indicated for a patient with a “red-flag” condition , such as a suspected tumor, infection, herniated intervertebral disc with nerve compression, or a major neurological problem.",
+       "policy_source": {
+        "document_id": "policy:L34220-v40:f1e697369cd1",
+        "start_char": 2487,
+        "end_char": 2683,
+        "quote": "Lumbar MRI may be indicated for a patient with a “red-flag” condition , such as a suspected tumor, infection, herniated intervertebral disc with nerve compression, or a major neurological problem."
+       },
+       "operator": "LEAF",
+       "type": "objective",
+       "claim": "The patient has a red-flag condition such as a suspected tumor, infection, herniated intervertebral disc with nerve compression, or a major neurological problem.",
+       "children": []
+      },
+      {
+       "id": "C3.non_red_flag_conservative",
+       "text": "For example, for a patient with low back pain syndrome where there is no known injury, history of cancer, or septic disorder and there are no symptoms or signs suggesting nerve root disorder or spinal cord dysfunction (i.e. no \"red flags\"), MRI will be covered only if the patient has not responded to a reasonable trial of conservative management lasting at least four weeks.",
+       "policy_source": {
+        "document_id": "policy:L34220-v40:f1e697369cd1",
+        "start_char": 4043,
+        "end_char": 4419,
+        "quote": "For example, for a patient with low back pain syndrome where there is no known injury, history of cancer, or septic disorder and there are no symptoms or signs suggesting nerve root disorder or spinal cord dysfunction (i.e. no \"red flags\"), MRI will be covered only if the patient has not responded to a reasonable trial of conservative management lasting at least four weeks."
+       },
+       "operator": "AND",
+       "type": null,
+       "claim": null,
+       "children": [
+        {
+         "id": "C4.no_red_flags",
+         "text": "there is no known injury, history of cancer, or septic disorder and there are no symptoms or signs suggesting nerve root disorder or spinal cord dysfunction (i.e. no \"red flags\")",
+         "policy_source": {
+          "document_id": "policy:L34220-v40:f1e697369cd1",
+          "start_char": 4104,
+          "end_char": 4282,
+          "quote": "there is no known injury, history of cancer, or septic disorder and there are no symptoms or signs suggesting nerve root disorder or spinal cord dysfunction (i.e. no \"red flags\")"
+         },
+         "operator": "LEAF",
+         "type": "objective",
+         "claim": "The patient has no known injury, no history of cancer, no septic disorder, and no symptoms or signs suggesting nerve root disorder or spinal cord dysfunction (no red flags).",
+         "children": []
+        },
+        {
+         "id": "C5.conservative_four_weeks",
+         "text": "the patient has not responded to a reasonable trial of conservative management lasting at least four weeks.",
+         "policy_source": {
+          "document_id": "policy:L34220-v40:f1e697369cd1",
+          "start_char": 4312,
+          "end_char": 4419,
+          "quote": "the patient has not responded to a reasonable trial of conservative management lasting at least four weeks."
+         },
+         "operator": "LEAF",
+         "type": "temporal",
+         "claim": "The patient has not responded to a reasonable trial of conservative management lasting at least four weeks.",
+         "children": []
+        }
+       ]
+      },
+      {
+       "id": "C6.symptoms_persist_four_weeks",
+       "text": "If a patient's limitations due to low back symptoms do not improve within four weeks, findings on reassessment may reveal an indication for a MRI.",
+       "policy_source": {
+        "document_id": "policy:L34220-v40:f1e697369cd1",
+        "start_char": 4420,
+        "end_char": 4566,
+        "quote": "If a patient's limitations due to low back symptoms do not improve within four weeks, findings on reassessment may reveal an indication for a MRI."
+       },
+       "operator": "LEAF",
+       "type": "temporal",
+       "claim": "The patient's limitations due to low back symptoms do not improve within four weeks.",
+       "children": []
+      }
+     ]
+    },
+    {
+     "id": "C7.treatment_impact",
+     "text": "When a lumbar MRI is ordered, Medicare expects that the information gained from the test will be used for medical decision-making. When the findings will not affect the treatment choices, the test is not reasonable or necessary.",
+     "policy_source": {
+      "document_id": "policy:L34220-v40:f1e697369cd1",
+      "start_char": 5017,
+      "end_char": 5245,
+      "quote": "When a lumbar MRI is ordered, Medicare expects that the information gained from the test will be used for medical decision-making. When the findings will not affect the treatment choices, the test is not reasonable or necessary."
+     },
+     "operator": "LEAF",
+     "type": "judgment",
+     "claim": "The information gained from the lumbar MRI will be used for medical decision-making and the findings will affect the patient's treatment choices.",
+     "children": []
+    },
+    {
+     "id": "C8.surgery_or_aggressive_under_consideration",
+     "text": "A lumbar MRI used to evaluate uncomplicated degenerative disc disease or herniated nucleus pulposus is not considered medically necessary when a surgical intervention or other aggressive treatment (e.g. intervertebral joint injection) is not under consideration.",
+     "policy_source": {
+      "document_id": "policy:L34220-v40:f1e697369cd1",
+      "start_char": 4754,
+      "end_char": 5016,
+      "quote": "A lumbar MRI used to evaluate uncomplicated degenerative disc disease or herniated nucleus pulposus is not considered medically necessary when a surgical intervention or other aggressive treatment (e.g. intervertebral joint injection) is not under consideration."
+     },
+     "operator": "LEAF",
+     "type": "judgment",
+     "claim": "If the lumbar MRI is to evaluate uncomplicated degenerative disc disease or herniated nucleus pulposus, a surgical intervention or other aggressive treatment is under consideration.",
+     "children": []
+    }
+   ]
+  },
+  "signoffs": []
+ },
+ "role": "extraction_free_candidate",
+ "prompt_version": "criteria-draft-v3"
+}

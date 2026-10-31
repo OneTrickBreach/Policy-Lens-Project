@@ -247,3 +247,20 @@ def test_the_committed_map_covers_every_red_flag_template_and_type():
     types = [t for g in groups for t in g["red_flags"]]
     assert sorted(types) == sorted(t for t, _ in bm.RED_FLAG_TYPES)  # each in exactly one group
     assert {g["group"] for g in groups} == set(silver.GROUP_WORDS)
+
+
+@pytest.mark.parametrize(
+    "line", __import__("policylens.data.notes.order", fromlist=["SCREEN_LINES"]).SCREEN_LINES
+)
+def test_the_orders_screen_line_refutes_every_group(line):
+    partial = "Denies saddle anesthesia and any bowel or bladder changes."
+    case = _case(f"Seen for back pain. {partial}", order=line)
+    rec = _record(case, [_p(case, partial, "RF", "REFUTING", "NEGATION"),
+                         _p(case, line, "RF", "REFUTING")], {"RF": "NOT_MET"})  # fmt: skip
+    _, labels = _labels(case, rec)
+    for c in GROUPS:
+        assert labels[c].status == "NOT_MET"
+        assert (line, "REFUTES", "ENTAILED") in _ev(labels[c])
+    # the partial denial is still evidence, but only on its own group, and never settling
+    assert (partial, "REFUTES", "NOT_ENTAILED") in _ev(labels["T.neuro"])
+    assert all(q != partial for q, _, _ in _ev(labels["T.trauma"]))

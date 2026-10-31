@@ -20,6 +20,13 @@ from policylens.schemas import Document, canonical_text
 
 ORDER_CONCEPTS = ("IMG", "PURPOSE")
 OMIT_RATE = 0.10
+# The red-flag screen line (option A, agreed with Track A on Oct 30): a whole-list denial on the
+# order of most no-red-flag cases whose notes already screen for red flags, so C4-C6 can be
+# refuted under the whole-group rule. The other 30% keep only the notes' partial denials.
+SCREEN_RATE = 0.70
+SCREEN_LINES = ("Red-flag screen: none identified on history and exam.",
+                "Red flags: none on history or examination.",
+                "Red-flag symptoms and signs: none.")  # fmt: skip
 # A note that already says these settles the line, so it is never omitted (spec, "Omissions").
 IMG_CUE = re.compile(r"(prior|previous|earlier|old|last)\s+(lumbar\s+)?(mri|imaging|scan)|"
                      r"no (prior |previous )?(lumbar )?(imaging|mri)|\bmri\b[^.\n]*\(20\d\d\)|"
@@ -89,6 +96,7 @@ class Order:
     spans: list[OrderSpan]
     status: dict[str, str]  # IMG, PURPOSE
     omitted: list[str] = field(default_factory=list)
+    screened: bool = False  # the order carries the red-flag screen line
 
 
 def _pick(case_id: str, salt: str, options) -> str:
@@ -100,6 +108,13 @@ def omit_draw(case_id: str, concept: str) -> bool:
     """The seeded, per-case omission draw: about OMIT_RATE of cases, independent per line."""
     h = int(hashlib.sha256(f"{case_id}:omit:{concept}".encode()).hexdigest(), 16)
     return h / 2**256 < OMIT_RATE
+
+
+def screen_draw(case_id: str) -> bool:
+    """The seeded, per-case draw for the red-flag screen line: about SCREEN_RATE of the
+    eligible cases, independent of the omission draws."""
+    h = int(hashlib.sha256(f"{case_id}:rf_screen".encode()).hexdigest(), 16)
+    return h / 2**256 < SCREEN_RATE
 
 
 def question(case_id: str, facts: cohort.PatientFacts, tx_status: str) -> str:
@@ -120,9 +135,13 @@ def imaging_line(facts: cohort.PatientFacts) -> str:
 
 
 def build(case_id: str, facts: cohort.PatientFacts, *, tx_status: str, variant: str,
-          notes_text: str, record_docs: list[Document]) -> Order:  # fmt: skip
+          notes_text: str, record_docs: list[Document], rf_status: str) -> Order:  # fmt: skip
     """The order document, its spans and the IMG/PURPOSE statuses. `notes_text` is every note
-    of the case, `record_docs` its rendered record."""
+    of the case, `record_docs` its rendered record, `rf_status` the plan's RF status.
+
+    The red-flag screen line goes only on a case with no red flag whose notes screen for red
+    flags (RF planned NOT_MET), so it never contradicts a note, and a case planned silent on
+    red flags stays silent."""
     d: date = facts.requested_on
     sig = _pick(case_id, "order", SIGNATURES[variant]).format(d=d)  # same hash as notes-v6
     by = _pick(case_id, "ordered_by", ORDERED_BY)
@@ -133,11 +152,15 @@ def build(case_id: str, facts: cohort.PatientFacts, *, tx_status: str, variant: 
         omitted.append("PURPOSE")
     if omit_draw(case_id, "IMG") and not IMG_CUE.search(notes_text):
         omitted.append("IMG")
+    screened = not facts.red_flags and rf_status == "NOT_MET" and screen_draw(case_id)
+    screen = _pick(case_id, "rf_screen_line", SCREEN_LINES)
     indication = "sciatica" if facts.radicular else "low back pain"
     lines = ["Imaging order", "Study: MRI lumbar spine without contrast.",
              f"Indication: {indication}.", by]  # fmt: skip
     if "PURPOSE" not in omitted:
         lines.append(q)
+    if screened:
+        lines.append(screen)
     if "IMG" not in omitted:
         lines.append(img)
     lines.append(sig)
@@ -159,6 +182,8 @@ def build(case_id: str, facts: cohort.PatientFacts, *, tx_status: str, variant: 
     status = {"PURPOSE": "NOT_DOCUMENTED" if "PURPOSE" in omitted else "MET"}
     if "PURPOSE" not in omitted:
         spans.append(at(doc, q, "PURPOSE", "PURPOSE", "SUPPORTING", "NONE", None))
+    if screened:
+        spans.append(at(doc, screen, "RF", "RF-screen", "REFUTING", "NONE", None))
     prior_docs = [x for x in record_docs if x.text.startswith(PRIOR_MRI_LINE)]
     if facts.prior_mri is None:
         if prior_docs:
@@ -174,7 +199,7 @@ def build(case_id: str, facts: cohort.PatientFacts, *, tx_status: str, variant: 
         spans.append(at(prior_docs[0], first, "IMG", "IMG-rec", "REFUTING", "NONE", None))
         if "IMG" not in omitted:
             spans.append(at(doc, img, "IMG", "IMG", "REFUTING", "NONE", None))
-    return Order(doc, spans, status, omitted)
+    return Order(doc, spans, status, omitted, screened)
 
 
 # --- rebuilding committed dev cases (no model calls) ----------------------------------------
@@ -191,7 +216,8 @@ def rebuild_case(case: dict, record: dict, facts: cohort.PatientFacts) -> tuple[
     record_docs = [d for d in docs if d.kind == "fhir_resource"]
     variant = next((t for t in record["near_miss"] if t.startswith("NM-ORD-")), "signed")
     o = build(case["case_id"], facts, tx_status=record["status"]["TX"], variant=variant,
-              notes_text=notes, record_docs=record_docs)  # fmt: skip
+              notes_text=notes, record_docs=record_docs,
+              rf_status=record["status"]["RF"])  # fmt: skip
     new_case = dict(case, documents=[json.loads((o.doc if d is old[0] else d).model_dump_json())
                                      for d in docs])  # fmt: skip
     keep = [p for p in record["planted"] if p["document_id"] != old[0].document_id
@@ -201,6 +227,7 @@ def rebuild_case(case: dict, record: dict, facts: cohort.PatientFacts) -> tuple[
         planted=keep + [vars(s) for s in o.spans],
         status={**record["status"], **o.status},
         order_omitted=o.omitted,
+        order_screened=o.screened,
     )
     return new_case, new_record
 

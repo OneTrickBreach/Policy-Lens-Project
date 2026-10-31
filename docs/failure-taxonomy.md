@@ -39,8 +39,8 @@ These come from the plan and literature. Each one becomes an entry once we obser
 - Frequency:
   - 1 / 80 validation cases ship like this.
   - 1 more slot (`lbp-2921fedea5`) had the same plan. The silence check refused all 4 of its attempts on "neurological deficits", and a spare took its place: 1 of the 3 rejected slots in the run.
-- Response: mitigated in silver; the rubric still has to confirm it.
-  - **Track A's proposed C9 answer** (Oct 30, pending A7.1): a deficit counts when a clinician states it as a finding or assessment.
+- Response: fixed in silver.
+  - **Track A's C9 answer** (Oct 30): a deficit counts when a clinician states it as a finding or assessment. Track A agreed that a coded condition is such a statement.
   - **Silver's `stated_deficit` rule** reads the record's coded condition ("Condition: Weakness of muscle of lower limb") as that statement. So the case's C9 silver label is `MET`, citing that line. It affects 5 dev cases (3 train, 1 validation, 1 dev-test).
   - **The planner is unchanged**, so dev and holdout keep the same plan distribution.
   - **The silver audit (B8.1)** still includes these cases.

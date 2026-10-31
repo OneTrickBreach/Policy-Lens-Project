@@ -175,6 +175,10 @@ A template is a surface pattern the generator realizes in its own words. The cri
 
 **Order omissions aren't hard injections.** Each of the order's `Clinical question:` and `Prior lumbar imaging:` lines is left out of about 10% of cases. The draw is seeded per case and independent of the planner. It is skipped when a note already settles the line. The record lists omissions in `order_omitted`, and they don't count towards the at-most-3 rule. *(Added Oct 30 after the A5.2 review: without them, C10 and C12 would be `NOT_DOCUMENTED` on almost every case.)*
 
+**The red-flag screen line** ("Red-flag screen: none identified on history and exam.") goes on about 70% of no-red-flag cases whose notes screen for red flags.
+- It is an `RF` `REFUTING` span, not a hard injection, and the RF status is unchanged.
+- It exists so the red-flag leaves can be refuted under the proposed whole-group rule (labeling guide §6, `docs/specs/imaging-order.md`).
+
 `CMP-` templates are `RF`, because they phrase compound red-flag sentences. `NEG-` templates are cue patterns that fit any concept (`ANY`).
 
 **Gold treatment** is what a labeler following the guide would mark, *given the required state*:

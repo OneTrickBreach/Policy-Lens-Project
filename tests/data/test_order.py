@@ -47,9 +47,9 @@ def _ids(pred, n=1):
     return out[:n]
 
 
-def _build(case_id, f, prior=False, tx="MET", variant="signed", notes=""):
+def _build(case_id, f, prior=False, tx="MET", variant="signed", notes="", rf="NOT_DOCUMENTED"):
     return order.build(case_id, f, tx_status=tx, variant=variant, notes_text=notes,
-                       record_docs=_record(prior, case_id))  # fmt: skip
+                       record_docs=_record(prior, case_id), rf_status=rf)  # fmt: skip
 
 
 def _check(o, prior=False, case_id="lbp-1"):
@@ -209,6 +209,8 @@ def _old_format(gc):
     for k in ("IMG", "PURPOSE"):
         rec["status"].pop(k)
     rec.pop("order_omitted")
+    rec.pop("order_screened")
+    rec["planted"] = [p for p in rec["planted"] if p["item"] != "RF-screen"]
     return case, rec
 
 
@@ -249,3 +251,36 @@ def test_no_template_is_named_in_an_order_line():
         words = " ".join(re.findall(r"[a-z]+", t.pattern.lower()))
         for line in every:
             assert words not in " ".join(re.findall(r"[a-z]+", line.lower())), (t.id, line)
+
+
+# --- the red-flag screen line (option A) ------------------------------------------------------
+
+
+def test_the_screen_line_goes_on_most_screened_no_red_flag_cases_only():
+    from policylens.labels import silver
+
+    f = _facts(red_flags=[], prior_mri=None)
+    [cid] = _ids(lambda c: order.screen_draw(c) and _kept(c))
+    o = _build(cid, f, rf="NOT_MET")
+    assert o.screened
+    [span] = [s for s in o.spans if s.concept == "RF"]
+    assert (span.role, span.injection, span.item) == ("REFUTING", "NONE", "RF-screen")
+    assert span.quote in order.SCREEN_LINES and silver.WHOLE_GROUP.search(span.quote)
+    _check(o, case_id=cid)
+    # never on a red-flag case, nor one planned silent on red flags, nor a lost draw
+    assert not _build(cid, _facts(red_flags=["cancer"], prior_mri=None), rf="MET").screened
+    assert not _build(cid, f, rf="NOT_DOCUMENTED").screened
+    [lost] = _ids(lambda c: not order.screen_draw(c))
+    assert not _build(lost, f, rf="NOT_MET").screened
+
+
+def test_every_screen_wording_is_a_whole_list_denial():
+    from policylens.labels import silver
+
+    assert all(silver.WHOLE_GROUP.search(x) for x in order.SCREEN_LINES)
+
+
+def test_the_screen_rate_is_close_to_seventy_percent():
+    ids = [f"lbp-{i:010x}" for i in range(4000)]
+    ci = wilson(sum(order.screen_draw(c) for c in ids), len(ids))
+    assert ci.low <= order.SCREEN_RATE <= ci.high

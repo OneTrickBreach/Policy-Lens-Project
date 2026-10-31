@@ -30,6 +30,18 @@ Two generator concepts are added beside `RF`, `CONS`, `TX`, `ORD` and `EXAM`. Th
 - **no red flag, and TX `MET`:** "surgical planning" or "injection planning", by the referral in the record;
 - **otherwise:** "assess for disc herniation with nerve root compression" (radicular) or "assess for degenerative disc disease" (not radicular). These name what the MRI evaluates, which C15's first half needs. With TX `NOT_MET`, C15 is then refuted on both halves.
 
+## The red-flag screen line (option A, agreed with Track A on Oct 30)
+
+- **Why.** Under the proposed whole-group rule for C4–C6 (labeling guide §6), a partial denial such as "denies fever, saddle anesthesia, bowel or bladder changes" leaves the red-flag leaves `NOT_DOCUMENTED`. 170 of the 174 dev cases planned with a negative red-flag screen had only partial denials.
+  - Every case without conservative care met then derived a records request for C4.
+  - The silver dev mix was 66 approve, 23 escalate and 111 records requests.
+- **What.** A code-written line, one of `SCREEN_LINES` ("Red-flag screen: none identified on history and exam." and two others), between the clinical question and the prior-imaging line. It is an `RF` span: `REFUTING`, `NONE`, item `RF-screen`.
+- **Where.** Only on a case with no red flag whose plan has RF `NOT_MET`, meaning its notes screen for red flags, and then on about `SCREEN_RATE` (70%) of them. The draw is seeded per case, independent of the omission draws.
+  - A case planned silent on red flags stays silent.
+  - A red-flag case never gets the line.
+- **What it doesn't change.** The RF concept status is unchanged: the notes already deny red flags. The other 30% keep only the notes' partial denials, so the whole-group rule is still tested.
+- **The record** sets `order_screened`. On Oct 30 the dev cases got the line on 130 of the 174 eligible cases.
+
 ## Omissions ("not documented")
 
 - **Each line may be left out**, with probability `OMIT_RATE` (10%), by a seeded draw on the case ID. The draw is independent of the partition planner and of the other line.

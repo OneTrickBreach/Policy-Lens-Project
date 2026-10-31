@@ -38,21 +38,48 @@
    - **Labels and values:** about 6–8 wordings per value, field labels included ("Clinical question:", "Reason for exam:", "Question for radiology:"), and several negative forms for prior imaging ("No previous lumbar MRI.", "First lumbar MRI.").
    - **Layout:** sometimes a fielded form, sometimes one prose paragraph, with lines in a varied order.
    - **Unchanged:** statuses, omission draws, the NM-ORD wordings' meanings, and which line carries which concept.
-3. **The red-flag screen line** gets the same treatment, about 8 wordings per bank, including some that don't say "red flag" ("No history or exam features of fracture, infection, malignancy or cauda equina.").
-   - **Silver then recognizes the line by its planted item (`RF-screen`), not by the `WHOLE_GROUP` regex,** so silver no longer depends on the wording either.
-   - **The rubric question** of whether such a line is a whole-list denial goes to A7.1 with it.
+3. **The red-flag screen line is dropped** (decided by Track B, Oct 31). Rubric v1's Q4 makes any documented screen refute every red-flag leaf, so the line is no longer needed. On all 94 silver dev cases that carry it, the notes also deny red flags. Those cases' red-flag leaves stay `NOT_MET`, now settled by note text, and 3 code-only labels go from each of them.
 4. **The PT summary stays canonical.** The FHIR rendering is deterministic and versioned on purpose (D-015): a real structured record reads the same every time, and reading it with a rule is fair. Varying it would need D-015 amended, and Track B doesn't propose that. Instead:
    - the B0 report splits its per-criterion numbers by whether the deciding evidence is note text or code-written text, using the table above;
    - so "B0 matches silver" is read as "B0 reads the form fields". That is expected, and C8, C10 and C12 are form-field criteria by nature.
 
 **What it changes.**
-- **The order document's text and its span offsets, and the screen line.** Notes, records and every other span stay byte-identical. Every status stays the same, so the silver outcome mix (66/67/67) is unchanged. The rebuild checks that.
+- **The order document's text and its span offsets, and the screen line's removal.** Notes, records and every other span stay byte-identical. Every status stays the same, so the silver outcome mix (66/67/67) is unchanged. The rebuild checks that.
 - **B0 rules v0** are retuned by Track C on validation (bank A). Their reported numbers come from dev-test (bank B).
+
+**Status:** waiting on Ishan's answer. Nothing is built until then.
 
 **Cost and timing.**
 - **$0 and 0 model calls.** Dev is rebuilt with `policylens.data.notes.order --partition <p>` from the cache, as was done twice on Oct 30. Silver is rewritten after.
 - **About half a day of work:** the banks, the partition split, silver's item-based screen rule, the tests (bank disjointness, rates, and the rebuild leaving everything else identical), the dev rebuild and the silver rewrite.
-- **It must land before the holdout run.** The holdout is generated with the order already in place, so it needs no rebuild of its own. If it lands after, a person has to rebuild the holdout orders with a new holdout-only command and re-hash them before the freeze. The holdout hashes and the Phase 0–2 PR would move by about half a day.
+- **The holdout is already generated** (240 cases, Oct 31; not yet hashed or labeled). So it is rebuilt from the cache as well, by a person, with a holdout-only `order --partition holdout` command:
+  - the command refuses inside Claude Code, backs up the holdout files inside the guarded directory, checks that every non-order document and every status is unchanged, and prints counts only;
+  - it runs with `POLICYLENS_LLM_OFFLINE=1`, so any model call fails;
+  - only then come the holdout silver labels, `hash-holdout` and the hash commit.
+
+### G3: Silver under rubric v1 (A7.1)
+
+**Status:** Track B accepted three push-backs on Track A's rubric draft (`data/criteria/rubric.v1.md` on `track-a`), and they are with Track A. Nothing is built until Track A confirms them and freezes tree v1.
+
+**The push-backs:**
+1. **C9:** a clinician's symptom history and a coded diagnosis aren't findings. An exam finding, a clinician-stated finding or a coded finding (a deficit) is. Otherwise C9 can never be `NOT_DOCUMENTED`, and 10 silver dev cases flip from a records request to approval.
+2. **C2:** a quote that the patient has tried no conservative care is `NOT_MET`.
+3. **Q13:** patient interest the physician only records is `NEEDS_JUDGMENT` only when nothing else settles C15. A recorded decline still makes C15 `NOT_MET`.
+
+**What changes, if they are accepted** (0 model calls, everything rebuilt from the cache):
+
+| Rule | Change | Silver dev labels |
+|---|---|---|
+| Q4 | Any red-flag denial refutes every group without its own flag | 90 `NOT_DOCUMENTED` → `NOT_MET` |
+| Q9 | C2 `NOT_MET` for symptoms under 4 weeks, citing the rendered "Onset:" line. The generator gains that record span | 69 keep `NOT_MET`, with a new citation |
+| C2 | Care under 4 weeks with longer symptoms: the PT summary is `REFUTES`/`NOT_ENTAILED` | 8 `NOT_MET` → `NOT_DOCUMENTED` |
+| Q15 | Decision 6's gap rule is undone. Nothing is cited for the presumed half, and a red flag counts as another purpose | 6 (2 → `NOT_MET`, 4 → `MET`); 40 labels drop the clinical-question citation |
+| C9, Q13, Q16 | none | 0 |
+
+- **In all, 104 of 2,000 labels change.** The silver mix goes from 66/67/67 to 66 approve, 76 escalate and 58 records requests.
+- **Rubric v1 as drafted** would instead change 133 labels and give 76/75/49.
+
+**Rebuilt with G1.** The holdout's Q9 record spans come from the same person-run holdout rebuild as G1. Silver for the holdout uses tree v1 and `concept_map.v1.json`.
 
 ### G2: Track C is partly unblinded on validation (D-033)
 
@@ -62,8 +89,11 @@ This is disclosed in `docs/datasheet.md`. The B7.2 report runs with `--unblinded
 
 ## Order of the remaining Phase 2 steps
 
-1. **The team decides on G1.** If it is accepted, it is built and the dev cases rebuilt (0 calls).
-2. **The holdout run.** A person runs it outside Claude Code: generate, then silver, after Track C's `.gitignore` covers the silver holdout file.
-3. **The holdout hashes** are committed.
-4. **The checkpoint review** fills in this file.
-5. **One PR from `track-b` to `main`** for Phases 0 to 2, so Track C can score.
+1. **Waiting:**
+   - Ishan's answer on G1;
+   - Track A's answer on the push-backs, and tree v1's freeze (G3).
+2. **Track B builds** G1 and G3, then rebuilds dev from the cache (0 calls) and rewrites silver dev on tree v1.
+3. **A person rebuilds the holdout** orders and record spans from the cache, outside Claude Code. The holdout's 240 cases were generated on Oct 31.
+4. **Holdout silver labels and `hash-holdout`** follow, and the hashes are committed. Both `.gitignore` rules are in.
+5. **The checkpoint review** fills in this file.
+6. **One PR from `track-b` to `main`** for Phases 0 to 2, so Track C can score.

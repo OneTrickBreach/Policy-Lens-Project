@@ -113,6 +113,8 @@ def main(argv: list[str], today: date | None = None) -> int:
     if args.check and pinned is None:
         print(f"No manifest at {MANIFEST_PATH}: pin first.")
         return 1
+    if args.repin and pinned is None:
+        print("No manifest yet, so --repin has nothing to replace: this is a first pin.")
     changed = pinned is not None and pinned.sha256 != manifest.sha256
 
     if changed and args.repin and not args.check:

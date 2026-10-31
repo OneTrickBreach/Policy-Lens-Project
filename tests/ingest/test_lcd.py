@@ -143,6 +143,12 @@ def test_first_pin_saves_the_page_and_writes_the_manifest(local):
     assert lcd.load_manifest() == lcd.pin(page(), date(2026, 10, 29))
 
 
+def test_repin_with_no_manifest_says_it_is_a_first_pin(local, capsys):
+    assert lcd.main(["--repin", "0123456789ab"], today=date(2026, 10, 29)) == 0
+    assert "first pin" in capsys.readouterr().out
+    assert lcd.load_manifest() == lcd.pin(page(), date(2026, 10, 29))
+
+
 def test_rerun_on_the_same_page_keeps_the_manifest(local):
     lcd.main([], today=date(2026, 10, 29))
     before = lcd.MANIFEST_PATH.read_bytes()

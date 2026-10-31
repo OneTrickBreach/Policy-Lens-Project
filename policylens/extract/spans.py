@@ -11,6 +11,7 @@ B1 uses one sample. C8.2 adds three samples and self-consistency.
 
 import json
 import re
+from collections import Counter
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 
@@ -140,6 +141,11 @@ def parse(text: str, leaf_ids: Sequence[str], passages: Sequence[Passage]) -> Pa
         raise ValueError('the answer has no "evidence" list')
     by_pid = {p.pid: p.chunk for p in passages}
     leaves = set(leaf_ids)
+    # Models shorten "C2.conservative_mgmt" to "C2". A short form is read only when it names
+    # exactly one leaf.
+    short = Counter(leaf.split(".", 1)[0] for leaf in leaves if "." in leaf)
+    aliases = {leaf.split(".", 1)[0]: leaf for leaf in leaves
+               if "." in leaf and short[leaf.split(".", 1)[0]] == 1}  # fmt: skip
     out = Parsed([])
 
     def drop(n: int, why: str, cid=None) -> None:
@@ -155,6 +161,9 @@ def parse(text: str, leaf_ids: Sequence[str], passages: Sequence[Passage]) -> Pa
             continue
         cid, pid, quote = item.get("criterion_id"), item.get("passage"), item.get("quote")
         stance = item.get("stance")
+        if isinstance(cid, str) and cid.strip() not in leaves:
+            cid = aliases.get(cid.strip(), cid)
+        cid = cid.strip() if isinstance(cid, str) else cid
         if not isinstance(cid, str) or cid not in leaves:
             drop(n, f"unknown criterion {cid!r}")  # C8.2: dropped before stage 1
             continue

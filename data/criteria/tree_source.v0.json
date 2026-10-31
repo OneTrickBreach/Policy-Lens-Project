@@ -1,0 +1,126 @@
+{
+  "tree_version": "v0",
+  "from": "data/criteria/draft.md",
+  "root": {
+    "id": "C0.root",
+    "operator": "AND",
+    "clause": "History and clinical findings are critical factors to determine when a lumbar MRI is needed in order to efficiently manage low back pain and related disorders.",
+    "children": [
+      {
+        "id": "C1.indication",
+        "operator": "OR",
+        "clause": "spinal imaging tests are not generally necessary during the first month of symptoms except when a \"red flag\" (suggesting a medically emergent condition) is noted on the medical history and physical examination",
+        "children": [
+          {
+            "id": "C14.no_red_flag",
+            "operator": "AND",
+            "clause": "For example, for a patient with low back pain syndrome where there is no known injury, history of cancer, or septic disorder and there are no symptoms or signs suggesting nerve root disorder or spinal cord dysfunction (i.e. no \"red flags\"), MRI will be covered only if the patient has not responded to a reasonable trial of conservative management lasting at least four weeks.",
+            "children": [
+              {
+                "id": "C2.conservative_mgmt",
+                "operator": "LEAF",
+                "clause": "the patient has not responded to a reasonable trial of conservative management lasting at least four weeks",
+                "type": "temporal",
+                "claim": "The patient's symptoms persisted through at least four weeks of conservative management, such as physical therapy, medication or home exercise.",
+                "red_flag": false
+              },
+              {
+                "id": "C15.aggressive_treatment",
+                "operator": "LEAF",
+                "clause": "A lumbar MRI used to evaluate uncomplicated degenerative disc disease or herniated nucleus pulposus is not considered medically necessary when a surgical intervention or other aggressive treatment (e.g. intervertebral joint injection) is not under consideration.",
+                "type": "objective",
+                "claim": "Either the MRI is not being used to evaluate uncomplicated degenerative disc disease or a herniated disc, or a surgical intervention or other aggressive treatment, such as an intervertebral joint injection, is under consideration.",
+                "red_flag": false
+              }
+            ]
+          },
+          {
+            "id": "C3.red_flag",
+            "operator": "OR",
+            "clause": "\"Red flags\" include:",
+            "children": [
+              {
+                "id": "C4.rf_trauma",
+                "operator": "LEAF",
+                "clause": {"from": "Major trauma", "through": "Minor trauma in a potentially osteoporotic patient"},
+                "type": "objective",
+                "claim": "The patient has had major trauma, or minor trauma while potentially osteoporotic.",
+                "red_flag": true
+              },
+              {
+                "id": "C5.rf_cancer_infection",
+                "operator": "LEAF",
+                "clause": {"from": "History of cancer", "through": "Pain that worsens when supine or at night"},
+                "type": "objective",
+                "claim": "The patient has at least one of these: a history of cancer, fever, chills, unexplained weight loss, a recent bacterial infection, IV drug abuse, immune suppression, or pain that worsens when supine or at night.",
+                "red_flag": true
+              },
+              {
+                "id": "C6.rf_neurologic",
+                "operator": "LEAF",
+                "clause": {"from": "Saddle anesthesia", "through": "Other nerve root compromise"},
+                "type": "objective",
+                "claim": "The patient has at least one of these: saddle anesthesia, recent onset of bladder dysfunction, a clinically significant or progressive neurologic deficit in the lower extremity, unexpected laxity of the anal sphincter, perianal or perineal sensory loss, clinically significant motor weakness, or other nerve root compromise.",
+                "red_flag": true
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "C7.documentation",
+        "operator": "AND",
+        "clause": "Documentation Requirements",
+        "children": [
+          {
+            "id": "C8.signed_order",
+            "operator": "LEAF",
+            "clause": "An attending/treating physician’s order is required for each test. The order must be properly signed and dated.",
+            "type": "objective",
+            "claim": "The MRI was ordered by the patient's attending or treating physician, and the order is signed and dated.",
+            "red_flag": false
+          },
+          {
+            "id": "C9.findings_documented",
+            "operator": "LEAF",
+            "clause": "The clinical findings and relevant prior treatment that support the need for the MRI must be documented in the MRI report or clinical record",
+            "type": "objective",
+            "claim": "The clinical record documents the clinical findings, and any relevant prior treatment, that support the need for the MRI.",
+            "red_flag": false
+          },
+          {
+            "id": "C10.treatment_change",
+            "operator": "LEAF",
+            "clause": "The medical record of the referring physician must support a contemplated diagnosis or treatment change derived from the MRI findings.",
+            "type": "objective",
+            "claim": "The referring physician's record documents a diagnosis or treatment change under consideration that depends on the MRI findings.",
+            "red_flag": false
+          }
+        ]
+      },
+      {
+        "id": "C11.imaging_history",
+        "operator": "OR",
+        "clause": "Normally only one lumbar MRI is sufficient to diagnose the patient's condition. However, a second lumbar MRI, for the same patient, may be allowed providing the documentation indicates that comparative test results were needed to make a more definitive treatment decision.",
+        "children": [
+          {
+            "id": "C12.first_lumbar_mri",
+            "operator": "LEAF",
+            "clause": "Normally only one lumbar MRI is sufficient to diagnose the patient's condition.",
+            "type": "objective",
+            "claim": "The patient has not had a previous lumbar MRI.",
+            "red_flag": false
+          },
+          {
+            "id": "C13.repeat_mri_needed",
+            "operator": "LEAF",
+            "clause": "a second lumbar MRI, for the same patient, may be allowed providing the documentation indicates that comparative test results were needed to make a more definitive treatment decision",
+            "type": "judgment",
+            "claim": "The documentation shows that comparing a new lumbar MRI with the previous one is needed to make a more definitive treatment decision.",
+            "red_flag": false
+          }
+        ]
+      }
+    ]
+  }
+}

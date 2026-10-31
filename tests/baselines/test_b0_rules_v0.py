@@ -52,7 +52,7 @@ def test_the_rules_cover_every_automatable_leaf_of_tree_v0_and_nothing_else():
         # A partial denial settles nothing (Track B's silver rule red_flag_group).
         ("He denies fever, chills, or bowel or bladder dysfunction.", "C5", "ND"),
         ("He denies fever, chills, or bowel or bladder dysfunction.", "C6", "ND"),
-        ("Condition: Benign neoplasm of skin (SNOMED 0).", "C5", "ND"),
+        ("Condition: Benign neoplasm (SNOMED 0).", "C5", "ND"),
         ("History of malignant neoplasm of the breast.", "C5", "MET"),
         ("Electronically signed by the ordering physician on 2026-05-01.", "C8", "MET"),
         ("Order signature pending.", "C8", "NM"),

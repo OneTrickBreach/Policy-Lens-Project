@@ -49,10 +49,8 @@ No AI and no retrieval. For each leaf, a **rule**:
 | C10 treatment change | the order's "Clinical question:" line, "findings will decide" | none |
 | C12 first lumbar MRI | "Prior lumbar imaging: none", "no prior MRI" | a prior lumbar MRI, in the order or the record |
 
-- **Left out on purpose.**
-  - "Paresthesia", "tingling" and "numbness" aren't in the policy's list. On validation they only ever describe a transient, resolved episode (Track B's near-misses), so C6 reads only the policy's words.
-  - Bare "neoplasm" is out because the records carry "Benign neoplasm of skin".
-  - "Fever" stays even though validation's fevers are all a resolved flu: it's in the policy.
+- **Kept to the policy's words.** Each red-flag rule matches the policy's own terms for the group's items, plus their usual spellings. Bare "neoplasm" is out, because a benign neoplasm isn't cancer.
+- **Blindness.** This section names no case content on purpose. The shared gold cases are validation cases, and annotators must not learn what was planted there before they label (`docs/labeling-guide.md`, section 2).
 - **On validation** B0 v0 agrees with that silver on 79 of 80 outcomes, and makes no approval silver disagrees with. That number is a tuning-set number, so it's optimistic. Dev-test changes the note phrasings and near-miss templates, but not the rendered record and order lines (`docs/difficulty-taxonomy.md`, "Partitions"), so expect much of it to carry over.
 
 **What B0 is expected to get wrong.** This is the point of a floor:

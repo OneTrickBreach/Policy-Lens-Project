@@ -1,7 +1,7 @@
 # D-030: Tree v0 comes from the steward's list; the free Nemotron 3.5 Super drafts alongside
 
-- **Status:** Proposed. Accepted once Track B and Track C agree. The contract question below also needs the originator.
-- **Date:** 2026-10-30
+- **Status:** Proposed. Accepted once Track B and Track C agree. The contract question below is settled.
+- **Date:** 2026-10-30; contract question settled 2026-10-31
 - **Decided by:** Track A (policy steward)
 
 ## Context
@@ -20,18 +20,20 @@
 - **The drafts and their comparison** with v0 (`data/criteria/drafts/`) are input for the steward's A7.1 sign-off.
 - **Not card F1's experiment.** Card F1 (Week 9) draws new samples with the frozen prompt, using `extract --samples 3 --sample-offset 3`. Those are samples 3–5, at temperature 0.7 with seeds 3–5. They have new cache keys, so they are never these drafts replayed. They are judged shuffled and anonymized.
 
-## Flagged: does this meet the contract?
-- Whether a shipped tree drafted with Claude and checked by the steward meets F1's "LLM-drafted tree" is **not settled here**. CLAUDE.md requires flagging anything that could change the specification.
-- **Before v1 is frozen (A7.1),** the team and the originator decide one of these:
-  - this meets F1, recorded in writing;
-  - v1 is built by editing the Nemotron draft at sign-off;
-  - a signed amendment (Contract Clause 6).
+## Settled: this meets the contract
+- **The question.** Does a shipped tree drafted with Claude and checked by the steward meet F1's "LLM-drafted tree"? CLAUDE.md requires flagging anything that could change the specification, so this record first left it open, with three options: this meets F1, recorded in writing; v1 is built by editing the Nemotron draft at sign-off; or a signed amendment (Contract Clause 6).
+- **Decided (originator, Oct 31, after discussing it with the team): it meets F1.** This is the written record. No amendment is needed, and v1 is not rebuilt from the Nemotron draft.
+- **Why.**
+  - F1 outputs "an LLM-drafted AND/OR tree" and names no model. Claude is an LLM, and it drafted the list.
+  - F1's human step, the steward's sign-off on every node, still happens at A7.1.
+  - The system's own drafter (`criteria/extract.py`) is still built, and card F1 still measures it in Week 9. The drafting is still done by an LLM, so card F1's field 10 (replacing LLM drafting with another method needs an amendment) does not apply.
+- **Track B and Track C** confirm by accepting this record.
 
 ## Alternatives considered
 - **v0 as Nemotron's draft** (PLAN.md's wording): its IDs and types would differ from the checked list. Every track would build on an unchecked tree, then rework at v1. Of the three full drafts, two were unreadable JSON. The valid one has 6 leaves.
 - **Paid Nemotron 3 Super:** the model spec F2 and card F1 name, at under $0.10 for three drafts, but no paid extraction model is approved (D-023). It can replace the free draft once one is.
 
 ## Consequences
-- **Stable IDs.** Track B and Track C build on IDs that v1 keeps, unless the sign-off or the contract question changes them.
+- **Stable IDs.** Track B and Track C build on IDs that v1 keeps, unless the sign-off changes them.
 - **Card F1's judges have now seen these drafts.** The steward is one of them, so blinding to Nemotron's style is weaker in Week 9. Card F1 already lets the second judge's call stand where the policy's wording doesn't settle a disagreement.
-- **PLAN.md §12 (A6.2)** says the LLM drafts v0. This record covers the difference until PLAN.md is updated, or the contract question resolves it.
+- **PLAN.md §12 (A6.2)** says the LLM drafts v0. This record covers the difference until PLAN.md is updated.

@@ -1,0 +1,242 @@
+"""The policy pin hashes the CMS page with its two per-request values blanked, and only those."""
+
+import subprocess
+from datetime import date
+
+import pytest
+from hypothesis import given
+from hypothesis import strategies as st
+
+from policylens.config import REPO_ROOT
+from policylens.ingest import lcd
+from policylens.schemas import PolicyManifest
+
+BODY = "Imaging is covered after a trial of conservative management lasting four weeks."
+
+
+def page(nonce="MXUjS7F/Hc4XWJOA41k/rA==", token="CfDJ8HYSQNaOU1Z-a", version="40",
+         document_id="34220", body=BODY, script="/js/a.js?v=8NPylCzD0S") -> bytes:  # fmt: skip
+    """A small page shaped like the CMS one: nonces on script tags, the document and version
+    markers, policy text, a search field, and the anti-forgery token."""
+    return (
+        f'<html><head><script src="{script}" nonce="{nonce}"></script>\n'
+        f'<script type="text/javascript" nonce="{nonce}">documentId = {document_id};\n'
+        f"documentVersion = {version};</script></head><body>\n<p>{body}</p>\n"
+        f'<form><input name="q" type="text" value="lumbar mri" />\n'
+        f'<input name="__RequestVerificationToken" type="hidden" value="{token}" />'
+        f"</form></body></html>"
+    ).encode()
+
+
+def test_per_request_values_do_not_change_the_hash():
+    a = page(nonce="MXUjS7F/Hc4XWJOA41k/rA==", token="CfDJ8-first")
+    b = page(nonce="ee8bxSJtuvTQcY9PkfRxGA==", token="CfDJ8-second")
+    assert a != b
+    assert lcd.page_sha256(a) == lcd.page_sha256(b)
+
+
+def test_only_the_two_values_are_blanked():
+    assert lcd.normalized(page()) == page(nonce="", token="")
+    assert b'name="q" type="text" value="lumbar mri"' in lcd.normalized(page())
+
+
+@given(st.data())
+def test_a_change_anywhere_else_changes_the_hash(data):
+    # Any one byte changed outside the two per-request values, anywhere on the page.
+    raw = page()
+    values = [(m.end(1), m.start(2)) for pattern in lcd._VOLATILE for m in pattern.finditer(raw)]
+    outside = [i for i in range(len(raw)) if not any(a <= i < b for a, b in values)]
+    i = data.draw(st.sampled_from(outside))
+    byte = data.draw(st.integers(0, 255).filter(lambda b: b != raw[i]))
+    changed = raw[:i] + bytes([byte]) + raw[i + 1 :]
+    assert lcd.page_sha256(changed) != lcd.page_sha256(raw)
+
+
+@pytest.mark.parametrize(
+    "changed",
+    [
+        page(body=BODY.replace("four", "six")),
+        page(body=BODY + " "),
+        page(script="/js/a.js?v=Q2"),  # a CMS site deploy: the page changed, maybe not the policy
+    ],
+)
+def test_content_and_page_changes_change_the_hash(changed):
+    assert lcd.page_sha256(changed) != lcd.page_sha256(page())
+
+
+def test_text_that_looks_like_a_value_is_kept():
+    # Outside a tag, nonce="..." is page text, not a per-request value.
+    text = 'The word nonce="keep-me" in a paragraph.'
+    assert b'nonce="keep-me"' in lcd.normalized(page(body=text))
+
+
+def test_the_token_is_blanked_wherever_its_value_sits_in_the_tag():
+    tag = b'<input type="hidden" name="__RequestVerificationToken" id="t" value="CfDJ8-x" />'
+    assert lcd.normalized(tag) == tag.replace(b"CfDJ8-x", b"")
+
+
+@pytest.mark.parametrize(
+    "bad, message",
+    [
+        (page(version="41"), "version 40"),
+        (page().replace(b"documentVersion = 40;", b""), "version 40"),
+        (page().replace(b"documentVersion = 40;", b"documentVersion = 40; documentVersion = 41;"),
+         "version 40"),
+        (page(document_id="35936"), "is not LCD L34220"),
+        (page().replace(b"documentId = 34220;", b""), "is not LCD L34220"),
+        (page().replace(b"documentId = 34220;", b"documentId = 34220; documentId = 35936;"),
+         "is not LCD L34220"),
+    ],
+)  # fmt: skip
+def test_other_policies_and_versions_are_refused(bad, message):
+    with pytest.raises(ValueError, match=message):
+        lcd.check_page(bad)
+    with pytest.raises(ValueError, match=message):
+        lcd.pin(bad, date(2026, 10, 29))
+
+
+def test_pin_builds_a_valid_manifest():
+    manifest = lcd.pin(page(), date(2026, 10, 29))
+    assert manifest == PolicyManifest(
+        id="LCD L34220", url=lcd.URL, version="40", sha256=lcd.page_sha256(page()),
+        retrieved_on=date(2026, 10, 29),
+    )  # fmt: skip
+
+
+def test_committed_manifest_pins_this_policy():
+    manifest = lcd.load_manifest()
+    assert (manifest.id, manifest.url, manifest.version) == (lcd.POLICY_ID, lcd.URL, lcd.VERSION)
+    assert "lcdid=34220&ver=40" in manifest.url
+
+
+BACKUP_PATH = lcd.PAGE_PATH.with_name("L34220-v40.0123456789ab.html")
+
+
+@pytest.mark.parametrize("path", [lcd.PAGE_PATH, lcd.CANDIDATE_PATH, BACKUP_PATH])
+def test_saved_pages_are_git_ignored(path):
+    # The policy is cited by ID and offsets, never redistributed (D-014).
+    rel = path.relative_to(REPO_ROOT).as_posix()
+    result = subprocess.run(["git", "check-ignore", "-q", rel], cwd=REPO_ROOT)
+    assert result.returncode == 0, f"{rel} would be committed"
+
+
+@pytest.fixture
+def local(tmp_path, monkeypatch):
+    """Point the pin at tmp_path and serve `served[0]` instead of the network."""
+    served = [page()]
+    monkeypatch.setattr(lcd, "PAGE_PATH", tmp_path / "L34220-v40.html")
+    monkeypatch.setattr(lcd, "CANDIDATE_PATH", tmp_path / "L34220-v40.candidate.html")
+    monkeypatch.setattr(lcd, "MANIFEST_PATH", tmp_path / "manifest.json")
+    monkeypatch.setattr(lcd, "fetch", lambda url=lcd.URL: served[0])
+    return served
+
+
+SIX_WEEKS = page(body=BODY.replace("four", "six"))
+SIX = lcd.page_sha256(SIX_WEEKS)[:12]  # what the steward reads off the refusal and passes back
+
+
+def test_first_pin_saves_the_page_and_writes_the_manifest(local):
+    assert lcd.main([], today=date(2026, 10, 29)) == 0
+    assert lcd.PAGE_PATH.read_bytes() == page()
+    raw = lcd.MANIFEST_PATH.read_bytes()
+    assert b"\r" not in raw and raw.endswith(b"\n")
+    assert lcd.load_manifest() == lcd.pin(page(), date(2026, 10, 29))
+
+
+def test_rerun_on_the_same_page_keeps_the_manifest(local):
+    lcd.main([], today=date(2026, 10, 29))
+    before = lcd.MANIFEST_PATH.read_bytes()
+    local[0] = page(nonce="another-request", token="another-token")
+    assert lcd.main([], today=date(2026, 11, 2)) == 0
+    assert lcd.MANIFEST_PATH.read_bytes() == before  # the retrieval date stays Oct 29
+    assert not lcd.CANDIDATE_PATH.exists()
+
+
+def test_a_stale_candidate_is_cleared_when_the_page_matches_again(local):
+    lcd.main([], today=date(2026, 10, 29))
+    local[0] = SIX_WEEKS
+    assert lcd.main([], today=date(2026, 11, 2)) == 1  # a passing mismatch
+    local[0] = page()
+    assert lcd.main([], today=date(2026, 11, 3)) == 0
+    assert not lcd.CANDIDATE_PATH.exists()
+
+
+def test_a_changed_page_is_kept_as_a_candidate_and_the_pin_is_untouched(local):
+    lcd.main([], today=date(2026, 10, 29))
+    before = lcd.MANIFEST_PATH.read_bytes()
+    local[0] = SIX_WEEKS
+    assert lcd.main([], today=date(2026, 11, 2)) == 1
+    assert lcd.MANIFEST_PATH.read_bytes() == before
+    assert lcd.PAGE_PATH.read_bytes() == page()
+    assert lcd.CANDIDATE_PATH.read_bytes() == SIX_WEEKS
+
+
+def test_repin_pins_the_compared_candidate_and_keeps_the_old_page(local):
+    lcd.main([], today=date(2026, 10, 29))
+    local[0] = SIX_WEEKS
+    assert lcd.main([], today=date(2026, 11, 2)) == 1  # saved as the candidate, then compared
+    local[0] = page(body=BODY.replace("four", "six"), nonce="later-request")  # same page
+    assert lcd.main(["--repin", SIX], today=date(2026, 11, 3)) == 0
+    assert lcd.PAGE_PATH.read_bytes() == local[0]
+    assert lcd.load_manifest() == lcd.pin(SIX_WEEKS, date(2026, 11, 3))
+    backup = lcd.PAGE_PATH.with_name(f"L34220-v40.{lcd.page_sha256(page())[:12]}.html")
+    assert backup.read_bytes() == page()
+    assert not lcd.CANDIDATE_PATH.exists()  # it is the pinned page now
+
+
+def test_repin_refuses_a_download_nobody_compared(local):
+    lcd.main([], today=date(2026, 10, 29))
+    before = lcd.MANIFEST_PATH.read_bytes()
+    local[0] = SIX_WEEKS
+    assert lcd.main(["--repin", SIX], today=date(2026, 11, 2)) == 1  # no candidate yet
+    assert lcd.CANDIDATE_PATH.read_bytes() == SIX_WEEKS
+    assert lcd.main(["--repin", "0123456789ab"], today=date(2026, 11, 2)) == 1  # not its hash
+    local[0] = page(body=BODY.replace("four", "eight"))  # CMS changed the page again
+    assert lcd.main(["--repin", SIX], today=date(2026, 11, 3)) == 1
+    assert lcd.MANIFEST_PATH.read_bytes() == before
+    assert lcd.PAGE_PATH.read_bytes() == page()
+    assert lcd.CANDIDATE_PATH.read_bytes() == local[0]  # the newest download, to compare
+
+
+@pytest.mark.parametrize("bad", ["", "abc", "0123456789AB", "0123456789ag"])
+def test_repin_needs_a_hash(local, bad):
+    lcd.main([], today=date(2026, 10, 29))
+    local[0] = SIX_WEEKS
+    lcd.main([], today=date(2026, 11, 2))
+    assert lcd.main(["--repin", bad], today=date(2026, 11, 2)) == 2
+    assert lcd.load_manifest().sha256 == lcd.page_sha256(page())
+
+
+@pytest.mark.parametrize("pinned_first", [False, True])
+@pytest.mark.parametrize("argv", [[], ["--repin", "0123456789ab"], ["--check"]])
+def test_a_wrong_page_is_never_pinned(local, pinned_first, argv):
+    if pinned_first:
+        lcd.main([], today=date(2026, 10, 29))
+    before = {p: p.read_bytes() for p in (lcd.PAGE_PATH, lcd.MANIFEST_PATH) if p.exists()}
+    local[0] = page(version="41")
+    assert lcd.main(argv, today=date(2026, 11, 2)) == 1
+    assert {p: p.read_bytes() for p in (lcd.PAGE_PATH, lcd.MANIFEST_PATH) if p.exists()} == before
+    assert lcd.CANDIDATE_PATH.read_bytes() == local[0]  # kept for the steward to inspect
+
+
+def test_check_compares_with_the_manifest(local):
+    assert lcd.main(["--check"]) == 1  # nothing pinned yet
+    lcd.main([], today=date(2026, 10, 29))
+    local[0] = page(nonce="another-request", token="another-token")
+    assert lcd.main(["--check"]) == 0
+    local[0] = SIX_WEEKS
+    before = lcd.MANIFEST_PATH.read_bytes()
+    assert lcd.main(["--check"]) == 1
+    assert lcd.CANDIDATE_PATH.read_bytes() == SIX_WEEKS
+    # Even with a matching candidate on disk, --check never re-pins.
+    assert lcd.main(["--check", "--repin", SIX], today=date(2026, 11, 2)) == 1
+    assert lcd.MANIFEST_PATH.read_bytes() == before
+    assert lcd.PAGE_PATH.read_bytes() == page()
+
+
+@pytest.mark.slow
+def test_the_live_page_hashes_to_the_manifest():
+    # The "reproducible from the URL" test (A5.1): two fetches, one hash, the pinned one.
+    # It needs the network, so CI skips it; run it with `uv run pytest -m slow tests/ingest`.
+    first, second = lcd.fetch(), lcd.fetch()
+    assert lcd.page_sha256(first) == lcd.page_sha256(second) == lcd.load_manifest().sha256

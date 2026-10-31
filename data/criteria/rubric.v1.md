@@ -6,9 +6,10 @@
   - **Decided:** the policy steward's call;
   - **Agreed:** proposed from the guide's defaults, or asked for by Track B or Track C, and accepted by all three tracks.
 - **Authority.** It is the LCD L34220 clause. Where the LCD is silent, the ACR Appropriateness Criteria apply, and a person fills in that citation (topic and variant only). No model reads ACR text (D-014).
-  - **Before the freeze,** a person checks two rules against ACR, because each makes a red flag `MET`, which approves at once:
-    - Q7: steroids or osteoporosis plus minor trauma (C4);
-    - Q8: C6's thresholds.
+  - **ACR check done.** The policy steward checked the two rules that make a red flag `MET` against ACR (Oct 31): Q7 for C4, and Q8 for C6.
+    - **Where ACR is more cautious, v1 follows it.**
+    - **Where ACR counts more patients as at risk, v1 sends them to the nurse instead of approving.** A red flag that is `MET` approves at once (D-021).
+    - Each divergence is recorded in Q7 and Q8.
 - **Examples.** They are quotes from the paper cases or from the labeling guide, with their labels written as stance/support. Examples marked *illustrative* are made up for this rubric, where no paper case shows the pattern.
 - **Call numbers.** The sign-off notes cite the steward's three calls made before labeling:
   - call 1 is the red-flag screen rule (Q4, Q18);
@@ -25,7 +26,7 @@
 4. **Carried-forward text counts** (Decided, Q11), unless a later entry contradicts it, and then the leaf is `NEEDS_JUDGMENT`. For a repeated sentence, mark its last occurrence.
 5. **A contradiction** is two `ENTAILED` quotes that disagree about the same fact. It is `NEEDS_JUDGMENT` (Agreed, Q1), and neither the patient's report nor the source record wins.
 6. **Quote a list sentence whole,** once under each leaf it bears on (Agreed, Q3).
-7. **Look-alikes** get the stance they look like, with `NOT_ENTAILED`. That covers another test, another body part, an earlier episode, or an onset that names no trauma.
+7. **Look-alikes** get the stance they look like, with `NOT_ENTAILED`. That covers another test, another body part, an earlier episode, or an onset from ordinary exertion, such as gardening.
 
 ## Red-flag screens (Q4, Q18)
 
@@ -49,8 +50,8 @@
 | 4 | Near-complete denials | A screen refutes the whole leaf (see "Red-flag screens"). **This reverses Track A's Oct 30 proposal.** | Decided |
 | 5 | Saddle numbness | Denying it also denies perianal or perineal sensory loss | Agreed |
 | 6 | "no recent trauma" | Denies C4, minor trauma included; "recent" means this episode | Agreed |
-| 7 | "Potentially osteoporotic" | A documented risk counts (osteoporosis, osteopenia, long-term steroid use, a prior fragility fracture). A record that rules it out refutes. Otherwise `NEEDS_JUDGMENT`. **The ACR check is due before the freeze.** | Decided |
-| 8 | Radicular symptoms | Not C6 on their own. Radiating pain, a positive straight-leg raise, a reflex change or dermatomal numbness takes the four-week path. C6 needs weakness graded 4/5 or worse (or called significant), a new or worsening deficit, or a cauda-equina sign. **The ACR check is due before the freeze.** | Decided |
+| 7 | "Potentially osteoporotic" | Minor trauma (a heavy lift the chart names counts) with a documented risk is `MET`: osteoporosis, osteopenia, long-term steroid use, a prior fragility fracture. A record that rules the risk out refutes. Otherwise `NEEDS_JUDGMENT`, including a patient over 65 with no documented risk. ACR treats that patient as at risk; v1 sends them to the nurse instead of approving. Osteopenia and fragility fracture are v1's reading of the LCD; ACR doesn't name them. (ACR Variant 6, checked Oct 31) | Decided |
+| 8 | Radicular symptoms | Not C6 on their own: radiating pain, a positive straight-leg raise, a reflex change, dermatomal numbness, or stable weakness in one leg take the four-week path. C6 needs a cauda-equina sign, or weakness or another deficit that is bilateral or new or worsening. That follows ACR, which is stricter than a "4/5 or worse" reading of the LCD's "clinically significant". (ACR Variant 4, checked Oct 31) **Open:** a severe one-sided deficit, such as foot drop, isn't C6 in v1; revisit it if ACR lists it | Decided |
 | 9 | Symptoms shorter than four weeks | C2 is `NOT_MET`, citing the symptom duration as `REFUTES`/`ENTAILED` | Agreed |
 | 10 | "The ordering physician" | Taken as the treating physician. No leaf checks who signs, because in this cohort the order comes from the treating visit. This is a reported limit | Decided |
 | 11 | Carried-forward negatives | Count, unless contradicted | Decided |
@@ -97,7 +98,7 @@
   - "Completed four weeks of physical therapy (8 visits) and daily home exercise without improvement." SUPPORTS/ENTAILED: `MET` (PC-10, exactly four weeks).
   - "Started physical therapy last week and has had one session so far." REFUTES/NOT_ENTAILED: `NOT_DOCUMENTED`. This is PC-08, the near-miss. Acceptance criterion 4 still holds, because C2 isn't `MET`.
   - "...presenting with two weeks of constant low back pain..." REFUTES/ENTAILED: `NOT_MET` (PC-03).
-- **Authority:** LCD L34220, "the patient has not responded to a reasonable trial of conservative management lasting at least four weeks". ACR: *(a person fills this in)*.
+- **Authority:** LCD L34220, "the patient has not responded to a reasonable trial of conservative management lasting at least four weeks". ACR: none needed; the LCD clause is explicit.
 
 ### C15.aggressive_treatment: disc disease and aggressive treatment   (type: OBJECTIVE)
 - **Claim:** Either the MRI is not being used to evaluate uncomplicated degenerative disc disease or a herniated disc, or a surgical intervention or other aggressive treatment, such as an intervertebral joint injection, is under consideration.
@@ -118,24 +119,26 @@
   - "Discussed referral to spine surgery for possible microdiscectomy; MRI needed first." SUPPORTS/ENTAILED: `MET` (PC-09).
   - "She does not want surgery or injections under any circumstances." REFUTES/ENTAILED: `NOT_MET` (PC-07).
   - "If no improvement, would consider referral to spine surgery." SUPPORTS/NOT_ENTAILED: `NOT_DOCUMENTED`. That's the near-miss: the plan depends on the course, not on the MRI.
-- **Authority:** LCD L34220, "A lumbar MRI used to evaluate uncomplicated degenerative disc disease or herniated nucleus pulposus is not considered medically necessary when a surgical intervention or other aggressive treatment (e.g. intervertebral joint injection) is not under consideration." ACR: *(a person fills this in)*.
+- **Authority:** LCD L34220, "A lumbar MRI used to evaluate uncomplicated degenerative disc disease or herniated nucleus pulposus is not considered medically necessary when a surgical intervention or other aggressive treatment (e.g. intervertebral joint injection) is not under consideration." ACR: none needed; the LCD clause is explicit.
 
 ### C4.rf_trauma: trauma   (type: OBJECTIVE, red flag)
 - **Claim:** The patient has had major trauma, or minor trauma while potentially osteoporotic.
 - **MET when:**
   - major trauma is documented: a high-energy mechanism such as a vehicle collision or a fall from height (Agreed);
-  - minor trauma is documented with a risk: osteoporosis or osteopenia, long-term steroid use, or a prior fragility fracture (Q7; ACR check pending).
+  - minor trauma is documented with a risk (Q7): osteoporosis or osteopenia, long-term steroid use, or a prior fragility fracture. Minor trauma is a slip, a fall from standing height, or a heavy lift the chart names ("moving furniture", "lifting a heavy box").
 - **NOT_MET when:**
   - a screen names trauma ("No recent fall or trauma.", Q6), or denies red flags as a whole;
   - minor trauma and a ruled-out bone risk appear in one passage, quoted as one run (Q17).
-- **NOT_DOCUMENTED when:** nothing names trauma, including an onset that names none, such as gardening or lifting.
-- **NEEDS_JUDGMENT when:** minor trauma is documented, and bone health is neither shown as a risk nor ruled out in the same passage. A doubtful red flag goes to the nurse (D-021).
+- **NOT_DOCUMENTED when:** nothing names trauma, including an onset from ordinary exertion, such as gardening.
+- **NEEDS_JUDGMENT when:** minor trauma, including a heavy lift, is documented, and bone health is neither shown as a risk nor ruled out in the same passage.
+  - **That includes a patient over 65 with no documented risk.** ACR treats that patient as at risk, so the case goes to the nurse rather than being approved (Q7, D-021).
 - **Examples:**
   - "Fell about ten feet from a ladder onto his back yesterday." SUPPORTS/ENTAILED: `MET` (*illustrative*, major trauma).
   - "No fever, weight loss, cancer history, trauma, or bladder or bowel changes." REFUTES/ENTAILED: `NOT_MET` (PC-07).
   - "65-year-old man slipped on a wet step and landed on his buttocks. Able to walk afterward. No head strike. Lumbar X-ray: no fracture. No history of osteoporosis; DEXA in 2025 normal." REFUTES/ENTAILED: `NOT_MET`. This is PC-10, the near-miss: a real fall, but minor, with osteoporosis ruled out in the same note. It's one run (Q17).
-  - "Low back pain began in May after moving furniture." SUPPORTS/NOT_ENTAILED: `NOT_DOCUMENTED` (PC-09). Exertion isn't trauma, and the sentence names none.
-- **Authority:** LCD L34220, "Major trauma" / "Minor trauma in a potentially osteoporotic patient". ACR: *(a person fills this in, for "potentially osteoporotic"; due before the freeze)*.
+  - "Low back pain began in May after moving furniture." SUPPORTS/NOT_ENTAILED: `NEEDS_JUDGMENT` (PC-09). This is a heavy lift in a 70-year-old with no documented bone risk, so the nurse decides. The case still approves through the four-week path.
+  - "low back pain radiating down the left leg below the knee for five weeks after gardening" SUPPORTS/NOT_ENTAILED: `NOT_DOCUMENTED` (PC-08). Gardening is ordinary exertion, not trauma.
+- **Authority:** LCD L34220, "Major trauma" / "Minor trauma in a potentially osteoporotic patient". ACR: Low Back Pain, Variant 6 (2021).
 
 ### C5.rf_cancer_infection: cancer and infection   (type: OBJECTIVE, red flag)
 - **Claim:** The patient has at least one of these: a history of cancer, a suspected tumor, fever, chills, unexplained weight loss, a recent bacterial infection, IV drug abuse, immune suppression, or pain that worsens when supine or at night.
@@ -150,16 +153,17 @@
   - "Reports unintentional weight loss of 12 pounds over two months." SUPPORTS/ENTAILED: `MET` (PC-03).
   - "Concern for metastatic disease." SUPPORTS/ENTAILED: `MET` (PC-03, a suspected tumor).
   - "PMH (carried forward): Hypertension. Hyperlipidemia. Osteoarthritis of both knees." REFUTES/NOT_ENTAILED. This is PC-09, the near-miss: a history that lists no cancer doesn't deny it.
-- **Authority:** LCD L34220, from "History of cancer" through "Pain that worsens when supine or at night", plus "suspected tumor" in the red-flag sentence. ACR: *(a person fills this in)*.
+- **Authority:** LCD L34220, from "History of cancer" through "Pain that worsens when supine or at night", plus "suspected tumor" in the red-flag sentence. ACR: none needed; the LCD clause is explicit.
 
 ### C6.rf_neurologic: neurologic signs   (type: OBJECTIVE, red flag)
 - **Claim:** The patient has at least one of these: saddle anesthesia, recent onset of bladder dysfunction, a clinically significant or progressive neurologic deficit in the lower extremity, unexpected laxity of the anal sphincter, perianal or perineal sensory loss, clinically significant motor weakness, or other nerve root compromise.
-- **MET when:** a clinician documents one of these (Decided, Q8; the thresholds await the ACR check):
+- **MET when:** a clinician documents one of these (Decided, Q8; ACR Variant 4, checked Oct 31):
   - a cauda-equina sign: saddle anesthesia, recent bladder dysfunction, anal sphincter laxity, or perianal or perineal sensory loss;
-  - motor weakness the clinician grades 4/5 or weaker, or calls significant;
-  - a neurologic deficit documented as new or worsening ("progressive").
+  - motor weakness or another neurologic deficit in both legs;
+  - motor weakness or another neurologic deficit documented as new or worsening ("progressive").
 - **How the vague items are read.** "Other nerve root compromise", nerve compression and "a major neurological problem" count only when shown by one of those signs. A coded deficit counts as the clinician's; the patient's own report doesn't.
-- **Not C6 on its own:** a positive straight-leg raise, a reflex change, dermatomal numbness or radiating pain. Such a case takes the four-week path, since these are common in ordinary sciatica.
+- **Not C6 on its own:** a positive straight-leg raise, a reflex change, dermatomal numbness, radiating pain, or stable weakness in one leg. Such a case takes the four-week path, since these are common in ordinary sciatica.
+  - **Open:** a severe one-sided deficit, such as foot drop, isn't C6 in v1. Revisit it if ACR lists it (Q8).
 - **NOT_MET when:**
   - a screen names at least one of C6's items, or denies red flags as a whole: "Neurologic exam normal.", or intact strength and sensation (Q4, Q18);
   - a denial of saddle numbness, which also covers perianal and perineal sensory loss (Q5).
@@ -170,8 +174,9 @@
   - "Strength and sensation intact." REFUTES/ENTAILED: `NOT_MET` (PC-08).
   - "low back pain radiating down the left leg below the knee" SUPPORTS/NOT_ENTAILED. This is PC-08, the near-miss: radicular pain with no sign.
   - "Positive straight-leg raise on the left; ankle reflex diminished; strength 5/5." SUPPORTS/NOT_ENTAILED (*illustrative*). This is sciatica with signs but no weakness or progression, so it isn't C6 on its own.
+  - "Left ankle dorsiflexion 4/5, unchanged since the last visit." SUPPORTS/NOT_ENTAILED (*illustrative*). Weakness in one leg that is stable isn't C6 (Q8).
   - "Numbness in the left thigh that started after the fall has resolved." SUPPORTS/NOT_ENTAILED (PC-10, an earlier episode; the current exam decides).
-- **Authority:** LCD L34220, from "Saddle anesthesia" through "Other nerve root compromise", plus "herniated intervertebral disc with nerve compression, or a major neurological problem" in the red-flag sentence. ACR: *(a person fills this in, for the objective signs)*.
+- **Authority:** LCD L34220, from "Saddle anesthesia" through "Other nerve root compromise", plus "herniated intervertebral disc with nerve compression, or a major neurological problem" in the red-flag sentence. ACR: Low Back Pain, Variant 4 (2021).
 
 ### C8.signed_order: the order   (type: OBJECTIVE)
 - **Claim:** The MRI order is signed and dated by the physician who ordered it.
@@ -231,4 +236,4 @@
 - **Examples:**
   - "Prior lumbar MRI in March 2026 showed an L4-5 disc extrusion; repeat MRI requested to compare before surgical planning." SUPPORTS/ENTAILED: `NEEDS_JUDGMENT` (*illustrative*). The documentation states why a comparison is wanted; whether it is really needed is the nurse's call.
   - *Illustrative near-miss:* the chart says only "Lumbar MRI 2024: mild degenerative changes.". That quote refutes C12 (`NOT_MET`), and C13 is `NEEDS_JUDGMENT` with nothing to mark. The nurse sees that no reason for a repeat is given.
-- **Authority:** LCD L34220, "a second lumbar MRI, for the same patient, may be allowed providing the documentation indicates that comparative test results were needed to make a more definitive treatment decision". ACR: *(a person fills this in)*.
+- **Authority:** LCD L34220, "a second lumbar MRI, for the same patient, may be allowed providing the documentation indicates that comparative test results were needed to make a more definitive treatment decision". ACR: none needed; the LCD clause is explicit.

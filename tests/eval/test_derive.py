@@ -46,6 +46,19 @@ def test_agreeing_annotators_resolve_the_same_way_whatever_the_file_order():
     assert resolve([b, a])[("c", "C1")].annotator == "annotator-a"
 
 
+def test_a_blind_annotators_label_comes_before_an_unblinded_ones():
+    # D-033: an annotator who saw the manifests shouldn't define the shared cases' spans.
+    a, z = label("c", "C1", "MET", "annotator-a"), label("c", "C1", "MET", "annotator-z")
+    assert resolve([a, z], unblinded={"annotator-a"})[("c", "C1")].annotator == "annotator-z"
+    # Alone, theirs is still the label: flagged by the runner, never dropped.
+    assert resolve([a], unblinded={"annotator-a"})[("c", "C1")].annotator == "annotator-a"
+    # Adjudication still wins, and a status disagreement is still an error.
+    settled = [a, z, label("c", "C1", "MET", "annotator-a", adjudicator="the three of us")]
+    assert resolve(settled, unblinded={"annotator-a"})[("c", "C1")].adjudicated
+    with pytest.raises(ValueError, match="annotators disagree"):
+        resolve([a, label("c", "C1", "NOT_MET", "annotator-z")], unblinded={"annotator-a"})
+
+
 def test_two_adjudicated_labels_for_one_criterion_are_an_error():
     twice = [label("c", "C1", "MET", adjudicator="x"), label("c", "C1", "NOT_MET", adjudicator="y")]
     with pytest.raises(ValueError, match="2 adjudicated"):

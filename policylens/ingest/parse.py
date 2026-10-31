@@ -82,8 +82,10 @@ class _Sections(HTMLParser):
         self._buf, self._pos = [], None
 
     def handle_starttag(self, tag, attrs):
+        sid = dict(attrs).get("id")
+        if self._section is not None and sid in self.sections:  # it would be read as this one
+            raise ValueError(f"section {sid} opens inside section {self._section}")
         if self._section is None:
-            sid = dict(attrs).get("id")
             if sid in self.sections:
                 if sid in self.found:
                     raise ValueError(f"section {sid} appears twice on the page")
@@ -148,8 +150,9 @@ def parse_page(page: bytes, sections: tuple[str, ...] = SECTIONS) -> tuple[Docum
         raise ValueError(f"sections not found on the page: {missing}")
     text = p.builder.text()
     doc = Document.build(kind="policy", owner_id=OWNER_ID, text=text, source=lcd.URL)
-    for line in p.builder.lines:
-        assert doc.text[line.start : line.end] == line.text
+    for line in p.builder.lines:  # Document.build must not have changed the text
+        if doc.text[line.start : line.end] != line.text:
+            raise ValueError(f"the Document's text moved a line: {line.text[:60]!r}")
     return doc, p.builder.lines
 
 

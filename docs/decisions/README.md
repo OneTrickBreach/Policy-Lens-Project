@@ -19,6 +19,7 @@ Every non-obvious choice gets a short record: context, decision, alternatives, c
 | [D-023](D-023-paid-gemma-for-note-generation.md) | Note generation uses the paid Gemma 4 31B endpoint, with a price ceiling and a spending cap | Proposed: in use, awaiting A and B |
 | [D-024](D-024-branch-workflow-without-protection.md) | One branch per person, merge commits, CI on every push, and no branch protection on `main` | Proposed: in use, awaiting A and B |
 | [D-025](D-025-baselines-record-their-own-verdicts.md) | Baselines record their own verdicts under a `baseline:` verifier ID; stage-2 metrics skip them | Accepted |
+| [D-026](D-026-policy-pin-hash.md) | The policy pin hashes the CMS page with its two per-request values blanked | Proposed: awaiting Track C |
 | [D-027](D-027-complete-record-undocumented-care-in-copies.md) | Every case carries its complete rendered record; undocumented conservative care exists only in PT-missing copies | Accepted |
 | [D-028](D-028-holdout-branch-exposure-in-pr-1.md) | Holdout red-flag membership was exposed through PR #1; it is removed from history and disclosed, not re-drawn | Accepted |
 | [D-029](D-029-holdout-generation-run-and-paths.md) | Holdout generation is run by a person, and everything it writes stays in the guarded holdout directory | Proposed |

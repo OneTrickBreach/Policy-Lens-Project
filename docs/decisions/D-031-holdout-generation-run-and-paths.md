@@ -1,6 +1,6 @@
 # D-031: Holdout generation is run by a person, and everything it writes stays in the guarded holdout directory
 
-- **Status:** Proposed (Track B; awaiting Track C's review)
+- **Status:** Accepted (Track C, 2026-10-31)
 - **Date:** 2026-10-30
 - **Decided by:** Track B (data steward)
 

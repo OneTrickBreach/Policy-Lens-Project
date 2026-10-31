@@ -104,7 +104,7 @@ B7.1 reads both the manifest and the tree, because the status depends on leaf ty
   - so does a leaf typed `JUDGMENT` or `UNRESOLVABLE`;
   - otherwise it is `intended_status`.
 
-  **Open: awaiting Track C.** Either this derivation rule stands, or `intended_status` gains `NEEDS_JUDGMENT` in a schema PR. B5.2 isn't done, and no B7.1 code is written against the rule, until Track C answers.
+  **Resolved (2026-10-31):** Track C approved this derivation rule. `intended_status` stays without `NEEDS_JUDGMENT`, and there is no schema PR. Silver applies the rule in `needs_judgment()` (`docs/specs/silver-labels.md`).
 - **`JUDGMENT` and `UNRESOLVABLE` leaves** get no injections. The generator still writes them plainly (`NONE` spans with the usual roles), and `intended_status` holds what the chart shows. So their silver evidence matches what gold labelers mark (guide §3).
 
 ## Partitions

@@ -285,9 +285,9 @@ def checked_manifests(records: Sequence[Mapping], leaf_map: Mapping[str, Rule],
 
 
 def needs_judgment(c: ManifestCriterion, leaf: Criterion) -> bool:
-    """THE open rule (taxonomy, "NEEDS_JUDGMENT in silver"; awaiting Track C): a planted
-    contradiction, or a leaf that always needs judgment. If Track C adds NEEDS_JUDGMENT to
-    intended_status instead, only this function changes."""
+    """The derivation rule Track C approved (taxonomy, "NEEDS_JUDGMENT in silver"): a planted
+    contradiction, or a leaf that always needs judgment. A change to it changes only this
+    function."""
     return leaf.type in ALWAYS_JUDGMENT or any(p.injection == "CONTRADICTION"
                                                for p in c.planted)  # fmt: skip
 

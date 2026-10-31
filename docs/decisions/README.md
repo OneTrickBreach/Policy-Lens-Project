@@ -24,7 +24,7 @@ Every non-obvious choice gets a short record: context, decision, alternatives, c
 | [D-028](D-028-holdout-branch-exposure-in-pr-1.md) | Holdout red-flag membership was exposed through PR #1; it is removed from history and disclosed, not re-drawn | Accepted |
 | [D-029](D-029-html-parser-for-the-lcd.md) | The LCD is parsed with Python's built-in HTML parser, not Docling | Proposed: awaiting Track C |
 | [D-030](D-030-tree-v0-and-the-drafting-model.md) | Tree v0 comes from the steward's list; the free Nemotron 3.5 Super drafts alongside for the A7.1 sign-off | Proposed: awaiting Tracks B and C; contract question flagged |
-| [D-031](D-031-holdout-generation-run-and-paths.md) | Holdout generation is run by a person, and everything it writes stays in the guarded holdout directory | Proposed |
+| [D-031](D-031-holdout-generation-run-and-paths.md) | Holdout generation is run by a person, and everything it writes stays in the guarded holdout directory | Accepted |
 
 ## Adding a record
 

@@ -63,7 +63,7 @@ A map entry is either a concept name or an object `{"concept": ..., "rule": ...,
   A span repeated under one leaf is kept once. Every label passes `check_label`.
 - **Status.** It is `intended_status`, unless `needs_judgment()` says `NEEDS_JUDGMENT`. `NOT_MET` and `NOT_DOCUMENTED` pass through unchanged (D-002).
 
-**`needs_judgment()` is the one switch.** The rule is still open with Track C (taxonomy, "NEEDS_JUDGMENT in silver"). Until they answer, the derivation rule stands: a planted `CONTRADICTION` span, or a leaf typed `JUDGMENT` or `UNRESOLVABLE`, gives `NEEDS_JUDGMENT`. If Track C instead adds `NEEDS_JUDGMENT` to `intended_status`, this function changes and nothing else does.
+**`needs_judgment()` is the one switch.** It holds the derivation rule Track C approved on Oct 31 (taxonomy, "NEEDS_JUDGMENT in silver"): a planted `CONTRADICTION` span, or a leaf typed `JUDGMENT` or `UNRESOLVABLE`, gives `NEEDS_JUDGMENT`. `intended_status` stays without `NEEDS_JUDGMENT`. A later change to the rule changes this function and nothing else.
 
 ## Files
 

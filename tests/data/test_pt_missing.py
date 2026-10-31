@@ -129,3 +129,108 @@ def test_lexicon_catches_every_care_template_and_spares_exclusions():
 def test_drop_care_sentences_is_exact():
     text = "Back pain for weeks. Did PT twice. Sleeps well.\nNaproxen helps a bit. Walks daily.\n"
     assert ptm.drop_care_sentences(text) == "Back pain for weeks. Sleeps well.\nWalks daily.\n"
+
+
+# --- choosing sources and writing copies (the command, never run on real data in tests) -----
+
+TREE = config.REPO_ROOT / "data" / "criteria" / "criteria_tree.v0.json"
+MAP = config.REPO_ROOT / "data" / "manifests" / "concept_map.v0.json"
+FLAGS = config.REPO_ROOT / "data" / "criteria" / "red_flags.v0.json"
+
+
+def _rules():
+    from policylens.labels import silver
+    from policylens.schemas import CriteriaTree
+
+    tree = CriteriaTree.model_validate_json(TREE.read_text(encoding="utf-8"))
+    obj = json.loads(MAP.read_text(encoding="utf-8"))
+    flags = json.loads(FLAGS.read_text(encoding="utf-8"))["red_flags"]
+    return tree, silver.load_map(obj, tree), silver.load_templates(obj), flags
+
+
+@pytest.mark.parametrize("concept", ["IMG", "PURPOSE"])
+def test_a_source_needs_the_orders_imaging_line_and_clinical_question(concept):
+    gc, _, _ = _source()
+    assert ptm.eligible(gc.record)
+    for status in ("NOT_DOCUMENTED", "NOT_MET"):
+        rec = {**gc.record, "status": {**gc.record["status"], concept: status}}
+        assert not ptm.eligible(rec)  # C10 or C12 would block the path already
+
+
+def test_the_draw_is_gold_first_seeded_and_independent_of_file_order():
+    gc, _, _ = _source()
+    recs = [{**gc.record, "case_id": f"lbp-{i:010x}", "pool": pool}
+            for i, pool in enumerate(["silver", "gold"] * 4)]  # fmt: skip
+    recs += [{**gc.record, "case_id": "lbp-validation", "partition": "validation"},
+             {**gc.record, "case_id": "lbp-holdout0", "partition": "holdout"},
+             {**gc.record, "case_id": "lbp-spare0000", "pool": "spare"}]  # fmt: skip
+    order = ptm.draw(recs)
+    assert [r["pool"] for r in order] == ["gold"] * 4 + ["silver"] * 4
+    assert {r["case_id"] for r in order}.isdisjoint({"lbp-validation", "lbp-holdout0",
+                                                    "lbp-spare0000"})  # fmt: skip
+    assert [r["case_id"] for r in ptm.draw(recs[::-1])] == [r["case_id"] for r in order]
+    other = [r["case_id"] for r in ptm.draw(recs, seed="another seed")]
+    assert other != [r["case_id"] for r in order] and sorted(other) == sorted(
+        r["case_id"] for r in order
+    )
+
+
+def test_silver_reads_the_source_as_approved_and_the_copy_as_missing_only_care():
+    gc, res, f = _source()
+    tree, leaf_map, templates, flags = _rules()
+    copy = ptm.make_copy(gc.case, gc.record, res, f.requested_on)
+    assert ptm.check_copy(gc.record, copy.record, tree, leaf_map, templates, flags) is None
+    still_met = {**copy.record, "status": {**copy.record["status"], "CONS": "MET"},
+                 "planted": gc.record["planted"]}  # fmt: skip
+    assert "copy reads AUTO_APPROVE" in ptm.check_copy(gc.record, still_met, tree, leaf_map,
+                                                       templates, flags)  # fmt: skip
+    unsigned = {**gc.record, "status": {**gc.record["status"], "ORD": "NOT_MET"},
+                "planted": [p if p["concept"] != "ORD" else {**p, "role": "REFUTING"}
+                            for p in gc.record["planted"]]}  # fmt: skip
+    assert "source reads ESCALATE" in ptm.check_copy(unsigned, copy.record, tree, leaf_map,
+                                                     templates, flags)  # fmt: skip
+
+
+def test_copies_are_taken_in_draw_order_until_n_and_skips_are_counted():
+    gc, res, _ = _source()
+    refused = {**gc.record, "partition": "validation"}
+    sources = [(gc.case, refused, res), (gc.case, gc.record, res), (gc.case, gc.record, res)]
+    made, skipped = ptm.make_copies(sources, 1, lambda s, c: None)
+    assert len(made) == 1 and skipped == {"refused by the copy tool": 1}
+    made, skipped = ptm.make_copies(sources[1:], 5, lambda s, c: "fails")
+    assert made == [] and skipped == {"failed the silver check": 2}
+
+
+def test_written_files_are_sorted_deterministic_and_record_the_source(tmp_path):
+    gc, res, f = _source()
+    copy = ptm.make_copy(gc.case, gc.record, res, f.requested_on)
+    paths = [tmp_path / "cases.jsonl", tmp_path / "records.jsonl", tmp_path / "sources.jsonl"]
+    ptm.write_copies([copy], "s1", *paths)
+    first = [p.read_bytes() for p in paths]
+    ptm.write_copies([copy], "s1", *paths)
+    assert [p.read_bytes() for p in paths] == first and all(b.endswith(b"\n") for b in first)
+    case = PARequest.model_validate_json(first[0].decode().strip())
+    assert case.pool == "adversarial" and case.case_id == copy.case.case_id
+    side = json.loads(first[2].decode())
+    assert side == {**copy.source, "seed": "s1", "draw_rank": 0}
+    assert side["derived_from"] == gc.case.case_id and side["source_pool"] == "gold"
+    assert "derived_from" not in first[0].decode()  # provenance stays out of the case
+
+
+def test_only_the_named_patients_bundles_are_opened(tmp_path):
+    (tmp_path / "a.json").write_text(json.dumps({"entry": [{"resource": {"id": "r1"}}]}))
+    rows = [
+        {"patient_id": "pa", "bundle": "a.json"},
+        {"patient_id": "pb", "bundle": "missing.json"},
+    ]  # never opened
+    facts = tmp_path / "facts.jsonl"
+    facts.write_text("".join(json.dumps(r) + "\n" for r in rows))
+    assert ptm.load_resources(facts, tmp_path, {"pa"}) == {"pa": [{"id": "r1"}]}
+
+
+def test_the_command_reads_only_dev_test_and_never_a_holdout_path():
+    import inspect
+
+    src = inspect.getsource(ptm.main)
+    assert 'dev_path("dev-test")' in src and 'record_path("dev-test")' in src
+    assert "holdout" not in src.lower()

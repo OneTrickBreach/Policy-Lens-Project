@@ -9,6 +9,7 @@ A source case must be one where removing conservative care, and nothing else, ch
 - **The source outcome.** Its outcome, derived from gold by `eval/derive.py`, is `AUTO_APPROVE` through the conservative-care path:
   - no red-flag leaf `MET` or doubtful;
   - every other leaf on that path `MET`.
+- **Candidates before gold exists.** `eligible()` reads the source's generation record: RF `NOT_MET`; CONS, TX, ORD and EXAM `MET`; IMG and PURPOSE `MET`, so the order's prior-imaging line (C12) and clinical question (C10) are on the chart; no contradiction; and no refuting span outside RF.
 - **No overlap.** No sentence in its notes holds both conservative-care evidence and another criterion's evidence, so removing one never removes the other. Sources that fail this are skipped, not edited by hand.
 - **The draw.** Sources are drawn with a fixed seed from the eligible cases, and the seed and the list are recorded.
 
@@ -40,6 +41,29 @@ A source case must be one where removing conservative care, and nothing else, ch
   - **Copies of silver sources** have no gold labels to inherit. A person labels each of them in full, every criterion, following the guide, so all copies' labels are gold, recorded with that person as annotator. The labeler knows the case is a copy; the datasheet says so.
   - Gold labels for sources exist only from Phase 2 (B7.3). So Phase 1 builds the tool and the copies with their manifests, and the gold labels follow once the sources have them.
 
+## The command, and when it runs
+
+```bash
+uv run python -m policylens.data.pt_missing --tree data/criteria/criteria_tree.v1.json \
+    --concept-map data/manifests/concept_map.v1.json --red-flags data/criteria/red_flags.v1.json
+```
+
+- **Input:** dev-test only, the cases and their generation records. Bundles are opened only for the drawn sources' patients.
+- **The draw.** Eligible sources go gold first, then silver, each pool in the order of a seeded hash of the case ID (`--seed`, default `pt-missing-v1`). Copies are taken in that order until `--n` (default 10) pass.
+- **The stand-in check.** Until the sources have gold labels, silver reads every leaf: the source must derive `AUTO_APPROVE`, and the copy `INSUFFICIENT_DOCUMENTATION` with only the conservative-care leaf missing. A source the tool refuses, or whose copy fails, is skipped and counted, never edited by hand.
+- **Output:**
+  - `data/cases/dev/adversarial.jsonl` (the copies);
+  - `data/manifests/concept/adversarial.jsonl` (their generation records);
+  - `data/manifests/pt_missing_sources.jsonl` (source, source pool, transform, lexicon version, seed and draw rank).
+
+  All three are rewritten in full, sorted by copy ID. The command prints counts only, never case text.
+- **When it runs** (Oct 31 plan):
+  - **After G1's order rebuild and tree v1's freeze** (Phase 2 checkpoint). Copies inherit their source's order text, so a copy made before G1 would keep the old wording and the screen line.
+  - **The gold check and the person's confirmation wait for the freeze of the rules and configurations** (experiment cards, README item 10), in Week 9, before dev-test is scored:
+    - `derive.py` on the gold sources drops any copy whose source isn't `AUTO_APPROVE` through conservative care, and the next drawn source replaces it;
+    - the Track B owner then reads each copy in full, confirms it, and labels the copies of silver sources.
+  - **Nobody reads a copy before then.**
+
 ## Checks (tests, with `tmp_path` and fixture cases only)
 
 - **No conservative care survives.** The test fails if any PT mention survives in a copy's notes, or in a rendered document of a conservative-care resource type (Procedure, CarePlan, MedicationRequest). Other rendered resources, such as a statin order, aren't scanned. The lexicon:
@@ -58,3 +82,11 @@ A source case must be one where removing conservative care, and nothing else, ch
 - **Partition and pool.** The copy's partition equals its source's, and its pool is `adversarial`.
 - **Holdout.** The tool reads only `data/cases/dev/` (through `policylens.config`). Its tests run on fixture cases in `tmp_path`, and the source list can never name a holdout case.
 - **Determinism.** Running it twice gives byte-identical copies.
+- **The command:**
+  - a source without the order's imaging line or clinical question isn't eligible;
+  - the draw puts gold first, is seeded, doesn't depend on file order, and never returns a validation, holdout or spare record;
+  - silver's check passes a good copy and names a copy that still approves, and a source that doesn't;
+  - copies stop at `--n`, and skips are counted;
+  - the written files are sorted, byte-identical on a rerun, and keep provenance out of the case;
+  - only the named patients' bundles are opened;
+  - the command names dev-test paths only.

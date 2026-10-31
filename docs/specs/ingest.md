@@ -47,18 +47,25 @@ A mismatch means the page changed, not necessarily the policy: a CMS site deploy
 - **How the page is built** (measured Oct 30), which the text format has to handle:
   - *Coverage* is 4 `<p>` elements broken into lines by 47 `<br>`. The 17 red flags sit in 16 inner `<ul>` inside another `<ul>`: 15 hold one item each, and the last holds two.
   - *Associated Information* is a single `<p>` with 22 `<br>`. Its subheadings, "Documentation Requirements" and "Utilization Guidelines", are `<strong>` runs, not heading elements.
-- **The text format.** These rules fix the text, and so its `document_id`. Whatever extracts the text must produce exactly this:
-  - **Lines.** Each `<br>` ends a line, and so do the end of a `<p>` and the end of a list item. Inline elements (`<strong>`, `<em>`, `<span>`, `<a>`) add no markup: their text joins the line.
+- **The parser** is Python's built-in `html.parser` (D-029). It walks the two sections and hands each line to `policylens/text/`, which builds the text and records the offsets.
+- **The text format.** These rules fix the text, and so its `document_id`:
+  - **Lines.**
+    - A `<br>` ends a line, and so do the start and end of `<p>`, `<li>`, `<div>`, `<tr>`, `<td>`, `<th>`, headings and lists. So a list after an unclosed `<p>` still starts after a blank line.
+    - Inline elements (`<strong>`, `<em>`, `<span>`, `<a>`) add no markup: their text joins the line.
+    - The text of `<script>` and `<style>` elements, and comments, is never kept.
   - **Inside a line:**
     - entities are decoded;
-    - U+00A0 becomes a plain space;
-    - runs of source whitespace (space, tab, CR, LF) become one space;
+    - U+00A0 becomes a plain space, and so does every character `str.splitlines` would split on (U+000B, U+001C–U+001E, U+0085, U+2028, U+2029);
+    - runs of source whitespace (space, tab, CR, LF, form feed) become one space;
     - the line is trimmed;
     - the line is NFC-normalized;
     - curly quotes, apostrophes and dashes are kept exactly as written.
   - **Joining lines.** Lines are joined with `\n`, empty lines are dropped, and a blank line (`\n\n`) separates paragraphs and lists. Consecutive list items are separated by a single `\n`, however their lists are nested, and carry **no bullet character and no indentation**. So a quote of several items, such as C4's two red flags, holds only policy words and the newlines between them.
   - **Offsets.** Each line's offsets are recorded as it is appended, so they index the final text by construction. Nothing re-normalizes the text afterwards (D-016).
-- **Offset map.** For every line: its `(start, end)` in the text, its section ID and its element index on the page. A span can always be traced back to its place on the page.
+- **Offset map.** For every line: its `(start, end)` in the text, its section ID, and the page line and column of its first visible character, counting lines by `\n`. Leading whitespace is skipped, whether written as itself (U+00A0 and U+3000 included) or as any character reference that decodes to whitespace. A reference is always read whole, so `&#321;` is never taken for `&#32` and a `1`. A span can always be traced back to its place on the page.
+- **Malformed pages.**
+  - A kept section that appears twice, isn't a `<span>`, is missing, or never closes is refused. A section that never closes would carry the rest of the page, coding tables included, into the text.
+  - A stray `</span>` inside a section would end it early, and that can't be detected in general. On the pinned page, the page test checks how each section ends, and `check_tree` would catch any clause lost that way.
 - **Output.** `Document.build(kind="policy", owner_id="L34220-v40", text=..., source=<URL>)`, saved to `.cache/policy/L34220-v40.document.json`. It is git-ignored like the page itself, and can be rebuilt from the pinned page.
 - **Reproducibility.** Re-parsing the pinned page must give the same `document_id`. A criteria tree records it as `policy_document_id`, so a parser change that alters the text is caught by `check_tree` (`docs/specs/verify-span.md`).
 
@@ -76,10 +83,13 @@ A mismatch means the page changed, not necessarily the policy: a CMS site deploy
 
   One network test (marked `slow`, so CI skips it) fetches twice and checks that both hashes match the manifest. Run it with `uv run pytest -m slow tests/ingest`.
 - **A6.1:**
-  - a hypothesis test over generated pages (entities, non-breaking spaces, `<br>` runs, nested lists, characters outside the BMP) checks `text[start:end] == line text` for every line span;
-  - a test on the pinned page checks the rules above, for example that the red-flag items are consecutive lines with no bullets;
-  - re-parsing gives the same `document_id`.
+  - **A hypothesis test over generated pages.** They include escaped `<`, `>` and `&`, `&nbsp;`, `&rsquo;`, CR and LF inside lines, U+000B, nested lists, and characters outside the BMP. The test checks the whole text, separators included, against a rebuild from the generated lines, and that every line's span quotes its line. Line content uses `normalize_line`, which has its own case-by-case tests;
+  - **an exact-output test** on a small page shaped like the CMS one;
+  - **edge cases:** scripts, styles and comments; a list after an unclosed `<p>`; table cells; a section that never closes; page positions after leading whitespace written as entities, and at entities that only look like whitespace (`&#321;`, `&#x20AC;`);
+  - **a test on the pinned page** (it runs where the page is; CI has no copy): the red-flag items are 17 consecutive lines with no bullets, and each section ends where it should;
+  - **re-parsing** gives the same `document_id`.
 
-## Open
+## Decided
 
-- **Docling.** PLAN.md §5 names Docling first, but the source turned out to be HTML, and the text format above is ours, not Docling's. Docling would need its output reshaped to that format, and it isn't in `pyproject.toml` (a Track C file). It also pulls in torch and its model packages. Python's built-in `html.parser` can produce the format directly, with no new dependency. Ask Ishan which one to use before starting A6.1; using the built-in parser would need an ADR.
+- **Parser:** the built-in `html.parser`, not Docling (D-029, proposed until Track C agrees).
+- **Characters a `Document` refuses or other tools split on:** they become a space, and a stray byte-order mark is dropped, before a line joins the text. `Document` itself still accepts U+000B and U+001C–U+001E (`docs/specs/schemas.md`); that is for Track C to decide.

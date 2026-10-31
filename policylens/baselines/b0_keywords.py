@@ -17,6 +17,7 @@ from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
+from typing import Literal
 
 from policylens import decide
 from policylens.baselines import BASELINE_PREFIX, git_sha
@@ -89,9 +90,19 @@ class Rule:
     supports: tuple[str, ...]
     refutes: tuple[str, ...] = ()
     min_weeks: float | None = None  # a support needs a stated duration this long near it
+    # How far back a negation cue reaches: a review-of-systems list ("denies fever, saddle
+    # anesthesia, or bowel or bladder dysfunction") needs more than five words.
+    negation_window: int = NEGATION_WINDOW
+    # "refute": a negated support refutes. "ignore": it says nothing, for a leaf where a
+    # partial denial settles nothing ("denies fever" doesn't rule out every red flag).
+    on_negation: Literal["refute", "ignore"] = "refute"
     _compiled: tuple = field(init=False, repr=False, compare=False)
 
     def __post_init__(self):
+        if self.on_negation not in ("refute", "ignore"):
+            raise ValueError(f"on_negation must be 'refute' or 'ignore', not {self.on_negation!r}")
+        if self.negation_window < 1:
+            raise ValueError("negation_window must be at least 1")
         object.__setattr__(self, "_compiled", (_compile(self.supports), _compile(self.refutes)))
 
 
@@ -110,7 +121,13 @@ class RuleSet:
 def load_rules(path: Path) -> RuleSet:
     data = json.loads(Path(path).read_text(encoding="utf-8"))
     rules = {
-        cid: Rule(tuple(r["supports"]), tuple(r.get("refutes", ())), r.get("min_weeks"))
+        cid: Rule(
+            tuple(r["supports"]),
+            tuple(r.get("refutes", ())),
+            r.get("min_weeks"),
+            r.get("negation_window", NEGATION_WINDOW),
+            r.get("on_negation", "refute"),
+        )
         for cid, r in data["rules"].items()
     }
     return RuleSet(data["tree_version"], rules)
@@ -133,9 +150,9 @@ def _clause(text: str, start: int, end: int) -> tuple[str, str]:
     return text[begin:start], text[end : after.start() if after else len(text)]
 
 
-def _negated(text: str, start: int, end: int) -> bool:
+def _negated(text: str, start: int, end: int, window: int = NEGATION_WINDOW) -> bool:
     before, _ = _clause(text, start, end)
-    return bool(NEGATION.search(" ".join(_WORD.findall(before)[-NEGATION_WINDOW:])))
+    return bool(NEGATION.search(" ".join(_WORD.findall(before)[-window:])))
 
 
 def _duration_near(text: str, start: int, end: int) -> float | None:
@@ -150,17 +167,21 @@ def _duration_near(text: str, start: int, end: int) -> float | None:
 
 def _stances(rule: Rule, sentence: str) -> set[str]:
     supports, refutes = rule._compiled
+    window = rule.negation_window
     found = set()
     for pattern in supports:
         for m in pattern.finditer(sentence):
-            if _negated(sentence, m.start(), m.end()):
-                found.add("REFUTES")
+            if _negated(sentence, m.start(), m.end(), window):
+                if rule.on_negation == "refute":
+                    found.add("REFUTES")
             elif rule.min_weeks is None:
                 found.add("SUPPORTS")
             elif (weeks := _duration_near(sentence, m.start(), m.end())) is not None:
                 found.add("SUPPORTS" if weeks >= rule.min_weeks else "REFUTES")
     for pattern in refutes:
-        if any(not _negated(sentence, m.start(), m.end()) for m in pattern.finditer(sentence)):
+        if any(
+            not _negated(sentence, m.start(), m.end(), window) for m in pattern.finditer(sentence)
+        ):
             found.add("REFUTES")
     return found
 

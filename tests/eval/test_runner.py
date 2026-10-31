@@ -1,16 +1,21 @@
 """The eval runner on the fixtures: B0 and B1 end to end, holdout refused, runs never lost."""
 
+import importlib.util
 import json
 from datetime import UTC, datetime
+from pathlib import Path
 
 import pytest
 
+from policylens import decide
 from policylens.eval import runner
 from policylens.eval.runner import Inputs
+from policylens.schemas import CriteriaTree
 from tests.baselines.test_b1 import GoldModel
 from tests.fixtures import pipeline as fx
 
 NOW = datetime(2026, 10, 28, 23, 0, tzinfo=UTC)
+ROOT = Path(__file__).resolve().parents[2]
 
 
 @pytest.fixture
@@ -86,16 +91,16 @@ def test_b1_with_a_perfect_extractor_scores_perfectly(files, tmp_path):
 SILVER = {"fx-05-silent", "fx-06-copy-forward"}
 
 
-def split_pools(files):
-    """Make two fixture cases silver-pool, with their labels in a silver file of their own."""
+def split_pools(files, pool="silver"):
+    """Move two fixture cases to another pool, with their labels in a file of their own."""
     rows = files["cases"].read_text(encoding="utf-8").splitlines()
     rows = [
-        r.replace('"pool":"gold"', '"pool":"silver"') if json.loads(r)["case_id"] in SILVER else r
+        r.replace('"pool":"gold"', f'"pool":"{pool}"') if json.loads(r)["case_id"] in SILVER else r
         for r in rows
     ]
     files["cases"].write_text("\n".join(rows) + "\n", encoding="utf-8")
     labels = files["gold"].read_text(encoding="utf-8").splitlines()
-    silver = files["gold"].with_name("silver_dev.jsonl")
+    silver = files["gold"].with_name(f"{pool}_dev.jsonl")
     keep = [r for r in labels if json.loads(r)["case_id"] not in SILVER]
     files["gold"].write_text("\n".join(keep) + "\n", encoding="utf-8")
     silver.write_text("\n".join(r for r in labels if r not in keep) + "\n", encoding="utf-8")
@@ -267,3 +272,73 @@ def test_the_red_flags_file_must_be_for_the_same_tree_version(tmp_path, files):
     broken.write_text(json.dumps({"tree_version": "v0", "red_flags": "C1"}), encoding="utf-8")
     with pytest.raises(ValueError, match="list of leaf IDs"):
         runner.red_flags_from_file(broken, files["tree"])
+
+
+def test_unblinded_annotators_are_recorded_counted_and_checked(files, tmp_path):
+    # D-033. The fixture's one annotator plays the unblinded one, so every label is theirs.
+    kwargs = dict(out_root=tmp_path, commit="abc1234", now=NOW)
+    out = runner.run("b0", inputs(files, unblinded=["test-fixture"]), name="b0", **kwargs)
+    assert read(out, "config.json")["unblinded"] == ["test-fixture"]
+    assert read(out, "metrics.json")["pools"]["gold"]["labels_from_unblinded"] == len(fx.gold())
+    plain = runner.run("b0", inputs(files), name="b0-plain", **kwargs)
+    assert "labels_from_unblinded" not in read(plain, "metrics.json")["pools"]["gold"]
+    with pytest.raises(ValueError, match="labeled nothing"):  # a mistyped handle
+        runner.run("b0", inputs(files, unblinded=["test-fixtrue"]), name="x", **kwargs)
+    with pytest.raises(TypeError):  # one string, not a list of handles
+        runner.run("b0", inputs(files, unblinded="test-fixture"), name="y", **kwargs)
+
+
+def as_v1(files, path, **changes):
+    """The fixture tree as v1, written to `path`."""
+    tree = CriteriaTree.model_validate_json(files["tree"].read_text(encoding="utf-8"))
+    tree = tree.model_copy(update={"tree_version": "v1", **changes})
+    path.write_text(tree.model_dump_json(), encoding="utf-8")
+    return tree
+
+
+def test_a_tree_past_v0_runs_only_as_track_a_froze_it(files, tmp_path):
+    # D-032. The record is Track A's frozen.json format: version -> hash, red flags, date.
+    path, record = tmp_path / "criteria_tree.v1.json", tmp_path / "frozen.json"
+    tree = as_v1(files, path)
+    v1 = inputs(files, tree=path, frozen=record)
+    with pytest.raises(ValueError, match="isn't frozen"):
+        runner.load(v1)
+    entry = {"tree_sha256": decide.tree_sha256(tree), "red_flags": list(fx.RED_FLAGS),
+             "policy_document_id": tree.policy_document_id, "frozen_on": "2026-11-01"}  # fmt: skip
+    record.write_text(json.dumps({"v1": entry}), encoding="utf-8")
+    out = runner.run("b1", v1, name="b1-v1", out_root=tmp_path / "runs", client=PerCase(),
+                     commit="abc1234", now=NOW)  # fmt: skip
+    config = read(out, "config.json")
+    assert (config["tree_sha256"], config["tree_frozen_on"]) == (entry["tree_sha256"], "2026-11-01")
+    with pytest.raises(ValueError, match="red flags"):  # the hash doesn't cover them
+        runner.load(inputs(files, tree=path, frozen=record, red_flags=[]))
+    edited = tmp_path / "edited.json"
+    as_v1(files, edited, policy_version="edited after the freeze")
+    with pytest.raises(ValueError, match="hash differs"):
+        runner.load(inputs(files, tree=edited, frozen=record))
+
+
+def test_v0_predates_the_freeze_and_needs_no_record(files, tmp_path):
+    out = runner.run("b0", inputs(files, frozen=tmp_path / "none.json"), name="b0",
+                     out_root=tmp_path, commit="abc1234", now=NOW)  # fmt: skip
+    config = read(out, "config.json")
+    assert config["tree_frozen_on"] is None and len(config["tree_sha256"]) == 64
+
+
+def test_the_command_line_takes_the_adversarial_pool_and_unblinded(files, tmp_path, capsys):
+    # B10.1's copies are scored on their own pool, from data/gold/adversarial_dev.jsonl.
+    adversarial = split_pools(files, pool="adversarial")
+    spec = importlib.util.spec_from_file_location("run_eval", ROOT / "scripts" / "run_eval.py")
+    run_eval = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(run_eval)
+    code = run_eval.main([
+        "b0", "--tree", str(files["tree"]), "--cases", str(files["cases"]),
+        "--red-flags", fx.RED, "--gold", str(files["gold"]), "--adversarial", str(adversarial),
+        "--unblinded", "test-fixture", "--rules", str(files["b0_rules"]), "--name", "cli",
+        "--out", str(tmp_path / "runs"),
+    ])  # fmt: skip
+    assert code == 0
+    (out,) = (tmp_path / "runs").iterdir()
+    pools = read(out, "metrics.json")["pools"]
+    assert (pools["gold"]["cases"], pools["adversarial"]["cases"]) == (5, 2)
+    assert read(out, "config.json")["unblinded"] == ["test-fixture"]

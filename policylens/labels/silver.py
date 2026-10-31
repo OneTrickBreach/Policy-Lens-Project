@@ -9,7 +9,9 @@ Only silver-pool cases get silver labels; gold-pool labels come from people (D-0
 import argparse
 import json
 import os
+import re
 from collections.abc import Callable, Mapping, Sequence
+from dataclasses import dataclass, field
 from datetime import date
 from pathlib import Path
 
@@ -51,49 +53,174 @@ class SilverError(ValueError):
 
 # --- the concept map ------------------------------------------------------------------------
 
+RULES = (None, "red_flag_group", "stated_deficit", "red_flag_purpose", "none")
+# Track A's proposed rubric answers (Oct 30, pending A7.1; labeling guide §6), one rule each.
+# C4-C6: only a denial of the whole list refutes a group; a partial denial leaves it unsettled.
+WHOLE_GROUP = re.compile(
+    r"\bno (other |further )?red[- ]flags?\b|\bno red[- ]flag (symptoms|signs|features|"
+    r"findings)\b|\b(denies|without|negative for|free of) (any |all )?(other )?red[- ]flags?|"
+    r"red[- ]flags?[^.\n]*\b(absent|negative|none)\b",
+    re.I,
+)
+GROUP_WORDS = {  # what puts a partial denial on a group's leaf
+    "trauma": r"trauma|\bfall\b|\bfell\b|fractur|osteopor|injur|accident",
+    "cancer_infection": r"cancer|malignan|neoplas|tumou?r|metasta|fever|febrile|chills|weight|"
+    r"infect|bacter|drug|intravenous|\biv\b|immun|night|supine|lying",
+    "neurologic": r"saddle|bladder|bowel|incontinen|retention|urin|neuro|weak|numb|sensat|"
+    r"sensory|strength|reflex|sphincter|perine|perianal|tingl|paresth|foot drop|nerve root",
+}
+NEURO_FLAGS = {"neuro_deficit", "cauda_equina"}  # C9: a deficit the record codes as a finding
 
-def load_map(obj: Mapping, tree: CriteriaTree) -> dict[str, str]:
-    """{leaf id: concept}, checked against the tree: every leaf mapped, nothing else."""
+
+@dataclass(frozen=True)
+class Rule:
+    concept: str
+    rule: str | None = None
+    red_flags: tuple[str, ...] = ()
+    group: str | None = None  # a key of GROUP_WORDS
+
+
+def _rule(cid: str, entry, problems: list[str]) -> Rule | None:
+    if isinstance(entry, str):
+        entry = {"concept": entry}
+    if not isinstance(entry, Mapping):
+        problems.append(f"{cid}: an entry is a concept name or an object")
+        return None
+    r = Rule(concept=entry.get("concept"), rule=entry.get("rule"),
+             red_flags=tuple(entry.get("red_flags", ())), group=entry.get("group"))  # fmt: skip
+    if r.concept not in CONCEPTS:
+        problems.append(f"{cid}: unknown concept {r.concept!r}")
+    if r.rule not in RULES:
+        problems.append(f"{cid}: unknown rule {r.rule!r}")
+    if r.rule == "red_flag_group" and (not r.red_flags or r.group not in GROUP_WORDS):
+        problems.append(f"{cid}: a red_flag_group names its red_flags and its group")
+    return r
+
+
+def load_map(obj: Mapping, tree: CriteriaTree) -> dict[str, Rule]:
+    """{leaf id: Rule}, checked against the tree: every leaf mapped, nothing else. A
+    top-level "templates" object maps each red-flag near-miss template to its leaf."""
     problems = []
     if obj.get("tree_version") != tree.tree_version:
         problems.append(f"map is for tree {obj.get('tree_version')}, not {tree.tree_version}")
     leaves = obj.get("leaves") or {}
     ids = {n.id: n for n in tree.nodes()}
-    for cid, concept in sorted(leaves.items()):
+    out = {}
+    for cid, entry in sorted(leaves.items()):
         if cid not in ids:
             problems.append(f"{cid}: not in the tree")
         elif ids[cid].operator != "LEAF":
             problems.append(f"{cid}: not a leaf")
-        if concept not in CONCEPTS:
-            problems.append(f"{cid}: unknown concept {concept!r}")
+        if (r := _rule(cid, entry, problems)) is not None:
+            out[cid] = r
     unmapped = sorted(n.id for n in tree.leaves() if n.id not in leaves)
     if unmapped:
         problems.append(f"leaves no concept settles (ask Track A): {unmapped}")
+    for t, leaf in sorted((obj.get("templates") or {}).items()):
+        if leaf not in out or out[leaf].rule != "red_flag_group":
+            problems.append(f"template {t}: {leaf} is not a red-flag group leaf")
     if problems:
         raise SilverError(problems)
-    return dict(leaves)
+    return out
+
+
+def load_templates(obj: Mapping) -> dict[str, str]:
+    return dict(obj.get("templates") or {})
+
+
+# --- per-leaf plans -------------------------------------------------------------------------
+
+
+@dataclass
+class LeafPlan:
+    status: str  # the leaf's intended status
+    planted: list[dict]  # generation-record spans, with the role they have for this leaf
+    unsettled: list[dict] = field(default_factory=list)  # partial denials: REFUTES/NOT_ENTAILED
+
+
+def _with(p: Mapping, role: str) -> dict:
+    return dict(p, role=role)
+
+
+def _of(record: Mapping, concept: str) -> list[dict]:
+    return [p for p in record["planted"] if p["concept"] == concept]
+
+
+def leaf_plan(record: Mapping, cid: str, r: Rule, templates: Mapping[str, str]) -> LeafPlan:
+    status = record["status"]
+    flags = set(record["facts"]["red_flags"])
+    if r.rule is None:
+        return LeafPlan(status[r.concept], _of(record, r.concept))
+    if r.rule == "none":
+        return LeafPlan("NOT_DOCUMENTED", [])
+    if r.rule == "stated_deficit":
+        if status["EXAM"] == "NOT_DOCUMENTED" and flags & NEURO_FLAGS:
+            coded = [_with(p, "SUPPORTING") for p in _of(record, "RF")
+                     if p["role"] == "SUPPORTING" and p["document_id"].startswith("fhir_resource")
+                     and re.search(GROUP_WORDS["neurologic"], p["quote"], re.I)]  # fmt: skip
+            if not coded:
+                raise SilverError([f"{record['case_id']} {cid}: no coded deficit to cite"])
+            return LeafPlan("MET", coded)
+        return LeafPlan(status["EXAM"], _of(record, "EXAM"))
+    if r.rule == "red_flag_purpose":
+        purpose = _of(record, "PURPOSE")
+        if flags and status.get("PURPOSE") == "MET":
+            return LeafPlan("MET", [_with(p, "SUPPORTING") for p in purpose])
+        tx = status["TX"]
+        extra = {"MET": "SUPPORTING", "NOT_MET": "REFUTING"}.get(tx)
+        return LeafPlan(tx, _of(record, "TX") + ([_with(p, extra) for p in purpose]
+                                                  if extra else []))  # fmt: skip
+    # red_flag_group
+    words = re.compile(GROUP_WORDS[r.group], re.I)
+    mine = flags & set(r.red_flags)
+    planted, unsettled = [], []
+    for p in _of(record, "RF"):
+        t = p["template_id"]
+        if p["injection"] == "NEAR_MISS" and t and t.startswith("NM-RF-"):
+            if t not in templates:
+                raise SilverError([f"{record['case_id']}: template {t} has no leaf in the map"])
+            if templates[t] == cid:  # its leaf only; never settles it (taxonomy, treatment R)
+                planted.append(_with(p, "NEAR_MISS"))
+            continue
+        if p["role"] == "SUPPORTING":
+            if mine and (flags <= set(r.red_flags) or words.search(p["quote"])):
+                planted.append(p)
+        elif p["role"] == "REFUTING":
+            if WHOLE_GROUP.search(p["quote"]) and not mine:
+                planted.append(p)
+            elif words.search(p["quote"]):
+                unsettled.append(p)
+    if mine:
+        return LeafPlan("MET", planted, unsettled)
+    if any(p["role"] == "REFUTING" for p in planted):
+        return LeafPlan("NOT_MET", planted, unsettled)
+    return LeafPlan("NOT_DOCUMENTED", [p for p in planted if p["role"] == "NEAR_MISS"],
+                    unsettled)  # fmt: skip
 
 
 # --- manifests ------------------------------------------------------------------------------
 
 
-def manifest(record: Mapping, leaf_map: Mapping[str, str]) -> InjectionManifest:
+def _span(p: Mapping) -> SourceSpan:
+    return SourceSpan(document_id=p["document_id"], start_char=p["start_char"],
+                      end_char=p["end_char"], quote=p["quote"])  # fmt: skip
+
+
+def plans(record: Mapping, leaf_map: Mapping[str, Rule],
+          templates: Mapping[str, str] = {}) -> dict[str, LeafPlan]:  # noqa: B006  # fmt: skip
+    return {cid: leaf_plan(record, cid, leaf_map[cid], templates) for cid in sorted(leaf_map)}
+
+
+def manifest(record: Mapping, leaf_map: Mapping[str, Rule],
+             templates: Mapping[str, str] = {}) -> InjectionManifest:  # noqa: B006  # fmt: skip
     """The per-leaf manifest of one generation record."""
     gen = record["generator"]
-    criteria = []
-    for cid in sorted(leaf_map):
-        concept = leaf_map[cid]
-        planted = [
-            PlantedSpan(
-                span=SourceSpan(document_id=p["document_id"], start_char=p["start_char"],
-                                end_char=p["end_char"], quote=p["quote"]),
-                role=p["role"], injection=p["injection"], template_id=p["template_id"],
-            )
-            for p in record["planted"] if p["concept"] == concept
-        ]  # fmt: skip
-        criteria.append(ManifestCriterion(criterion_id=cid,
-                                          intended_status=record["status"][concept],
-                                          planted=planted))  # fmt: skip
+    criteria = [
+        ManifestCriterion(criterion_id=cid, intended_status=lp.status, planted=[
+            PlantedSpan(span=_span(p), role=p["role"], injection=p["injection"],
+                        template_id=p["template_id"]) for p in lp.planted])
+        for cid, lp in plans(record, leaf_map, templates).items()
+    ]  # fmt: skip
     return InjectionManifest(case_id=record["case_id"], generator_model=gen["model"],
                              prompt_version=gen["prompt_version"], seed=int(gen["seed"]),
                              criteria=criteria)  # fmt: skip
@@ -123,8 +250,10 @@ def status_problems(m: InjectionManifest) -> list[str]:
     return out
 
 
-def checked_manifests(records: Sequence[Mapping], leaf_map: Mapping[str, str],
-                      cases: Mapping[str, PARequest]) -> list[InjectionManifest]:  # fmt: skip
+def checked_manifests(records: Sequence[Mapping], leaf_map: Mapping[str, Rule],
+                      cases: Mapping[str, PARequest],
+                      templates: Mapping[str, str] = {}  # noqa: B006
+                      ) -> list[InjectionManifest]:  # fmt: skip
     """Every record's manifest, after check_manifest and the status rules; else raises."""
     out, problems = [], []
     for r in records:
@@ -133,7 +262,7 @@ def checked_manifests(records: Sequence[Mapping], leaf_map: Mapping[str, str],
             problems.append(f"{r['case_id']}: no case for this generation record")
             continue
         try:
-            m = manifest(r, leaf_map)
+            m = manifest(r, leaf_map, templates)
         except ValidationError as e:  # a span whose offsets don't fit its quote, say
             problems.append(f"{r['case_id']}: malformed record: {e.errors()[0]['msg']}")
             continue
@@ -158,8 +287,11 @@ def needs_judgment(c: ManifestCriterion, leaf: Criterion) -> bool:
 
 
 def silver_labels(m: InjectionManifest, tree: CriteriaTree, case: PARequest, labeled_on: date,
-                  rule: Callable[[ManifestCriterion, Criterion], bool] = needs_judgment
+                  rule: Callable[[ManifestCriterion, Criterion], bool] = needs_judgment,
+                  unsettled: Mapping[str, Sequence[Mapping]] = {}  # noqa: B006
                   ) -> list[GoldLabel]:  # fmt: skip
+    """`unsettled` holds, per leaf, the partial denials that name it without settling it: they
+    become REFUTES/NOT_ENTAILED evidence (labeling guide §4)."""
     if case.pool != "silver":
         raise SilverError([f"{case.case_id}: a {case.pool} case gets no silver labels"])
     out = []
@@ -174,6 +306,12 @@ def silver_labels(m: InjectionManifest, tree: CriteriaTree, case: PARequest, lab
                 continue
             seen.add(key)
             evidence.append(LabeledSpan(span=p.span, stance=stance, support=support))
+        for p in unsettled.get(c.criterion_id, ()):
+            key = (p["document_id"], p["start_char"], p["end_char"], "REFUTES")
+            if key not in seen:
+                seen.add(key)
+                evidence.append(LabeledSpan(span=_span(p), stance="REFUTES",
+                                            support="NOT_ENTAILED"))  # fmt: skip
         status = "NEEDS_JUDGMENT" if rule(c, tree.node(c.criterion_id)) else c.intended_status
         label = GoldLabel(case_id=m.case_id, criterion_id=c.criterion_id, status=status,
                           evidence=evidence, annotator=f"silver:{m.prompt_version}",
@@ -193,14 +331,21 @@ def labeled_on(record: Mapping, fallback: date | None) -> date:
 
 
 def build(records: Sequence[Mapping], cases: Sequence[PARequest], tree: CriteriaTree,
-          leaf_map: Mapping[str, str], fallback: date | None = None
+          leaf_map: Mapping[str, Rule], fallback: date | None = None,
+          templates: Mapping[str, str] = {}  # noqa: B006
           ) -> tuple[list[InjectionManifest], list[GoldLabel]]:  # fmt: skip
     """Manifests for every record, and silver labels for its silver-pool cases."""
     by_id = {c.case_id: c for c in cases}
-    manifests = checked_manifests(records, leaf_map, by_id)
-    dates = {r["case_id"]: labeled_on(r, fallback) for r in records}
-    labels = [lab for m in manifests if by_id[m.case_id].pool == "silver"
-              for lab in silver_labels(m, tree, by_id[m.case_id], dates[m.case_id])]  # fmt: skip
+    manifests = checked_manifests(records, leaf_map, by_id, templates)
+    rec = {r["case_id"]: r for r in records}
+    dates = {cid: labeled_on(r, fallback) for cid, r in rec.items()}
+    labels = []
+    for m in manifests:
+        if by_id[m.case_id].pool != "silver":
+            continue
+        loose = {cid: lp.unsettled for cid, lp in plans(rec[m.case_id], leaf_map,
+                                                         templates).items()}  # fmt: skip
+        labels += silver_labels(m, tree, by_id[m.case_id], dates[m.case_id], unsettled=loose)
     return manifests, labels
 
 
@@ -232,7 +377,8 @@ def main() -> None:
                     help="dev: train, validation and dev-test (the default)")  # fmt: skip
     a = ap.parse_args()
     tree = CriteriaTree.model_validate_json(a.tree.read_text(encoding="utf-8"))
-    leaf_map = load_map(json.loads(a.concept_map.read_text(encoding="utf-8")), tree)
+    map_obj = json.loads(a.concept_map.read_text(encoding="utf-8"))
+    leaf_map, templates = load_map(map_obj, tree), load_templates(map_obj)
     try:
         if a.partition == "holdout":
             if os.environ.get("CLAUDECODE"):  # D-029: a person runs this, in their own terminal
@@ -240,7 +386,7 @@ def main() -> None:
             hold = config.CASES_HOLDOUT_DIR
             ms, labels = build(_records(hold / "generation.jsonl"),
                                case_io.read_cases(case_io.holdout_path()), tree, leaf_map,
-                               a.generated_on)  # fmt: skip
+                               a.generated_on, templates)  # fmt: skip
             write_jsonl(hold / "manifests.jsonl", ms, lambda m: m.case_id)
             write_jsonl(config.SILVER_HOLDOUT, labels, lambda x: (x.case_id, x.criterion_id))
             print(f"holdout: {len(ms)} manifests, {len(labels)} silver labels")
@@ -252,7 +398,7 @@ def main() -> None:
                 print(f"{p}: no generation records yet")
                 continue
             ms, labels = build(_records(rec_path), case_io.read_cases(case_path), tree,
-                               leaf_map, a.generated_on)  # fmt: skip
+                               leaf_map, a.generated_on, templates)  # fmt: skip
             write_jsonl(config.MANIFESTS_DIR / f"{p}.jsonl", ms, lambda m: m.case_id)
             all_labels += labels
             print(f"{p}: {len(ms)} manifests, {len(labels)} silver labels")

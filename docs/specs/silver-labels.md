@@ -24,8 +24,19 @@ uv run python -m policylens.labels.silver --tree data/criteria/criteria_tree.v0.
   - it names an unknown concept.
 
   A leaf no concept settles is a question for Track A, never a guess.
-- **Splitting a concept by the record's facts** (one leaf per red flag, say) isn't supported in v0. If tree v0 needs it, the map format gains it then, with a test.
 - **Written by Track B** when the tree lands, and reviewed by Track A.
+
+### Leaf rules (tree v0)
+
+A map entry is either a concept name or an object `{"concept": ..., "rule": ..., ...}`. The rules carry the rubric answers Track A proposed on Oct 30, pending A7.1 (labeling guide §6). Each rule is one function in `silver.py`, so a changed rubric answer changes one function.
+
+| Rule | Leaf | Status | Evidence |
+|---|---|---|---|
+| (none) | most leaves | the concept's planned status | the concept's spans, by role |
+| `red_flag_group` | C4, C5, C6; `red_flags` names the group's types | **`MET`** if the patient has a red flag of the group, with its `SUPPORTING` spans. **`NOT_MET`** only if a `REFUTING` span denies the whole list ("no red flags"; `WHOLE_GROUP` pattern). Otherwise **`NOT_DOCUMENTED`** | a partial denial that names one of the group's items (`GROUP_WORDS`) becomes `REFUTES`/`NOT_ENTAILED`. It is left out of the manifest, because a manifest's refuting span settles its criterion. Near-misses go to the leaf their template names (`templates`) |
+| `stated_deficit` | C9 | EXAM's status, except an exam left silent on a patient with a `neuro_deficit` or `cauda_equina` red flag. There the deficit is recorded as a clinician-coded condition, so `MET` | that red flag's record line, `SUPPORTS`/`ENTAILED` |
+| `red_flag_purpose` | C15 | with a red flag and a clinical question, `MET`: the MRI isn't for uncomplicated disc disease. Otherwise TX's status | the clinical question (`PURPOSE`) span, plus TX's spans |
+| `none` | C13 (`JUDGMENT`) | no planted status (`NOT_DOCUMENTED` in the manifest). Silver gives `NEEDS_JUDGMENT` by the leaf's type | none |
 
 ## Manifests
 

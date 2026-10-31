@@ -49,6 +49,7 @@ def _records(cases=None):
                 )
         out.append({"case_id": cid, "planted": planted, "status": status,
                     "generated_on": DAY.isoformat(),
+                    "facts": {"red_flags": ["cauda_equina"] if cid == "fx-04-red-flag" else []},
                     "generator": {"model": "google/gemma-4-31b-it", "prompt_version": "notes-v6",
                                   "seed": "7", "renderer_version": "2"}})  # fmt: skip
     return out

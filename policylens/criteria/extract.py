@@ -216,7 +216,8 @@ def draft(policy: Document, manifest, text: str, *, sample_index: int = 0, clien
     return result
 
 
-def _overlap(a: dict, b) -> float:
+def overlap(a: dict, b) -> float:
+    """Shared characters over combined characters: a draft leaf's clause against a node's."""
     shared = max(0, min(a["end"], b.policy_source.end_char)
                  - max(a["start"], b.policy_source.start_char))  # fmt: skip
     union = (a["end"] - a["start"]) + len(b.policy_source.quote) - shared
@@ -246,8 +247,8 @@ def compare(reference: CriteriaTree, drafts: list[Draft]) -> str:
         ]
         used = set()
         for ref in reference.leaves():
-            best = max(d.leaves, key=lambda leaf, ref=ref: _overlap(leaf, ref), default=None)
-            if best is None or _overlap(best, ref) < 0.5:
+            best = max(d.leaves, key=lambda leaf, ref=ref: overlap(leaf, ref), default=None)
+            if best is None or overlap(best, ref) < 0.5:
                 out.append(f"| `{ref.id}` | {ref.type.value} | none | | {ref.claim} |")
                 continue
             used.add(best["id"])
@@ -265,7 +266,7 @@ def compare(reference: CriteriaTree, drafts: list[Draft]) -> str:
             if ref.type.value not in risky:
                 continue
             for leaf in d.leaves:
-                if leaf["type"] not in risky and _overlap(leaf, ref) > 0:
+                if leaf["type"] not in risky and overlap(leaf, ref) > 0:
                     what = f"draft `{leaf['id']}` ({leaf['type']})"
                     out += [f"**Possible dangerous typing:** {what} overlaps `{ref.id}`", ""]
     return "\n".join(out)

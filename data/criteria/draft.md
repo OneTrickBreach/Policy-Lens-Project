@@ -231,20 +231,20 @@ The only `JUDGMENT` leaf, C13, is reached only when a prior lumbar MRI is docume
   - the three red flags are `NOT_MET` (refuted, "no red flags").
 - **Each row lists only what differs** from that.
 
-| Scenario | Outcome |
-|---|---|
-| Nothing changed: conservative care met | `AUTO_APPROVE` |
-| C6 met; C2 and C15 not documented | `AUTO_APPROVE` |
-| Acceptance criterion 5: C2 not documented (conservative-care record removed) | `INSUFFICIENT_DOCUMENTATION`, missing C2 |
-| Red flags and C2 not documented (a silent chart) | `INSUFFICIENT_DOCUMENTATION`, missing C2 |
-| Acceptance criterion 4: C2 `NOT_MET` (near-miss, "started PT last week") | `ESCALATE` |
-| C2 `NOT_MET`, red flags not documented | `INSUFFICIENT_DOCUMENTATION`, missing C4. The only open path is a red flag, and the tie-break picks C4; see the flags for Track C. |
-| C15 `NOT_MET` (an MRI for uncomplicated disc disease, with no surgery or injection considered) | `ESCALATE` |
-| C15 not documented | `INSUFFICIENT_DOCUMENTATION`, missing C15 |
-| Acceptance criterion 6: C12 `NOT_MET` (prior lumbar MRI documented) | `ESCALATE` (through C13) |
-| C6 `NEEDS_JUDGMENT` (a doubtful red flag, D-021); C2 not documented | `ESCALATE`, never a records request |
-| C6 met; C2 and C12 not documented | `INSUFFICIENT_DOCUMENTATION`, missing C12 (decision 3) |
-| C8 not documented (order not shown as signed) | `INSUFFICIENT_DOCUMENTATION`, missing C8 |
+| Scenario | Leaves that differ | Outcome |
+|---|---|---|
+| Nothing changed: conservative care met | none | `AUTO_APPROVE` |
+| C6 met; C2 and C15 not documented | C6 `MET`; C2, C15 `NOT_DOCUMENTED` | `AUTO_APPROVE` |
+| Acceptance criterion 5: C2 not documented (conservative-care record removed) | C2 `NOT_DOCUMENTED` | `INSUFFICIENT_DOCUMENTATION`, missing C2 |
+| Red flags and C2 not documented (a silent chart) | C4, C5, C6, C2 `NOT_DOCUMENTED` | `INSUFFICIENT_DOCUMENTATION`, missing C2 |
+| Acceptance criterion 4: C2 refuted (near-miss, "started PT last week") | C2 `NOT_MET` | `ESCALATE` |
+| C2 refuted, red flags not documented | C2 `NOT_MET`; C4, C5, C6 `NOT_DOCUMENTED` | `INSUFFICIENT_DOCUMENTATION`, missing C4. The only open path is a red flag, and the tie-break picks C4; see the flags for Track C. |
+| C15 refuted (an MRI for uncomplicated disc disease, with no surgery or injection considered) | C15 `NOT_MET` | `ESCALATE` |
+| C15 not documented | C15 `NOT_DOCUMENTED` | `INSUFFICIENT_DOCUMENTATION`, missing C15 |
+| Acceptance criterion 6: C12 refuted (prior lumbar MRI documented) | C12 `NOT_MET` | `ESCALATE` (through C13) |
+| A doubtful red flag (D-021), C2 not documented | C6 `NEEDS_JUDGMENT`; C2 `NOT_DOCUMENTED` | `ESCALATE`, never a records request |
+| C6 met; C2 and C12 not documented | C6 `MET`; C2, C12 `NOT_DOCUMENTED` | `INSUFFICIENT_DOCUMENTATION`, missing C12 (decision 3) |
+| C8 not documented (order not shown as signed) | C8 `NOT_DOCUMENTED` | `INSUFFICIENT_DOCUMENTATION`, missing C8 |
 
 ## Clauses left out, and why
 

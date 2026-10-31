@@ -19,9 +19,16 @@ from policylens.schemas import CriteriaTree, Criterion, CriterionType, Document,
 from policylens.verify.span import check_tree
 
 VERSION = "v0"
-SOURCE_PATH = CRITERIA_DIR / f"tree_source.{VERSION}.json"
-TREE_PATH = CRITERIA_DIR / f"criteria_tree.{VERSION}.json"
-RED_FLAGS_PATH = CRITERIA_DIR / f"red_flags.{VERSION}.json"
+
+
+def paths(version: str) -> tuple[Path, Path, Path]:
+    """The source, tree and red-flag files of one tree version."""
+    return (CRITERIA_DIR / f"tree_source.{version}.json",
+            CRITERIA_DIR / f"criteria_tree.{version}.json",
+            CRITERIA_DIR / f"red_flags.{version}.json")  # fmt: skip
+
+
+SOURCE_PATH, TREE_PATH, RED_FLAGS_PATH = paths(VERSION)
 
 
 def place(clause: str | dict, policy: Document) -> SourceSpan:

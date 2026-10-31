@@ -15,7 +15,7 @@ uv run python -m policylens.labels.silver --tree data/criteria/criteria_tree.v0.
 {"tree_version": "v0", "leaves": {"C1.red_flag": "RF", "C3.conservative": "CONS"}}
 ```
 
-- **Concepts** are `RF`, `CONS`, `TX`, `ORD` and `EXAM` (`docs/specs/note-generator.md`).
+- **Concepts** are `RF`, `CONS`, `TX`, `ORD` and `EXAM` (`docs/specs/note-generator.md`), plus `IMG` and `PURPOSE` from the imaging order (`docs/specs/imaging-order.md`).
 - **Several leaves may share one concept.** Each then gets that concept's status and spans.
 - **The map is refused when:**
   - its `tree_version` isn't the tree's;

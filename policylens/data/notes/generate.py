@@ -10,7 +10,6 @@ data/criteria/ or data/policies/.
 
 import argparse
 import dataclasses
-import hashlib
 import json
 import os
 import re
@@ -22,6 +21,7 @@ from policylens import config
 from policylens.data import cases as case_io
 from policylens.data import splits
 from policylens.data.notes import injections as inj
+from policylens.data.notes import order
 from policylens.data.notes import templates as tpl
 from policylens.data.synthea import cohort
 from policylens.fhir import render
@@ -404,33 +404,6 @@ def realize(plan: inj.CasePlan, rec: tpl.Record, record_docs: list[Document], an
     return [by_type[k] for k in plan.notes], planted
 
 
-def order_document(case_id: str, rec: tpl.Record, variant: str) -> tuple[Document, str]:
-    """The imaging order, written deterministically; returns it and its signature line."""
-    f = rec.facts
-    indication = "sciatica" if f.radicular else "low back pain"
-    d = f.requested_on
-    wordings = {  # varied, so no one string marks the near-miss (Phase 1 review)
-        "NM-ORD-01": (f"Order entered {d}; signature pending.",
-                      f"Pending physician signature (order created {d}).",
-                      f"Order placed {d}, not yet signed.",
-                      f"Awaiting signature; entered {d}."),
-        "NM-ORD-02": ("Signed by the ordering physician; date not recorded.",
-                      "Electronically signed; no date on the order.",
-                      "Signature on file, undated.",
-                      "Signed (date missing)."),
-        "signed": (f"Signed and dated {d} by the ordering physician.",
-                   f"Electronically signed by the ordering physician on {d}.",
-                   f"Ordering physician signature: {d}."),
-    }[variant]  # fmt: skip
-    choice = int(hashlib.sha256(f"{case_id}:order".encode()).hexdigest(), 16) % len(wordings)
-    sig = wordings[choice]
-    text = canonical_text(f"Imaging order\nStudy: MRI lumbar spine without contrast.\n"
-                          f"Indication: {indication}.\n{sig}\n")  # fmt: skip
-    doc = Document.build(kind="note", owner_id=f"{case_id}-order", text=text,
-                         source="imaging_order", case_id=case_id)  # fmt: skip
-    return doc, sig
-
-
 def _record_line(docs: list[Document], startswith: str) -> tuple[Document, int, int]:
     for d in docs:
         first = d.text.split("\n", 1)[0]
@@ -439,16 +412,14 @@ def _record_line(docs: list[Document], startswith: str) -> tuple[Document, int, 
     raise GenerationError(f"no rendered line starting {startswith!r}")
 
 
-def record_spans(plan: inj.CasePlan, rec: tpl.Record, record_docs: list[Document],
-                 order_doc: Document, order_sig: str) -> list[Planted]:  # fmt: skip
-    """Spans the plan cites from the rendered record and the order (no model involved)."""
+def record_spans(plan: inj.CasePlan, rec: tpl.Record, record_docs: list[Document]
+                 ) -> list[Planted]:  # fmt: skip
+    """Spans the plan cites from the rendered record (no model involved). The order's spans
+    come from order.build."""
     out = []
     f = rec.facts
     for item in plan.items:
-        if item.note == "order":
-            start = order_doc.text.index(order_sig)
-            d, s, e = order_doc, start, start + len(order_sig)
-        elif item.note == "record" and item.concept == "CONS":
+        if item.note == "record" and item.concept == "CONS":
             d, s, e = _record_line(record_docs, f"PT for {f.pt_course.reason.lower()}:")
         elif item.note == "record" and item.concept == "RF":
             d, s, e = _record_line(record_docs, f"Condition: {item.instruction}")
@@ -503,7 +474,6 @@ def generate_case(a: splits.Assignment, resources: list[dict], facts: cohort.Pat
     rec = tpl.record(facts, resources)
     plan = inj.plan_case(a, rec, hard, red_flag_displays(resources, facts), SEED)
     record_docs = render.render_case(resources, a.case_id, facts.requested_on)
-    order_doc, order_sig = order_document(a.case_id, rec, plan.order_variant)
     messages = build_messages(plan, rec, record_docs)
     gen = client or llm_generate
     seed = int(a.case_id[4:], 16) % (2**31)
@@ -523,8 +493,14 @@ def generate_case(a: splits.Assignment, resources: list[dict], facts: cohort.Pat
     else:
         raise GenerationError(f"{a.case_id}: rejected after {MAX_ATTEMPTS} attempts: "
                               f"{last_error}")  # fmt: skip
-    planted += record_spans(plan, rec, record_docs, order_doc, order_sig)
-    documents = record_docs + notes + [order_doc]
+    planted += record_spans(plan, rec, record_docs)
+    # The imaging order (docs/specs/imaging-order.md): written by code after the notes, since
+    # an order line is never omitted when a note already settles it.
+    o = order.build(a.case_id, facts, tx_status=plan.status["TX"], variant=plan.order_variant,
+                    notes_text="\n".join(d.text for d in notes),
+                    record_docs=record_docs)  # fmt: skip
+    planted += [Planted(**vars(s)) for s in o.spans]
+    documents = record_docs + notes + [o.doc]
     for p in planted:  # stage 1, on every planted span, before anything is written
         doc = next(d for d in documents if d.document_id == p.document_id)
         if check_span(doc.span(p.start_char, p.end_char), documents) is not None:
@@ -539,8 +515,8 @@ def generate_case(a: splits.Assignment, resources: list[dict], facts: cohort.Pat
     gen_record = {
         "case_id": a.case_id, "partition": a.partition, "pool": a.pool,
         "generator": generator, "model_served": getattr(r, "model_served", None),
-        "hard": plan.hard, "near_miss": plan.near_miss, "status": plan.status,
-        "silent": plan.silent, "style_silent": plan.style_silent,
+        "hard": plan.hard, "near_miss": plan.near_miss, "status": {**plan.status, **o.status},
+        "order_omitted": o.omitted, "silent": plan.silent, "style_silent": plan.style_silent,
         "rejected_attempts": rejected, "generated_on": date.today().isoformat(),
         "notes": [d.document_id for d in notes],
         "planted": [asdict(p) for p in planted],

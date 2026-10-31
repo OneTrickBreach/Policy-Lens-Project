@@ -31,7 +31,7 @@ from policylens.schemas.manifest import ManifestCriterion, PlantedSpan
 from policylens.schemas.spans import SourceSpan
 from policylens.verify.span import check_label, check_manifest
 
-CONCEPTS = ("RF", "CONS", "TX", "ORD", "EXAM")
+CONCEPTS = ("RF", "CONS", "TX", "ORD", "EXAM", "IMG", "PURPOSE")  # IMG, PURPOSE: the order
 # PlantedSpan.role -> silver (stance, support); DISTRACTOR never becomes evidence (taxonomy).
 EVIDENCE = {
     "SUPPORTING": ("SUPPORTS", "ENTAILED"),

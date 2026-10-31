@@ -51,6 +51,8 @@ A5.2's criteria aren't on `main` yet, so v1 plants by **concept**:
 | `TX` | surgery or another aggressive treatment (e.g. injection) is under consideration |
 | `ORD` | the order is signed and dated |
 | `EXAM` | clinical (exam) findings are documented |
+| `IMG` | no previous lumbar MRI: the imaging order's prior-imaging line, and the rendered prior MRI (`docs/specs/imaging-order.md`) |
+| `PURPOSE` | the imaging order's clinical question (`docs/specs/imaging-order.md`) |
 
 - **The generation record.** Each case's record (`data/manifests/concept/<partition>.jsonl`) holds per concept:
   - an intended status;

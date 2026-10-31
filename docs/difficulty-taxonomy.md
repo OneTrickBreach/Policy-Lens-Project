@@ -30,6 +30,7 @@ The manifest records the notes' layer, one `ManifestCriterion` per criterion of 
   - exam findings;
   - a plan discussed only in a note;
   - order signatures;
+  - the imaging order's clinical question and prior-imaging line, when the draw omits them (`docs/specs/imaging-order.md`). A prior MRI stays refuted by the rendered record even then;
   - red-flag screens;
   - a criterion whose fact never happened and which the notes don't mention (for example, no referral and no word about surgery).
 - **Undocumented conservative care** exists only in the PT-missing copies of the adversarial pool (`docs/specs/pt-missing-copies.md`, B10.1), where PT is removed from both the record and the notes.
@@ -168,7 +169,11 @@ A template is a surface pattern the generator realizes in its own words. The cri
 - `CONS`: conservative care of at least four weeks, without response;
 - `RF`: red flags;
 - `TX`: surgery or injection under consideration;
-- `ORD`: a signed, dated order.
+- `ORD`: a signed, dated order by the treating physician;
+- `IMG`: no previous lumbar MRI (tree v0's C12). It is planned with the order, not by the partition planner, and has no templates;
+- `PURPOSE`: the order states what the MRI is to decide (C10, and the first half of C15). It is also planned with the order and has no templates.
+
+**Order omissions aren't hard injections.** Each of the order's `Clinical question:` and `Prior lumbar imaging:` lines is left out of about 10% of cases. The draw is seeded per case and independent of the planner. It is skipped when a note already settles the line. The record lists omissions in `order_omitted`, and they don't count towards the at-most-3 rule. *(Added Oct 30 after the A5.2 review: without them, C10 and C12 would be `NOT_DOCUMENTED` on almost every case.)*
 
 `CMP-` templates are `RF`, because they phrase compound red-flag sentences. `NEG-` templates are cue patterns that fit any concept (`ANY`).
 

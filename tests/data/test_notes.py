@@ -177,24 +177,6 @@ def test_not_json_is_rejected():
         g.realize(plan, tpl.record(f, res), [], "Here are your notes!", "lbp-0000000001")
 
 
-def test_order_document_variants():
-    res, f = _case()
-    rec = tpl.record(f, res)
-    signed, sig = g.order_document("c1", rec, "signed")
-    assert sig in signed.text and str(f.requested_on) in sig
-    unsigned, sig = g.order_document("c1", rec, "NM-ORD-01")
-    assert re.search(r"signature pending|pending physician signature|not yet signed|awaiting "
-                     r"signature", sig, re.I)  # fmt: skip
-    undated, sig = g.order_document("c1", rec, "NM-ORD-02")
-    assert str(f.requested_on) not in sig and re.search(r"date|undated", sig, re.I)
-    assert g.order_document("c1", rec, "NM-ORD-01") == (unsigned, g.order_document(
-        "c1", rec, "NM-ORD-01")[1])  # deterministic per case  # fmt: skip
-    # The wording varies across cases, so no one string marks the near-miss.
-    wordings = {g.order_document(f"c{i}", rec, "NM-ORD-01")[1].replace(str(f.requested_on), "")
-                for i in range(40)}  # fmt: skip
-    assert len(wordings) >= 3
-
-
 # --- the plan --------------------------------------------------------------------------------
 
 

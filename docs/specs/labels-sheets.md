@@ -13,9 +13,9 @@ For each case, two files:
 - **`<case_id>.md`, the chart.** Every document with its ID, kind and source, and its text exactly as stored. That's every rendered FHIR document and every note, in case order.
 - **`<case_id>.csv`, the sheet.** One row per leaf criterion, with these columns:
 
-  `case_id, criterion_id, criterion_text, status, document_id, quote, start_char, stance, support, notes`
+  `case_id, criterion_id, claim, policy_clause, status, document_id, quote, start_char, stance, support, notes`
 
-  Only the first three are filled in. A criterion with more than one span gets one row per span, with its status repeated.
+  Only the first four are filled in. `claim` is the leaf's claim, which the status answers (guide §3). `policy_clause` is the policy text it comes from, shown for reference: a clause can be worded the other way round, like C15's "...is not considered medically necessary when...". A criterion with more than one span gets one row per span, with its status repeated.
 
 **Blindness (labeling guide §2).** A sheet never contains a manifest, a planted span, a template ID, an injection or an intended status, and its case files carry none either. A test checks the exported text for every such field name.
 

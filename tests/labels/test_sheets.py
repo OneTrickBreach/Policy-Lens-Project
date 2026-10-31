@@ -20,13 +20,13 @@ def _filled(labels=None, *, with_start=False) -> str:
     buf = io.StringIO()
     w = csv.writer(buf, lineterminator="\n")
     w.writerow(sheets.COLUMNS)
-    text = {leaf.id: leaf.text for leaf in fx.TREE.leaves()}
+    text = {leaf.id: (leaf.claim, leaf.text) for leaf in fx.TREE.leaves()}
     for lab in labels:
         if not lab.evidence:
-            w.writerow([lab.case_id, lab.criterion_id, text[lab.criterion_id], lab.status,
+            w.writerow([lab.case_id, lab.criterion_id, *text[lab.criterion_id], lab.status,
                         "", "", "", "", "", lab.notes])  # fmt: skip
         for e in lab.evidence:
-            w.writerow([lab.case_id, lab.criterion_id, text[lab.criterion_id], lab.status,
+            w.writerow([lab.case_id, lab.criterion_id, *text[lab.criterion_id], lab.status,
                         e.span.document_id, e.span.quote,
                         e.span.start_char if with_start else "", e.stance, e.support,
                         lab.notes or ("conflicting records" if lab.status == "NEEDS_JUDGMENT"
@@ -67,6 +67,10 @@ def test_export_is_blind_and_complete(tmp_path):
     rows = list(csv.DictReader(io.StringIO((tmp_path / f"{case.case_id}.csv").read_text("utf-8"))))
     assert [r["criterion_id"] for r in rows] == [leaf.id for leaf in fx.TREE.leaves()]
     assert all(r["status"] == "" for r in rows)
+    # The status answers the claim; the policy clause sits beside it for reference.
+    assert [(r["claim"], r["policy_clause"]) for r in rows] == [
+        (leaf.claim, leaf.text) for leaf in fx.TREE.leaves()
+    ]
 
 
 def _edit(text, row, **changes):

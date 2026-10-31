@@ -22,7 +22,8 @@ from policylens.schemas import (
 )
 from policylens.verify.span import check_label
 
-COLUMNS = ("case_id", "criterion_id", "criterion_text", "status", "document_id", "quote",
+# The claim is what a status answers; the policy clause it comes from sits beside it.
+COLUMNS = ("case_id", "criterion_id", "claim", "policy_clause", "status", "document_id", "quote",
            "start_char", "stance", "support", "notes")  # fmt: skip
 STATUSES = ("MET", "NOT_MET", "NOT_DOCUMENTED", "NEEDS_JUDGMENT")
 STANCES = ("SUPPORTS", "REFUTES")
@@ -52,7 +53,7 @@ def blank_sheet(case: PARequest, tree: CriteriaTree) -> str:
     w = csv.writer(buf, lineterminator="\n")
     w.writerow(COLUMNS)
     for leaf in tree.leaves():
-        w.writerow([case.case_id, leaf.id, leaf.text, "", "", "", "", "", "", ""])
+        w.writerow([case.case_id, leaf.id, leaf.claim, leaf.text, "", "", "", "", "", "", ""])
     return buf.getvalue()
 
 

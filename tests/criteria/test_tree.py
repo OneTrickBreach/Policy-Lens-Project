@@ -66,6 +66,9 @@ SOURCE_V0 = json.loads(tree.SOURCE_PATH.read_text(encoding="utf-8"))
 V0 = tree.load_tree()
 RED_FLAGS_V0 = json.loads(tree.RED_FLAGS_PATH.read_text(encoding="utf-8"))
 DRAFT_MD = (CRITERIA_DIR / "draft.md").read_text(encoding="utf-8")
+# draft.md describes the newest list, where sign-off changes land (A7.1). v0 stays pinned by
+# its committed tree and `tree --check`.
+STEWARD_SOURCE = json.loads(tree.paths("v1")[0].read_text(encoding="utf-8"))
 
 
 def _walk(src):
@@ -111,9 +114,9 @@ def test_the_source_agrees_with_the_steward_list():
     # draft.md is what the steward checked; the JSON must not drift from it, node by node:
     # operator, place in the tree, clause, type, claim and red-flag mark, each in its own block.
     sections = _sections(DRAFT_MD)
-    parents = dict(_parents(SOURCE_V0["root"]))
+    parents = dict(_parents(STEWARD_SOURCE["root"]))
     assert list(sections) == list(parents)  # the same nodes, in the same order
-    for s in _walk(SOURCE_V0["root"]):
+    for s in _walk(STEWARD_SOURCE["root"]):
         sec = sections[s["id"]]
         assert f"**Operator:** {s['operator']}\n" in sec, s["id"]
         clause = s["clause"]
@@ -131,7 +134,8 @@ def test_the_source_agrees_with_the_steward_list():
             kids = ", ".join(c["id"] for c in s["children"])
             assert f"**Children:** {kids}\n" in sec, s["id"]
     listed = re.search(r"## Red-flag leaves\n\n(.+)\n", DRAFT_MD).group(1)
-    assert re.findall(r"`([^`]+)`", listed) == RED_FLAGS_V0["red_flags"]
+    marked = [s["id"] for s in _walk(STEWARD_SOURCE["root"]) if s.get("red_flag")]
+    assert re.findall(r"`([^`]+)`", listed) == marked
 
 
 def test_v0_offsets_agree_with_each_other():

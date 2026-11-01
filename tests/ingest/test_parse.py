@@ -76,6 +76,12 @@ def test_lines_point_back_to_the_page():
         (PAGE.replace('id="lblSummaryOfEvidence"', 'id="lblCoverageIndication"'), "twice"),
         (PAGE.replace('<span id="lblCoverageIndication">', '<div id="lblCoverageIndication">'),
          "not a <span>"),
+        # A kept section's ID inside another section (Track B's review of A6.1):
+        (PAGE.replace('<span class="x">', '<span id="lblCoverageIndication">'),
+         "lblCoverageIndication opens inside section lblAssociatedInformation"),
+        (PAGE.replace("<strong>four weeks</strong>",
+                      '<b id="lblAssociatedInformation">four weeks</b>'),
+         "lblAssociatedInformation opens inside section lblCoverageIndication"),
     ],
 )  # fmt: skip
 def test_malformed_pages_are_refused(page, message):

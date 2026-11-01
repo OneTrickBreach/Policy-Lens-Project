@@ -11,6 +11,11 @@
 | `criteria_tree.v0.json` | The `CriteriaTree`, built from the source against the pinned policy. Committed. |
 | `red_flags.v0.json` | `{"tree_version": "v0", "red_flags": [leaf IDs]}`. The tree schema can't mark red flags yet (D-021), so every run takes this file. |
 | `drafts/` | The LLM's drafts and their comparison with v0, for the A7.1 sign-off. Not used by any run. |
+| `tree_source.v1.json` | The list for v1. It starts as v0's; changes from the sign-off go here and into `draft.md`, which a test keeps in step with it. |
+| `signoffs.v1.json` | The steward's sign-offs and rejections, each with a fingerprint of the node it covers (D-032). |
+| `criteria_tree.v1.json`, `red_flags.v1.json` | Written only by the freeze: v1 with one `NodeSignoff` per node. Never edited. |
+| `frozen.json` | Per frozen version: `tree_sha256`, red flags, policy document ID and date. |
+| `rubric.v1.md` | The labeling rubric for every leaf of v1 (D-020): drafted by Track A, agreed by Tracks B and C. It is merged into `docs/labeling-guide.md` §6. |
 
 ## Building the tree (`criteria/tree.py`)
 
@@ -55,6 +60,44 @@ uv run python -m policylens.criteria.extract --samples 3 --sample-offset 3   # c
 - **Not card F1's experiment.** These drafts (samples 0–2) are input for the steward's sign-off. Card F1 (Week 9) runs `--samples 3 --sample-offset 3`: new samples 3–5 with new seeds and new cache keys, judged shuffled and anonymized. Its judges have now seen these drafts, a limitation D-030 records.
 - **Validation runs** place clauses in the validation text the model saw, so "exactly once" means once there.
 
+## Sign-off and freeze (A7.1, `criteria/verify_cli.py`, D-032)
+
+```bash
+uv run python -m policylens.criteria.verify_cli sign       # the steward's session; resumable
+uv run python -m policylens.criteria.verify_cli status     # signed, changed since, rejected
+uv run python -m policylens.criteria.verify_cli coverage   # PLAN.md §9.1 and draft.md's table
+uv run python -m policylens.criteria.verify_cli freeze     # write v1 and record its hash
+uv run python -m policylens.criteria.verify_cli check      # v1 is still what was frozen
+```
+
+- **The session.**
+  - **What each node shows.** Its clause marked `[[ ]]` in place in the policy, with the end of the line before and the start of the line after. Then its operator and children, or its type, claim and red-flag mark. For a leaf, it also shows Nemotron's closest leaf in each readable draft (at least 50% overlap, as in the comparison).
+  - **The answers.** `y` signs it off, with an optional note. `n` rejects it, with a reason. `s` skips it, and `q` stops.
+  - **Progress is never lost.** Each complete answer is saved at once. Stopping, by `q`, closed input or Ctrl-C, loses nothing, and a half-given answer leaves the previous one in place. A rerun shows only the nodes that aren't signed off as they stand. `--redo` shows every node.
+- **What a sign-off covers.**
+  - It is a fingerprint of the node as shown: ID, operator, span (document ID, offsets, quote), type, claim, red-flag mark and children's IDs.
+  - Changing any of them voids the sign-off, and the node comes up again. New policy text voids every sign-off.
+  - `verified_by` is a role, "policy steward", not a name.
+- **Coverage.**
+  - **PLAN.md §9.1's rule.** At least one approval path is made only of `OBJECTIVE` and `TEMPORAL` leaves. The check lists those paths.
+  - **The coverage table.** Each row of `draft.md`'s table runs through Track C's `decide.status_outcome`. The rows live in the code (`SCENARIOS`). A test keeps each row's changed statuses (the table's "Leaves that differ" column), outcome and requested leaves equal to the table.
+- **The freeze.**
+  - **When it runs.** Last: after the rubric is written (D-020) and Tracks B and C have reviewed the v1 source and its sign-offs.
+  - It is refused unless every node is signed off as it now stands, stage 1 passes and coverage passes.
+  - It writes `criteria_tree.v1.json` with one `NodeSignoff` per node, and `red_flags.v1.json`.
+  - It records the version in `frozen.json`. `tree_sha256` is `decide.tree_sha256`, the hash every run puts in its `Provenance`. The steward also writes it into the ADR that records the freeze.
+  - **Refreezing.** Freezing the same content again keeps the record. Different content under the same version is refused, including changed red flags: a change is v2, with an ADR. `sign` refuses a frozen version.
+- **Checks.**
+  - `check` rebuilds v1 from its source and sign-offs, and compares the bytes. It needs the pinned page, and it reports a rebuild that is refused instead of crashing.
+  - **CI tests.** They fail if:
+    - a tree file past v0 has no entry in `frozen.json`;
+    - a frozen tree no longer hashes to its entry;
+    - its red flags or its sign-off record have changed;
+    - a node lacks a sign-off;
+    - a frozen hash isn't written in an ADR.
+
+    Editing all of those files in one commit would still pass. It would show in review.
+
 ## Tests
 
 - **`tree.py`:**
@@ -71,3 +114,10 @@ uv run python -m policylens.criteria.extract --samples 3 --sample-offset 3   # c
   - a malformed tree, two JSON objects, a missing type, and an answer cut off mid-way;
   - the raw answer kept;
   - the comparison's flags.
+- **`verify_cli.py`,** on the fixture policy with scripted answers:
+  - a full session, a resumed one, `--redo`, closed input, and a rejection that needs a reason;
+  - a changed claim, type, clause, red-flag mark, operator, child order or policy text voids exactly the sign-offs it should, and blocks the freeze;
+  - the coverage rule, the committed v0 passing every row of the table, and the table equal to `SCENARIOS` (a changed status in the table is caught);
+  - the freeze: every sign-off attached in node order, the recorded hash, a refreeze, and a change refused, including a red-flag change alone;
+  - `check_frozen` catching an edited claim, an edited span, changed red flags, an edited or missing sign-off record, a missing sign-off, or a tree with no `frozen.json` entry;
+  - the command line end to end: `sign` refused once frozen, and `check` reporting a refused rebuild.

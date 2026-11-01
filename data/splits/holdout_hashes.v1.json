@@ -1,0 +1,8 @@
+{
+  "files": {
+    "data/cases/holdout/generation.jsonl": "0d4f7b17e6120ef632ddbf6848e80bc13a61fbd09be0a3981f4daf2c5f94842b",
+    "data/cases/holdout/holdout.jsonl": "bc9a2fe64051249526aff0e61b193b1e21b6da6d075f6d0f22c28fc1dcf0e0b4",
+    "data/cases/holdout/manifests.jsonl": "6b0b1ec467eb40ee2625ba3fb9dfc4e95318c478a39903090a50b10c8e0dbaa4",
+    "data/gold/silver_holdout.jsonl": "62b4e764c9dacf061823e3f9e61c79219bb6120c2359c316d6dbcbed6e51f49a"
+  }
+}

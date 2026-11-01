@@ -144,3 +144,20 @@ def test_an_unblinded_annotators_pairs_and_entries_are_flagged():
               "settle": ag.to_settle(labels, ["tc"]), "unblinded": ["tc"]}  # fmt: skip
     text = ag.summary(report)
     assert "ta/tc* (6, 0.0)" in text and "D-033" in text and "blind mean kappa" in text
+
+
+def test_read_labels_refuses_guarded_paths_whatever_their_name(tmp_path, monkeypatch):
+    # D-008: by name, by being one of config's guarded files, or by sitting in the guarded
+    # directory. Paths are redirected to tmp_path; no real holdout file is touched.
+    from policylens import config
+    from policylens.labels import agreement as ag
+
+    gold, cases_dir = tmp_path / "g" / "renamed.jsonl", tmp_path / "hold"
+    monkeypatch.setattr(config, "GOLD_HOLDOUT", gold)
+    monkeypatch.setattr(config, "CASES_HOLDOUT_DIR", cases_dir)
+    for path in (tmp_path / "my_holdout.jsonl", gold, cases_dir / "any.jsonl"):
+        with pytest.raises(SystemExit, match="never read"):
+            ag.read_labels(path)
+    ok = tmp_path / "dev.jsonl"
+    ok.write_text("")
+    assert ag.read_labels(ok) == []

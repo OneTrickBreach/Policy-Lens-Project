@@ -177,3 +177,17 @@ def test_merge_keeps_each_annotator(tmp_path):
     lines = out.read_text(encoding="utf-8").splitlines()
     assert len(lines) == 2 * len(fx.gold())
     assert lines == sorted(lines, key=lambda x: x.split('"case_id":"')[1][:20])  # stable order
+
+
+def test_a_red_flag_leaf_may_keep_a_screen_beside_the_present_item():
+    # rubric v1, "A present item and a screen": MET, and the screen stays REFUTES/ENTAILED
+    case = fx.cases()[0]
+    doc = case.documents[0]
+    words = doc.text.split(".")[0] + "."
+    sup = sheets.LabeledSpan(span=doc.span(0, len(words)), stance="SUPPORTS", support="ENTAILED")
+    ref = sheets.LabeledSpan(span=doc.span(0, len(words)), stance="REFUTES", support="ENTAILED")
+    assert sheets._status_rules("MET", [sup, ref], red_flag=True) is None
+    assert "except on a red-flag leaf" in sheets._status_rules("MET", [sup, ref])
+    assert sheets._status_rules("MET", [ref], red_flag=True) is not None  # still needs support
+    assert sheets.red_flags_for(fx.TREE.model_copy(update={"tree_version": "v1"})) == [
+        "C4.rf_trauma", "C5.rf_cancer_infection", "C6.rf_neurologic"]  # fmt: skip

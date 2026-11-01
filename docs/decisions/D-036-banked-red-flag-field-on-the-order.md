@@ -15,7 +15,7 @@
 - **The field comes back** as a whole-list denial on the order: "Red flags: none identified on history and exam.", "Screen for serious spinal pathology: negative." and so on.
 - **Banked (condition 1).** It is dealt into banks A and B like every other order line.
 - **Varied within each bank (condition 1).** Within each bank, half the wordings are built on "red flag" and half aren't, dealt separately, so each bank has both kinds.
-- **The same carry (condition 2).** It goes on the same cases as Oct 30–31: 130 of the 280 dev cases, 94 of the 200 silver. The same seeded draw is used (`rf_screen`, 70% of eligible cases).
+- **The same carry (condition 2).** It goes on the same cases as Oct 30–31: 94 of the 200 silver dev cases. The same seeded draw is used (`rf_screen`, 70% of eligible cases).
 - **Only where no red flag is planned (condition 3).** That means a case with no red flag whose plan screens for red flags in the notes (RF `NOT_MET`). It never contradicts a note, and a case planned silent stays silent.
 - **What it is in the records.** An `RF` span, `REFUTING`, `NONE`, item `RF-screen`. The RF concept status is unchanged.
 

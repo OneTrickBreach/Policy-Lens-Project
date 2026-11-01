@@ -50,7 +50,7 @@ Two generator concepts are added beside `RF`, `CONS`, `TX`, `ORD` and `EXAM`. Th
   - Every wording denies the whole screen, so under rubric v1 (Q18, "or the order's red-flag field") it refutes every red-flag leaf.
 - **Where.**
   - **Eligible cases:** only a case with no red flag whose plan has RF `NOT_MET`, meaning its notes screen for red flags.
-  - **The draw:** of those, the seeded `screen_draw` picks about `SCREEN_RATE` (70%). It is the same draw as Oct 30–31, so the same cases carry it: 130 of 280 dev cases, 94 of the 200 silver ones.
+  - **The draw:** of those, the seeded `screen_draw` picks about `SCREEN_RATE` (70%). It is the same draw as Oct 30–31, so the same cases carry it: 94 of the 200 silver dev cases.
   - **Excluded:** a case planned silent on red flags stays silent, and a red-flag case never gets the field.
 - **Position.** After the clinical question, in every field order (`LINE_ORDERS`), on its own line in a form and inside the paragraph in prose.
 - **In the record.** It is an `RF` span: `REFUTING`, `NONE`, item `RF-screen`. The record sets `order_screened`. The RF concept status is unchanged.
@@ -92,8 +92,8 @@ uv run python -m policylens.data.notes.order --partition validation   # train, d
   - every span's quote matches its text and passes stage 1.
 
   If any case fails, nothing is written, and the command names the failed checks with counts only.
-- **Oct 31 dev rebuild (G1):** 280 orders, 43 with an omitted line, 78 in prose. All checks passed. Every note, record document, status and omission is identical to the files before it. The 130 `RF-screen` spans are gone, and no dev-test order carries a bank-A wording.
-- **Nov 1 dev rebuild (D-036):** the red-flag field is back on the same 130 cases as before G1 (94 silver).
+- **Oct 31 dev rebuild (G1):** all 280 orders; among the 200 silver cases, 32 with an omitted line and 59 in prose. All checks passed. Every note, record document, status and omission is identical to the files before it. Every `RF-screen` span is gone, and no dev-test order carries a bank-A wording.
+- **Nov 1 dev rebuild (D-036):** the red-flag field is back on exactly the cases that carried it before G1 (94 of the 200 silver cases).
   - **Wording:** 71 wordings without "red flag" and 59 with it, each from its case's own bank.
   - **Checks:** they all passed again. Every note, record document, status and omission is unchanged.
 

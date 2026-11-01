@@ -74,6 +74,13 @@ GROUP_WORDS = {  # what puts a partial denial on a group's leaf
     "neurologic": r"saddle|bladder|bowel|incontinen|retention|urin|neuro|weak|numb|sensat|"
     r"sensory|strength|reflex|sphincter|perine|perianal|tingl|paresth|foot drop|nerve root",
 }
+# v1: what a SUPPORTING quote must name to settle its group's leaf on its own (rubric v1, rule 1).
+# Trauma needs the trauma itself, not a bone risk alone (Q7); a cauda equina condition settles C6.
+SETTLE_WORDS = {
+    "trauma": r"trauma|\bfall\b|\bfell\b|fractur|injur|accident|collision",
+    "cancer_infection": GROUP_WORDS["cancer_infection"],
+    "neurologic": GROUP_WORDS["neurologic"] + r"|cauda|equina",
+}
 NEURO_FLAGS = {"neuro_deficit", "cauda_equina"}  # C9: a deficit the record codes as a finding
 
 
@@ -103,7 +110,7 @@ def _rule(cid: str, entry, problems: list[str]) -> Rule | None:
         problems.append(f"{cid}: unknown rule {r.rule!r}")
     if r.rule in RED_FLAG_RULES and (not r.red_flags or r.group not in GROUP_WORDS):
         problems.append(f"{cid}: a {r.rule} names its red_flags and its group")
-    if not set(r.doubtful) <= set(r.red_flags):
+    if r.rule in RED_FLAG_RULES and not set(r.doubtful) <= set(r.red_flags):
         problems.append(f"{cid}: doubtful flags must be among its red_flags")
     return r
 
@@ -146,8 +153,9 @@ def load_templates(obj: Mapping) -> dict[str, str]:
 class LeafPlan:
     status: str  # the leaf's intended status
     planted: list[dict]  # generation-record spans, with the role they have for this leaf
-    # Quotes that name the leaf without settling it: NOT_ENTAILED, with their "stance"
-    # (REFUTES unless given; v0's partial denials, v1's coded weakness beside an exam result).
+    # Quotes kept out of the manifest, with their "stance" (REFUTES unless given) and "support"
+    # (NOT_ENTAILED unless given): v0's partial denials, v1's quotes that name a flag without
+    # settling it, and v1's screens beside a present flag (REFUTES/ENTAILED).
     unsettled: list[dict] = field(default_factory=list)
     doubtful: bool = False  # a doubtful red flag: NEEDS_JUDGMENT, its quotes NOT_ENTAILED
 
@@ -170,6 +178,7 @@ def _red_flag_screen(record: Mapping, cid: str, r: Rule, templates: Mapping[str,
     the record only codes, with no side, grade or course, is doubtful."""
     flags = set(record["facts"]["red_flags"])
     words = re.compile(GROUP_WORDS[r.group], re.I)
+    settles = re.compile(SETTLE_WORDS[r.group], re.I)
     mine = flags & set(r.red_flags)
     planted, unsettled = [], []
     for p in _of(record, "RF"):
@@ -180,10 +189,13 @@ def _red_flag_screen(record: Mapping, cid: str, r: Rule, templates: Mapping[str,
             if templates[t] == cid:
                 planted.append(_with(p, "NEAR_MISS"))
             continue
-        if p["role"] == "SUPPORTING":
-            if mine and (flags <= set(r.red_flags) or words.search(p["quote"])
-                         or p["item"] == "RF-exam"):  # fmt: skip
+        if p["role"] == "SUPPORTING" and mine:
+            if (p["item"] == "RF-exam" or p["injection"] == "CONTRADICTION"
+                    or settles.search(p["quote"])):  # fmt: skip
                 planted.append(p)
+            elif flags <= set(r.red_flags) or words.search(p["quote"]):
+                # names the flag without settling it alone, e.g. a bone risk with no trauma
+                unsettled.append(dict(p, stance="SUPPORTS"))
         elif p["role"] == "REFUTING":
             screen = (
                 p["item"] == "RF-screen"
@@ -192,11 +204,14 @@ def _red_flag_screen(record: Mapping, cid: str, r: Rule, templates: Mapping[str,
             )
             if screen and mine:
                 # A screen naming other items beside a present one: the present item settles
-                # the leaf (rubric v1). The manifest keeps MET clean, so the screen is quoted
-                # REFUTES/NOT_ENTAILED here.
-                unsettled.append(p)
+                # the leaf, and the screen stays REFUTES/ENTAILED (rubric v1, "A present item
+                # and a screen"). It stays out of the manifest, whose MET has no REFUTING span.
+                unsettled.append(dict(p, support="ENTAILED"))
             elif screen:
                 planted.append(p)
+    if mine and not any(p["role"] == "SUPPORTING" for p in planted):
+        raise SilverError([f"{record['case_id']} {cid}: a flag of the leaf, but no quote "
+                           f"settles it"])  # fmt: skip
     if mine:
         if r.doubtful and mine <= set(r.doubtful) and not _clash(planted):
             exam = [p for p in planted if p["item"] == "RF-exam"]
@@ -225,14 +240,25 @@ def _conservative_trial(record: Mapping) -> LeafPlan:
     return LeafPlan(st, spans)
 
 
-def _presumed_purpose(record: Mapping) -> LeafPlan:
+def _presumed_purpose(record: Mapping, r: Rule) -> LeafPlan:
     """Rubric v1's C15 (Q15): without a red flag the MRI is presumed to evaluate disc disease,
     and nothing is cited for that half, so C15 turns on TX. A documented red-flag condition is
-    another purpose: MET, citing it."""
+    another purpose: MET, citing it. A doubtful flag (`doubtful`, a coded weakness alone) isn't
+    a documented condition: unless TX settles C15, it is doubtful too, so NEEDS_JUDGMENT and
+    the case goes to the nurse (D-021)."""
     tx = _of(record, "TX")
-    if record["facts"]["red_flags"] and not _clash(tx):
+    flags = set(record["facts"]["red_flags"])
+    if flags and not _clash(tx):
         rf = [p for p in _of(record, "RF") if p["role"] == "SUPPORTING"]
-        return LeafPlan("MET", rf + [p for p in tx if p["role"] == "NEAR_MISS"])
+        near = [p for p in tx if p["role"] == "NEAR_MISS"]
+        if flags <= set(r.doubtful):
+            exam = [p for p in rf if p["item"] == "RF-exam"]
+            if exam:
+                return LeafPlan("MET", exam + near)
+            if record["status"]["TX"] == "MET":
+                return LeafPlan("MET", tx)
+            return LeafPlan("MET", rf + near, doubtful=True)
+        return LeafPlan("MET", rf + near)
     return LeafPlan(record["status"]["TX"], tx)
 
 
@@ -244,7 +270,7 @@ def leaf_plan(record: Mapping, cid: str, r: Rule, templates: Mapping[str, str]) 
     if r.rule == "conservative_trial":
         return _conservative_trial(record)
     if r.rule == "presumed_purpose":
-        return _presumed_purpose(record)
+        return _presumed_purpose(record, r)
     if r.rule is None:
         return LeafPlan(status[r.concept], _of(record, r.concept))
     if r.rule == "none":
@@ -412,12 +438,11 @@ def silver_labels(m: InjectionManifest, tree: CriteriaTree, case: PARequest, lab
             seen.add(key)
             evidence.append(LabeledSpan(span=p.span, stance=stance, support=support))
         for p in unsettled.get(c.criterion_id, ()):
-            stance = p.get("stance", "REFUTES")
+            stance, support = p.get("stance", "REFUTES"), p.get("support", "NOT_ENTAILED")
             key = (p["document_id"], p["start_char"], p["end_char"], stance)
             if key not in seen:
                 seen.add(key)
-                evidence.append(LabeledSpan(span=_span(p), stance=stance,
-                                            support="NOT_ENTAILED"))  # fmt: skip
+                evidence.append(LabeledSpan(span=_span(p), stance=stance, support=support))
         judged = rule(c, tree.node(c.criterion_id)) or c.criterion_id in doubtful
         status = "NEEDS_JUDGMENT" if judged else c.intended_status
         label = GoldLabel(case_id=m.case_id, criterion_id=c.criterion_id, status=status,
@@ -473,6 +498,31 @@ def _records(path: Path) -> list[dict]:
     return [json.loads(x) for x in path.read_text(encoding="utf-8").splitlines() if x]
 
 
+def holdout_silver(tree: CriteriaTree, leaf_map: Mapping[str, Rule], templates: Mapping[str, str],
+                   fallback: date | None, *, records: Path, cases: Path, manifests: Path,
+                   out: Path, environ=os.environ, say=print) -> None:  # fmt: skip
+    """The holdout's manifests and silver labels, by a person in their own terminal (D-031).
+    It prints counts only: a refusal says how many problems there were, never a case ID, a
+    leaf, a status or text, because the person running it later labels holdout cases blind."""
+    if environ.get("CLAUDECODE"):
+        raise SystemExit("holdout silver labels are written outside Claude Code (D-031)")
+    try:
+        ms, labels = build(_records(records), case_io.read_cases(cases), tree, leaf_map,
+                           fallback, templates)  # fmt: skip
+    except SilverError as e:
+        raise SystemExit(
+            f"holdout silver stopped, nothing written: {len(e.problems)} problems "
+            f"(not shown, so the holdout stays blind; tell Track B)"
+        ) from None
+    except Exception as e:  # anything else is named by its type alone
+        raise SystemExit(
+            f"holdout silver stopped, nothing written ({type(e).__name__}); tell Track B"
+        ) from None
+    write_jsonl(manifests, ms, lambda m: m.case_id)
+    write_jsonl(out, labels, lambda x: (x.case_id, x.criterion_id))
+    say(f"holdout: {len(ms)} manifests, {len(labels)} silver labels")
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--tree", type=Path, required=True)
@@ -490,15 +540,11 @@ def main() -> None:
     leaf_map, templates = load_map(map_obj, tree), load_templates(map_obj)
     try:
         if a.partition == "holdout":
-            if os.environ.get("CLAUDECODE"):  # D-031: a person runs this, in their own terminal
-                raise SystemExit("holdout silver labels are written outside Claude Code")
             hold = config.CASES_HOLDOUT_DIR
-            ms, labels = build(_records(hold / "generation.jsonl"),
-                               case_io.read_cases(case_io.holdout_path()), tree, leaf_map,
-                               a.generated_on, templates)  # fmt: skip
-            write_jsonl(hold / "manifests.jsonl", ms, lambda m: m.case_id)
-            write_jsonl(config.SILVER_HOLDOUT, labels, lambda x: (x.case_id, x.criterion_id))
-            print(f"holdout: {len(ms)} manifests, {len(labels)} silver labels")
+            holdout_silver(tree, leaf_map, templates, a.generated_on,
+                           records=hold / "generation.jsonl", cases=case_io.holdout_path(),
+                           manifests=hold / "manifests.jsonl",
+                           out=config.SILVER_HOLDOUT)  # fmt: skip
             return
         all_labels = []
         for p in DEV_PARTITIONS:

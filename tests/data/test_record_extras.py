@@ -139,8 +139,8 @@ def test_the_rebuild_adds_the_exam_result_after_the_record_and_is_idempotent(mon
 
 
 def test_the_committed_dev_records_carry_the_extras():
-    # 9 of the 14 dev neuro-deficit cases got the exam result on Nov 1, and every case under
-    # four weeks cites its onset
+    # exam results only on neuro-deficit cases, in the form Track A confirmed, and onset
+    # citations only on cases whose care is planned NOT_MET (counts stay out: gold is blind)
     from policylens.data.notes import generate as g
 
     exam = onset = neuro = 0
@@ -150,6 +150,8 @@ def test_the_committed_dev_records_carry_the_extras():
             neuro += "neuro_deficit" in r["facts"]["red_flags"]
             exam += "RF-exam" in items
             onset += "CONS-onset" in items
+            assert "RF-exam" not in items or "neuro_deficit" in r["facts"]["red_flags"]
+            assert "CONS-onset" not in items or r["status"]["CONS"] == "NOT_MET"
             if "RF-exam" in items:
                 q = next(x["quote"] for x in r["planted"] if x["item"] == "RF-exam")
                 assert re.fullmatch(
@@ -157,5 +159,17 @@ def test_the_committed_dev_records_carry_the_extras():
                     r"[34]/5, worse than at the previous visit\.",
                     q,
                 )
-    assert (neuro, exam) == (14, 9) and onset == 111
+    assert 0 < exam <= neuro and onset > 0
     assert rx.COURSE == "worse than at the previous visit"  # as Track A confirmed
+
+
+@pytest.mark.parametrize(("note", "side"), [
+    ("He has weakness in the left leg.", "left lower limb"),
+    ("Right ankle dorsiflexion strength is reduced.", "right lower limb"),
+    ("Weakness of the left and right legs.", "both lower limbs"),
+    ("Pain radiates down the left leg. He notes some weakness.", None),  # side of pain only
+])  # fmt: skip
+def test_the_exam_side_follows_the_side_the_notes_give_the_weakness(note, side):
+    [cid] = _ids(lambda c: True)
+    got = rx.exam_side(cid, note)
+    assert got == side if side else got in rx.SIDES

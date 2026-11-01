@@ -159,7 +159,7 @@ def seal(plan: Mapping, handle: str, sheet_dir: Path, cases: Sequence[PARequest]
         if not any(r.get("status", "").strip() for r in csv.DictReader(io.StringIO(text))):
             continue
         try:
-            labels += sheets.import_sheet(text, cases, tree, handle, on)
+            labels += sheets.import_sheet(text, cases, tree, handle, on, sheets.red_flags_for(tree))
         except sheets.SheetError as e:
             problems += [f"{path.name}: {x}" for x in e.problems]
     if problems:

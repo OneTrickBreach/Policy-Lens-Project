@@ -9,10 +9,11 @@ import csv
 import io
 import json
 from collections import defaultdict
-from collections.abc import Sequence
+from collections.abc import Collection, Sequence
 from datetime import date
 from pathlib import Path
 
+from policylens.config import CRITERIA_DIR
 from policylens.schemas import (
     CriteriaTree,
     CriterionType,
@@ -107,11 +108,15 @@ def _span(case: PARequest, document_id: str, quote: str, start: str, where: str,
     return doc.span(s, s + len(quote))
 
 
-def _status_rules(status: str, spans: list[LabeledSpan]) -> str | None:
+def _status_rules(status: str, spans: list[LabeledSpan], red_flag: bool = False) -> str | None:
+    """The guide's §3 evidence rules. One exception, on a red-flag leaf only (rubric v1, "A
+    present item and a screen"): a screen naming other items stays REFUTES/ENTAILED beside the
+    present item that makes the leaf MET."""
     entailed = {(e.stance, e.support) for e in spans if e.support == "ENTAILED"}
     sup, ref = ("SUPPORTS", "ENTAILED") in entailed, ("REFUTES", "ENTAILED") in entailed
-    if status == "MET" and (not sup or ref):
-        return "MET needs a SUPPORTS/ENTAILED span and no REFUTES/ENTAILED span"
+    if status == "MET" and (not sup or (ref and not red_flag)):
+        return ("MET needs a SUPPORTS/ENTAILED span and, except on a red-flag leaf, no "
+                "REFUTES/ENTAILED span")  # fmt: skip
     if status == "NOT_MET" and (not ref or sup):
         return "NOT_MET needs a REFUTES/ENTAILED span and no SUPPORTS/ENTAILED span"
     if status == "NOT_DOCUMENTED" and entailed:
@@ -120,8 +125,9 @@ def _status_rules(status: str, spans: list[LabeledSpan]) -> str | None:
 
 
 def import_sheet(text: str, cases: Sequence[PARequest], tree: CriteriaTree, annotator: str,
-                 labeled_on: date) -> list[GoldLabel]:  # fmt: skip
-    """The sheet's labels, or SheetError listing every problem with its row number."""
+                 labeled_on: date, red_flags: Collection[str] = ()) -> list[GoldLabel]:  # fmt: skip
+    """The sheet's labels, or SheetError listing every problem with its row number. `red_flags`
+    is the tree's red-flag leaves (`red_flags_for`)."""
     if not annotator or len(annotator) > 16 or " " in annotator:
         raise SheetError([f"annotator {annotator!r}: use a short team handle, not a name"])
     by_case = {c.case_id: c for c in cases}
@@ -176,7 +182,7 @@ def import_sheet(text: str, cases: Sequence[PARequest], tree: CriteriaTree, anno
             span = _span(case, doc_id, quote, r.get("start_char", ""), where, problems)
             if span is not None:
                 spans.append(LabeledSpan(span=span, stance=stance, support=support))
-        if (rule := _status_rules(status, spans)) is not None:
+        if (rule := _status_rules(status, spans, crit in red_flags)) is not None:
             problems.append(f"{where0}: {cid}/{crit}: {rule}")
             continue
         if status == "NEEDS_JUDGMENT" and leaf.type not in ALWAYS_JUDGMENT and not notes:
@@ -198,6 +204,14 @@ def import_sheet(text: str, cases: Sequence[PARequest], tree: CriteriaTree, anno
     if problems:
         raise SheetError(problems)
     return labels
+
+
+def red_flags_for(tree: CriteriaTree, criteria_dir: Path = CRITERIA_DIR) -> list[str]:
+    """The tree's red-flag leaves, from `red_flags.<version>.json`; none if there's no file."""
+    path = criteria_dir / f"red_flags.{tree.tree_version}.json"
+    if not path.exists():
+        return []
+    return list(json.loads(path.read_text(encoding="utf-8"))["red_flags"])
 
 
 def merge(path: Path, labels: Sequence[GoldLabel]) -> Path:
@@ -251,7 +265,7 @@ def main() -> None:
     else:
         try:
             labels = import_sheet(a.sheet.read_text(encoding="utf-8"), cases, tree, a.annotator,
-                                  a.labeled_on)  # fmt: skip
+                                  a.labeled_on, red_flags_for(tree))  # fmt: skip
         except SheetError as e:
             raise SystemExit("sheet refused:\n" + str(e)) from e
         print(merge(a.out, labels), f"{len(labels)} labels")

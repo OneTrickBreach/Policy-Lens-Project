@@ -14,6 +14,7 @@ from collections import defaultdict
 from collections.abc import Collection, Sequence
 from pathlib import Path
 
+from policylens import config
 from policylens.schemas import CriteriaTree, GoldLabel
 
 THRESHOLD = 0.70  # PLAN.md §9.5: below this, the criterion's rubric is rewritten
@@ -124,7 +125,12 @@ def to_settle(labels: Sequence[GoldLabel], unblinded: Collection[str] = ()) -> d
 
 
 def read_labels(path: Path) -> list[GoldLabel]:
-    if "holdout" in path.name.lower():
+    """Dev labels only: a holdout file is refused by its name, by being one of config's guarded
+    paths, or by sitting in the guarded case directory (D-008)."""
+    p = path.resolve()
+    guarded = {config.GOLD_HOLDOUT.resolve(), config.SILVER_HOLDOUT.resolve()}
+    if ("holdout" in p.name.lower() or p in guarded
+            or config.CASES_HOLDOUT_DIR.resolve() in p.parents):  # fmt: skip
         raise SystemExit("holdout labels are never read from here (D-008)")
     return [GoldLabel.model_validate_json(x)
             for x in path.read_text(encoding="utf-8").splitlines() if x]  # fmt: skip

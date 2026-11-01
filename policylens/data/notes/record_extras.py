@@ -26,6 +26,7 @@ COURSE = "worse than at the previous visit"
 # A note that speaks of both legs makes the exam bilateral, so the record never contradicts it.
 BOTH_LEGS = re.compile(r"\b(both|bilateral(ly)?)\b[^.\n]*\b(legs?|lower (limbs?|extremit))|"
                        r"\blower (extremities|limbs)\b|\blegs\b", re.I)  # fmt: skip
+WEAKNESS = re.compile(r"weak|strength|paresis|foot drop", re.I)
 EPISODE = re.compile(r"Condition: (Low back pain|Sciatica)\b")
 FOUR_WEEKS = 28  # days
 
@@ -52,11 +53,28 @@ def exam_draw(case_id: str) -> bool:
     return _h(case_id, "weakness_exam") / 2**256 < QUALIFY_RATE
 
 
+def exam_side(case_id: str, notes_text: str) -> str:
+    """The side the notes give the weakness, so the record never contradicts them: the sides
+    named in sentences about weakness or strength, else both legs when a note speaks of both,
+    else left or right, seeded."""
+    sides = set()
+    for sentence in re.split(r"(?<=[.!?])\s+|\n", notes_text):
+        if WEAKNESS.search(sentence):
+            sides |= {m.group(0).lower() for m in re.finditer(r"\b(left|right)\b", sentence, re.I)}
+    if sides == {"left"}:
+        return SIDES[0]
+    if sides == {"right"}:
+        return SIDES[1]
+    if sides or BOTH_LEGS.search(notes_text):
+        return BOTH
+    return SIDES[_h(case_id, "exam_side") % 2]
+
+
 def exam_resource(case_id: str, facts: cohort.PatientFacts, notes_text: str) -> dict | None:
     """The exam Observation for a neuro-deficit patient who wins the draw, else None."""
     if "neuro_deficit" not in facts.red_flags or not exam_draw(case_id):
         return None
-    side = BOTH if BOTH_LEGS.search(notes_text) else SIDES[_h(case_id, "exam_side") % 2]
+    side = exam_side(case_id, notes_text)
     return {
         "resourceType": "Observation",
         "id": f"strength-{case_id}",

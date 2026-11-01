@@ -1,6 +1,12 @@
-# Track B Phase 2 checkpoint (draft)
+# Track B Phase 2 checkpoint
 
-**Draft, opened Oct 31.** The checkpoint review (the full review, with an independent reviewer) runs after the holdout hashes are committed. This file holds its known gaps until then. Phase 2 then goes to `main` in one PR from `track-b`, covering Phases 0 to 2.
+**Opened Oct 31; reviewed Nov 1.** An independent reviewer read the whole `track-b` diff against PLAN.md on Nov 1, after the first holdout run. The verdict, the findings and what was done about each are in "The checkpoint review" below. Phase 2 goes to `main` in one PR from `track-b`, covering Phases 0 to 2.
+
+## What isn't done (stated plainly)
+
+- **B7.2 (agreement) and B7.3 (gold to 60) are not done.** Their "Done when" lines need people's labels. The sheets are exported, and labels come back through the sealed hand-in (`docs/specs/labels-batches.md`). `data/gold/dev.jsonl` doesn't exist yet, and PLAN.md dated it Oct 27, so it is late.
+- **B10.1 is in part.** The copies' gold check and Track B's confirmation are scheduled for Week 9, after the singles are labeled. Growing the pool to about 40 is later.
+- **B8.1:** the audit tool is built but not run, and gold to 90 is a Phase 3 task.
 
 ## Known gaps
 
@@ -53,10 +59,10 @@
 - **Tests:** 32 order tests. Among them: bank disjointness and the seeded deal, no other-bank wording in any partition, the same layouts, omissions and statuses in both banks, the prose rate, and the holdout command's refusals, backup, counts-only output and paths.
 
 **Dev rebuilt (Oct 31, 0 model calls).**
-- **Result.** 280 orders rebuilt: 43 with an omitted line, 78 in prose.
+- **Result.** All 280 dev orders rebuilt. Among the 200 silver cases, 32 have an omitted line and 59 are in prose.
 - **Checked against the files before it:**
   - every note and record document, every status and every omission is identical;
-  - the 130 `RF-screen` spans are gone;
+  - every `RF-screen` span is gone;
   - no dev-test order carries a bank-A wording.
 - **B0 v0's order patterns now miss dev-test.** Its `Clinical question:` pattern matches 0 dev-test orders, down from 76 of 80. Its `Prior lumbar imaging: none` pattern matches 17, down from 66.
 - **Silver dev was stale until G3.** From Oct 31 to Nov 1, 1,034 of the 2,000 silver labels cited order documents that no longer existed. G3 rewrote silver on tree v1 on Nov 1, and a test now checks that every committed silver quote is in its case.
@@ -79,7 +85,7 @@ G3's holdout record spans (Q9) come in a second, later run of the same command, 
   - it goes only on cases planned with no red flag.
 
   Track A adds "or the order's red-flag field" to Q18.
-- **The dev rebuild (0 model calls).** The field is back on the same 130 dev cases as before G1 (94 silver). It uses 71 wordings without "red flag" and 59 with it, each from its case's own bank. Every check passed again: every note, record document, status and omission is unchanged.
+- **The dev rebuild (0 model calls).** The field is back on exactly the cases that carried it before G1: 94 of the 200 silver cases. Every check passed again: every note, record document, status and omission is unchanged.
 
 **Cost.** $0 and 0 model calls.
 
@@ -122,9 +128,9 @@ G3's holdout record spans (Q9) come in a second, later run of the same command, 
   - 0 model calls. The Synthea output isn't changed: code adds the line at rebuild time from the patient's facts and a seed.
   - The renderer gains this one Observation type. Each affected case gets one new record document and one red-flag supporting span.
   - Notes, the order, every other document, span and status are unchanged, and the rebuild checks that.
-- **Cases.** In dev, 14 neuro-deficit cases: 11 silver (train 5, validation 4, dev-test 2) and 3 gold (validation). The holdout's are added by the person-run rebuild, counts only.
+- **Cases.** Every neuro-deficit case in dev, gold or silver, is eligible; 11 of the 200 silver cases are neuro-deficit. The holdout's get the line from the person-run rebuild, counts only.
 - **Confirmed by Track A (Nov 1):** "Muscle strength, left lower limb (exam): 4/5, worse than at the previous visit" is C6 `MET`, `SUPPORTS`/`ENTAILED`. Weakness with no course documented stays `NEEDS_JUDGMENT`.
-- **Built:** in dev, 9 of the 14 neuro-deficit cases got the line (5 on one leg, 4 on both). The rebuild checks passed.
+- **Built:** 6 of the 11 silver neuro-deficit cases got the line (3 on one leg, 3 on both). The rebuild checks passed.
 - **Silver.** The G3 C6 rule cites the line as settling C6 (`MET`); a coded weakness alone stays `NEEDS_JUDGMENT`.
 
 **Rebuilt with G1.** The holdout's Q9 record spans and the weakness exam lines come from the same person-run holdout rebuild as G1. Silver for the holdout uses tree v1 and `concept_map.v1.json`.
@@ -140,6 +146,32 @@ This is disclosed in `docs/datasheet.md`. The B7.2 report runs with `--unblinded
 
 The sheets are exported once tree v1 is frozen, because labels name tree v1's leaves.
 
+## The checkpoint review (Nov 1)
+
+**Verdict: ready with fixes.**
+- **Tests:** 1,186 passed, with the live LCD test deselected.
+- **Determinism:** the dev rebuild and silver dev were rebuilt in memory from the committed files, byte-identical.
+- **The rebuild's safety claim** is enforced.
+- **The holdout commands** refuse inside Claude Code.
+- **The counts in this file** matched the reviewer's recomputation.
+
+| # | Finding | What was done |
+|---|---|---|
+| F1 | The sheet import and §3 refused `MET` with a `REFUTES`/`ENTAILED` screen, which rubric v1 asks for when a screen names other items beside a present red flag. Silver quoted such screens `NOT_ENTAILED` | **Fixed.** The import allows it on red-flag leaves only (`sheets.red_flags_for`), §3 says so, and silver quotes the screen `ENTAILED`. **Flagged to Track C:** `eval/derive.py` and `schemas/results.py` have the same `MET` rule |
+| F2 | Holdout silver printed case IDs and statuses on a refusal | **Fixed:** `holdout_silver` prints counts only, and is tested on `tmp_path` |
+| F3 | C15 cited a doubtful red flag (coded weakness alone) as `ENTAILED` | **Fixed:** C15 is `NEEDS_JUDGMENT` on those 5 silver cases unless a treatment plan settles it. The outcome mix doesn't change: they already escalate |
+| F4 | C4 cited a bone-risk line alone as `ENTAILED` | **Fixed:** `SETTLE_WORDS`. For C4 only the trauma settles it; the bone risk is `SUPPORTS`/`NOT_ENTAILED` |
+| F5 | PLAN.md §9.5's "dev silver only" audits 40 of about 400 silver cases (10%), where the signed specification says "20% audited" | **Not fixed: for the team.** It may need a contract amendment (CLAUDE.md). The PR states it |
+| F6 | A note naming one leg could get the other leg's exam line | **Fixed:** the side follows the notes' weakness sentences. No dev case changed. The holdout needs the rebuild again (below) |
+| F7 | Reviewers from other tracks label gold blind, but the diff holds dev manifests and the copies, and this file gave counts that include gold cases | **Fixed in the docs:** silver-only counts. **In the PR:** reviewers are told which paths not to open |
+| F8 | Stale doc lines; tests on tree v0 only; the label reader's holdout guard went by name only; the PT-missing lexicon may miss some care words | **Fixed:** the docs, the v1 tests, and the guard (name, config paths and directory). **Kept for Week 9:** the lexicon check, when the copies are read |
+
+**Holdout, first run (Nov 1, by a person, counts only).**
+- The order rebuild passed every check.
+- The disjointness check: every template from the holdout's catalog, 0 exact duplicates. Its close matches are not inspected, so the holdout stays blind.
+- Silver and `hash-holdout` were written.
+- Because the review fixes change the silver rules and the exam side, **the holdout must be run once more** (step 2 below), and its hash recommitted.
+
 ## Order of the remaining Phase 2 steps
 
 1. **Done:**
@@ -148,12 +180,12 @@ The sheets are exported once tree v1 is frozen, because labels name tree v1's le
    - PR #6 approved, and tree v1 frozen (D-035);
    - G3 with the weakness exam line (D-037): dev rebuilt and silver dev rewritten on v1 (Nov 1);
    - labeling sheets exported with tree v1 for deva (40 cases: the 30 shared and 10 singles), in `.cache/labeling/round1/`, which is git-ignored. Teja and Ishan each export their own with `--annotator <handle>` from `track-b` (identical bytes).
-2. **The holdout, run by a person in their own terminal, outside Claude Code.** It is one rebuild with everything above. Every command prints counts only. Nobody reads holdout cases between these steps.
+2. **The holdout, run by a person in their own terminal, outside Claude Code: once more, after the review fixes.** Every command prints counts only. Nobody reads holdout cases between these steps. The first run's backup (`.pre-g1`) is kept.
    1. `POLICYLENS_LLM_OFFLINE=1 uv run python -m policylens.data.notes.order --partition holdout`: the order wordings (bank B), the red-flag field, the weakness exam lines and the onset citations. It backs up both files first.
    2. `uv run python -m policylens.data.notes.disjoint holdout`: every template is from the holdout's catalog, and no holdout template quote is written again in dev.
    3. `POLICYLENS_LLM_OFFLINE=1 uv run python -m policylens.labels.silver --tree data/criteria/criteria_tree.v1.json --concept-map data/manifests/concept_map.v1.json --partition holdout`: the holdout manifests and silver labels.
    4. `uv run python -m policylens.data.cases hash-holdout`: `data/splits/holdout_hashes.v1.json`, covering the holdout cases, generation records, manifests and `silver_holdout.jsonl`. It refuses until all four exist.
    5. Commit only the hash file, after the key scan. The holdout files themselves are git-ignored.
-3. **The PT-missing copies:** made on Nov 1 from the rebuilt dev-test (B10.1): 10 copies (6 from gold sources), none skipped, read by nobody. Track B confirms them, and labels the 4 copies of silver sources, in Week 9.
-4. **The checkpoint review** fills in this file.
+3. **The PT-missing copies:** made on Nov 1 from the rebuilt dev-test (B10.1): 10 copies, none skipped, read by nobody. Track B confirms them in Week 9, after the singles are labeled, and labels the copies of silver sources then.
+4. **The checkpoint review:** done Nov 1 (above).
 5. **One PR from `track-b` to `main`** for Phases 0 to 2, so Track C can score.

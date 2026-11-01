@@ -3,8 +3,15 @@
 `policylens/labels/silver.py` turns the generator's concept-level records (`data/manifests/concept/<partition>.jsonl`, B6.3) into per-leaf `InjectionManifest`s and silver `GoldLabel`s. The rules are the ones in `docs/difficulty-taxonomy.md`, "Silver labels". Nothing here calls a model or looks at a case's text beyond checking spans.
 
 ```bash
-uv run python -m policylens.labels.silver --tree data/criteria/criteria_tree.v0.json \
-    --concept-map data/manifests/concept_map.v0.json [--generated-on 2026-10-30]
+uv run python -m policylens.labels.silver --tree data/criteria/criteria_tree.v1.json \
+    --concept-map data/manifests/concept_map.v1.json --generated-on 2026-10-30
+```
+
+- **`--generated-on 2026-10-30`** is needed for dev: validation's first 80 records predate `generated_on`.
+- **The holdout** (`--partition holdout`) runs in a person's own terminal (D-031), through `holdout_silver`. It prints counts only: a refusal gives the number of problems, never a case ID, a leaf, a status or text.
+- **Before Nov 1** silver dev used tree v0 and `concept_map.v0.json`. Those rules are kept, so v0 silver can still be reproduced.
+
+```
 ```
 
 ## The concept map
@@ -49,10 +56,10 @@ A map entry is either a concept name or an object `{"concept": ..., "rule": ...,
 | Rule | Leaf | Status | Evidence |
 |---|---|---|---|
 | (none) | C8, C10, C12 | the concept's planned status | the concept's spans, by role |
-| `red_flag_screen` | C4, C5, C6 | **`MET`** if the patient has a flag of the leaf, with its `SUPPORTING` spans. **`NOT_MET`** if a `REFUTING` span is a screen of the leaf: the order's red-flag field (item `RF-screen`), a whole-list denial (`WHOLE_GROUP`), or a sentence naming one of the leaf's items (`GROUP_WORDS`) (Q4, Q18). Otherwise **`NOT_DOCUMENTED`** | a screen beside a present flag of the leaf is quoted `REFUTES`/`NOT_ENTAILED`, so the manifest's `MET` stays clean. Near-misses go to the leaf their template names |
+| `red_flag_screen` | C4, C5, C6 | **`MET`** if the patient has a flag of the leaf, citing the `SUPPORTING` spans that name the leaf's own items (`SETTLE_WORDS`; for C4 the trauma itself, not a bone risk alone). Other spans that name the flag are `SUPPORTS`/`NOT_ENTAILED`. **`NOT_MET`** if a `REFUTING` span is a screen of the leaf: the order's red-flag field (item `RF-screen`), a whole-list denial (`WHOLE_GROUP`), or a sentence naming one of the leaf's items (`GROUP_WORDS`) (Q4, Q18). Otherwise **`NOT_DOCUMENTED`** | a screen beside a present flag of the leaf is quoted `REFUTES`/`ENTAILED`, as rubric v1 says ("A present item and a screen"). It stays out of the manifest, whose `MET` has no `REFUTING` span. Near-misses go to the leaf their template names |
 | ... with `doubtful` | C6 (`neuro_deficit`) | a flag the record only codes is doubtful (Q8): **`MET`** with the exam result (item `RF-exam`, D-037), else silver **`NEEDS_JUDGMENT`** | with the exam result, it alone is `SUPPORTS`/`ENTAILED`, and the coded condition and the patient's report are `SUPPORTS`/`NOT_ENTAILED`. Without it, every quote is `NOT_ENTAILED` |
 | `conservative_trial` | C2 | **`NOT_MET`** when the onset is cited (item `CONS-onset`, Q9). **`NOT_DOCUMENTED`** when care was shorter than four weeks and the symptoms longer (`care_bucket` `under_4`). A contradiction keeps its own shape. Otherwise CONS's status | the short care's refuting spans become `REFUTES`/`NOT_ENTAILED` |
-| `presumed_purpose` | C15 | without a red flag, TX's status: the MRI is presumed to evaluate disc disease, and nothing is cited for that half (Q15). With a red flag, **`MET`**: another purpose | TX's spans; with a red flag, the flag's `SUPPORTING` spans and TX's near-misses. The clinical question isn't cited |
+| `presumed_purpose` | C15 | without a red flag, TX's status: the MRI is presumed to evaluate disc disease, and nothing is cited for that half (Q15). With a red flag, **`MET`**: another purpose. With only a doubtful flag (`doubtful`, a coded weakness without the exam result), `MET` only if TX is, else silver **`NEEDS_JUDGMENT`**: a doubtful flag is no documented condition, and the case goes to the nurse (D-021) | TX's spans; with a red flag, the flag's `SUPPORTING` spans and TX's near-misses. The clinical question isn't cited |
 | `stated_deficit` | C9 | as in v0: EXAM's status, or a coded deficit (the exam result included) when the exam is silent | as in v0 |
 | `none` | C13 | as in v0: silver `NEEDS_JUDGMENT` by type | none |
 
@@ -61,6 +68,11 @@ A map entry is either a concept name or an object `{"concept": ..., "rule": ...,
 - **C5:** 21 `NOT_DOCUMENTED` → `NOT_MET`;
 - **C2:** 6 `NOT_MET` → `NOT_DOCUMENTED`;
 - **C15:** 6 labels.
+
+**Review fixes (Nov 1, independent checkpoint review).** These changed 5 labels' status and 14 labels' evidence; the outcome mix is unchanged:
+- C15 on the 5 doubtful-flag cases went `MET` → `NEEDS_JUDGMENT`;
+- a bone-risk line no longer settles C4;
+- a screen beside a present flag is `ENTAILED`.
 
 ## Manifests
 

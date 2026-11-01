@@ -27,8 +27,10 @@
 
 ## Consequences
 - **Dev rebuilt from the committed files (0 model calls).**
-  - 9 of the 14 neuro-deficit cases have the exam line, and 111 cases cite their onset.
+  - 6 of the 11 silver neuro-deficit cases have the exam line, and 78 of the 200 silver cases cite their onset.
   - The holdout gets both in its last person-run rebuild.
 - **Silver dev on tree v1:** C6 is `MET` on the silver cases with the exam line, and `NEEDS_JUDGMENT` on the 5 coded-only ones.
+  - On those 5, C15 is `NEEDS_JUDGMENT` too, unless a treatment plan settles it: a doubtful flag isn't a documented red-flag condition (Q15). Added after the independent review.
+- **The side follows the notes.** If a sentence about weakness names a side, the exam line uses it; both sides named gives both legs. Added after the independent review; no dev case changed.
 - **Labelers** see the exam line in the chart like any record document. The guide's C6 block quotes it as Track A's example.
 - **Code-written evidence.** C6 on those cases rests on code-written text, like the PT summary (D-015), and the B0 report splits it out (D-034).

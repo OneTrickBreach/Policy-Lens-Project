@@ -133,9 +133,10 @@ def test_drop_care_sentences_is_exact():
 
 # --- choosing sources and writing copies (the command, never run on real data in tests) -----
 
-TREE = config.REPO_ROOT / "data" / "criteria" / "criteria_tree.v0.json"
-MAP = config.REPO_ROOT / "data" / "manifests" / "concept_map.v0.json"
-FLAGS = config.REPO_ROOT / "data" / "criteria" / "red_flags.v0.json"
+# Tree v1, as the copies were made with it (Nov 1)
+TREE = config.REPO_ROOT / "data" / "criteria" / "criteria_tree.v1.json"
+MAP = config.REPO_ROOT / "data" / "manifests" / "concept_map.v1.json"
+FLAGS = config.REPO_ROOT / "data" / "criteria" / "red_flags.v1.json"
 
 
 def _rules():

@@ -100,7 +100,7 @@ def test_a_screen_of_other_items_beside_a_present_one_leaves_the_leaf_met():
                {"RF": "MET"}, flags=["cauda_equina"])  # fmt: skip
     _, labels = _labels(case, rec)
     assert labels["T.neuro"].status == "MET"
-    assert (screen, "REFUTES", "NOT_ENTAILED") in _ev(labels["T.neuro"])
+    assert (screen, "REFUTES", "ENTAILED") in _ev(labels["T.neuro"])  # rubric v1: it stays
 
 
 # --- C6's weakness (Q8; Track A, Nov 1) -------------------------------------------------------
@@ -138,6 +138,32 @@ def test_a_cauda_equina_sign_is_never_doubtful():
                {"RF": "MET"}, flags=["cauda_equina"])  # fmt: skip
     _, labels = _labels(case, rec)
     assert labels["T.neuro"].status == "MET"
+
+
+def test_a_bone_risk_alone_doesnt_settle_c4_but_the_fall_does():
+    fall, risk = "Fell on the ice last week.", "Condition: Osteoporosis (SNOMED 64859006)."
+    case = _case(f"Seen for back pain. {fall}", record_lines=[risk])
+    rec = _rec(case, [_p(case, fall, "RF", "SUPPORTING"), _p(case, risk, "RF", "SUPPORTING")],
+               {"RF": "MET"}, flags=["trauma_osteoporosis"])  # fmt: skip
+    _, labels = _labels(case, rec)
+    assert labels["T.trauma"].status == "MET"
+    assert _ev(labels["T.trauma"]) == sorted([(fall, "SUPPORTS", "ENTAILED"),
+                                              (risk, "SUPPORTS", "NOT_ENTAILED")])  # fmt: skip
+
+
+def test_a_doubtful_flag_doesnt_settle_c15_unless_treatment_does():
+    case = _case("Seen for back pain.", record_lines=[CODED])
+    rec = _rec(case, [_p(case, CODED, "RF", "SUPPORTING")], {"RF": "MET"},
+               flags=["neuro_deficit"])  # fmt: skip
+    m = dict(MAP, leaves=dict(MAP["leaves"]))
+    m["leaves"]["T.aggressive"] = {"concept": "TX", "rule": "presumed_purpose",
+                                   "doubtful": ["neuro_deficit"]}  # fmt: skip
+    tree = _tree()
+    _, labels = silver.build([rec], [case], tree, silver.load_map(m, tree),
+                             templates=silver.load_templates(m))  # fmt: skip
+    c15 = next(x for x in labels if x.criterion_id == "T.aggressive")
+    assert c15.status == "NEEDS_JUDGMENT"  # to the nurse, never a records request (D-021)
+    assert {(e.stance, e.support) for e in c15.evidence} == {("SUPPORTS", "NOT_ENTAILED")}
 
 
 def test_doubtful_flags_must_be_among_the_leafs_red_flags():
@@ -240,3 +266,51 @@ def test_every_committed_silver_quote_is_in_its_case():
         for e in x["evidence"]:
             s = e["span"]
             assert docs[s["document_id"]][s["start_char"] : s["end_char"]] == s["quote"]
+
+
+# --- the holdout command prints counts only (D-031); files in tmp_path only ---------------------
+
+
+def _holdout(tmp_path, rec, case):
+    from policylens.data import cases as case_io
+
+    tree = _tree()
+    (tmp_path / "generation.jsonl").write_text(json.dumps(rec) + "\n")
+    hold_case = case.model_copy(update={"split": "holdout"})
+    case_io.write_holdout_cases([hold_case], root=tmp_path)
+    paths = {
+        "records": tmp_path / "generation.jsonl",
+        "cases": tmp_path / "holdout.jsonl",
+        "manifests": tmp_path / "manifests.jsonl",
+        "out": tmp_path / "silver.jsonl",
+    }
+    return tree, paths
+
+
+def test_the_holdout_command_refuses_inside_claude_code_and_prints_counts_only(tmp_path):
+    flag = "Reports unintentional weight loss of 12 pounds."
+    case = _case(f"Seen for back pain. {flag}")
+    rec = _rec(case, [_p(case, flag, "RF", "SUPPORTING")], {"RF": "MET"}, flags=["cancer"])
+    tree, paths = _holdout(tmp_path, rec, case)
+    leaf_map, templates = silver.load_map(MAP, tree), silver.load_templates(MAP)
+    with pytest.raises(SystemExit, match="outside Claude Code"):
+        silver.holdout_silver(tree, leaf_map, templates, None, **paths,
+                              environ={"CLAUDECODE": "1"})  # fmt: skip
+    said = []
+    silver.holdout_silver(tree, leaf_map, templates, None, **paths, environ={}, say=said.append)
+    assert said == [f"holdout: 1 manifests, {len(tree.leaves())} silver labels"]
+    assert paths["out"].exists() and paths["manifests"].exists()
+
+
+def test_a_holdout_refusal_names_no_case_leaf_or_status(tmp_path):
+    flag = "Reports unintentional weight loss of 12 pounds."
+    case = _case(f"Seen for back pain. {flag}")
+    bad = _rec(case, [_p(case, flag, "RF", "REFUTING")], {"RF": "MET"}, flags=["cancer"])
+    tree, paths = _holdout(tmp_path, bad, case)
+    with pytest.raises(SystemExit) as e:
+        silver.holdout_silver(tree, silver.load_map(MAP, tree), silver.load_templates(MAP), None,
+                              **paths, environ={})  # fmt: skip
+    msg = str(e.value)
+    assert "nothing written" in msg and "problems" in msg
+    assert not any(x in msg for x in (case.case_id, "T.", "MET", "SUPPORTING", "weight"))
+    assert not paths["out"].exists() and not paths["manifests"].exists()

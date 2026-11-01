@@ -64,8 +64,7 @@ uv run python -m policylens.data.pt_missing --tree data/criteria/criteria_tree.v
     - the Track B owner then reads each copy in full, confirms it, and labels the copies of silver sources.
   - **Nobody reads a copy before then.**
 - **Nov 1 run** (tree v1, `concept_map.v1.json`, on the rebuilt dev-test):
-  - 14 eligible sources (6 gold, 8 silver);
-  - 10 copies, 6 of them from gold sources, and none skipped by the checks;
+  - 10 copies, none skipped by the checks. Which pool each source came from is in the side file only;
   - all three files written;
   - only the command's counts were read.
 

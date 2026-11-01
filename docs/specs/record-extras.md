@@ -33,7 +33,7 @@
 - **In every rebuild** (`order --partition <p>`, and the person-run `--partition holdout`):
   - the old exam document and the old `RF-exam` and `CONS-onset` spans are removed and rebuilt;
   - `check_rebuild` then confirms every other document, span and status is unchanged.
-- **Nov 1 dev rebuild:** 9 of the 14 neuro-deficit cases got the exam line (5 on one leg, 4 on both), and 111 cases (78 silver) cite their onset. All checks passed.
+- **Nov 1 dev rebuild:** 6 of the 11 silver neuro-deficit cases got the exam line (3 on one leg, 3 on both), and 78 of the 200 silver cases cite their onset. All checks passed.
 
 ## Tests (`tests/data/test_record_extras.py`)
 
@@ -49,4 +49,4 @@
 - **The rebuild:**
   - the exam document goes after the record;
   - the rebuild is idempotent, and losing the draw removes the line again, with nothing else moving.
-- **The committed dev records** carry 9 exam results, on the 14 neuro-deficit cases, and 111 onset citations.
+- **The committed dev records:** exam results only on neuro-deficit cases, each in the confirmed form, and onset citations only under four weeks.

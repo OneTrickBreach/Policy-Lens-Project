@@ -8,8 +8,10 @@ from hypothesis import given
 from hypothesis import strategies as st
 
 from policylens.config import REPO_ROOT
+from policylens.criteria import tree
 from policylens.ingest import lcd
 from policylens.schemas import PolicyManifest
+from tests.ingest.test_parse import PAGE as PARSE_PAGE
 
 BODY = "Imaging is covered after a trial of conservative management lasting four weeks."
 
@@ -240,9 +242,64 @@ def test_check_compares_with_the_manifest(local):
     assert lcd.PAGE_PATH.read_bytes() == page()
 
 
+# ---- --check guards the policy text, not the page around it (D-038) ------------------------
+
+# A page that parses: the identity script, then test_parse's two policy sections and footer.
+POLICY_PAGE = PARSE_PAGE.replace(
+    "<body>", '<body><script nonce="n1">documentId = 34220;\ndocumentVersion = 40;</script>', 1
+).encode()  # fmt: skip
+NEW_FOOTER = POLICY_PAGE.replace(b"Contact CMS", b"Contact us")  # outside the policy text
+NEW_TEXT = POLICY_PAGE.replace(b"Normally only one MRI.", b"Normally two MRIs.")  # inside it
+
+
+def test_check_passes_when_only_the_page_around_the_policy_changed(local, capsys):
+    local[0] = POLICY_PAGE
+    lcd.main([], today=date(2026, 10, 29))
+    before = lcd.MANIFEST_PATH.read_bytes()
+    local[0] = NEW_FOOTER
+    assert lcd.main(["--check"]) == 0
+    out = capsys.readouterr().out
+    assert "OK: the page changed, but its policy text did not (policy:L34220-v40:" in out
+    assert lcd.page_sha256(NEW_FOOTER) in out and lcd.page_sha256(POLICY_PAGE) in out
+    assert lcd.MANIFEST_PATH.read_bytes() == before and lcd.PAGE_PATH.read_bytes() == POLICY_PAGE
+    assert not lcd.CANDIDATE_PATH.exists()
+
+
+def test_check_fails_when_the_policy_text_changed(local, capsys):
+    local[0] = POLICY_PAGE
+    lcd.main([], today=date(2026, 10, 29))
+    local[0] = NEW_TEXT
+    assert lcd.main(["--check"]) == 1
+    assert "The policy text changed" in capsys.readouterr().out
+    assert lcd.CANDIDATE_PATH.read_bytes() == NEW_TEXT
+    assert lcd.PAGE_PATH.read_bytes() == POLICY_PAGE
+
+
+def test_check_fails_when_the_text_cant_be_compared(local, capsys):
+    local[0] = POLICY_PAGE
+    lcd.main([], today=date(2026, 10, 29))
+    lcd.PAGE_PATH.unlink()  # no pinned page to compare with
+    local[0] = NEW_FOOTER
+    assert lcd.main(["--check"]) == 1
+    assert "The pinned page isn't here" in capsys.readouterr().out
+
+
+def test_a_plain_pin_still_refuses_a_changed_page(local):
+    # Only --check passes on an unchanged policy text; pinning never overwrites quietly.
+    local[0] = POLICY_PAGE
+    lcd.main([], today=date(2026, 10, 29))
+    local[0] = NEW_FOOTER
+    assert lcd.main([], today=date(2026, 11, 1)) == 1
+    assert lcd.PAGE_PATH.read_bytes() == POLICY_PAGE
+
+
 @pytest.mark.slow
-def test_the_live_page_hashes_to_the_manifest():
-    # The "reproducible from the URL" test (A5.1): two fetches, one hash, the pinned one.
-    # It needs the network, so CI skips it; run it with `uv run pytest -m slow tests/ingest`.
+def test_the_live_policy_text_is_the_frozen_trees():
+    # The "reproducible from the URL" test (A5.1, D-038): two fetches hash the same, and the
+    # live policy text is the one every committed tree cites. The page around it may change
+    # (it did on Nov 1). It needs the network, so CI skips it; run it with
+    # `uv run pytest -m slow tests/ingest`.
     first, second = lcd.fetch(), lcd.fetch()
-    assert lcd.page_sha256(first) == lcd.page_sha256(second) == lcd.load_manifest().sha256
+    assert lcd.page_sha256(first) == lcd.page_sha256(second)
+    cited = {tree.load_tree(tree.paths(v)[1]).policy_document_id for v in ("v0", "v1")}
+    assert cited == {lcd.policy_text_id(first)}

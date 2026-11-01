@@ -24,6 +24,7 @@ Every non-obvious choice gets a short record: context, decision, alternatives, c
 | [D-030](D-030-tree-v0-and-the-drafting-model.md) | Tree v0 comes from the steward's list; the free Nemotron 3.5 Super drafts alongside for the A7.1 sign-off | Proposed: awaiting Tracks B and C; contract question settled (meets F1) |
 | [D-032](D-032-signoff-and-freeze.md) | A sign-off covers the node as shown; a frozen tree's hash is recorded and checked in CI | Accepted |
 | [D-035](D-035-tree-v1-frozen.md) | Criteria tree v1 is frozen (`tree_sha256` c1bdb2801804…), with its sign-offs and rubric v1 | Accepted |
+| [D-038](D-038-pin-check-guards-the-policy-text.md) | The pin check passes when only the page around the policy changes; a changed policy text still fails | Accepted |
 
 ## Adding a record
 

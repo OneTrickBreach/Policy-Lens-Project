@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Review · lbp-0627d55c4a</title>
+<style>
+/* Review report wireframe (A8.2). Plain CSS, no external assets: the page is one file. */
+:root {
+  --bg: #f7f7f5; --panel: #ffffff; --ink: #1d1d1b; --muted: #5f5f5a; --line: #deded8;
+  --mark: #fff1a8; --mark-strong: #ffd84d; --met: #1f7a3d; --not-met: #9a3412; --not-documented: #6b5b16;
+  --judgment: #1d4ed8; --chip-bg: #efefea;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #161615; --panel: #1f1f1d; --ink: #ecece8; --muted: #a6a69f; --line: #3a3a36;
+    --mark: #6b5a12; --mark-strong: #9a7f12; --met: #6fcf8f; --not-met: #f29b78; --not-documented: #e3cf6b;
+    --judgment: #8fb0ff; --chip-bg: #2b2b28;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink);
+       font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+main { max-width: 980px; margin: 0 auto; padding: 24px 16px 64px; }
+h1 { font-size: 1.4rem; margin: 0 0 4px; }
+h2 { font-size: 1.1rem; margin: 32px 0 12px; }
+h3 { font-size: 1rem; margin: 0; }
+p { margin: 6px 0; }
+.muted { color: var(--muted); }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 16px;
+         margin: 12px 0; }
+.banner { border-left: 6px solid var(--judgment); }
+.banner.AUTO_APPROVE { border-left-color: var(--met); }
+.banner.INSUFFICIENT_DOCUMENTATION { border-left-color: var(--not-documented); }
+.banner .outcome { font-size: 1.25rem; font-weight: 650; }
+.chip { display: inline-block; padding: 1px 8px; border-radius: 999px; background: var(--chip-bg);
+        font-size: 0.8rem; font-weight: 600; margin-right: 4px; white-space: nowrap; }
+.chip.MET { color: var(--met); } .chip.NOT_MET { color: var(--not-met); }
+.chip.NOT_DOCUMENTED { color: var(--not-documented); } .chip.NEEDS_JUDGMENT { color: var(--judgment); }
+.tree ul { list-style: none; margin: 0; padding-left: 18px; border-left: 1px dashed var(--line); }
+.tree > ul { padding-left: 0; border-left: 0; }
+.tree li { margin: 3px 0; }
+.leaf-head { display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline; }
+blockquote { margin: 8px 0; padding: 8px 12px; border-left: 3px solid var(--line); color: var(--ink);
+             background: var(--bg); white-space: pre-wrap; }
+.label { font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
+.evidence { border-top: 1px solid var(--line); padding-top: 10px; margin-top: 10px; }
+.quote { font-style: italic; white-space: pre-wrap; }
+.checks { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; margin-top: 6px; }
+.check { background: var(--bg); border-radius: 6px; padding: 6px 10px; font-size: 0.9rem; }
+.counts { font-weight: 600; }
+.override { margin-top: 12px; padding-top: 10px; border-top: 1px dashed var(--line); font-size: 0.9rem; }
+.override label { margin-right: 12px; }
+.override select, .override input { font: inherit; }
+.doc { white-space: pre-wrap; font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+       font-size: 0.85rem; overflow-wrap: anywhere; }
+mark { background: var(--mark); color: inherit; padding: 0 1px; }
+mark.depth-2 { background: var(--mark-strong); }  /* where two quotes overlap */
+table { border-collapse: collapse; width: 100%; font-size: 0.9rem; }
+td, th { text-align: left; padding: 4px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+details summary { cursor: pointer; }
+footer { margin-top: 40px; font-size: 0.85rem; color: var(--muted); }
+@media (max-width: 640px) { .checks { grid-template-columns: minmax(0, 1fr); } }
+
+</style>
+</head>
+<body>
+<main><h1>Review · case lbp-0627d55c4a</h1><p class="muted">Lumbar spine MRI, requested 2026-04-22 · synthetic data only</p>
+<section class="panel banner INSUFFICIENT_DOCUMENTATION"><div class="outcome">Records requested</div><p>The office is asked for the records below; the case runs again when they arrive.</p><p class="muted">Structural confidence 0.90: typed 0.90, retrieval agreement 1.00, self-consistency 1.00, all quotes found yes, weakest support among the quotes the decision relies on 1.00. Built from the case's structure, never from a model's own estimate (D-005).</p></section>
+<h2>Records requested</h2><section class="panel"><ul><li><strong>C10.treatment_change</strong>: Records showing: The referring physician&#x27;s record documents a diagnosis or treatment change under consideration that depends on the MRI findings.</li></ul></section>
+<h2>The rules</h2><section class="panel tree"><ul><li><details><summary>C0.root <span class="muted">AND</span></summary><div class="label">Policy clause · LCD L34220</div><blockquote>History and clinical findings are critical factors to determine when a lumbar MRI is needed in order to efficiently manage low back pain and related disorders.</blockquote></details><ul><li><details><summary>C1.indication <span class="muted">OR</span></summary><div class="label">Policy clause · LCD L34220</div><blockquote>spinal imaging tests are not generally necessary during the first month of symptoms except when a &quot;red flag&quot; (suggesting a medically emergent condition) is noted on the medical history and physical examination</blockquote></details><ul><li><details><summary>C14.no_red_flag <span class="muted">AND</span></summary><div class="label">Policy clause · LCD L34220</div><blockquote>For example, for a patient with low back pain syndrome where there is no known injury, history of cancer, or septic disorder and there are no symptoms or signs suggesting nerve root disorder or spinal cord dysfunction (i.e. no &quot;red flags&quot;), MRI will be covered only if the patient has not responded to a reasonable trial of conservative management lasting at least four weeks.</blockquote></details><ul><li><a href="#C2.conservative_mgmt">C2.conservative_mgmt</a> <span class="chip MET">Met</span></li><li><a href="#C15.aggressive_treatment">C15.aggressive_treatment</a> <span class="chip MET">Met</span></li></ul></li><li><details><summary>C3.red_flag <span class="muted">OR</span></summary><div class="label">Policy clause · LCD L34220</div><blockquote>&quot;Red flags&quot; include:</blockquote></details><ul><li><a href="#C4.rf_trauma">C4.rf_trauma</a> <span class="chip NOT_DOCUMENTED">Not documented</span></li><li><a href="#C5.rf_cancer_infection">C5.rf_cancer_infection</a> <span class="chip NOT_DOCUMENTED">Not documented</span></li><li><a href="#C6.rf_neurologic">C6.rf_neurologic</a> <span class="chip NOT_DOCUMENTED">Not documented</span></li></ul></li></ul></li><li><details><summary>C7.documentation <span class="muted">AND</span></summary><div class="label">Policy clause · LCD L34220</div><blockquote>Documentation Requirements</blockquote></details><ul><li><a href="#C8.signed_order">C8.signed_order</a> <span class="chip MET">Met</span></li><li><a href="#C9.findings_documented">C9.findings_documented</a> <span class="chip MET">Met</span></li><li><a href="#C10.treatment_change">C10.treatment_change</a> <span class="chip NOT_DOCUMENTED">Not documented</span></li></ul></li><li><details><summary>C11.imaging_history <span class="muted">OR</span></summary><div class="label">Policy clause · LCD L34220</div><blockquote>Normally only one lumbar MRI is sufficient to diagnose the patient&#x27;s condition. However, a second lumbar MRI, for the same patient, may be allowed providing the documentation indicates that comparative test results were needed to make a more definitive treatment decision.</blockquote></details><ul><li><a href="#C12.first_lumbar_mri">C12.first_lumbar_mri</a> <span class="chip MET">Met</span></li><li><a href="#C13.repeat_mri_needed">C13.repeat_mri_needed</a> <span class="chip NEEDS_JUDGMENT">Needs judgment</span></li></ul></li></ul></li></ul></section>
+<section class="panel" id="C2.conservative_mgmt"><div class="leaf-head"><h3>C2.conservative_mgmt</h3><span class="chip">TEMPORAL</span><span class="chip MET">Met</span></div><div class="label">Policy clause · LCD L34220, characters 4312–4418</div><blockquote>the patient has not responded to a reasonable trial of conservative management lasting at least four weeks</blockquote><div class="label">What is checked</div><p>The patient&#x27;s symptoms persisted through at least four weeks of conservative management, such as physical therapy, medication or home exercise.</p><div class="evidence"><div class="label">Supports the rule · fhir_resource: PT for low back pain: 15 sessions, Feb 16 to Apr 6, 2026, 7 weeks · <a href="#d3-q0">show in the chart</a></div><p class="quote">“PT for low back pain: 15 sessions, Feb 16 to Apr 6, 2026, 7 weeks”</p><div class="label">In context</div><div class="doc"><mark>PT for low back pain: 15 sessions, Feb 16 to Apr 6, 2026, 7 weeks</mark>
+Care plan: Physiotherapy care plan (SNOMED 773513001).
+Started: 2026-02-16.
+Ended: 2026-04-06.
+Activities: Physical the…</div><div class="checks"><div class="check"><strong>Check 1</strong> · found word for word in this chart: yes</div><div class="check"><strong>Check 2</strong> · does what it claims: yes (1.00, baseline:b0-rules-v1)</div></div><p class="counts">Counts toward the status.</p></div><div class="evidence"><div class="label">Supports the rule · note: Physical Therapy Progress Note · <a href="#d25-q0">show in the chart</a></div><p class="quote">“The patient has completed 7 weeks of physical therapy without any reduction in symptoms.”</p><div class="label">In context</div><div class="doc">… presents for the final session of his current course. He reports continued difficulty with daily activities and sleep. <mark>The patient has completed 7 weeks of physical therapy without any reduction in symptoms.</mark> He has been compliant with the home exercise program. Plan: Discharge from current PT episode; follow up with PCP.
+</div><div class="checks"><div class="check"><strong>Check 1</strong> · found word for word in this chart: yes</div><div class="check"><strong>Check 2</strong> · does what it claims: yes (1.00, baseline:b0-rules-v1)</div></div><p class="counts">Counts toward the status.</p></div><div class="override" aria-disabled="true"><label>Your call <select disabled><option>Agree with the system</option><option>Override: met</option><option>Override: not met</option><option>Override: not documented</option></select></label><label>Reason <input disabled placeholder="Required for an override"></label><p class="muted">Wireframe only: A11.1 makes this live, and every override is logged (acceptance criterion 7).</p></div></section>
+<section class="panel" id="C15.aggressive_treatment"><div class="leaf-head"><h3>C15.aggressive_treatment</h3><span class="chip">OBJECTIVE</span><span class="chip MET">Met</span></div><div class="label">Policy clause · LCD L34220, characters 4754–5016</div><blockquote>A lumbar MRI used to evaluate uncomplicated degenerative disc disease or herniated nucleus pulposus is not considered medically necessary when a surgical intervention or other aggressive treatment (e.g. intervertebral joint injection) is not under consideration.</blockquote><div class="label">What is checked</div><p>Either the MRI is not being used to evaluate uncomplicated degenerative disc disease or a herniated disc, or a surgical intervention or other aggressive treatment, such as an intervertebral joint injection, is under consideration.</p><div class="evidence"><div class="label">Supports the rule · fhir_resource: Procedure: Referral to back pain clinic (SNOMED 183868005). · <a href="#d22-q0">show in the chart</a></div><p class="quote">“Procedure: Referral to back pain clinic (SNOMED 183868005).”</p><div class="label">In context</div><div class="doc"><mark>Procedure: Referral to back pain clinic (SNOMED 183868005).</mark>
+Date: 2026-04-18.
+Reason: Low back pain.</div><div class="checks"><div class="check"><strong>Check 1</strong> · found word for word in this chart: yes</div><div class="check"><strong>Check 2</strong> · does what it claims: yes (1.00, baseline:b0-rules-v1)</div></div><p class="counts">Counts toward the status.</p></div><div class="evidence"><div class="label">Supports the rule · note: Office Visit · <a href="#d24-q1">show in the chart</a></div><p class="quote">“We will refer the patient to the back pain clinic for possible epidural steroid injection, pending the results of a lumbar MRI.”</p><div class="label">In context</div><div class="doc">… of motion, though gait remains normal.
+
+Assessment and Plan
+Low back pain, persisting despite conservative management. <mark>We will refer the patient to the back pain clinic for possible epidural steroid injection, pending the results of a lumbar MRI.</mark>
+</div><div class="checks"><div class="check"><strong>Check 1</strong> · found word for word in this chart: yes</div><div class="check"><strong>Check 2</strong> · does what it claims: yes (1.00, baseline:b0-rules-v1)</div></div><p class="counts">Counts toward the status.</p></div><div class="override" aria-disabled="true"><label>Your call <select disabled><option>Agree with the system</option><option>Override: met</option><option>Override: not met</option><option>Override: not documented</option></select></label><label>Reason <input disabled placeholder="Required for an override"></label><p class="muted">Wireframe only: A11.1 makes this live, and every override is logged (acceptance criterion 7).</p></div></section>
+<section class="panel" id="C4.rf_trauma"><div class="leaf-head"><h3>C4.rf_trauma</h3><span class="chip">OBJECTIVE</span><span class="chip">RED FLAG</span><span class="chip NOT_DOCUMENTED">Not documented</span></div><div class="label">Policy clause · LCD L34220, characters 3106–3169</div><blockquote>Major trauma
+Minor trauma in a potentially osteoporotic patient</blockquote><div class="label">What is checked</div><p>The patient has had major trauma, or minor trauma while potentially osteoporotic.</p><p class="muted">No quote was found for this rule.</p><div class="override" aria-disabled="true"><label>Your call <select disabled><option>Agree with the system</option><option>Override: met</option><option>Override: not met</option><option>Override: not documented</option></select></label><label>Reason <input disabled placeholder="Required for an override"></label><p class="muted">Wireframe only: A11.1 makes this live, and every override is logged (acceptance criterion 7).</p></div></section>
+<section class="panel" id="C5.rf_cancer_infection"><div class="leaf-head"><h3>C5.rf_cancer_infection</h3><span class="chip">OBJECTIVE</span><span class="chip">RED FLAG</span><span class="chip NOT_DOCUMENTED">Not documented</span></div><div class="label">Policy clause · LCD L34220, characters 3170–3326</div><blockquote>History of cancer
+Fever
+Chills
+Unexplained weight loss
+Recent bacterial infection
+IV drug abuse
+Immune suppression
+Pain that worsens when supine or at night</blockquote><div class="label">What is checked</div><p>The patient has at least one of these: a history of cancer, fever, chills, unexplained weight loss, a recent bacterial infection, IV drug abuse, immune suppression, or pain that worsens when supine or at night.</p><p class="muted">No quote was found for this rule.</p><div class="override" aria-disabled="true"><label>Your call <select disabled><option>Agree with the system</option><option>Override: met</option><option>Override: not met</option><option>Override: not documented</option></select></label><label>Reason <input disabled placeholder="Required for an override"></label><p class="muted">Wireframe only: A11.1 makes this live, and every override is logged (acceptance criterion 7).</p></div></section>
+<section class="panel" id="C6.rf_neurologic"><div class="leaf-head"><h3>C6.rf_neurologic</h3><span class="chip">OBJECTIVE</span><span class="chip">RED FLAG</span><span class="chip NOT_DOCUMENTED">Not documented</span></div><div class="label">Policy clause · LCD L34220, characters 3327–3605</div><blockquote>Saddle anesthesia
+Recent onset of bladder dysfunction
+Clinically significant or progressive neurologic deficit in the lower extremity
+Unexpected laxity of the anal sphincter
+Perianal or perineal sensory loss,
+Clinically significant motor weakness, or
+Other nerve root compromise</blockquote><div class="label">What is checked</div><p>The patient has at least one of these: saddle anesthesia, recent onset of bladder dysfunction, a clinically significant or progressive neurologic deficit in the lower extremity, unexpected laxity of the anal sphincter, perianal or perineal sensory loss, clinically significant motor weakness, or other nerve root compromise.</p><p class="muted">No quote was found for this rule.</p><div class="override" aria-disabled="true"><label>Your call <select disabled><option>Agree with the system</option><option>Override: met</option><option>Override: not met</option><option>Override: not documented</option></select></label><label>Reason <input disabled placeholder="Required for an override"></label><p class="muted">Wireframe only: A11.1 makes this live, and every override is logged (acceptance criterion 7).</p></div></section>
+<section class="panel" id="C8.signed_order"><div class="leaf-head"><h3>C8.signed_order</h3><span class="chip">OBJECTIVE</span><span class="chip MET">Met</span></div><div class="label">Policy clause · LCD L34220, characters 8634–8745</div><blockquote>An attending/treating physician’s order is required for each test. The order must be properly signed and dated.</blockquote><div class="label">What is checked</div><p>The MRI was ordered by the patient&#x27;s attending or treating physician, and the order is signed and dated.</p><div class="evidence"><div class="label">Supports the rule · note: Radiology order · <a href="#d26-q1">show in the chart</a></div><p class="quote">“Ordering physician signature: 2026-04-22.”</p><div class="label">In context</div><div class="doc">…k pain.
+MRI requested to guide the target level for a spinal injection.
+No prior imaging of the lumbar spine on record.
+<mark>Ordering physician signature: 2026-04-22.</mark>
+</div><div class="checks"><div class="check"><strong>Check 1</strong> · found word for word in this chart: yes</div><div class="check"><strong>Check 2</strong> · does what it claims: yes (1.00, baseline:b0-rules-v1)</div></div><p class="counts">Counts toward the status.</p></div><div class="override" aria-disabled="true"><label>Your call <select disabled><option>Agree with the system</option><option>Override: met</option><option>Override: not met</option><option>Override: not documented</option></select></label><label>Reason <input disabled placeholder="Required for an override"></label><p class="muted">Wireframe only: A11.1 makes this live, and every override is logged (acceptance criterion 7).</p></div></section>
+<section class="panel" id="C9.findings_documented"><div class="leaf-head"><h3>C9.findings_documented</h3><span class="chip">OBJECTIVE</span><span class="chip MET">Met</span></div><div class="label">Policy clause · LCD L34220, characters 8987–9127</div><blockquote>The clinical findings and relevant prior treatment that support the need for the MRI must be documented in the MRI report or clinical record</blockquote><div class="label">What is checked</div><p>The clinical record documents the clinical findings, and any relevant prior treatment, that support the need for the MRI.</p><div class="evidence"><div class="label">Supports the rule · note: Office Visit · <a href="#d24-q0">show in the chart</a></div><p class="quote">“Palpation reveals lumbar paraspinal tenderness and reduced range of motion, though gait remains normal.”</p><div class="label">In context</div><div class="doc">…tient reports stiffness in the lower back. No cough or shortness of breath.
+
+Exam
+Vital signs are within normal limits. <mark>Palpation reveals lumbar paraspinal tenderness and reduced range of motion, though gait remains normal.</mark>
+
+Assessment and Plan
+Low back pain, persisting despite conservative management. We will refer the patient to the back p…</div><div class="checks"><div class="check"><strong>Check 1</strong> · found word for word in this chart: yes</div><div class="check"><strong>Check 2</strong> · does what it claims: yes (1.00, baseline:b0-rules-v1)</div></div><p class="counts">Counts toward the status.</p></div><div class="override" aria-disabled="true"><label>Your call <select disabled><option>Agree with the system</option><option>Override: met</option><option>Override: not met</option><option>Override: not documented</option></select></label><label>Reason <input disabled placeholder="Required for an override"></label><p class="muted">Wireframe only: A11.1 makes this live, and every override is logged (acceptance criterion 7).</p></div></section>
+<section class="panel" id="C10.treatment_change"><div class="leaf-head"><h3>C10.treatment_change</h3><span class="chip">OBJECTIVE</span><span class="chip NOT_DOCUMENTED">Not documented</span></div><div class="label">Policy clause · LCD L34220, characters 9179–9313</div><blockquote>The medical record of the referring physician must support a contemplated diagnosis or treatment change derived from the MRI findings.</blockquote><div class="label">What is checked</div><p>The referring physician&#x27;s record documents a diagnosis or treatment change under consideration that depends on the MRI findings.</p><p class="muted">No quote was found for this rule.</p><div class="override" aria-disabled="true"><label>Your call <select disabled><option>Agree with the system</option><option>Override: met</option><option>Override: not met</option><option>Override: not documented</option></select></label><label>Reason <input disabled placeholder="Required for an override"></label><p class="muted">Wireframe only: A11.1 makes this live, and every override is logged (acceptance criterion 7).</p></div></section>
+<section class="panel" id="C12.first_lumbar_mri"><div class="leaf-head"><h3>C12.first_lumbar_mri</h3><span class="chip">OBJECTIVE</span><span class="chip MET">Met</span></div><div class="label">Policy clause · LCD L34220, characters 10068–10147</div><blockquote>Normally only one lumbar MRI is sufficient to diagnose the patient&#x27;s condition.</blockquote><div class="label">What is checked</div><p>The patient has not had a previous lumbar MRI.</p><div class="evidence"><div class="label">Supports the rule · note: Radiology order · <a href="#d26-q0">show in the chart</a></div><p class="quote">“No prior imaging of the lumbar spine on record.”</p><div class="label">In context</div><div class="doc">…ine without contrast.
+Primary diagnosis: low back pain.
+MRI requested to guide the target level for a spinal injection.
+<mark>No prior imaging of the lumbar spine on record.</mark>
+Ordering physician signature: 2026-04-22.
+</div><div class="checks"><div class="check"><strong>Check 1</strong> · found word for word in this chart: yes</div><div class="check"><strong>Check 2</strong> · does what it claims: yes (1.00, baseline:b0-rules-v1)</div></div><p class="counts">Counts toward the status.</p></div><div class="override" aria-disabled="true"><label>Your call <select disabled><option>Agree with the system</option><option>Override: met</option><option>Override: not met</option><option>Override: not documented</option></select></label><label>Reason <input disabled placeholder="Required for an override"></label><p class="muted">Wireframe only: A11.1 makes this live, and every override is logged (acceptance criterion 7).</p></div></section>
+<section class="panel" id="C13.repeat_mri_needed"><div class="leaf-head"><h3>C13.repeat_mri_needed</h3><span class="chip">JUDGMENT</span><span class="chip NEEDS_JUDGMENT">Needs judgment</span></div><div class="label">Policy clause · LCD L34220, characters 10157–10339</div><blockquote>a second lumbar MRI, for the same patient, may be allowed providing the documentation indicates that comparative test results were needed to make a more definitive treatment decision</blockquote><div class="label">What is checked</div><p>The documentation shows that comparing a new lumbar MRI with the previous one is needed to make a more definitive treatment decision.</p><p class="muted">This rule always needs a nurse's judgment.</p><p class="muted">No quote was found for this rule.</p><div class="override" aria-disabled="true"><label>Your call <select disabled><option>Agree with the system</option><option>Override: met</option><option>Override: not met</option><option>Override: not documented</option></select></label><label>Reason <input disabled placeholder="Required for an override"></label><p class="muted">Wireframe only: A11.1 makes this live, and every override is logged (acceptance criterion 7).</p></div></section>
+<h2>The chart</h2>
+<section class="panel"><div class="label">fhir_resource: PT for low back pain: 15 sessions, Feb 16 to Apr 6, 2026, 7 weeks</div><div class="doc"><span id="d3-q0"></span><mark class="depth-1">PT for low back pain: 15 sessions, Feb 16 to Apr 6, 2026, 7 weeks</mark>
+Care plan: Physiotherapy care plan (SNOMED 773513001).
+Started: 2026-02-16.
+Ended: 2026-04-06.
+Activities: Physical therapy procedure; Home exercise program.
+Reason: Low back pain.</div></section>
+<section class="panel"><div class="label">fhir_resource: Procedure: Referral to back pain clinic (SNOMED 183868005).</div><div class="doc"><span id="d22-q0"></span><mark class="depth-1">Procedure: Referral to back pain clinic (SNOMED 183868005).</mark>
+Date: 2026-04-18.
+Reason: Low back pain.</div></section>
+<section class="panel"><div class="label">note: Office Visit</div><div class="doc">Office Visit
+
+History of Present Illness
+A 72-year-old male presents for evaluation of subacute low back pain. Symptoms began on 2026-02-08. He reports a pain level of 7/10. He is currently retired and reports mild insomnia due to discomfort.
+
+Past Medical History
+Low back pain (2026)
+
+Medications
+Ibuprofen 600 MG
+
+Review of Systems
+Patient reports stiffness in the lower back. No cough or shortness of breath.
+
+Exam
+Vital signs are within normal limits. <span id="d24-q0"></span><mark class="depth-1">Palpation reveals lumbar paraspinal tenderness and reduced range of motion, though gait remains normal.</mark>
+
+Assessment and Plan
+Low back pain, persisting despite conservative management. <span id="d24-q1"></span><mark class="depth-1">We will refer the patient to the back pain clinic for possible epidural steroid injection, pending the results of a lumbar MRI.</mark>
+</div></section>
+<section class="panel"><div class="label">note: Physical Therapy Progress Note</div><div class="doc">Physical Therapy Progress Note
+
+Patient presents for the final session of his current course. He reports continued difficulty with daily activities and sleep. <span id="d25-q0"></span><mark class="depth-1">The patient has completed 7 weeks of physical therapy without any reduction in symptoms.</mark> He has been compliant with the home exercise program. Plan: Discharge from current PT episode; follow up with PCP.
+</div></section>
+<section class="panel"><div class="label">note: Radiology order</div><div class="doc">Radiology order
+Requested by the patient&#x27;s primary care physician.
+Exam: MRI L-spine without contrast.
+Primary diagnosis: low back pain.
+MRI requested to guide the target level for a spinal injection.
+<span id="d26-q0"></span><mark class="depth-1">No prior imaging of the lumbar spine on record.</mark>
+<span id="d26-q1"></span><mark class="depth-1">Ordering physician signature: 2026-04-22.</mark>
+</div></section>
+<section class="panel"><div class="label">22 more documents, not quoted</div><details><summary>fhir_resource: Patient: 72-year-old male.</summary><div class="doc">Patient: 72-year-old male.</div></details><details><summary>fhir_resource: Condition: Low back pain (SNOMED 279039007).</summary><div class="doc">Condition: Low back pain (SNOMED 279039007).
+Onset: 2026-02-08.
+Status: active.</div></details><details><summary>fhir_resource: Pain severity, 0-10 (reported): 7.</summary><div class="doc">Pain severity, 0-10 (reported): 7.
+Date: 2026-02-08.</div></details><details><summary>fhir_resource: Medication: ibuprofen 600 MG Oral Tablet (RxNorm 197806).</summary><div class="doc">Medication: ibuprofen 600 MG Oral Tablet (RxNorm 197806).
+Prescribed: 2026-02-16.
+Dosage: twice daily.
+Reason: Low back pain.</div></details><details><summary>fhir_resource: Procedure: Referral to physiotherapist (SNOMED 308447003).</summary><div class="doc">Procedure: Referral to physiotherapist (SNOMED 308447003).
+Date: 2026-02-16.
+Reason: Low back pain.</div></details><details><summary>fhir_resource: Procedure: Physical therapy procedure (SNOMED 91251008).</summary><div class="doc">Procedure: Physical therapy procedure (SNOMED 91251008).
+Date: 2026-02-16.
+Reason: Low back pain.</div></details><details><summary>fhir_resource: Procedure: Physical therapy procedure (SNOMED 91251008).</summary><div class="doc">Procedure: Physical therapy procedure (SNOMED 91251008).
+Date: 2026-02-19.
+Reason: Low back pain.</div></details><details><summary>fhir_resource: Procedure: Physical therapy procedure (SNOMED 91251008).</summary><div class="doc">Procedure: Physical therapy procedure (SNOMED 91251008).
+Date: 2026-02-23.
+Reason: Low back pain.</div></details><details><summary>fhir_resource: Procedure: Physical therapy procedure (SNOMED 91251008).</summary><div class="doc">Procedure: Physical therapy procedure (SNOMED 91251008).
+Date: 2026-02-26.
+Reason: Low back pain.</div></details><details><summary>fhir_resource: Procedure: Physical therapy procedure (SNOMED 91251008).</summary><div class="doc">Procedure: Physical therapy procedure (SNOMED 91251008).
+Date: 2026-03-02.
+Reason: Low back pain.</div></details><details><summary>fhir_resource: Procedure: Physical therapy procedure (SNOMED 91251008).</summary><div class="doc">Procedure: Physical therapy procedure (SNOMED 91251008).
+Date: 2026-03-05.
+Reason: Low back pain.</div></details><details><summary>fhir_resource: Procedure: Physical therapy procedure (SNOMED 91251008).</summary><div class="doc">Procedure: Physical therapy procedure (SNOMED 91251008).
+Date: 2026-03-09.
+Reason: Low back pain.</div></details><details><summary>fhir_resource: Procedure: Physical therapy procedure (SNOMED 91251008).</summary><div class="doc">Procedure: Physical therapy procedure (SNOMED 91251008).
+Date: 2026-03-12.
+Reason: Low back pain.</div></details><details><summary>fhir_resource: Procedure: Physical therapy procedure (SNOMED 91251008).</summary><div class="doc">Procedure: Physical therapy procedure (SNOMED 91251008).
+Date: 2026-03-16.
+Reason: Low back pain.</div></details><details><summary>fhir_resource: Procedure: Physical therapy procedure (SNOMED 91251008).</summary><div class="doc">Procedure: Physical therapy procedure (SNOMED 91251008).
+Date: 2026-03-19.
+Reason: Low back pain.</div></details><details><summary>fhir_resource: Procedure: Physical therapy procedure (SNOMED 91251008).</summary><div class="doc">Procedure: Physical therapy procedure (SNOMED 91251008).
+Date: 2026-03-23.
+Reason: Low back pain.</div></details><details><summary>fhir_resource: Procedure: Physical therapy procedure (SNOMED 91251008).</summary><div class="doc">Procedure: Physical therapy procedure (SNOMED 91251008).
+Date: 2026-03-26.
+Reason: Low back pain.</div></details><details><summary>fhir_resource: Procedure: Physical therapy procedure (SNOMED 91251008).</summary><div class="doc">Procedure: Physical therapy procedure (SNOMED 91251008).
+Date: 2026-03-30.
+Reason: Low back pain.</div></details><details><summary>fhir_resource: Procedure: Physical therapy procedure (SNOMED 91251008).</summary><div class="doc">Procedure: Physical therapy procedure (SNOMED 91251008).
+Date: 2026-04-02.
+Reason: Low back pain.</div></details><details><summary>fhir_resource: Procedure: Physical therapy procedure (SNOMED 91251008).</summary><div class="doc">Procedure: Physical therapy procedure (SNOMED 91251008).
+Date: 2026-04-06.
+Reason: Low back pain.</div></details><details><summary>fhir_resource: Pain severity, 0-10 (reported): 7.</summary><div class="doc">Pain severity, 0-10 (reported): 7.
+Date: 2026-04-18.</div></details><details><summary>fhir_resource: Procedure: Referral for magnetic resonance imaging (SNOMED 183832000).</summary><div class="doc">Procedure: Referral for magnetic resonance imaging (SNOMED 183832000).
+Date: 2026-04-22.
+Reason: Low back pain.</div></details></section>
+<footer><table><tr><th>b0</th><td>baseline:b0-rules-v1</td></tr><tr><th>tree</th><td>v0 (fda368956161)</td></tr><tr><th>prompts</th><td>none</td></tr><tr><th>run</th><td>git 0b1806c387, 2026-11-01T17:46:48.250177+00:00</td></tr></table><p>Wireframe (A8.2): a static mock rendered from a real Decision. The full report is A11.1.</p></footer></main>
+</body>
+</html>

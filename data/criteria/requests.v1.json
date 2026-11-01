@@ -1,0 +1,14 @@
+{
+ "tree_version": "v1",
+ "requests": {
+  "C2.conservative_mgmt": "Notes showing conservative treatment over at least four weeks, such as physical therapy, medication or home exercise, with dates, and whether the symptoms persisted.",
+  "C15.aggressive_treatment": "The referring physician's current plan: whether surgery or an injection, such as an epidural steroid injection, is being considered now, with the MRI results as part of that decision.",
+  "C4.rf_trauma": "The history of any recent trauma and how it happened, and the patient's bone health: osteoporosis or osteopenia, long-term steroid use, or a prior fragility fracture. A documented red-flag screen also answers this: a note that the item is absent, or a completed red-flag field on the order.",
+  "C5.rf_cancer_infection": "The red-flag history: any history of cancer or suspected tumor, fever or chills, unexplained weight loss, a recent bacterial infection, IV drug use, immune suppression, or pain that worsens at night or lying down. A documented red-flag screen also answers this: a note that the item is absent, or a completed red-flag field on the order.",
+  "C6.rf_neurologic": "A documented neurologic examination: strength in both legs with grades, sensation, reflexes, any bladder, bowel or saddle-area symptoms, and whether any deficit is worsening. A documented red-flag screen also answers this: a note that the item is absent, or a completed red-flag field on the order.",
+  "C8.signed_order": "The MRI order, signed and dated by the ordering physician.",
+  "C9.findings_documented": "The clinician's examination findings for the back condition, such as the neurologic examination, or any neurologic deficit the clinician has documented.",
+  "C10.treatment_change": "The referring physician's note on what the MRI is for: which diagnosis or treatment decision, if any, would depend on its results.",
+  "C12.first_lumbar_mri": "Whether the patient has had a lumbar MRI before, and if so its date and result."
+ }
+}

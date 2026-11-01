@@ -1,0 +1,32 @@
+{
+  "system": "pipeline",
+  "name": "pipeline-v0-train5-a8.2",
+  "created_at": "2026-11-01T17:36:38.141767+00:00",
+  "git_sha": "3ebe5fc6d6bc653230a54ec72d792be962fb04a5",
+  "git_dirty": false,
+  "tree_version": "v0",
+  "tree_sha256": "fda368956161d5628708add88f839da731faeec69a64e5bf29ee5e2d92c27f8d",
+  "tree_frozen_on": null,
+  "red_flags": [
+    "C4.rf_trauma",
+    "C5.rf_cancer_infection",
+    "C6.rf_neurologic"
+  ],
+  "unblinded": [],
+  "inputs": {
+    "data/criteria/criteria_tree.v0.json": "0c5fc9637342ffcd13b8d765ed7aee78c3856f0478f8dcd7cc8004336150d8fb",
+    ".cache/a8.2/train5.jsonl": "087ab452473390620b1133e8d549cbc9f86960aef47a1ff2591a61822e6848b5"
+  },
+  "models": {
+    "extraction": "nvidia/nemotron-3.5-lightning:free",
+    "retrieval": "hybrid_rerank k=5 pool=20 BAAI/bge-m3@5617a9f61b02:1024:bfloat16 BAAI/bge-reranker-v2-m3@953dc6f6f85a",
+    "stage2": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli@b3546ea6b034"
+  },
+  "prompt_versions": {
+    "extraction": "extract-v1",
+    "extraction_sampling": "3 samples: 0 at the model default, then temperature 0.7 with seeds 1-2",
+    "stage2": "support-v0",
+    "pipeline": "pipeline-v0"
+  },
+  "cases": 5
+}

@@ -6,10 +6,9 @@
   - **Decided:** the policy steward's call;
   - **Agreed:** proposed from the guide's defaults, or asked for by Track B or Track C, and accepted by all three tracks.
 - **Authority.** It is the LCD L34220 clause. Where the LCD is silent, the ACR Appropriateness Criteria apply, and a person fills in that citation (topic and variant only). No model reads ACR text (D-014).
-  - **ACR check done.** The policy steward checked the two rules that make a red flag `MET` against ACR (Oct 31): Q7 for C4, and Q8 for C6.
-    - **Where ACR is more cautious, v1 follows it.**
-    - **Where ACR counts more patients as at risk, v1 sends them to the nurse instead of approving.** A red flag that is `MET` approves at once (D-021).
-    - Each divergence is recorded in Q7 and Q8.
+  - **ACR check done.** On Oct 31 the policy steward checked the two rules that make a red flag `MET`, which approves at once: Q7 (C4) and Q8 (C6).
+    - Both rules are the steward's decisions after that check.
+    - This file cites ACR by topic and variant only.
 - **Examples.** They are quotes from the paper cases or from the labeling guide, with their labels written as stance/support. Examples marked *illustrative* are made up for this rubric, where no paper case shows the pattern.
 - **Call numbers.** The sign-off notes cite the steward's three calls made before labeling:
   - call 1 is the red-flag screen rule (Q4, Q18);
@@ -50,12 +49,12 @@
 | 4 | Near-complete denials | A screen refutes the whole leaf (see "Red-flag screens"). **This reverses Track A's Oct 30 proposal.** | Decided |
 | 5 | Saddle numbness | Denying it also denies perianal or perineal sensory loss | Agreed |
 | 6 | "no recent trauma" | Denies C4, minor trauma included; "recent" means this episode | Agreed |
-| 7 | "Potentially osteoporotic" | Minor trauma (a heavy lift the chart names counts) with a documented risk is `MET`: osteoporosis, osteopenia, long-term steroid use, a prior fragility fracture. A record that rules the risk out refutes. Otherwise `NEEDS_JUDGMENT`, including a patient over 65 with no documented risk. ACR treats that patient as at risk; v1 sends them to the nurse instead of approving. Osteopenia and fragility fracture are v1's reading of the LCD; ACR doesn't name them. (ACR Variant 6, checked Oct 31) | Decided |
-| 8 | Radicular symptoms | Not C6 on their own: radiating pain, a positive straight-leg raise, a reflex change, dermatomal numbness, or stable weakness in one leg take the four-week path. C6 needs a cauda-equina sign, or weakness or another deficit that is bilateral or new or worsening. That follows ACR, which is stricter than a "4/5 or worse" reading of the LCD's "clinically significant". (ACR Variant 4, checked Oct 31) **Open:** a severe one-sided deficit, such as foot drop, isn't C6 in v1; revisit it if ACR lists it | Decided |
+| 7 | "Potentially osteoporotic" | Minor trauma (a heavy lift the chart names counts) with a documented risk is `MET`: osteoporosis, osteopenia, long-term steroid use, a prior fragility fracture. A record that rules the risk out refutes. Otherwise `NEEDS_JUDGMENT`, including a patient over 65 with no documented risk, who goes to the nurse rather than being approved. Decided after the ACR check (Low Back Pain, Variant 6) | Decided |
+| 8 | Radicular symptoms | Not C6 on their own: radiating pain, a positive straight-leg raise, a reflex change, dermatomal numbness, or stable weakness in one leg take the four-week path. C6 needs a cauda-equina sign, or weakness or another deficit that is bilateral or documented as worsening. A deficit with no side, grade or course documented is `NEEDS_JUDGMENT`. Decided after the ACR check (Low Back Pain, Variant 4). **Open:** a severe one-sided deficit, such as foot drop, isn't C6 in v1 | Decided |
 | 9 | Symptoms shorter than four weeks | C2 is `NOT_MET`, citing the symptom duration as `REFUTES`/`ENTAILED` | Agreed |
 | 10 | "The ordering physician" | Taken as the treating physician. No leaf checks who signs, because in this cohort the order comes from the treating visit. This is a reported limit | Decided |
 | 11 | Carried-forward negatives | Count, unless contradicted | Decided |
-| 12 | C9's reach | Presence, not merit (Decided). A finding is an exam finding, or a finding the clinician states, and a coded deficit counts. History alone, or a coded condition alone, isn't one (Track B). An order's indication counts only if it states such a finding | Decided / Agreed |
+| 12 | C9's reach | Presence, not merit (Decided). A finding is an exam finding, or a neurologic deficit the clinician states; a coded deficit counts. History alone, or a coded condition alone, isn't one (Track B; the claim says so since Nov 1). An order's indication counts only if it states such a finding | Decided / Agreed |
 | 13 | Patient interest | Counts once the physician commits to act on it ("will discuss after imaging"). Interest the physician only records is `NOT_DOCUMENTED`, in C10 and C15 (Track C): its quote is `SUPPORTS`/`NOT_ENTAILED` | Agreed |
 | 14 | Epidural steroid injection | Is "other aggressive treatment" | Agreed |
 | 15 | C15's first half without a red flag | Presumed: the MRI evaluates disc disease, and nothing is cited for it. Only a red-flag condition is another purpose. Stenosis, spondylosis and other degenerative labels count as disc disease | Decided |
@@ -131,7 +130,7 @@
   - minor trauma and a ruled-out bone risk appear in one passage, quoted as one run (Q17).
 - **NOT_DOCUMENTED when:** nothing names trauma, including an onset from ordinary exertion, such as gardening.
 - **NEEDS_JUDGMENT when:** minor trauma, including a heavy lift, is documented, and bone health is neither shown as a risk nor ruled out in the same passage.
-  - **That includes a patient over 65 with no documented risk.** ACR treats that patient as at risk, so the case goes to the nurse rather than being approved (Q7, D-021).
+  - **That includes a patient over 65 with no documented risk:** the case goes to the nurse rather than being approved (Q7, D-021).
 - **Examples:**
   - "Fell about ten feet from a ladder onto his back yesterday." SUPPORTS/ENTAILED: `MET` (*illustrative*, major trauma).
   - "No fever, weight loss, cancer history, trauma, or bladder or bowel changes." REFUTES/ENTAILED: `NOT_MET` (PC-07).
@@ -160,15 +159,17 @@
 - **MET when:** a clinician documents one of these (Decided, Q8; ACR Variant 4, checked Oct 31):
   - a cauda-equina sign: saddle anesthesia, recent bladder dysfunction, anal sphincter laxity, or perianal or perineal sensory loss;
   - motor weakness or another neurologic deficit in both legs;
-  - motor weakness or another neurologic deficit documented as new or worsening ("progressive").
-- **How the vague items are read.** "Other nerve root compromise", nerve compression and "a major neurological problem" count only when shown by one of those signs. A coded deficit counts as the clinician's; the patient's own report doesn't.
+  - motor weakness or another neurologic deficit documented as worsening ("progressive"). New onset alone isn't enough.
+- **How the vague items are read.** "Other nerve root compromise", nerve compression and "a major neurological problem" count only when shown by one of those signs. A coded deficit counts as the clinician's, but it still needs to be bilateral or worsening; the patient's own report doesn't count.
 - **Not C6 on its own:** a positive straight-leg raise, a reflex change, dermatomal numbness, radiating pain, or stable weakness in one leg. Such a case takes the four-week path, since these are common in ordinary sciatica.
-  - **Open:** a severe one-sided deficit, such as foot drop, isn't C6 in v1. Revisit it if ACR lists it (Q8).
+  - **Open:** a severe one-sided deficit, such as foot drop, isn't C6 in v1 (Q8).
 - **NOT_MET when:**
   - a screen names at least one of C6's items, or denies red flags as a whole: "Neurologic exam normal.", or intact strength and sensation (Q4, Q18);
   - a denial of saddle numbness, which also covers perianal and perineal sensory loss (Q5).
 - **NOT_DOCUMENTED when:** nothing names any of C6's items.
-- **NEEDS_JUDGMENT when:** there is a contradiction, or a documented deficit whose current state is unclear.
+- **NEEDS_JUDGMENT when:**
+  - there is a contradiction;
+  - a deficit is documented with no side, grade or course, for example a coded "Weakness of muscle of lower limb". That is a doubtful red flag, so it goes to the nurse, never to a records request (D-021).
 - **Examples:**
   - "New urinary retention since yesterday; decreased perianal sensation on exam." SUPPORTS/ENTAILED: `MET` (*illustrative*, cauda-equina signs).
   - "Strength and sensation intact." REFUTES/ENTAILED: `NOT_MET` (PC-08).
@@ -190,8 +191,8 @@
 - **Authority:** LCD L34220, "An attending/treating physician’s order is required for each test. The order must be properly signed and dated."
 
 ### C9.findings_documented: findings on record   (type: OBJECTIVE)
-- **Claim:** A clinician has documented a clinical finding about the patient's back condition, such as an examination finding or a stated deficit.
-- **MET when:** a clinician records an exam finding, or states a finding, whether or not it makes the MRI worthwhile (Decided).
+- **Claim:** A clinician has documented an examination finding or a neurologic deficit for the patient's back condition.
+- **MET when:** a clinician records an exam finding, or states a neurologic deficit, whether or not it makes the MRI worthwhile (Decided).
   - A coded deficit counts (Q12).
   - An order's indication counts only if it states such a finding.
 - **NOT_MET when:** the record states that no examination or assessment was done.

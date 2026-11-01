@@ -11,6 +11,7 @@
 - **C8's and C9's claims now say what their rubric says.** Stage 2 checks each quote against the claim alone (D-009). In Track C's first run it rejected every C8 and C9 span checked against the old wording. As with C2, the claim carries the rubric's reading, and drifts slightly from its clause.
   - C8 drops "attending or treating". The ordering physician is taken as the treating one, and no leaf checks who signs: in this cohort the order comes from the treating visit, and that is a reported limit.
   - C9 drops "relevant prior treatment", which C2 checks where the policy needs it, and "that support the need", because C9 checks that a finding is present, not whether it justifies the MRI.
+  - C9 names exactly what counts: an examination finding or a neurologic deficit (Nov 1, Track C's review). The earlier "such as …" wording let history count.
 - **C5's claim adds "a suspected tumor",** from the policy's first red-flag sentence (open question (b)). Stage 2 can then confirm "Concern for metastatic disease" instead of reading it as silence, which would be a red-flag false hold. The claim is now wider than its list clause.
 - **The coverage row for acceptance criterion 4** now names a case whose symptoms are under four weeks. Under the rubric, the "started PT last week" near-miss reads `NOT_DOCUMENTED`, and the criterion holds either way.
 
@@ -183,7 +184,7 @@ Clauses are copied from the policy text. The text mixes curly and straight quote
 - **Verbatim clause:** "The clinical findings and relevant prior treatment that support the need for the MRI must be documented in the MRI report or clinical record"
 - **Type:** OBJECTIVE
 - **Why this type:** Findings written in the record.
-- **Claim:** "A clinician has documented a clinical finding about the patient's back condition, such as an examination finding or a stated deficit."
+- **Claim:** "A clinician has documented an examination finding or a neurologic deficit for the patient's back condition."
 - **Red flag:** no
 
 ### C10.treatment_change

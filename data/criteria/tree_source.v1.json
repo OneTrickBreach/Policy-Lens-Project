@@ -85,7 +85,7 @@
             "operator": "LEAF",
             "clause": "The clinical findings and relevant prior treatment that support the need for the MRI must be documented in the MRI report or clinical record",
             "type": "objective",
-            "claim": "A clinician has documented a clinical finding about the patient's back condition, such as an examination finding or a stated deficit.",
+            "claim": "A clinician has documented an examination finding or a neurologic deficit for the patient's back condition.",
             "red_flag": false
           },
           {

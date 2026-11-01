@@ -100,18 +100,18 @@
    "node_sha256": "e544457efe36f9e410d92859e371914959493da85221508fa5aa61c604f0211c"
   },
   {
-   "criterion_id": "C9.findings_documented",
-   "verified_by": "policy steward",
-   "verified_on": "2026-10-31",
-   "note": "Claim states the rubric's presence reading (call 3, Track B's narrowing); prior treatment checked by C2; stage-2 fix.",
-   "node_sha256": "2cdb455c55f6a67ab8db6898422d37868a43ee86985a2bfcc61a26b8d445be5c"
-  },
-  {
    "criterion_id": "C5.rf_cancer_infection",
    "verified_by": "policy steward",
    "verified_on": "2026-10-31",
    "note": "Claim adds \"a suspected tumor\" from the red-flag sentence (open question (b)) so stage 2 can confirm it; wider than the list clause.",
    "node_sha256": "f65a6a191265f6146cc850121d8bdfa315a16066faf6425fb811d11be5da334e"
+  },
+  {
+   "criterion_id": "C9.findings_documented",
+   "verified_by": "policy steward",
+   "verified_on": "2026-11-01",
+   "note": "Claim names exactly what counts (exam finding or neurologic deficit); history alone excluded per rubric Q12 (Track C review, Nov 1).",
+   "node_sha256": "aeced3a50d4fb48d9cc0a2bf023059e2dfd1be5a42702596d9bd29b745b27501"
   }
  ],
  "rejected": []

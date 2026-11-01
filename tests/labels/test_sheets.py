@@ -201,3 +201,14 @@ def test_a_sheet_saved_by_excel_with_a_byte_order_mark_imports(tmp_path):
     path.write_bytes(b"\xef\xbb\xbf" + _filled().encode("utf-8"))
     assert _import(path.read_text(encoding=sheets.SHEET_ENCODING)) == want
     assert _import(path.read_text(encoding="utf-8")) == want
+
+
+def test_red_flags_for_raises_on_a_missing_or_mismatched_file(tmp_path):
+    tree = fx.TREE.model_copy(update={"tree_version": "v9"})
+    with pytest.raises(ValueError, match="no red_flags.v9.json"):
+        sheets.red_flags_for(tree, tmp_path)
+    (tmp_path / "red_flags.v9.json").write_text('{"tree_version": "v8", "red_flags": []}')
+    with pytest.raises(ValueError, match="for tree v8, not v9"):
+        sheets.red_flags_for(tree, tmp_path)
+    (tmp_path / "red_flags.v9.json").write_text('{"tree_version": "v9", "red_flags": ["X"]}')
+    assert sheets.red_flags_for(tree, tmp_path) == ["X"]

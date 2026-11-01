@@ -323,3 +323,13 @@ def test_the_module_reads_dev_silver_only():
     src = (REPO_ROOT / "policylens" / "labels" / "audit.py").read_text()
     assert not re.search(r"SILVER_HOLDOUT|CASES_HOLDOUT|holdout_path|silver_holdout", src)
     assert au.PARTITIONS == ("train", "validation", "dev-test")
+
+
+def test_the_report_requires_the_trees_red_flags():
+    # no default: an empty list would derive red-flag cases' outcomes wrongly
+    import inspect
+
+    assert inspect.signature(au.report).parameters["red_flags"].default is inspect.Parameter.empty
+    plan, verdicts, silver = _big()
+    with pytest.raises(TypeError):
+        au.report(plan, verdicts, [], fx.TREE, silver)

@@ -210,11 +210,16 @@ def import_sheet(text: str, cases: Sequence[PARequest], tree: CriteriaTree, anno
 
 
 def red_flags_for(tree: CriteriaTree, criteria_dir: Path = CRITERIA_DIR) -> list[str]:
-    """The tree's red-flag leaves, from `red_flags.<version>.json`; none if there's no file."""
+    """The tree's red-flag leaves, from `red_flags.<version>.json`. A missing file, or one for
+    another tree version, raises: silently having no red flags would refuse the rubric's screen
+    exception on import and misderive outcomes in the audit."""
     path = criteria_dir / f"red_flags.{tree.tree_version}.json"
     if not path.exists():
-        return []
-    return list(json.loads(path.read_text(encoding="utf-8"))["red_flags"])
+        raise ValueError(f"no {path.name} for tree {tree.tree_version}")
+    data = json.loads(path.read_text(encoding="utf-8"))
+    if data.get("tree_version", tree.tree_version) != tree.tree_version:
+        raise ValueError(f"{path.name} is for tree {data['tree_version']}, not {tree.tree_version}")
+    return list(data["red_flags"])
 
 
 def merge(path: Path, labels: Sequence[GoldLabel]) -> Path:

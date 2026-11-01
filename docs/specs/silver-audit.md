@@ -81,7 +81,7 @@ Verdicts go to `data/audit/silver_audit.jsonl` (committed), keyed by case, leaf 
 
   | Rate | Over | Backs | Pass line |
   |---|---|---|---|
-  | **Outcome change** (the headline) | the 80 cases | "silver gives the right outcome": the claim results scored on silver rest on | Each case's outcome is derived from silver, and again from silver with its `WRONG_STATUS` corrections (`decide.status_outcome`, tree v1 and its red flags). `PASS` when the Wilson upper bound on the share that changes is 5% or lower: 0 of 80 gives 4.6%, and one changed outcome fails |
+  | **Outcome change** (the headline) | the 80 cases | "silver gives the right outcome": the claim results scored on silver rest on | Each case's outcome is derived from silver, and again from silver with its `WRONG_STATUS` corrections (`decide.status_outcome`, tree v1 and its red flags, which `report` requires). `PASS` when the Wilson upper bound on the share that changes is 5% or lower: 0 of 80 gives 4.6%, and one changed outcome fails |
   | **Per label** | 800 labels | the generator-fix decision (PLAN.md §9.5) | Above 5% (Wilson upper; up to 27 wrong labels pass): fix the generator before the Week 9 freeze |
   | **Any error, per case** | the 80 cases | nothing on its own; it shows how errors cluster | reported beside the others |
 

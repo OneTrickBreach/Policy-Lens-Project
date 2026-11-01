@@ -355,7 +355,7 @@ def _rate(k: int, n: int) -> dict:
 
 def report(plan: Mapping, verdicts: Sequence[Mapping], settled: Sequence[Mapping],
            tree: CriteriaTree, silver: Mapping[str, Mapping[str, str]],
-           red_flags: Sequence[str] = ()) -> dict:  # fmt: skip
+           red_flags: Sequence[str]) -> dict:  # fmt: skip
     """`silver` is {case ID: {leaf: silver status}}. The headline outcome-change rate and its
     pass line; the per-label rate and the generator-fix line; the any-error case rate; the
     per-label rate split by criterion, error type and partition; the checkers' agreement."""

@@ -146,7 +146,9 @@ def _read_passage(given, quote: str, passages: Sequence[Passage]) -> tuple[str |
     The quote is placed if it sits at exactly one place in the chart among the passages named,
     or among all of them for a blank. Overlapping chunks can hold the same place twice, which
     counts once. Anything else is dropped, as before: (None, why), else (ID, what was read)."""
-    if isinstance(given, list) and all(isinstance(x, str) for x in given):
+    if given is None:  # no "passage" key at all: 10 items on the same 5 cases under extract-v2
+        named, blank = [], True
+    elif isinstance(given, list) and all(isinstance(x, str) for x in given):
         named, blank = [x.strip().upper() for x in given], not given
     elif isinstance(given, str):
         named, blank = [m.upper() for m in _PID.findall(given)], not given.strip()

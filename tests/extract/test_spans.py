@@ -89,7 +89,7 @@ SPLIT = [
 ]
 
 
-@pytest.mark.parametrize("given", ["P1, P2", "p2 and P1", ["P2", "P1"], "", [], "P2, P9"])
+@pytest.mark.parametrize("given", ["P1, P2", "p2 and P1", ["P2", "P1"], "", [], None, "P2, P9"])
 def test_a_listed_or_blank_passage_is_read_where_the_quote_sits(given):
     # C8.2, Nov 1: Nemotron wrote "P1, P4" or "" for 26 items on 5 train cases.
     p = parse(answer((fx.RADICULAR, given, "No fever.", "REFUTES")), LEAVES, SPLIT)
@@ -108,8 +108,8 @@ def test_overlapping_passages_holding_the_same_place_count_once():
 
 @pytest.mark.parametrize(
     ("given", "passages", "places"),
-    [("P1, P2", PASSAGES, 2), ("", PASSAGES, 2), ("P1, P2", SPLIT, 0), ("P8, P9", SPLIT, None),
-     ("1", SPLIT, None)],
+    [("P1, P2", PASSAGES, 2), ("", PASSAGES, 2), (None, PASSAGES, 2), ("P1, P2", SPLIT, 0),
+     ("P8, P9", SPLIT, None), ("1", SPLIT, None)],
 )  # fmt: skip
 def test_a_listed_passage_is_still_dropped_unless_the_quote_sits_at_one_place(given, passages,
                                                                                places):  # fmt: skip

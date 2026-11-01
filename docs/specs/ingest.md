@@ -12,7 +12,7 @@
 
 ```bash
 uv run python -m policylens.ingest.lcd           # fetch, save the page, write the manifest
-uv run python -m policylens.ingest.lcd --check   # fetch again; exit 1 unless the hash matches
+uv run python -m policylens.ingest.lcd --check   # fetch again; exit 1 unless the policy text matches
 ```
 
 - **What it writes.**
@@ -28,6 +28,14 @@ uv run python -m policylens.ingest.lcd --check   # fetch again; exit 1 unless th
 ## When the page no longer matches
 
 A mismatch means the page changed, not necessarily the policy: a CMS site deploy changes script URLs.
+
+**`--check` compares the policy text itself (D-038).** When the hash differs, it parses the live page and the pinned page, and compares their `document_id`s:
+- **The same text passes.** It prints both hashes, and the pin stands. Nothing is re-pinned: a re-pin would stamp a new retrieval date into every tree's header (D-035).
+- **A different text fails.** That is a policy revision, so tell the policy steward.
+- **A text that can't be compared also fails:** the pinned page is missing or doesn't match the manifest, or a page doesn't parse. Then follow the steps below.
+
+A plain pin never passes over a changed page. The steps:
+
 1. **The new page is kept.** `--check`, or a refused pin, saves the new page to `data/policies/L34220-v40.candidate.html` (git-ignored). A pin is refused for a changed hash, or for a page that fails the identity check. The pinned page and the manifest are left untouched.
 2. **Compare the policy text.** Parse both pages: the pinned one is checked against the manifest first, and the candidate is parsed as a candidate, without that check. Then compare the two `document_id`s:
    - **the same ID** means only the page around the policy changed. Run `--repin`, and note it in D-026;
@@ -81,7 +89,9 @@ A mismatch means the page changed, not necessarily the policy: a CMS site deploy
   - the committed manifest is a valid `PolicyManifest` for this URL and version;
   - the saved, candidate and backup pages are git-ignored.
 
-  One network test (marked `slow`, so CI skips it) fetches twice and checks that both hashes match the manifest. Run it with `uv run pytest -m slow tests/ingest`.
+  - `--check` passes when only the page around the policy changed, and fails when the policy text changed or can't be compared. A plain pin still refuses any changed page (D-038).
+
+  One network test (marked `slow`, so CI skips it) fetches twice and checks two things: both fetches hash the same, and the live policy text is the one every committed tree cites. Run it with `uv run pytest -m slow tests/ingest`.
 - **A6.1:**
   - **A hypothesis test over generated pages.** They include escaped `<`, `>` and `&`, `&nbsp;`, `&rsquo;`, CR and LF inside lines, U+000B, nested lists, and characters outside the BMP. The test checks the whole text, separators included, against a rebuild from the generated lines, and that every line's span quotes its line. Line content uses `normalize_line`, which has its own case-by-case tests;
   - **an exact-output test** on a small page shaped like the CMS one;

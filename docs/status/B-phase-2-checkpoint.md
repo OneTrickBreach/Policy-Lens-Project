@@ -108,7 +108,20 @@ G3's holdout record spans (Q9) come in a second, later run of the same command, 
   - These are projections from a read-only script, not silver files. The rewrite gives the final numbers.
 - **Superseded.** The Oct 31 projection (104 labels, 66/76/58) assumed the wrong Q4 reading and no C6 change.
 
-**Rebuilt with G1.** The holdout's Q9 record spans come from the same person-run holdout rebuild as G1. Silver for the holdout uses tree v1 and `concept_map.v1.json`.
+**A code-written exam line for weakness** (Track A's suggestion; decided by Track B on Nov 1; built with G3 after the freeze).
+- **The problem.** C6 under v1 needs weakness documented with side, grade and course. Today a neuro-deficit chart has only the record's coded "Weakness of muscle of lower limb" and the patient's own report in the notes.
+- **What is added.** For about 70% of neuro-deficit cases, chosen by a seeded draw, code adds one structured exam result (an Observation) to the rendered record. Its one line states side, grade and course, for example "Muscle strength, left lower limb (exam): 4/5, worse than at the previous visit."
+  - **Always qualifying.** Each line is worsening or covers both legs. The side is both legs when the notes already say "extremities", "legs" or "both", so the record never contradicts a note.
+  - **The rest stay coded-only.** Their C6 stays `NEEDS_JUDGMENT`, so the doubtful red flag that goes to the nurse (D-021) is still tested.
+- **Cost and scope.**
+  - 0 model calls. The Synthea output isn't changed: code adds the line at rebuild time from the patient's facts and a seed.
+  - The renderer gains this one Observation type. Each affected case gets one new record document and one red-flag supporting span.
+  - Notes, the order, every other document, span and status are unchanged, and the rebuild checks that.
+- **Cases.** In dev, 14 neuro-deficit cases: 11 silver (train 5, validation 4, dev-test 2) and 3 gold (validation). The holdout's are added by the person-run rebuild, counts only.
+- **Pending:** Track A's confirmation that such a line counts for C6 ("documented as worsening", or bilateral).
+- **Silver.** The G3 C6 rule cites the line as settling C6 (`MET`); a coded weakness alone stays `NEEDS_JUDGMENT`.
+
+**Rebuilt with G1.** The holdout's Q9 record spans and the weakness exam lines come from the same person-run holdout rebuild as G1. Silver for the holdout uses tree v1 and `concept_map.v1.json`.
 
 ### G2: Track C is partly unblinded on validation (D-033)
 
@@ -123,12 +136,17 @@ The sheets are exported once tree v1 is frozen, because labels name tree v1's le
 
 ## Order of the remaining Phase 2 steps
 
-1. **Done (Oct 31):** G1 built, and dev rebuilt from the committed files.
-2. **Waiting:** Track A's answer on the push-backs (with the revised Q13), and tree v1's freeze (G3).
-3. **Track B builds** G3, then rewrites silver dev on tree v1. That fixes silver's stale order citations.
+1. **Done:**
+   - G1 built, and dev rebuilt from the committed files (Oct 31);
+   - the red-flag field brought back, banked (D-036, Nov 1);
+   - PR #6 (rubric v1, tree v1 sign-off) approved by Track B (Nov 1).
+2. **Waiting:**
+   - tree v1's freeze (D-035), with Q18's "or the order's red-flag field";
+   - Track A's confirmation that the weakness exam line counts for C6.
+3. **Track B builds** G3 together with the weakness exam line. It then rebuilds dev from the committed files, rewrites silver dev on tree v1 (which fixes silver's stale order citations), and exports the labeling sheets with tree v1.
 4. **A person rebuilds the holdout** from the committed files, outside Claude Code, with `order --partition holdout`:
-   - G1 can run now;
-   - G3's record spans need a second run once G3 is built.
+   - G1 and the red-flag field can run now;
+   - the last run, after G3 is built, adds the Q9 record spans and the weakness exam lines.
 
    The holdout's 240 cases were generated on Oct 31.
 5. **The PT-missing copies** are made from the rebuilt dev-test (B10.1).

@@ -149,6 +149,17 @@ def test_every_frozen_tree_has_a_request_for_each_automatable_leaf():
 
 
 @pytest.mark.parametrize("version", COMMITTED)
+def test_red_flag_requests_say_a_screen_answers_them(version):
+    # Rubric Q4/Q18: one documented screen settles a red-flag leaf, so the provider is told so.
+    flags = json.loads(tree.paths(version)[2].read_text(encoding="utf-8"))["red_flags"]
+    requests = routing.load_requests(version)["requests"]
+    for cid in flags:
+        assert "A documented red-flag screen also answers this" in requests[cid], cid
+    others = [text for cid, text in requests.items() if cid not in flags]
+    assert not any("red-flag screen" in text for text in others)
+
+
+@pytest.mark.parametrize("version", COMMITTED)
 def test_requests_never_mention_a_denial(version):
     # There is no denial outcome (D-001); a records request asks, it never refuses.
     text = json.dumps(routing.load_requests(version)).lower()

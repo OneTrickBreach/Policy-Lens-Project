@@ -1,0 +1,277 @@
+"""The silver audit (B8.1; docs/specs/silver-audit.md): the seeded sample and its checker pairs,
+the export, verdict import and its refusals, settling, and the report's pass line. Fixture cases
+and tmp_path only; dev silver only (D-008)."""
+
+import csv
+import io
+import json
+import re
+from datetime import date
+from types import SimpleNamespace
+
+import pytest
+
+from policylens.config import REPO_ROOT
+from policylens.labels import audit as au
+from tests.fixtures import pipeline as fx
+
+CHECKERS = ("ta", "tb", "tc")
+DAY = date(2026, 11, 1)
+
+
+def _world(n=(120, 40, 40)):
+    return {p: [f"lbp-{p[:3]}{i:05d}" for i in range(k)]
+            for p, k in zip(au.PARTITIONS, n, strict=True)}  # fmt: skip
+
+
+# --- sample --------------------------------------------------------------------------------
+
+
+def test_the_sample_is_a_seeded_fifth_of_each_partition():
+    plan = au.make_plan(_world(), CHECKERS)
+    by = [x["partition"] for x in plan["cases"]]
+    assert (by.count("train"), by.count("validation"), by.count("dev-test")) == (24, 8, 8)
+    shuffled = {p: list(reversed(ids)) for p, ids in _world().items()}
+    assert au.make_plan(shuffled, CHECKERS) == plan  # by hash, not by file order
+    assert au.make_plan(_world(), CHECKERS, seed="other")["cases"] != plan["cases"]
+    assert "dev silver only" in plan["scope"] and "D-008" in plan["scope"]
+
+
+def test_cases_go_to_the_three_pairs_in_turn():
+    plan = au.make_plan(_world(), CHECKERS)
+    pairs = [tuple(x["checkers"]) for x in plan["cases"]]
+    assert pairs[:3] == [("ta", "tb"), ("ta", "tc"), ("tb", "tc")]
+    assert {p: pairs.count(p) for p in set(pairs)} == {("ta", "tb"): 14, ("ta", "tc"): 13,
+                                                       ("tb", "tc"): 13}  # fmt: skip
+    assert [len(au.assigned(plan, h)) for h in CHECKERS] == [27, 27, 26]
+
+
+@pytest.mark.parametrize("checkers", [("ta", "tb"), ("ta", "ta", "tb"), ("ta", "tb", "Full Name")])
+def test_bad_checkers_are_refused(checkers):
+    with pytest.raises(au.AuditError):
+        au.make_plan(_world(), checkers)
+
+
+def test_holdout_silver_is_never_sampled():
+    with pytest.raises(au.AuditError, match="dev silver only"):
+        au.make_plan({**_world(), "holdout": ["lbp-hol00001"]}, CHECKERS)
+
+
+def test_an_existing_plan_is_not_overwritten(tmp_path):
+    path = tmp_path / "plan.json"
+    au.write_plan({"x": 1}, path)
+    with pytest.raises(au.AuditError, match="--replace"):
+        au.write_plan({"x": 2}, path)
+    au.write_plan({"x": 2}, path, replace=True)
+    assert json.loads(path.read_text()) == {"x": 2}
+
+
+# --- export and import, on the fixture cases -------------------------------------------------
+
+
+def _cases():
+    return [c.model_copy(update={"pool": "silver"}) for c in fx.cases()]
+
+
+def _silver():
+    return [x.model_copy(update={"annotator": "silver:notes-v6"}) for x in fx.gold()]
+
+
+def _plan():
+    ids = [c.case_id for c in _cases()]
+    return {
+        "scope": "dev silver only",
+        "checkers": list(CHECKERS),
+        "cases": [
+            {"case_id": ids[0], "partition": "train", "checkers": ["ta", "tb"]},
+            {"case_id": ids[1], "partition": "dev-test", "checkers": ["ta", "tc"]},
+        ],
+    }
+
+
+def test_export_writes_each_checkers_charts_and_sheets(tmp_path):
+    counts = au.export(_plan(), _cases(), _silver(), fx.TREE, tmp_path)
+    assert counts == {"ta": 2, "tb": 1, "tc": 1}
+    cid = _plan()["cases"][0]["case_id"]
+    rows = list(csv.DictReader(io.StringIO((tmp_path / "tb" / f"{cid}.audit.csv").read_text())))
+    assert [r["criterion_id"] for r in rows] == [lf.id for lf in fx.TREE.leaves()]
+    silver = {x.criterion_id: x for x in _silver() if x.case_id == cid}
+    for r in rows:
+        assert r["silver_status"] == silver[r["criterion_id"]].status
+        assert r["verdict"] == r["correct_status"] == r["note"] == ""
+        for e in silver[r["criterion_id"]].evidence:
+            assert (
+                f"{e.stance}/{e.support}" in r["silver_evidence"]
+                and e.span.quote in r["silver_evidence"]
+            )
+    assert (tmp_path / "tb" / f"{cid}.md").read_text().startswith(f"# Case {cid}")
+
+
+def test_export_refuses_a_gold_or_holdout_case_and_a_missing_silver_label(tmp_path):
+    cases, plan = _cases(), _plan()
+    gold = [cases[0].model_copy(update={"pool": "gold"}), *cases[1:]]
+    with pytest.raises(au.AuditError, match="not a silver dev case"):
+        au.export(plan, gold, _silver(), fx.TREE, tmp_path)
+    hold = [cases[0].model_copy(update={"split": "holdout"}), *cases[1:]]
+    with pytest.raises(au.AuditError, match="not a silver dev case"):
+        au.export(plan, hold, _silver(), fx.TREE, tmp_path)
+    some = [x for x in _silver() if not (x.case_id == cases[1].case_id
+                                         and x.criterion_id == fx.RED)]  # fmt: skip
+    with pytest.raises(au.AuditError, match="no silver label"):
+        au.export(plan, cases, some, fx.TREE, tmp_path)
+    assert not list(tmp_path.iterdir())  # refused before writing
+
+
+def _filled(tmp_path, checker="ta", edit=None):
+    au.export(_plan(), _cases(), _silver(), fx.TREE, tmp_path)
+    text = ""
+    for cid in au.assigned(_plan(), checker):
+        rows = list(csv.DictReader(io.StringIO((tmp_path / checker / f"{cid}.audit.csv")
+                                               .read_text())))  # fmt: skip
+        for r in rows:
+            r["verdict"] = "OK"
+            if edit:
+                edit(r)
+        buf = io.StringIO()
+        w = csv.DictWriter(buf, au.COLUMNS, lineterminator="\n")
+        if not text:
+            w.writeheader()
+        w.writerows(rows)
+        text += buf.getvalue()
+    return text
+
+
+def test_a_filled_sheet_imports_as_verdict_rows(tmp_path):
+    rows = au.import_sheet(_filled(tmp_path), _plan(), "ta", _silver(), fx.TREE, on=DAY)
+    assert len(rows) == 2 * len(fx.TREE.leaves())
+    assert {(r["checker"], r["verdict"], r["correct_status"], r["audited_on"]) for r in rows} == {
+        ("ta", "OK", None, "2026-11-01")}  # fmt: skip
+
+
+def _other(r):
+    return "NEEDS_JUDGMENT" if r["silver_status"] != "NEEDS_JUDGMENT" else "MET"
+
+
+def _wrong(r):
+    if r["criterion_id"] == fx.RED:
+        r["verdict"], r["note"] = "WRONG_STATUS", "chart says otherwise"
+        r["correct_status"] = _other(r)
+
+
+def test_a_wrong_status_names_the_right_one(tmp_path):
+    rows = au.import_sheet(_filled(tmp_path, edit=_wrong), _plan(), "ta", _silver(), fx.TREE)
+    assert {r["verdict"] for r in rows if r["criterion_id"] == fx.RED} == {"WRONG_STATUS"}
+
+
+@pytest.mark.parametrize(
+    ("edit", "problem"),
+    [
+        (lambda r: r.update(verdict="FINE"), "verdict must be one of"),
+        (lambda r: r.update(verdict="WRONG_STATUS", note="x"), "names a correct status"),
+        (lambda r: r.update(verdict="WRONG_EVIDENCE"), "needs a note"),
+        (lambda r: r.update(correct_status=_other(r)), "is a WRONG_STATUS"),
+        (lambda r: r.update(silver_status="MET" if r["silver_status"] != "MET" else "NOT_MET"),
+         "silver changed since export"),
+    ],
+)  # fmt: skip
+def test_bad_verdicts_are_refused(tmp_path, edit, problem):
+    with pytest.raises(au.AuditError, match=problem):
+        au.import_sheet(_filled(tmp_path, edit=edit), _plan(), "ta", _silver(), fx.TREE)
+
+
+def test_a_case_that_isnt_the_checkers_or_a_missing_leaf_is_refused(tmp_path):
+    with pytest.raises(au.AuditError, match="not one of tb's audit cases"):
+        au.import_sheet(_filled(tmp_path, "ta"), _plan(), "tb", _silver(), fx.TREE)
+    with pytest.raises(au.AuditError, match="not a checker"):
+        au.import_sheet(_filled(tmp_path, "ta"), _plan(), "zz", _silver(), fx.TREE)
+    short = "\n".join(_filled(tmp_path, "ta").splitlines()[:-1]) + "\n"
+    with pytest.raises(au.AuditError, match="every leaf exactly once"):
+        au.import_sheet(short, _plan(), "ta", _silver(), fx.TREE)
+
+
+def test_merge_is_keyed_sorted_and_idempotent(tmp_path):
+    path = tmp_path / "v.jsonl"
+    rows = [{"case_id": "b", "criterion_id": "x", "checker": "ta", "verdict": "OK"},
+            {"case_id": "a", "criterion_id": "x", "checker": "ta", "verdict": "OK"}]  # fmt: skip
+    au.merge(path, rows, ("case_id", "criterion_id", "checker"))
+    first = path.read_text()
+    au.merge(path, rows[:1], ("case_id", "criterion_id", "checker"))
+    assert path.read_text() == first and first.index('"a"') < first.index('"b"')
+
+
+# --- settling and the report ------------------------------------------------------------------
+
+
+def test_disputed_units_are_settled_by_the_pair(tmp_path):
+    ta = au.import_sheet(_filled(tmp_path, "ta"), _plan(), "ta", _silver(), fx.TREE)
+    tb = au.import_sheet(_filled(tmp_path, "tb", edit=_wrong), _plan(), "tb", _silver(), fx.TREE)
+    verdicts = ta + tb
+    cid = _plan()["cases"][0]["case_id"]
+    assert au.disagreements(_plan(), verdicts) == [(cid, fx.RED)]
+    sheet = au.settle_sheet(_plan(), verdicts, _silver(), fx.TREE)
+    [row] = list(csv.DictReader(io.StringIO(sheet)))
+    assert row["first"].startswith("ta: OK") and row["second"].startswith("tb: WRONG_STATUS")
+    row.update(verdict="OK", note="the screen names this item")
+    buf = io.StringIO()
+    w = csv.DictWriter(buf, au.SETTLE_COLUMNS, lineterminator="\n")
+    w.writeheader()
+    w.writerow(row)
+    [s] = au.import_settled(buf.getvalue(), _plan(), verdicts, _silver(), on=DAY)
+    assert (s["verdict"], s["settled_by"]) == ("OK", ["ta", "tb"])
+    with pytest.raises(au.AuditError, match="needs a note"):
+        au.import_settled(buf.getvalue().replace("the screen names this item", ""), _plan(),
+                          verdicts, _silver())  # fmt: skip
+    other = buf.getvalue().replace(fx.RED, fx.CONSERVATIVE)
+    with pytest.raises(au.AuditError, match="not a disputed unit"):
+        au.import_settled(other, _plan(), verdicts, _silver())
+
+
+def _big(errors, leaves=10, cases=40, disagree=0):
+    """A plan of `cases` x `leaves` labels, both checkers in, `errors` agreed WRONG verdicts."""
+    tree = SimpleNamespace(leaves=lambda: [SimpleNamespace(id=f"L{i}", claim="c")
+                                           for i in range(leaves)])  # fmt: skip
+    plan = {"scope": "dev silver only", "checkers": list(CHECKERS),
+            "cases": [{"case_id": f"c{i:02d}", "partition": "train" if i % 2 else "dev-test",
+                       "checkers": ["ta", "tb"]} for i in range(cases)]}  # fmt: skip
+    verdicts, k = [], 0
+    for x in plan["cases"]:
+        for leaf in tree.leaves():
+            v = "MISSED_EVIDENCE" if k < errors else "OK"
+            w = "WRONG_EVIDENCE" if errors <= k < errors + disagree else v
+            k += 1
+            verdicts += [{"case_id": x["case_id"], "criterion_id": leaf.id, "checker": "ta",
+                          "verdict": v, "correct_status": None, "note": ""},
+                         {"case_id": x["case_id"], "criterion_id": leaf.id, "checker": "tb",
+                          "verdict": w, "correct_status": None, "note": ""}]  # fmt: skip
+    return plan, verdicts, tree
+
+
+def test_the_pass_line_is_the_wilson_upper_bound_on_labels():
+    plan, verdicts, tree = _big(11)
+    r = au.report(plan, verdicts, [], tree)
+    assert r["line"].startswith("PASS") and r["label_error_rate"]["n"] == 400
+    assert r["label_error_rate"]["wilson_high"] <= au.THRESHOLD
+    plan, verdicts, tree = _big(12)
+    r = au.report(plan, verdicts, [], tree)
+    assert r["line"].startswith("FAIL") and "fix the generator" in r["line"]
+    assert r["by_error_type"] == {"MISSED_EVIDENCE": 12}
+    assert r["case_error_rate"]["errors"] == 2 and r["case_error_rate"]["n"] == 40
+    assert set(r["by_partition"]) == {"train", "dev-test"} and len(r["by_criterion"]) == 10
+
+
+def test_the_report_waits_for_missing_verdicts_and_unsettled_units():
+    plan, verdicts, tree = _big(0, disagree=3)
+    r = au.report(plan, verdicts, [], tree)
+    assert r["line"] == "INCOMPLETE: 0 verdicts missing, 3 units to settle"
+    assert r["checker_agreement"]["units"] == 400 and r["checker_agreement"]["raw"] < 1
+    settled = [{"case_id": c, "criterion_id": k, "verdict": "OK"} for c, k in r["pending_settle"]]
+    assert au.report(plan, verdicts, settled, tree)["line"].startswith("PASS")
+    r = au.report(plan, verdicts[2:], settled, tree)
+    assert r["line"].startswith("INCOMPLETE: 1 verdicts missing")
+    assert "PASS" in au.summary(au.report(plan, verdicts, settled, tree))
+
+
+def test_the_module_reads_dev_silver_only():
+    src = (REPO_ROOT / "policylens" / "labels" / "audit.py").read_text()
+    assert not re.search(r"SILVER_HOLDOUT|CASES_HOLDOUT|holdout_path|silver_holdout", src)
+    assert au.PARTITIONS == ("train", "validation", "dev-test")

@@ -650,6 +650,8 @@ The source is the CMS Medicare Coverage Database: `https://www.cms.gov/medicare-
    - A disagreement means the rubric is underspecified: fix it and relabel.
    - A criterion that can't be written down without clinical judgment is retyped `JUDGMENT` or `UNRESOLVABLE` in a new tree version.
 6. **Silver audit:** take a random 20% of silver cases and check manifest against text, with two people per case. If the error rate exceeds 5% (Wilson upper bound), fix the generator and regenerate **before** the Week 9 freeze.
+   - **Dev silver only** (team decision, Nov 1). Auditing holdout silver would mean people reading holdout text outside the scheduled reads (D-008). Holdout silver comes from the same generator, so the dev rate estimates it.
+   - **The rate is per label,** with the case-level rate beside it. With 40 cases, a case-level Wilson bound can't fall below 5% (`docs/specs/silver-audit.md`).
 
 ---
 

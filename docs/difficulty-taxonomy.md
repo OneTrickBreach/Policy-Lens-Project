@@ -128,6 +128,10 @@ Each dev pool is divided into train, validation and dev-test (experiment cards, 
 - **Drawn by patient, before any note.** `data/splits.py` draws each patient's partition, seeded and stratified by red-flag branch, after Synthea and before any note is generated (`docs/specs/synthea-lbp-module.md`).
 - **Records are alike everywhere.** Every partition's records carry the same background facts at the same rates. The partition rule governs the planted note phrasings, not rendered structured lines.
 - **Red-flag patients.** B6.4 draws each partition's cases stratified by red-flag branch, so dev-test holds at least 12 red-flag-present patients for F3's supporting direction.
+- **Checked on the data (B8.2).** `policylens/data/notes/disjoint.py` checks the data against these rules (`docs/specs/template-disjointness.md`):
+  - **Dev, by a test.** Every template a dev generation record names is an active template of its own partition, so no holdout template appears in dev, and every planted near-miss has a template.
+  - **Holdout, by a person.** The holdout records get the same check from a counts-only command run outside Claude Code.
+  - **Oct 31 result:** 280 dev records with no failed check. Dev-test's 143 template quotes have no exact duplicate and no close match (token overlap of 0.8 or more) among train and validation note sentences. The closest is 0.77, between two negation templates.
 
 ## Target rates: a stress mix
 
@@ -164,6 +168,8 @@ B7.1 checks every rate with a Wilson interval, and every minimum exactly.
 - The only hard injections a red-flag leaf may get are `NEAR_MISS` and compound negation, so a doubtful red flag is planted on purpose and never by accident.
 
 ## Templates
+
+**Catalog v1 is final (B8.2, Nov 1).** It holds 56 active templates: train 12, validation 12, dev-test 14 and holdout 18. `templates.CATALOG_VERSION = "v1"`, and `CATALOG_SHA256` is `5f540b63ca6c481ef679263462976daac6eaa3d1f018a5734534365764e21b6e`. The hash covers every template's ID, concept, family, pattern, gold treatment, partition and status. A test fails if the catalog changes without both being bumped here and in code.
 
 A template is a surface pattern the generator realizes in its own words. The criterion IDs come from A5.2's draft. Until then templates are keyed by concept:
 - `CONS`: conservative care of at least four weeks, without response;

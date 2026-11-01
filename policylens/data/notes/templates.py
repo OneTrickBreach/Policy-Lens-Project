@@ -5,6 +5,8 @@ A predicate answers "may this template be planted on this patient?" from the rec
 a planted note never contradicts what happened (the "Requires" column).
 """
 
+import hashlib
+import json
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import date
@@ -251,6 +253,19 @@ CATALOG: tuple[Template, ...] = (
 )  # fmt: skip
 
 BY_ID = {t.id: t for t in CATALOG}
+
+# The catalog is final (B8.2): any edit to a template's ID, concept, family, pattern, gold
+# treatment, partition or status changes the hash, and a test then fails until the version and
+# the hash are bumped together, here and in docs/difficulty-taxonomy.md.
+CATALOG_VERSION = "v1"
+CATALOG_SHA256 = "5f540b63ca6c481ef679263462976daac6eaa3d1f018a5734534365764e21b6e"
+
+
+def catalog_sha256(catalog: tuple[Template, ...] = CATALOG) -> str:
+    """SHA-256 of every template's fields but its predicate, sorted by ID."""
+    rows = sorted([t.id, t.concept, t.family, t.pattern, t.gold, t.partition, t.status]
+                  for t in catalog)  # fmt: skip
+    return hashlib.sha256(json.dumps(rows, separators=(",", ":")).encode()).hexdigest()
 
 
 def available(partition: str, rec: Record, kinds: tuple[str, ...] = ("NM", "VD")) -> list[str]:

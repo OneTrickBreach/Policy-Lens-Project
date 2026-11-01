@@ -21,7 +21,9 @@ Every non-obvious choice gets a short record: context, decision, alternatives, c
 | [D-025](D-025-baselines-record-their-own-verdicts.md) | Baselines record their own verdicts under a `baseline:` verifier ID; stage-2 metrics skip them | Accepted |
 | [D-026](D-026-policy-pin-hash.md) | The policy pin hashes the CMS page with its two per-request values blanked | Proposed: awaiting Track C |
 | [D-029](D-029-html-parser-for-the-lcd.md) | The LCD is parsed with Python's built-in HTML parser, not Docling | Proposed: awaiting Track C |
-| [D-030](D-030-tree-v0-and-the-drafting-model.md) | Tree v0 comes from the steward's list; the free Nemotron 3.5 Super drafts alongside for the A7.1 sign-off | Proposed: awaiting Tracks B and C; contract question flagged |
+| [D-030](D-030-tree-v0-and-the-drafting-model.md) | Tree v0 comes from the steward's list; the free Nemotron 3.5 Super drafts alongside for the A7.1 sign-off | Proposed: awaiting Tracks B and C; contract question settled (meets F1) |
+| [D-032](D-032-signoff-and-freeze.md) | A sign-off covers the node as shown; a frozen tree's hash is recorded and checked in CI | Accepted |
+| [D-035](D-035-tree-v1-frozen.md) | Criteria tree v1 is frozen (`tree_sha256` c1bdb2801804…), with its sign-offs and rubric v1 | Accepted |
 
 ## Adding a record
 

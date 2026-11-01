@@ -1,0 +1,335 @@
+{
+ "tree_version": "v1",
+ "policy_id": "LCD L34220",
+ "policy_version": "40",
+ "retrieved_on": "2026-10-29",
+ "policy_document_id": "policy:L34220-v40:f1e697369cd1",
+ "root": {
+  "id": "C0.root",
+  "text": "History and clinical findings are critical factors to determine when a lumbar MRI is needed in order to efficiently manage low back pain and related disorders.",
+  "policy_source": {
+   "document_id": "policy:L34220-v40:f1e697369cd1",
+   "start_char": 2327,
+   "end_char": 2486,
+   "quote": "History and clinical findings are critical factors to determine when a lumbar MRI is needed in order to efficiently manage low back pain and related disorders."
+  },
+  "operator": "AND",
+  "type": null,
+  "claim": null,
+  "children": [
+   {
+    "id": "C1.indication",
+    "text": "spinal imaging tests are not generally necessary during the first month of symptoms except when a \"red flag\" (suggesting a medically emergent condition) is noted on the medical history and physical examination",
+    "policy_source": {
+     "document_id": "policy:L34220-v40:f1e697369cd1",
+     "start_char": 3746,
+     "end_char": 3955,
+     "quote": "spinal imaging tests are not generally necessary during the first month of symptoms except when a \"red flag\" (suggesting a medically emergent condition) is noted on the medical history and physical examination"
+    },
+    "operator": "OR",
+    "type": null,
+    "claim": null,
+    "children": [
+     {
+      "id": "C14.no_red_flag",
+      "text": "For example, for a patient with low back pain syndrome where there is no known injury, history of cancer, or septic disorder and there are no symptoms or signs suggesting nerve root disorder or spinal cord dysfunction (i.e. no \"red flags\"), MRI will be covered only if the patient has not responded to a reasonable trial of conservative management lasting at least four weeks.",
+      "policy_source": {
+       "document_id": "policy:L34220-v40:f1e697369cd1",
+       "start_char": 4043,
+       "end_char": 4419,
+       "quote": "For example, for a patient with low back pain syndrome where there is no known injury, history of cancer, or septic disorder and there are no symptoms or signs suggesting nerve root disorder or spinal cord dysfunction (i.e. no \"red flags\"), MRI will be covered only if the patient has not responded to a reasonable trial of conservative management lasting at least four weeks."
+      },
+      "operator": "AND",
+      "type": null,
+      "claim": null,
+      "children": [
+       {
+        "id": "C2.conservative_mgmt",
+        "text": "the patient has not responded to a reasonable trial of conservative management lasting at least four weeks",
+        "policy_source": {
+         "document_id": "policy:L34220-v40:f1e697369cd1",
+         "start_char": 4312,
+         "end_char": 4418,
+         "quote": "the patient has not responded to a reasonable trial of conservative management lasting at least four weeks"
+        },
+        "operator": "LEAF",
+        "type": "temporal",
+        "claim": "The patient's symptoms persisted through at least four weeks of conservative management, such as physical therapy, medication or home exercise.",
+        "children": []
+       },
+       {
+        "id": "C15.aggressive_treatment",
+        "text": "A lumbar MRI used to evaluate uncomplicated degenerative disc disease or herniated nucleus pulposus is not considered medically necessary when a surgical intervention or other aggressive treatment (e.g. intervertebral joint injection) is not under consideration.",
+        "policy_source": {
+         "document_id": "policy:L34220-v40:f1e697369cd1",
+         "start_char": 4754,
+         "end_char": 5016,
+         "quote": "A lumbar MRI used to evaluate uncomplicated degenerative disc disease or herniated nucleus pulposus is not considered medically necessary when a surgical intervention or other aggressive treatment (e.g. intervertebral joint injection) is not under consideration."
+        },
+        "operator": "LEAF",
+        "type": "objective",
+        "claim": "Either the MRI is not being used to evaluate uncomplicated degenerative disc disease or a herniated disc, or a surgical intervention or other aggressive treatment, such as an intervertebral joint injection, is under consideration.",
+        "children": []
+       }
+      ]
+     },
+     {
+      "id": "C3.red_flag",
+      "text": "\"Red flags\" include:",
+      "policy_source": {
+       "document_id": "policy:L34220-v40:f1e697369cd1",
+       "start_char": 3084,
+       "end_char": 3104,
+       "quote": "\"Red flags\" include:"
+      },
+      "operator": "OR",
+      "type": null,
+      "claim": null,
+      "children": [
+       {
+        "id": "C4.rf_trauma",
+        "text": "Major trauma\nMinor trauma in a potentially osteoporotic patient",
+        "policy_source": {
+         "document_id": "policy:L34220-v40:f1e697369cd1",
+         "start_char": 3106,
+         "end_char": 3169,
+         "quote": "Major trauma\nMinor trauma in a potentially osteoporotic patient"
+        },
+        "operator": "LEAF",
+        "type": "objective",
+        "claim": "The patient has had major trauma, or minor trauma while potentially osteoporotic.",
+        "children": []
+       },
+       {
+        "id": "C5.rf_cancer_infection",
+        "text": "History of cancer\nFever\nChills\nUnexplained weight loss\nRecent bacterial infection\nIV drug abuse\nImmune suppression\nPain that worsens when supine or at night",
+        "policy_source": {
+         "document_id": "policy:L34220-v40:f1e697369cd1",
+         "start_char": 3170,
+         "end_char": 3326,
+         "quote": "History of cancer\nFever\nChills\nUnexplained weight loss\nRecent bacterial infection\nIV drug abuse\nImmune suppression\nPain that worsens when supine or at night"
+        },
+        "operator": "LEAF",
+        "type": "objective",
+        "claim": "The patient has at least one of these: a history of cancer, a suspected tumor, fever, chills, unexplained weight loss, a recent bacterial infection, IV drug abuse, immune suppression, or pain that worsens when supine or at night.",
+        "children": []
+       },
+       {
+        "id": "C6.rf_neurologic",
+        "text": "Saddle anesthesia\nRecent onset of bladder dysfunction\nClinically significant or progressive neurologic deficit in the lower extremity\nUnexpected laxity of the anal sphincter\nPerianal or perineal sensory loss,\nClinically significant motor weakness, or\nOther nerve root compromise",
+        "policy_source": {
+         "document_id": "policy:L34220-v40:f1e697369cd1",
+         "start_char": 3327,
+         "end_char": 3605,
+         "quote": "Saddle anesthesia\nRecent onset of bladder dysfunction\nClinically significant or progressive neurologic deficit in the lower extremity\nUnexpected laxity of the anal sphincter\nPerianal or perineal sensory loss,\nClinically significant motor weakness, or\nOther nerve root compromise"
+        },
+        "operator": "LEAF",
+        "type": "objective",
+        "claim": "The patient has at least one of these: saddle anesthesia, recent onset of bladder dysfunction, a clinically significant or progressive neurologic deficit in the lower extremity, unexpected laxity of the anal sphincter, perianal or perineal sensory loss, clinically significant motor weakness, or other nerve root compromise.",
+        "children": []
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": "C7.documentation",
+    "text": "Documentation Requirements",
+    "policy_source": {
+     "document_id": "policy:L34220-v40:f1e697369cd1",
+     "start_char": 8262,
+     "end_char": 8288,
+     "quote": "Documentation Requirements"
+    },
+    "operator": "AND",
+    "type": null,
+    "claim": null,
+    "children": [
+     {
+      "id": "C8.signed_order",
+      "text": "An attending/treating physician’s order is required for each test. The order must be properly signed and dated.",
+      "policy_source": {
+       "document_id": "policy:L34220-v40:f1e697369cd1",
+       "start_char": 8634,
+       "end_char": 8745,
+       "quote": "An attending/treating physician’s order is required for each test. The order must be properly signed and dated."
+      },
+      "operator": "LEAF",
+      "type": "objective",
+      "claim": "The MRI order is signed and dated by the physician who ordered it.",
+      "children": []
+     },
+     {
+      "id": "C9.findings_documented",
+      "text": "The clinical findings and relevant prior treatment that support the need for the MRI must be documented in the MRI report or clinical record",
+      "policy_source": {
+       "document_id": "policy:L34220-v40:f1e697369cd1",
+       "start_char": 8987,
+       "end_char": 9127,
+       "quote": "The clinical findings and relevant prior treatment that support the need for the MRI must be documented in the MRI report or clinical record"
+      },
+      "operator": "LEAF",
+      "type": "objective",
+      "claim": "A clinician has documented an examination finding or a neurologic deficit for the patient's back condition.",
+      "children": []
+     },
+     {
+      "id": "C10.treatment_change",
+      "text": "The medical record of the referring physician must support a contemplated diagnosis or treatment change derived from the MRI findings.",
+      "policy_source": {
+       "document_id": "policy:L34220-v40:f1e697369cd1",
+       "start_char": 9179,
+       "end_char": 9313,
+       "quote": "The medical record of the referring physician must support a contemplated diagnosis or treatment change derived from the MRI findings."
+      },
+      "operator": "LEAF",
+      "type": "objective",
+      "claim": "The referring physician's record documents a diagnosis or treatment change under consideration that depends on the MRI findings.",
+      "children": []
+     }
+    ]
+   },
+   {
+    "id": "C11.imaging_history",
+    "text": "Normally only one lumbar MRI is sufficient to diagnose the patient's condition. However, a second lumbar MRI, for the same patient, may be allowed providing the documentation indicates that comparative test results were needed to make a more definitive treatment decision.",
+    "policy_source": {
+     "document_id": "policy:L34220-v40:f1e697369cd1",
+     "start_char": 10068,
+     "end_char": 10340,
+     "quote": "Normally only one lumbar MRI is sufficient to diagnose the patient's condition. However, a second lumbar MRI, for the same patient, may be allowed providing the documentation indicates that comparative test results were needed to make a more definitive treatment decision."
+    },
+    "operator": "OR",
+    "type": null,
+    "claim": null,
+    "children": [
+     {
+      "id": "C12.first_lumbar_mri",
+      "text": "Normally only one lumbar MRI is sufficient to diagnose the patient's condition.",
+      "policy_source": {
+       "document_id": "policy:L34220-v40:f1e697369cd1",
+       "start_char": 10068,
+       "end_char": 10147,
+       "quote": "Normally only one lumbar MRI is sufficient to diagnose the patient's condition."
+      },
+      "operator": "LEAF",
+      "type": "objective",
+      "claim": "The patient has not had a previous lumbar MRI.",
+      "children": []
+     },
+     {
+      "id": "C13.repeat_mri_needed",
+      "text": "a second lumbar MRI, for the same patient, may be allowed providing the documentation indicates that comparative test results were needed to make a more definitive treatment decision",
+      "policy_source": {
+       "document_id": "policy:L34220-v40:f1e697369cd1",
+       "start_char": 10157,
+       "end_char": 10339,
+       "quote": "a second lumbar MRI, for the same patient, may be allowed providing the documentation indicates that comparative test results were needed to make a more definitive treatment decision"
+      },
+      "operator": "LEAF",
+      "type": "judgment",
+      "claim": "The documentation shows that comparing a new lumbar MRI with the previous one is needed to make a more definitive treatment decision.",
+      "children": []
+     }
+    ]
+   }
+  ]
+ },
+ "signoffs": [
+  {
+   "criterion_id": "C0.root",
+   "verified_by": "policy steward",
+   "verified_on": "2026-10-31",
+   "note": "Root: indication AND documentation AND imaging history; framing clause, as no single policy sentence covers all three."
+  },
+  {
+   "criterion_id": "C1.indication",
+   "verified_by": "policy steward",
+   "verified_on": "2026-10-31",
+   "note": "OR: four-week conservative path, or a red flag; clause sets up both."
+  },
+  {
+   "criterion_id": "C14.no_red_flag",
+   "verified_by": "policy steward",
+   "verified_on": "2026-10-31",
+   "note": "AND: four weeks failed care plus the disc-disease limit (C15, from the next paragraph); radicular pain without signs takes this path (rubric call 2)."
+  },
+  {
+   "criterion_id": "C2.conservative_mgmt",
+   "verified_by": "policy steward",
+   "verified_on": "2026-10-31",
+   "note": "TEMPORAL per decision 1 (acceptance criterion 5, F3); claim states the rubric's reading of \"reasonable trial\" (D-009)."
+  },
+  {
+   "criterion_id": "C15.aggressive_treatment",
+   "verified_by": "policy steward",
+   "verified_on": "2026-10-31",
+   "note": "OBJECTIVE because rubric.v1.md presumes disc disease without a red flag, so the leaf turns on a documented surgery or injection plan; claim is the clause's condition as an either/or."
+  },
+  {
+   "criterion_id": "C3.red_flag",
+   "verified_by": "policy steward",
+   "verified_on": "2026-10-31",
+   "note": "OR of the three red-flag groups (decision 4); the 17 list items grouped in policy order."
+  },
+  {
+   "criterion_id": "C4.rf_trauma",
+   "verified_by": "policy steward",
+   "verified_on": "2026-10-31",
+   "note": "Clause verbatim; \"potentially osteoporotic\" settled in rubric.v1.md (documented risk, else NEEDS_JUDGMENT)."
+  },
+  {
+   "criterion_id": "C5.rf_cancer_infection",
+   "verified_by": "policy steward",
+   "verified_on": "2026-10-31",
+   "note": "Claim adds \"a suspected tumor\" from the red-flag sentence (open question (b)) so stage 2 can confirm it; wider than the list clause."
+  },
+  {
+   "criterion_id": "C6.rf_neurologic",
+   "verified_by": "policy steward",
+   "verified_on": "2026-10-31",
+   "note": "The seven list items verbatim; qualifiers need an objective sign per rubric.v1.md (call 2)."
+  },
+  {
+   "criterion_id": "C7.documentation",
+   "verified_by": "policy steward",
+   "verified_on": "2026-10-31",
+   "note": "AND of the section's three chart-checkable requirements; billing, coding and legibility rules left out (draft.md)."
+  },
+  {
+   "criterion_id": "C8.signed_order",
+   "verified_by": "policy steward",
+   "verified_on": "2026-10-31",
+   "note": "Claim matches the order's wording; \"attending/treating\" read in per rubric Q10 (stage-2 fix)."
+  },
+  {
+   "criterion_id": "C9.findings_documented",
+   "verified_by": "policy steward",
+   "verified_on": "2026-11-01",
+   "note": "Claim names exactly what counts (exam finding or neurologic deficit); history alone excluded per rubric Q12 (Track C review, Nov 1)."
+  },
+  {
+   "criterion_id": "C10.treatment_change",
+   "verified_by": "policy steward",
+   "verified_on": "2026-10-31",
+   "note": "OBJECTIVE per decision 2: checks that the record states what the MRI decides, not whether it will."
+  },
+  {
+   "criterion_id": "C11.imaging_history",
+   "verified_by": "policy steward",
+   "verified_on": "2026-10-31",
+   "note": "OR: first lumbar MRI, or a repeat a nurse judges (C13, acceptance criterion 6); any prior lumbar MRI counts, no time window."
+  },
+  {
+   "criterion_id": "C12.first_lumbar_mri",
+   "verified_by": "policy steward",
+   "verified_on": "2026-10-31",
+   "note": "Claim operationalizes \"only one MRI is sufficient\"; silence is NOT_DOCUMENTED per rubric.v1.md, so charts need an imaging-history line."
+  },
+  {
+   "criterion_id": "C13.repeat_mri_needed",
+   "verified_by": "policy steward",
+   "verified_on": "2026-10-31",
+   "note": "The tree's JUDGMENT leaf (acceptance criterion 6): always NEEDS_JUDGMENT, so a repeat MRI always goes to the nurse."
+  }
+ ]
+}

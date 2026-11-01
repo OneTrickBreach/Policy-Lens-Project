@@ -1,0 +1,12 @@
+{
+ "v1": {
+  "frozen_on": "2026-11-01",
+  "policy_document_id": "policy:L34220-v40:f1e697369cd1",
+  "red_flags": [
+   "C4.rf_trauma",
+   "C5.rf_cancer_infection",
+   "C6.rf_neurologic"
+  ],
+  "tree_sha256": "c1bdb2801804616143473b4fe88c792ac7bb73311ff3a8e27f64446d6e1faf62"
+ }
+}

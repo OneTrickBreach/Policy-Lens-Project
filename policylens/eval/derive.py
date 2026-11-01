@@ -9,8 +9,10 @@ tree walk the system uses, run on the gold statuses, with two rules:
 
 Several labels for one (case, criterion), as on the 30 triple-labeled cases, resolve to the
 adjudicated one, or, if every annotator agrees on the status, to the label of the annotator
-whose name sorts first (so the spans used for recall don't depend on file order). A status
-disagreement nobody has adjudicated is an error, never a silent pick.
+whose name sorts first (so the spans used for recall don't depend on file order). A blind
+annotator's label comes before one from an annotator who saw the generation manifests
+(`unblinded`, D-033), so a blind labeler's spans are used wherever one labeled that
+criterion. A status disagreement nobody has adjudicated is an error, never a silent pick.
 
 Rule 3 (D-021) needs the red-flag leaves, passed explicitly as for the system
 (decide/aggregate.py): a doubtful red flag in gold derives ESCALATE, never a records request.
@@ -25,8 +27,11 @@ from policylens.schemas import CriteriaTree, CriterionStatus, GoldLabel
 from policylens.schemas.results import Outcome
 
 
-def resolve(labels: Sequence[GoldLabel]) -> dict[tuple[str, str], GoldLabel]:
-    """One label per (case, criterion)."""
+def resolve(
+    labels: Sequence[GoldLabel], *, unblinded: Collection[str] = ()
+) -> dict[tuple[str, str], GoldLabel]:
+    """One label per (case, criterion). An unblinded annotator's label is used only when no
+    blind annotator labeled that criterion, and the runner counts those (D-033)."""
     groups: dict[tuple[str, str], list[GoldLabel]] = defaultdict(list)
     for label in labels:
         groups[(label.case_id, label.criterion_id)].append(label)
@@ -38,7 +43,9 @@ def resolve(labels: Sequence[GoldLabel]) -> dict[tuple[str, str], GoldLabel]:
         elif adjudicated:
             resolved[key] = adjudicated[0]
         elif len({g.status for g in group}) == 1:
-            resolved[key] = min(group, key=lambda g: (g.annotator, g.labeled_on))
+            resolved[key] = min(
+                group, key=lambda g: (g.annotator in unblinded, g.annotator, g.labeled_on)
+            )
         else:
             statuses = sorted({g.status for g in group})
             conflicts.append(f"{key}: annotators disagree ({', '.join(statuses)})")

@@ -9,13 +9,18 @@ eval/holdout.py. Here, before anything is opened or written, the runner refuses:
   contents;
 - any case whose split isn't "dev".
 
+A tree past v0 must be the one Track A froze (D-032): `data/criteria/frozen.json` holds its
+version with the same hash and red flags. v0 predates the freeze.
+
 Each label pool (gold, silver, adversarial) is scored on its own cases, the ones whose
 `pool` it names, and must label every one of them. Every proportion carries its Wilson
-interval.
+interval. Annotators named `unblinded` saw the generation manifests (D-033): a blind
+annotator's spans are used before theirs, and each pool counts the labels still theirs.
 
 A run writes `evals/results/<date>-<name>/`, and never over an existing run:
 - config.json: the system, every input file with its SHA-256, the git commit and whether the
-  tree had uncommitted changes, the red-flag leaves, models and prompt versions;
+  tree had uncommitted changes, the tree's hash and freeze date, the red-flag leaves, the
+  unblinded annotators, models and prompt versions;
 - decisions.jsonl: one Decision per case;
 - trace.jsonl: per case, what the extraction call did (B1);
 - metrics.json: per label pool.
@@ -37,7 +42,7 @@ from policylens import decide
 from policylens.baselines import b0_keywords, b1_naive, git_sha
 from policylens.config import REPO_ROOT, RESULTS_DIR
 from policylens.eval import metrics
-from policylens.eval.derive import derive_outcomes
+from policylens.eval.derive import derive_outcomes, resolve
 from policylens.eval.wilson import Proportion
 from policylens.schemas import CriteriaTree, Decision, GoldLabel, PARequest
 
@@ -49,6 +54,7 @@ POOLS = ("gold", "silver", "adversarial")  # PARequest.pool
 _NAME = re.compile(r"[A-Za-z0-9](?:[A-Za-z0-9._-]*[A-Za-z0-9_-])?")
 # The guarded label files, compared by identity (os.stat metadata), never read.
 _GUARDED_FILES = (paths.GOLD_HOLDOUT, paths.SILVER_HOLDOUT)
+FROZEN = paths.CRITERIA_DIR / "frozen.json"  # Track A's freeze record (D-032)
 
 
 @dataclass(frozen=True)
@@ -59,6 +65,8 @@ class Inputs:
     labels: Mapping[str, Path] = field(default_factory=dict)  # pool -> GoldLabel JSONL
     b0_rules: Path | None = None
     extraction_role: str = b1_naive.ROLE
+    unblinded: Sequence[str] = ()  # annotators who saw the generation manifests (D-033)
+    frozen: Path = FROZEN
 
 
 def _same_file(a: Path, b: Path) -> bool:
@@ -101,19 +109,49 @@ def red_flags_from_file(path: Path, tree_path: Path) -> list[str]:
     return flags
 
 
+def check_frozen(tree: CriteriaTree, red_flags: Sequence[str] | None, path: Path) -> dict | None:
+    """The tree's entry in Track A's freeze record, or None for v0, which predates the freeze
+    (D-032). A later tree must hash to its version's entry and keep the red flags frozen with
+    it, since the tree's hash doesn't cover them. `red_flags=None` is for a run that decides
+    no outcome, such as the retrieval ablation: it uses none, so none are checked."""
+    if tree.tree_version == "v0":
+        return None
+    path = refuse_holdout(path)
+    frozen = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+    entry = frozen.get(tree.tree_version)
+    if entry is None:
+        raise ValueError(f"tree {tree.tree_version} isn't frozen: {path.name} has no entry "
+                         "for it, and a tree past v0 runs only once frozen (D-032)")  # fmt: skip
+    if entry["tree_sha256"] != decide.tree_sha256(tree):
+        raise ValueError(f"this isn't the tree frozen as {tree.tree_version} on "
+                         f"{entry['frozen_on']}: its hash differs (D-032)")  # fmt: skip
+    if red_flags is not None and sorted(entry["red_flags"]) != sorted(red_flags):
+        raise ValueError(f"red flags {sorted(red_flags)} aren't the ones frozen with "
+                         f"{tree.tree_version}: {sorted(entry['red_flags'])}")  # fmt: skip
+    return entry
+
+
 def _read_jsonl(path: Path, model):
     lines = refuse_holdout(path).read_text(encoding="utf-8").splitlines()
     return [model.model_validate_json(line) for line in lines if line.strip()]
 
 
-def load(inputs: Inputs) -> tuple[CriteriaTree, list[PARequest], dict[str, list[GoldLabel]]]:
+def load(
+    inputs: Inputs, *, decides: bool = True
+) -> tuple[CriteriaTree, list[PARequest], dict[str, list[GoldLabel]]]:
+    """The tree, cases and labels, after every guard. `decides=False` is for a run that
+    decides no outcome (the retrieval ablation), whose red flags aren't checked against the
+    freeze."""
     if unknown := sorted(set(inputs.labels) - set(POOLS)):
         raise ValueError(f"label pools must be among {POOLS}, not {unknown}")
     flags = inputs.red_flags
     if isinstance(flags, str) or not all(isinstance(f, str) and f for f in flags):
         raise TypeError(f"red_flags must be a list of leaf IDs, not {flags!r}")
+    if isinstance(inputs.unblinded, str):
+        raise TypeError(f"unblinded must be a list of annotators, not {inputs.unblinded!r}")
     tree = CriteriaTree.model_validate_json(refuse_holdout(inputs.tree).read_text(encoding="utf-8"))
     decide.check_red_flags(tree, flags)  # before any case is decided or any LLM call made
+    check_frozen(tree, flags if decides else None, inputs.frozen)
     cases = [c for path in inputs.cases for c in _read_jsonl(path, PARequest)]
     if not cases:
         raise ValueError("no cases to run")
@@ -123,6 +161,9 @@ def load(inputs: Inputs) -> tuple[CriteriaTree, list[PARequest], dict[str, list[
     if dupes := sorted({i for i in ids if ids.count(i) > 1}):
         raise ValueError(f"case IDs appear twice: {dupes[:3]}")
     labels = {pool: _read_jsonl(path, GoldLabel) for pool, path in inputs.labels.items()}
+    annotators = {g.annotator for rows in labels.values() for g in rows}
+    if unknown := sorted(set(inputs.unblinded) - annotators):
+        raise ValueError(f"unblinded annotators who labeled nothing here: {unknown}")
     return tree, cases, labels
 
 
@@ -207,8 +248,11 @@ def score(
     labels: Sequence[GoldLabel],
     *,
     red_flags: Sequence[str],
+    unblinded: Sequence[str] = (),
 ) -> dict:
-    """Every implemented metric for one label pool, on that pool's cases only."""
+    """Every implemented metric for one label pool, on that pool's cases only. With
+    `unblinded`, it also counts the resolved labels that are still an unblinded annotator's,
+    because no blind one labeled that criterion (D-033)."""
     outcomes = derive_outcomes(tree, labels, red_flags=red_flags)
     in_pool = {c.case_id for c in cases if c.pool == pool}
     if stray := sorted(outcomes.keys() - in_pool):
@@ -217,7 +261,8 @@ def score(
         raise ValueError(f"{pool}-pool cases with no {pool} labels: {unlabeled[:3]}")
     mine = [d for d in decisions if d.case_id in in_pool]
     pool_cases = [c for c in cases if c.case_id in in_pool]
-    return {
+    recall = metrics.evidence_recall(mine, labels, pool_cases, unblinded=unblinded)
+    block = {
         "cases": len(outcomes),
         "gold_outcomes": dict(sorted(Counter(outcomes.values()).items())),
         "system_outcomes": dict(sorted(Counter(d.outcome for d in mine).items())),
@@ -226,11 +271,13 @@ def score(
         "decision_accuracy": {
             k: _proportion(v) for k, v in metrics.decision_accuracy(mine, outcomes).items()
         },
-        "evidence_recall": {
-            k: _proportion(v) for k, v in metrics.evidence_recall(mine, labels, pool_cases).items()
-        },
+        "evidence_recall": {k: _proportion(v) for k, v in recall.items()},
         "span_validity": _proportion(metrics.span_validity(mine, pool_cases)),
     }
+    if unblinded:
+        resolved = resolve(labels, unblinded=unblinded).values()
+        block["labels_from_unblinded"] = sum(g.annotator in unblinded for g in resolved)
+    return block
 
 
 def _sha256(path: Path) -> str:
@@ -278,6 +325,7 @@ def run(
     if out.exists():
         raise FileExistsError(f"{out} exists; a run is never overwritten. Pick another name.")
     tree, cases, labels = load(inputs)
+    frozen = check_frozen(tree, inputs.red_flags, inputs.frozen)  # load() refused a bad one
     commit = commit or git_sha()
     if system not in SYSTEMS:
         raise ValueError(f"unknown system {system!r}; the systems are {SYSTEMS}")
@@ -292,7 +340,10 @@ def run(
         "git_sha": commit,
         "git_dirty": _dirty(),
         "tree_version": tree.tree_version,
+        "tree_sha256": decide.tree_sha256(tree),
+        "tree_frozen_on": frozen["frozen_on"] if frozen else None,
         "red_flags": sorted(inputs.red_flags),
+        "unblinded": sorted(inputs.unblinded),
         "inputs": {_portable(p): _sha256(p) for p in files},
         "models": decisions[0].provenance.models,
         "prompt_versions": decisions[0].provenance.prompt_versions,
@@ -304,7 +355,15 @@ def run(
             1 if t.get("failed") else len(t.get("samples_failed", [])) for t in trace
         ),
         "pools": {
-            pool: score(pool, decisions, cases, tree, rows, red_flags=inputs.red_flags)
+            pool: score(
+                pool,
+                decisions,
+                cases,
+                tree,
+                rows,
+                red_flags=inputs.red_flags,
+                unblinded=inputs.unblinded,
+            )
             for pool, rows in labels.items()
         },
     }

@@ -128,21 +128,26 @@ def _recovered(gold_span: SourceSpan, found: Sequence[SourceSpan], text: str) ->
 
 
 def evidence_recall(
-    decisions: Sequence[Decision], gold: Sequence[GoldLabel], cases: Sequence[PARequest]
+    decisions: Sequence[Decision],
+    gold: Sequence[GoldLabel],
+    cases: Sequence[PARequest],
+    *,
+    unblinded: Collection[str] = (),
 ) -> dict[str, Proportion]:
     """Per criterion (and "overall"), the share of gold evidence spans the system recovered.
 
     The gold spans are those labeled ENTAILED (real evidence, not a near-miss) on the resolved
-    label of each (case, criterion): one per criterion however many people labeled it
-    (derive.resolve). A gold span is recovered when the decision's result for the same
-    criterion holds a stage-1-verified span, of either stance, in the same document, covering
-    at least half the gold quote, at any occurrence of that quote, and either staying within
-    the gold quote's own sentences or lines (so citing the sentence that holds a short gold
-    phrase counts) or lying at least a quarter on the gold quote (so citing a whole note
-    doesn't). Any occurrence counts because stage 1 places an offset-less quote
-    at its first one, and copy-forward text repeats sentences (docs/specs/verify-span.md).
+    label of each (case, criterion): one per criterion however many people labeled it, a blind
+    annotator's before an `unblinded` one's (derive.resolve, D-033). A gold span is recovered
+    when the decision's result for the same criterion holds a stage-1-verified span, of either
+    stance, in the same document, covering at least half the gold quote, at any occurrence of
+    that quote, and either staying within the gold quote's own sentences or lines (so citing
+    the sentence that holds a short gold phrase counts) or lying at least a quarter on the gold
+    quote (so citing a whole note doesn't). Any occurrence counts because stage 1 places an
+    offset-less quote at its first one, and copy-forward text repeats sentences
+    (docs/specs/verify-span.md).
     Whether the stance and verdict are right is support precision's job. Target >= 0.85."""
-    labels = list(resolve(gold).values())
+    labels = list(resolve(gold, unblinded=unblinded).values())
     labeled = {g.case_id for g in labels}
     by_case = _complete([d for d in decisions if d.case_id in labeled], labeled)
     texts = {d.document_id: d.text for c in cases for d in c.documents}
@@ -170,16 +175,18 @@ def retrieval_recall(
     retrieved: Mapping[str, Mapping[str, Sequence]],
     gold: Sequence[GoldLabel],
     cases: Sequence[PARequest],
+    *,
+    unblinded: Collection[str] = (),
 ) -> dict[str, Proportion]:
     """C8.4: per criterion (and "overall"), the share of gold evidence spans that retrieval
     put in front of the extractor: some top-k chunk retrieved for that criterion, in the same
     document, holds at least half the gold quote, at any occurrence of it.
 
     `retrieved` maps case ID → criterion ID → the top-k Hits. Gold spans are counted as in
-    evidence_recall: the resolved label's ENTAILED spans, once each. It is not an upper bound
-    on evidence recall: the extractor sees every criterion's passages together, so it can
-    still cite a span retrieved for another criterion."""
-    labels = list(resolve(gold).values())
+    evidence_recall: the resolved label's ENTAILED spans, once each, with `unblinded` the same.
+    It is not an upper bound on evidence recall: the extractor sees every criterion's passages
+    together, so it can still cite a span retrieved for another criterion."""
+    labels = list(resolve(gold, unblinded=unblinded).values())
     if missing := sorted({g.case_id for g in labels} - retrieved.keys()):
         raise ValueError(f"no retrieval for {len(missing)} labeled case(s), e.g. {missing[:3]}")
     texts = {d.document_id: d.text for c in cases for d in c.documents}

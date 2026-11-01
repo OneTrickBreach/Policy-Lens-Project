@@ -9,10 +9,14 @@
 
 --red-flags-file (Track A's red_flags.vN.json) or --red-flags names the tree's red-flag
 leaves (D-021). One is required; give --red-flags no IDs only for a tree without red
-flags. B1 makes one free LLM call per case not already cached and the pipeline three,
-plus retries when the model errors. More than 20 calls needs --yes, and the group should
-hear about bulk runs first: the free allowance is shared. The pipeline needs the Track C
-GPU and the pinned local models. Results go to evals/results/<date>-<name>/.
+flags. A tree past v0 runs only once Track A has frozen it (D-032). Each label pool has
+its own flag: --gold, --silver, --adversarial. While D-033 stands, a run with gold labels
+passes --unblinded <Track C's handle>, so a blind labeler's spans are used first.
+
+B1 makes one free LLM call per case not already cached and the pipeline three, plus
+retries when the model errors. More than 20 calls needs --yes, and the group should hear
+about bulk runs first: the free allowance is shared. The pipeline needs the Track C GPU
+and the pinned local models. Results go to evals/results/<date>-<name>/.
 """
 
 import argparse
@@ -44,6 +48,18 @@ def main(argv: list[str]) -> int:
     )
     p.add_argument("--gold", type=Path, help="gold labels (GoldLabel JSONL)")
     p.add_argument("--silver", type=Path, help="silver labels (GoldLabel JSONL)")
+    p.add_argument(
+        "--adversarial",
+        type=Path,
+        help="adversarial-pool labels, data/gold/adversarial_dev.jsonl (GoldLabel JSONL)",
+    )
+    p.add_argument(
+        "--unblinded",
+        action="append",
+        default=[],
+        metavar="HANDLE",
+        help="an annotator who saw the generation manifests (D-033); repeatable",
+    )
     p.add_argument("--rules", type=Path, help="B0 rules file")
     p.add_argument(
         "--extraction-role",
@@ -59,7 +75,8 @@ def main(argv: list[str]) -> int:
         help=f"allow more than {MAX_CALLS_WITHOUT_OK} LLM calls",
     )
     args = p.parse_args(argv)  # fmt: skip
-    labels = {k: v for k, v in (("gold", args.gold), ("silver", args.silver)) if v}
+    pools = (("gold", args.gold), ("silver", args.silver), ("adversarial", args.adversarial))
+    labels = {k: v for k, v in pools if v}
     red_flags = (
         runner.red_flags_from_file(args.red_flags_file, args.tree)
         if args.red_flags_file
@@ -67,7 +84,8 @@ def main(argv: list[str]) -> int:
     )
     inputs = runner.Inputs(tree=args.tree, cases=args.cases, red_flags=red_flags,
                            labels=labels, b0_rules=args.rules,
-                           extraction_role=args.extraction_role)  # fmt: skip
+                           extraction_role=args.extraction_role,
+                           unblinded=args.unblinded)  # fmt: skip
     per_case = runner.CALLS_PER_CASE[args.system]
     if per_case:
         _, cases, _ = runner.load(inputs)

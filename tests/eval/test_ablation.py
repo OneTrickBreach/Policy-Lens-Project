@@ -60,6 +60,27 @@ def test_a_labeled_case_with_no_retrieval_is_an_error():
         metrics.retrieval_recall({}, labels, [case])
 
 
+def test_the_ablation_needs_a_frozen_tree_but_no_red_flags(files, tmp_path):
+    # It decides no outcome, so it passes no red flags; the tree itself is still checked.
+    from policylens import decide
+    from tests.eval.test_runner import as_v1
+
+    path, record = tmp_path / "criteria_tree.v1.json", tmp_path / "frozen.json"
+    tree = as_v1(files, path)
+    inputs = Inputs(tree=path, cases=[files["cases"]], red_flags=(), labels={"gold": files["gold"]},
+                    unblinded=["test-fixture"], frozen=record)  # fmt: skip
+    with pytest.raises(ValueError, match="isn't frozen"):
+        ablation.run(inputs, retriever(tmp_path / "e"), name="a", out_root=tmp_path,
+                     commit="a" * 7, now=NOW)  # fmt: skip
+    entry = {"tree_sha256": decide.tree_sha256(tree), "red_flags": list(fx.RED_FLAGS),
+             "policy_document_id": tree.policy_document_id, "frozen_on": "2026-11-01"}  # fmt: skip
+    record.write_text(json.dumps({"v1": entry}), encoding="utf-8")
+    out = ablation.run(inputs, retriever(tmp_path / "e"), name="b", out_root=tmp_path,
+                       commit="a" * 7, now=NOW)  # fmt: skip
+    config = json.loads((out / "config.json").read_text(encoding="utf-8"))
+    assert config["tree_version"] == "v1" and config["unblinded"] == ["test-fixture"]
+
+
 def test_the_ablation_refuses_holdout_outputs_and_unknown_modes(files, tmp_path):
     inputs = Inputs(tree=files["tree"], cases=[files["cases"]], red_flags=(),
                     labels={"gold": files["gold"]})  # fmt: skip

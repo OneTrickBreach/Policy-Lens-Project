@@ -4,17 +4,20 @@
 
 ```bash
 uv run python scripts/run_eval.py b0 --tree <criteria_tree.vN.json> --cases <dev cases.jsonl> \
-    --red-flags <red-flag leaf IDs> --gold <gold dev.jsonl> [--silver <silver dev.jsonl>] \
+    --red-flags-file <red_flags.vN.json> --gold <gold dev.jsonl> [--silver <silver dev.jsonl>] \
+    [--adversarial <adversarial_dev.jsonl>] [--unblinded <handle>] \
     --rules <b0_rules.vN.json> --name b0-dev
 uv run python scripts/run_eval.py b1 ... [--extraction-role extraction_fast] --name b1-dev [--yes]
 ```
 
 One of `--red-flags-file` or `--red-flags` is required. Either names the tree's red-flag leaves for §5 rule 3 (D-021), because the tree schema can't mark them yet. The file is Track A's `red_flags.vN.json` (PLAN.md §7.4), and it is refused when its `tree_version` isn't the tree's. `--red-flags` lists the IDs by hand. Give it no IDs only for a tree that has no red flags.
 
+Each label pool has its own flag: `--gold`, `--silver` and `--adversarial` (B10.1's copies, `data/gold/adversarial_dev.jsonl`). While D-033 stands, every run with gold labels passes `--unblinded <Track C's handle>` (see "Gold outcomes"). `scripts/retrieval_ablation.py` takes `--unblinded` too.
+
 ## What a run writes
 
 Each run goes to `evals/results/<date>-<name>/` and is never written over:
-- **`config.json`:** the system, the SHA-256 of every input file, the git commit, and `git_dirty` (whether the tree had uncommitted changes), plus the models and prompt versions.
+- **`config.json`:** the system, the SHA-256 of every input file, the git commit, and `git_dirty` (whether the tree had uncommitted changes). Also the tree's `tree_sha256` and `tree_frozen_on` (null for v0), the red flags, the `unblinded` annotators, and the models and prompt versions.
 - **`decisions.jsonl`:** one `Decision` per case.
 - **`trace.jsonl`:** what B1's extraction call did for each case: failed or not, the problems with its answer, the candidates, how many stage 1 rejected, and whether it came from the cache.
 - **`metrics.json`:** the metrics, one block per label pool. Gold and silver are never merged.
@@ -27,6 +30,12 @@ Each run goes to `evals/results/<date>-<name>/` and is never written over:
   - a case whose `split` isn't `dev`.
 
   Holdout reads go through `eval/holdout.py` (C9.4), run by the evaluation steward.
+- **Frozen trees only (D-032).** A tree past v0 runs only as Track A froze it:
+  - `data/criteria/frozen.json` must hold an entry for its version;
+  - the tree must hash to that entry (`decide.tree_sha256`, the hash in every run's `Provenance`);
+  - the red flags must be the ones frozen with it, since the hash doesn't cover them. The retrieval ablation decides no outcome and passes no red flags, so it skips this last check.
+
+  v0 predates the freeze and runs without a record. The check comes before any case is decided or any LLM call is made.
 - **Pools stay apart.** Each label pool is scored only on the cases whose `PARequest.pool` it names, and must label every one of them. So silver labels passed as `--gold` are refused, and a pool case with no labels is an error rather than a smaller denominator.
 - **No silent drops.** The outcome metrics need exactly one decision per labeled case. A case the pipeline crashed on stays in the denominator, so a crash can't raise a score.
 - **LLM calls.** B1 makes one free call per uncached case, plus retries when the model errors. The script refuses more than 20 cases without `--yes`.
@@ -37,7 +46,12 @@ Labels are criterion-level only. A case's gold outcome is the §5 tree walk (`de
 - A `JUDGMENT` or `UNRESOLVABLE` leaf counts as `NEEDS_JUDGMENT` whatever its label says, so a case is `AUTO_APPROVE`-eligible only through automatable leaves.
 - Gold evidence is confirmed by a person, so a gold `MET` needs no span check.
 - **Rule 3 (D-021)** applies with the same `red_flags` as the system's. A doubtful red flag in gold derives `ESCALATE`, never a records request. Without that, the evaluation would score the system's own D-021 violation as correct.
-- **Several labels for one criterion** (the 30 triple-labeled cases) resolve as follows: the adjudicated label wins. Otherwise, if every annotator agrees on the status, the label of the annotator whose name sorts first is used, so the spans don't depend on file order. An unadjudicated status disagreement is an error, never a silent pick.
+- **Several labels for one criterion** (the 30 triple-labeled cases) resolve as follows:
+  - The adjudicated label wins.
+  - Otherwise, if every annotator agrees on the status, the label of the annotator whose name sorts first is used, so the spans don't depend on file order.
+  - A blind annotator comes before an `--unblinded` one (D-033: Track C's labeler saw the validation manifests). The shared cases' spans then come from a blind labeler whenever their spans weren't reconciled.
+  - An unblinded annotator's label is still used where nobody else labeled that criterion, as on a single-labeled case. Each pool's metrics then count those labels as `labels_from_unblinded`.
+  - An unadjudicated status disagreement is an error, never a silent pick.
 - **Errors.** A missing leaf label is an error. So is a label for a node that isn't a leaf.
 
 ## Metrics implemented now
@@ -55,7 +69,7 @@ Labels are criterion-level only. A case's gold outcome is the §5 tree walk (`de
 - **A span is recovered** when the system's result for that criterion holds a stage-1-verified span, of either stance, in the same document, that:
   - covers at least half of the gold quote, at **any** occurrence of it. Copy-forward text repeats sentences, and stage 1 places an offset-less quote at its first occurrence;
   - stays within the sentences or lines the gold quote sits in, or else lies at least a quarter on the gold quote. So citing the sentence that holds a short gold phrase counts (B0 and B1 both cite whole sentences), and citing a whole note doesn't.
-- **A known limit.** When annotators agree on a status, only the spans of the one whose name sorts first are used. Another annotator's extra spans are ignored, not unioned, so the 30 shared cases should have their spans reconciled at agreement time (B7.2).
+- **A known limit.** When annotators agree on a status, only the spans of the one resolved first are used (above). Another annotator's extra spans are ignored, not unioned, so the 30 shared cases should have their spans reconciled at agreement time (B7.2).
 
 Every proportion carries a Wilson 95% interval. The others in §11.1 are signatures with their definitions in `metrics.py`, completed in C9.1:
 - support precision;

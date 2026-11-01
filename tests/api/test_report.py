@@ -163,14 +163,22 @@ def test_an_escalation_names_what_holds_it():
     assert "For a nurse</div><p>A nurse reviews this case and decides.</p>" in held
     assert "needs judgment" not in held.split("</section>")[0].lower()
     d = _decision(outcome="ESCALATE")
-    met = [r.model_copy(update={"status": "MET", "evidence": d.criterion_results[1].evidence})
-           if r.criterion_id == "C3.care" else r for r in d.criterion_results]  # fmt: skip
-    approve_on_status = d.model_copy(update={"criterion_results": met})
-    status = {r.criterion_id: "MET" for r in approve_on_status.criterion_results}
-    assert report._why(approve_on_status, TREE, status).startswith(
-        "<p>The rules hold, but an approval would rest on a quote")  # fmt: skip
+    status = {r.criterion_id: "MET" for r in d.criterion_results}
+    assert report._why(d, TREE, status) == ""  # every MET quote passed both checks
+    # Rule 1's span check: C3 is met, but also cites a quote stage 2 didn't accept. That quote
+    # blocks the approval; the page names the rule, and never says the approval rests on it.
+    start = NOTE.text.index("Denies fever.")
+    near_miss = _evidence("C3.care", start, start + 13).model_copy(
+        update={"support_verdict": "NOT_ENTAILED", "support_score": 0.2})  # fmt: skip
+    care = d.criterion_results[1].model_copy(
+        update={"evidence": d.criterion_results[1].evidence + [near_miss]})  # fmt: skip
+    blocked = d.model_copy(update={"criterion_results": [d.criterion_results[0], care,
+                                                         d.criterion_results[2]]})  # fmt: skip
+    assert report._why(blocked, TREE, status) == (
+        "<p>C3.care is met, but also cites a quote the second check didn't accept, so a nurse "
+        "decides.</p>")  # fmt: skip
     status = {"C2.rf": "NOT_MET", "C3.care": "NEEDS_JUDGMENT", "C4.order": "MET"}
-    assert report._why(approve_on_status, TREE, status) == (
+    assert report._why(d, TREE, status) == (
         "<p>Rules not met or needing judgment: C2.rf (not met), C3.care (needs judgment).</p>"
     )
 

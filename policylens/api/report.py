@@ -160,8 +160,16 @@ def _why(decision: Decision, tree: CriteriaTree, status: dict) -> str:
     if decision.outcome != "ESCALATE":
         return ""
     if decide.satisfied(tree.root, status):
-        return ("<p>The rules hold, but an approval would rest on a quote the second check "
-                "didn't confirm.</p>")  # fmt: skip
+        # Rule 1's span check (decide.outcome): a MET rule that also cites a quote stage 2
+        # didn't accept blocks the approval. That quote isn't what the approval rests on.
+        results = {r.criterion_id: r for r in decision.criterion_results}
+        blocked = [esc(leaf.id) for leaf in tree.leaves() if status[leaf.id] == "MET"
+                   and any(decide.unconfirmed(e) for e in results[leaf.id].evidence)]  # fmt: skip
+        if not blocked:
+            return ""
+        verb = "is" if len(blocked) == 1 else "are"
+        return (f"<p>{', '.join(blocked)} {verb} met, but also cite{'s' * (verb == 'is')} a "
+                "quote the second check didn't accept, so a nurse decides.</p>")  # fmt: skip
     held = [f"{esc(leaf.id)} ({STATUS[status[leaf.id]].lower()})" for leaf in tree.leaves()
             if status[leaf.id] in ("NOT_MET", "NEEDS_JUDGMENT")]  # fmt: skip
     return f"<p>Rules not met or needing judgment: {', '.join(held)}.</p>" if held else ""

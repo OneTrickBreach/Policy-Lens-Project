@@ -1,8 +1,9 @@
-"""The silver audit (B8.1; docs/specs/silver-audit.md): two people check a seeded 20% of the
-silver dev cases, label by label, against the case text, and the report says whether the
-error rate's Wilson upper bound is within 5% (PLAN.md §9.5, item 6).
+"""The silver audit (B8.1; docs/specs/silver-audit.md): two people check 80 seeded silver dev
+cases, 20% of all ~400 silver, label by label against the case text. The report says whether
+the case error rate's Wilson upper bound is within 5% (PLAN.md §9.5, item 6): with no case in
+error, 80 cases bound it at 4.6%.
 
-    uv run python -m policylens.labels.audit sample --checkers <h1> <h2> <h3>
+    uv run python -m policylens.labels.audit sample --checkers <h1> <h2> <h3> [--partitions ...]
     uv run python -m policylens.labels.audit export --tree <tree.json>
     uv run python -m policylens.labels.audit import --checker <h> --tree <tree.json> <sheet.csv>...
     uv run python -m policylens.labels.audit settle --tree <tree.json>
@@ -10,7 +11,10 @@ error rate's Wilson upper bound is within 5% (PLAN.md §9.5, item 6).
     uv run python -m policylens.labels.audit report --tree <tree.json>
 
 Dev silver only (team decision, Nov 1): auditing holdout silver would mean people reading
-holdout text outside the scheduled reads (D-008). A verdict is an audit record, never a gold
+holdout text outside the scheduled reads (D-008). The cases come from silver train by default:
+dev-test stays unread until every configuration is frozen (experiment cards, Week 9), and
+validation's templates are the gold validation cases' too, so reading its silver manifests
+would expose them to the gold labelers (as D-033 did). A verdict is an audit record, never a gold
 label (D-007), and no model is involved.
 """
 
@@ -39,9 +43,10 @@ VERDICTS = AUDIT_DIR / "silver_audit.jsonl"
 SETTLED = AUDIT_DIR / "silver_audit_settled.jsonl"
 EXPORT_DIR = config.CACHE_DIR / "audit"
 PARTITIONS = ("train", "validation", "dev-test")
-RATE = 0.20
+SAMPLE = 80  # 20% of all ~400 silver; 73 is the least that can bound 0 errors within 5%
+SAMPLE_FROM = ("train",)
 SEED = "silver-audit-v1"
-THRESHOLD = 0.05  # the Wilson upper bound on the label error rate must not exceed this
+THRESHOLD = 0.05  # the Wilson upper bound on the case error rate must not exceed this
 VERDICT_VALUES = ("OK", "WRONG_STATUS", "WRONG_EVIDENCE", "MISSED_EVIDENCE")
 COLUMNS = ("case_id", "criterion_id", "claim", "silver_status", "silver_evidence", "verdict",
            "correct_status", "note")  # fmt: skip
@@ -63,27 +68,37 @@ def _rank(seed: str, case_id: str) -> str:
 
 
 def make_plan(silver: Mapping[str, Sequence[str]], checkers: Sequence[str],
-              seed: str = SEED, rate: float = RATE) -> dict:  # fmt: skip
-    """`silver` is {partition: silver dev case IDs}. A seeded `rate` of each partition, ordered
-    by a hash of the case ID (not by file order); the cases are dealt to the three pairs of
-    checkers in turn."""
+              seed: str = SEED, n: int = SAMPLE,
+              partitions: Sequence[str] = SAMPLE_FROM) -> dict:  # fmt: skip
+    """`silver` is {partition: silver dev case IDs}. `n` cases from `partitions`, shared in
+    proportion to their sizes (largest remainder), each partition ordered by a hash of the case
+    ID (not by file order); the cases are dealt to the three pairs of checkers in turn."""
     if len(checkers) != 3 or len(set(checkers)) != 3:
         raise AuditError(["exactly 3 distinct checker handles"])
     if bad := [h for h in checkers if not HANDLE.match(h)]:
         raise AuditError([f"handles are short team handles (a-z, 0-9, -; <= 12): {bad}"])
-    if unknown := sorted(set(silver) - set(PARTITIONS)):
+    if unknown := sorted((set(silver) | set(partitions)) - set(PARTITIONS)):
         raise AuditError([f"dev silver only (D-008): no {unknown}"])
+    sizes = {p: len(silver.get(p, ())) for p in partitions}
+    if n > sum(sizes.values()):
+        raise AuditError([f"{n} cases asked for, but {partitions} hold {sum(sizes.values())}"])
+    total = sum(sizes.values())
+    quota = {p: n * k // total for p, k in sizes.items()}
+    by_remainder = sorted(sizes, key=lambda p: (-(n * sizes[p] % total), partitions.index(p)))
+    for p in by_remainder[: n - sum(quota.values())]:
+        quota[p] += 1
     drawn = []
-    for p in PARTITIONS:
+    for p in partitions:
         ids = sorted(silver.get(p, ()), key=lambda c: _rank(seed, c))
-        drawn += [(p, c) for c in ids[: round(rate * len(ids))]]
+        drawn += [(p, c) for c in ids[: quota[p]]]
     drawn.sort(key=lambda pc: _rank(seed, pc[1]))
     pairs = list(combinations(checkers, 2))
     return {
         "version": 1,
         "scope": "dev silver only (team decision, Nov 1; D-008)",
-        "rule": f"a seeded {rate:.0%} of each partition's silver dev cases, by a hash of the "
-        "case ID; cases dealt to the three checker pairs in turn",
+        "rule": f"{n} silver cases from {', '.join(partitions)} (20% of all ~400 silver), in "
+        "proportion to the partitions' sizes, by a seeded hash of the case ID; dealt to the three "
+        "checker pairs in turn",
         "seed": seed,
         "checkers": list(checkers),
         "cases": [
@@ -334,8 +349,9 @@ def _rate(k: int, n: int) -> dict:
 
 def report(plan: Mapping, verdicts: Sequence[Mapping], settled: Sequence[Mapping],
            tree: CriteriaTree) -> dict:  # fmt: skip
-    """Per-label error rate with its Wilson interval and the pass line, split by criterion,
-    error type and partition; the case-level rate; and the checkers' agreement."""
+    """The case error rate with its Wilson interval and the pass line (a case is in error when
+    any of its labels is); beside it the per-label rate, split by criterion, error type and
+    partition; and the checkers' agreement."""
     leaves = [leaf.id for leaf in tree.leaves()]
     by: dict[tuple[str, str], dict[str, Mapping]] = defaultdict(dict)
     for v in verdicts:
@@ -361,13 +377,18 @@ def report(plan: Mapping, verdicts: Sequence[Mapping], settled: Sequence[Mapping
     wrong = {u for u, v in final.items() if v != "OK"}
     total = len(plan["cases"]) * len(leaves)
     overall = _rate(len(wrong), len(final))
+    cases = {u[0] for u in final}
+    bad_cases = {u[0] for u in wrong}
+    by_case = _rate(len(bad_cases), len(cases))
     if missing or pending:
         line = f"INCOMPLETE: {missing} verdicts missing, {len(pending)} units to settle"
-    elif overall["wilson_high"] <= THRESHOLD:
-        line = f"PASS: Wilson upper bound {overall['wilson_high']:.3f} <= {THRESHOLD}"
+    elif by_case["wilson_high"] <= THRESHOLD:
+        line = f"PASS: case-level Wilson upper bound {by_case['wilson_high']:.3f} <= {THRESHOLD}"
     else:
-        line = (f"FAIL: Wilson upper bound {overall['wilson_high']:.3f} > {THRESHOLD}; fix the "
-                f"generator before the Week 9 freeze (PLAN.md §9.5)")  # fmt: skip
+        line = (
+            f"FAIL: case-level Wilson upper bound {by_case['wilson_high']:.3f} > "
+            f"{THRESHOLD}; fix the generator before the Week 9 freeze"
+        )
 
     def split(key) -> dict:
         groups: dict[str, list] = defaultdict(list)
@@ -376,8 +397,6 @@ def report(plan: Mapping, verdicts: Sequence[Mapping], settled: Sequence[Mapping
         return {g: _rate(len([u for u in us if u in wrong]), len(us))
                 for g, us in sorted(groups.items())}  # fmt: skip
 
-    cases = {u[0] for u in final}
-    bad_cases = {u[0] for u in wrong}
     return {
         "scope": plan["scope"],
         "labels_planned": total,
@@ -386,7 +405,7 @@ def report(plan: Mapping, verdicts: Sequence[Mapping], settled: Sequence[Mapping
         "by_criterion": split(lambda u: u[1]),
         "by_partition": split(lambda u: part[u[0]]),
         "by_error_type": dict(sorted(Counter(final[u] for u in wrong).items())),
-        "case_error_rate": _rate(len(bad_cases), len(cases)),
+        "case_error_rate": by_case,
         "checker_agreement": {
             "units": len(first),
             "raw": round(sum(x == y for x, y in zip(first, second, strict=True)) / len(first), 3)
@@ -396,16 +415,18 @@ def report(plan: Mapping, verdicts: Sequence[Mapping], settled: Sequence[Mapping
             "kappa_ok_vs_not": _kappa([x == "OK" for x in first], [y == "OK" for y in second]),
         },
         "pending_settle": pending,
-        "caveat": "labels within one case are not independent; the case-level rate is beside it",
+        "caveat": "the pass line is per case; labels within one case are not independent",
     }
 
 
 def summary(r: Mapping) -> str:
     e, c = r["label_error_rate"], r["case_error_rate"]
     pct = "n/a" if e["rate"] is None else f"{e['rate']:.1%}"
-    return (f"{r['line']}\nlabels: {e['errors']} wrong of {e['n']} ({pct}, Wilson "
-            f"{e['wilson_low']:.3f}-{e['wilson_high']:.3f}); cases with an error: {c['errors']} "
-            f"of {c['n']}; checker kappa {r['checker_agreement']['kappa_verdict']}")  # fmt: skip
+    return (
+        f"{r['line']}\ncases with an error: {c['errors']} of {c['n']} (Wilson "
+        f"{c['wilson_low']:.3f}-{c['wilson_high']:.3f}); labels: {e['errors']} wrong of "
+        f"{e['n']} ({pct}); checker kappa {r['checker_agreement']['kappa_verdict']}"
+    )
 
 
 # --- command line --------------------------------------------------------------------------
@@ -426,6 +447,13 @@ def main(argv: list[str] | None = None) -> None:
     sub = ap.add_subparsers(dest="cmd", required=True)
     p = sub.add_parser("sample")
     p.add_argument("--checkers", nargs="+", required=True)
+    p.add_argument(
+        "--partitions",
+        nargs="+",
+        default=list(SAMPLE_FROM),
+        help="where the cases come from (default: train; see the module docstring)",
+    )
+    p.add_argument("--n", type=int, default=SAMPLE)
     p.add_argument("--replace", action="store_true")
     for name in ("export", "import", "settle", "import-settled", "report"):
         s = sub.add_parser(name)
@@ -442,7 +470,8 @@ def main(argv: list[str] | None = None) -> None:
     try:
         if a.cmd == "sample":
             cases = _dev_silver_cases()
-            plan = make_plan({p: [c.case_id for c in cs] for p, cs in cases.items()}, a.checkers)
+            plan = make_plan({p: [c.case_id for c in cs] for p, cs in cases.items()}, a.checkers,
+                             n=a.n, partitions=a.partitions)  # fmt: skip
             print(f"{write_plan(plan, replace=a.replace)}: {len(plan['cases'])} cases")
             return
         plan = json.loads(PLAN.read_text(encoding="utf-8"))

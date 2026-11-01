@@ -27,23 +27,35 @@ def _world(n=(120, 40, 40)):
 # --- sample --------------------------------------------------------------------------------
 
 
-def test_the_sample_is_a_seeded_fifth_of_each_partition():
+def test_the_sample_is_80_seeded_train_cases_by_default():
+    # 80 is 20% of all ~400 silver; train only, since dev-test stays unread until configurations
+    # are frozen and validation's templates are the gold validation cases' too
     plan = au.make_plan(_world(), CHECKERS)
     by = [x["partition"] for x in plan["cases"]]
-    assert (by.count("train"), by.count("validation"), by.count("dev-test")) == (24, 8, 8)
+    assert len(by) == au.SAMPLE == 80 and set(by) == {"train"}
     shuffled = {p: list(reversed(ids)) for p, ids in _world().items()}
     assert au.make_plan(shuffled, CHECKERS) == plan  # by hash, not by file order
     assert au.make_plan(_world(), CHECKERS, seed="other")["cases"] != plan["cases"]
     assert "dev silver only" in plan["scope"] and "D-008" in plan["scope"]
 
 
+def test_other_partitions_share_the_sample_in_proportion_and_too_few_cases_refuse():
+    plan = au.make_plan(_world(), CHECKERS, partitions=("train", "validation"))
+    by = [x["partition"] for x in plan["cases"]]
+    assert (by.count("train"), by.count("validation")) == (60, 20)  # 120:40
+    with pytest.raises(au.AuditError, match="hold 40"):
+        au.make_plan(_world(), CHECKERS, partitions=("dev-test",))
+    with pytest.raises(au.AuditError, match="dev silver only"):
+        au.make_plan(_world(), CHECKERS, partitions=("holdout",))
+
+
 def test_cases_go_to_the_three_pairs_in_turn():
     plan = au.make_plan(_world(), CHECKERS)
     pairs = [tuple(x["checkers"]) for x in plan["cases"]]
     assert pairs[:3] == [("ta", "tb"), ("ta", "tc"), ("tb", "tc")]
-    assert {p: pairs.count(p) for p in set(pairs)} == {("ta", "tb"): 14, ("ta", "tc"): 13,
-                                                       ("tb", "tc"): 13}  # fmt: skip
-    assert [len(au.assigned(plan, h)) for h in CHECKERS] == [27, 27, 26]
+    assert {p: pairs.count(p) for p in set(pairs)} == {("ta", "tb"): 27, ("ta", "tc"): 27,
+                                                       ("tb", "tc"): 26}  # fmt: skip
+    assert [len(au.assigned(plan, h)) for h in CHECKERS] == [54, 53, 53]
 
 
 @pytest.mark.parametrize("checkers", [("ta", "tb"), ("ta", "ta", "tb"), ("ta", "tb", "Full Name")])
@@ -226,7 +238,7 @@ def test_disputed_units_are_settled_by_the_pair(tmp_path):
         au.import_settled(other, _plan(), verdicts, _silver())
 
 
-def _big(errors, leaves=10, cases=40, disagree=0):
+def _big(errors, leaves=10, cases=80, disagree=0):
     """A plan of `cases` x `leaves` labels, both checkers in, `errors` agreed WRONG verdicts."""
     tree = SimpleNamespace(leaves=lambda: [SimpleNamespace(id=f"L{i}", claim="c")
                                            for i in range(leaves)])  # fmt: skip
@@ -246,16 +258,17 @@ def _big(errors, leaves=10, cases=40, disagree=0):
     return plan, verdicts, tree
 
 
-def test_the_pass_line_is_the_wilson_upper_bound_on_labels():
-    plan, verdicts, tree = _big(11)
+def test_the_pass_line_is_the_wilson_upper_bound_on_cases():
+    # 80 cases with none in error bound the case error rate at 4.6%; one case in error fails
+    plan, verdicts, tree = _big(0)
     r = au.report(plan, verdicts, [], tree)
-    assert r["line"].startswith("PASS") and r["label_error_rate"]["n"] == 400
-    assert r["label_error_rate"]["wilson_high"] <= au.THRESHOLD
-    plan, verdicts, tree = _big(12)
+    assert r["line"].startswith("PASS") and r["case_error_rate"]["n"] == 80
+    assert round(r["case_error_rate"]["wilson_high"], 3) == 0.046 <= au.THRESHOLD
+    plan, verdicts, tree = _big(3)  # three wrong labels, all in the first case
     r = au.report(plan, verdicts, [], tree)
     assert r["line"].startswith("FAIL") and "fix the generator" in r["line"]
-    assert r["by_error_type"] == {"MISSED_EVIDENCE": 12}
-    assert r["case_error_rate"]["errors"] == 2 and r["case_error_rate"]["n"] == 40
+    assert r["case_error_rate"]["errors"] == 1 and r["label_error_rate"]["errors"] == 3
+    assert r["by_error_type"] == {"MISSED_EVIDENCE": 3} and r["label_error_rate"]["n"] == 800
     assert set(r["by_partition"]) == {"train", "dev-test"} and len(r["by_criterion"]) == 10
 
 
@@ -263,7 +276,7 @@ def test_the_report_waits_for_missing_verdicts_and_unsettled_units():
     plan, verdicts, tree = _big(0, disagree=3)
     r = au.report(plan, verdicts, [], tree)
     assert r["line"] == "INCOMPLETE: 0 verdicts missing, 3 units to settle"
-    assert r["checker_agreement"]["units"] == 400 and r["checker_agreement"]["raw"] < 1
+    assert r["checker_agreement"]["units"] == 800 and r["checker_agreement"]["raw"] < 1
     settled = [{"case_id": c, "criterion_id": k, "verdict": "OK"} for c, k in r["pending_settle"]]
     assert au.report(plan, verdicts, settled, tree)["line"].startswith("PASS")
     r = au.report(plan, verdicts[2:], settled, tree)

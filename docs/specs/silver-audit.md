@@ -1,9 +1,9 @@
 # The silver audit (B8.1)
 
-`policylens/labels/audit.py` has two people check a seeded 20% of the silver dev cases against the case text, label by label. It then reports whether the error rate is within 5% (PLAN.md §9.5, item 6). No model is involved. A verdict is an audit record, never a gold label (D-007).
+`policylens/labels/audit.py` has two people check 80 seeded silver dev cases, 20% of all ~400 silver, against the case text, label by label. It then reports whether the case error rate is within 5% (PLAN.md §9.5, item 6). No model is involved. A verdict is an audit record, never a gold label (D-007).
 
 ```bash
-uv run python -m policylens.labels.audit sample --checkers deva teja ishan
+uv run python -m policylens.labels.audit sample --checkers deva teja ishan   # 80 from train
 uv run python -m policylens.labels.audit export --tree data/criteria/criteria_tree.v1.json
 uv run python -m policylens.labels.audit import --checker <h> --tree <tree> <sheet.csv> ...
 uv run python -m policylens.labels.audit settle --tree <tree>
@@ -27,9 +27,14 @@ Only after silver dev is rewritten on tree v1 (G3, Phase 2 checkpoint), and befo
 
 ## The sample: `data/splits/silver_audit.v1.json`
 
-- **Size.** A seeded 20% of each partition's silver dev cases: 24 train, 8 validation and 8 dev-test, so 40 cases.
-- **The draw.** Within each partition, cases are ordered by a hash of the seed (`silver-audit-v1`) and the case ID, not by file order.
-- **Checkers.** The drawn cases go to the three checker pairs in turn (deva–teja, deva–ishan, teja–ishan). Each person checks about 27 cases.
+- **Size and source.** 80 cases, 20% of all ~400 silver, which meets Appendix A's "20% audited" with no holdout case (team decision, Nov 1). By default they all come from silver train, which has 120:
+  - **not dev-test,** which stays unread until every rule and configuration is frozen (experiment cards, Week 9). Tree v1's freeze covers the criteria only;
+  - **not validation,** whose templates are the gold validation cases' too. Reading its silver manifests would show the gold labelers how those templates were planted, the exposure D-033 describes.
+
+  `--partitions` can name others; the sample is then shared in proportion to their sizes.
+- **What it doesn't cover.** Train cases carry train templates only. So a realization error specific to another partition's templates wouldn't show. The order, the rendered record and the untemplated note sentences are written the same way in every partition.
+- **The draw.** Cases are ordered by a hash of the seed (`silver-audit-v1`) and the case ID, not by file order.
+- **Checkers.** The drawn cases go to the three checker pairs in turn (deva–teja, deva–ishan, teja–ishan). Each person checks 53 or 54 cases: at about 15 minutes a case, some 13 hours each.
 - **Contents.** Case IDs, partitions, pairs, the seed, the rule and the scope. An existing plan is replaced only with `--replace`, because verdicts may point at it.
 
 ## Export
@@ -67,28 +72,28 @@ Verdicts go to `data/audit/silver_audit.jsonl` (committed), keyed by case, leaf 
 
 ## The report
 
-- **The unit is the label.** That is 40 cases × 10 leaves = 400 labels. A case-level test can't pass with 40 cases: even 0 failing cases has a Wilson upper bound of 8.8%. At 400 labels, up to 11 errors pass.
+- **The unit is the case.** A case is in error when any of its 10 labels' final verdict isn't `OK`. With no case in error, 80 cases bound the case error rate at 4.6% (Wilson, 95%). One case in error gives 6.7%, which fails. The per-label rate over 800 labels is reported beside it.
 - **An error** is a final verdict other than `OK`. The final verdict is the agreed one, or the settled one.
 - **The line:**
-  - `PASS` when the 95% Wilson upper bound on the label error rate is 5% or lower;
+  - `PASS` when the 95% Wilson upper bound on the case error rate is 5% or lower;
   - `FAIL`, with "fix the generator before the Week 9 freeze", when it is higher;
   - `INCOMPLETE` while verdicts are missing or units are unsettled.
 - **Also reported:**
   - the rate by criterion, by partition and by error type;
-  - the case-level rate;
+  - the per-label rate;
   - the checkers' agreement: raw, κ over the four verdicts, and κ over `OK` vs not.
-- **Caveat.** Labels within one case aren't independent, so the case-level rate is reported beside the label rate.
+- **Why the case.** Labels within one case aren't independent, so the case is the honest unit. The per-label rate shows where the errors are.
 - **Output.** It is written to `data/audit/silver_audit_report.json`, and a summary is printed.
 - **If it fails.** The report's error types say what to fix. A generator rule costs nothing. Regenerating notes costs paid calls and needs the Track B owner's OK first.
 
 ## Tests
 
 On fixture cases and `tmp_path` only:
-- the sample is a seeded fifth of each partition, doesn't depend on file order, and deals the pairs in turn;
+- the sample is 80 seeded train cases by default, doesn't depend on file order, shares other partitions in proportion, refuses too few cases, and deals the pairs in turn;
 - bad checkers, a holdout partition and an existing plan are each refused;
 - `export` writes each checker's charts and sheets, and refuses a gold case, a holdout case or a missing silver label before writing;
 - `import` accepts a filled sheet and refuses each bad verdict, a stale export, a case that isn't the checker's, and a missing leaf;
 - merging is keyed, sorted and idempotent;
 - disputed units are listed and settled, and only disputed units with a note are accepted;
-- the pass line: 11 errors in 400 pass, 12 fail; the report waits for missing verdicts and unsettled units;
+- the pass line: 80 cases with none in error pass (4.6%), one case in error fails; the report waits for missing verdicts and unsettled units;
 - the module never names a holdout path.

@@ -23,6 +23,9 @@ from policylens.schemas import (
 )
 from policylens.verify.span import check_label
 
+# A filled sheet may come back from Excel as "CSV UTF-8", which starts with a byte-order mark:
+# read sheets with this, and import_sheet drops a stray BOM too.
+SHEET_ENCODING = "utf-8-sig"
 # The claim is what a status answers; the policy clause it comes from sits beside it.
 COLUMNS = ("case_id", "criterion_id", "claim", "policy_clause", "status", "document_id", "quote",
            "start_char", "stance", "support", "notes")  # fmt: skip
@@ -132,7 +135,7 @@ def import_sheet(text: str, cases: Sequence[PARequest], tree: CriteriaTree, anno
         raise SheetError([f"annotator {annotator!r}: use a short team handle, not a name"])
     by_case = {c.case_id: c for c in cases}
     leaves = {leaf.id: leaf for leaf in tree.leaves()}
-    rows = list(csv.DictReader(io.StringIO(text)))
+    rows = list(csv.DictReader(io.StringIO(text.removeprefix("\ufeff"))))
     problems: list[str] = []
     groups: dict[tuple[str, str], list[tuple[int, dict]]] = defaultdict(list)
     for i, row in enumerate(rows, start=2):  # row 1 is the header
@@ -264,8 +267,9 @@ def main() -> None:
             print(p)
     else:
         try:
-            labels = import_sheet(a.sheet.read_text(encoding="utf-8"), cases, tree, a.annotator,
-                                  a.labeled_on, red_flags_for(tree))  # fmt: skip
+            text = a.sheet.read_text(encoding=SHEET_ENCODING)
+            labels = import_sheet(text, cases, tree, a.annotator, a.labeled_on,
+                                  red_flags_for(tree))  # fmt: skip
         except SheetError as e:
             raise SystemExit("sheet refused:\n" + str(e)) from e
         print(merge(a.out, labels), f"{len(labels)} labels")

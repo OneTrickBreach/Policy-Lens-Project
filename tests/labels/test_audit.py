@@ -7,7 +7,6 @@ import io
 import json
 import re
 from datetime import date
-from types import SimpleNamespace
 
 import pytest
 
@@ -238,50 +237,86 @@ def test_disputed_units_are_settled_by_the_pair(tmp_path):
         au.import_settled(other, _plan(), verdicts, _silver())
 
 
-def _big(errors, leaves=10, cases=80, disagree=0):
-    """A plan of `cases` x `leaves` labels, both checkers in, `errors` agreed WRONG verdicts."""
-    tree = SimpleNamespace(leaves=lambda: [SimpleNamespace(id=f"L{i}", claim="c")
-                                           for i in range(leaves)])  # fmt: skip
+# Silver for every case in the report tests: red flag NOT_MET, the other two MET, which
+# approves. Correcting conservative care to NOT_DOCUMENTED makes it a records request.
+SILVER = {fx.RED: "NOT_MET", fx.CONSERVATIVE: "MET", fx.RADICULAR: "MET"}
+
+
+def _big(errors=0, cases=80, disagree=0, status_fixes=0, kind="MISSED_EVIDENCE"):
+    """80 cases on the fixture tree, both checkers in. The first `errors` labels get an agreed
+    `kind` verdict; the first `status_fixes` cases get an agreed WRONG_STATUS on conservative
+    care that changes their outcome; `disagree` more labels are left for the pair to settle."""
+    leaves = [lf.id for lf in fx.TREE.leaves()]
     plan = {"scope": "dev silver only", "checkers": list(CHECKERS),
             "cases": [{"case_id": f"c{i:02d}", "partition": "train" if i % 2 else "dev-test",
                        "checkers": ["ta", "tb"]} for i in range(cases)]}  # fmt: skip
     verdicts, k = [], 0
-    for x in plan["cases"]:
-        for leaf in tree.leaves():
-            v = "MISSED_EVIDENCE" if k < errors else "OK"
-            w = "WRONG_EVIDENCE" if errors <= k < errors + disagree else v
+    for i, x in enumerate(plan["cases"]):
+        for leaf in leaves:
+            v, fix = ("OK", None)
+            if i < status_fixes and leaf == fx.CONSERVATIVE:
+                v, fix = "WRONG_STATUS", "NOT_DOCUMENTED"
+            elif k < errors:
+                v = kind
+            w = "WRONG_EVIDENCE" if errors <= k < errors + disagree and v == "OK" else v
             k += 1
-            verdicts += [{"case_id": x["case_id"], "criterion_id": leaf.id, "checker": "ta",
-                          "verdict": v, "correct_status": None, "note": ""},
-                         {"case_id": x["case_id"], "criterion_id": leaf.id, "checker": "tb",
-                          "verdict": w, "correct_status": None, "note": ""}]  # fmt: skip
-    return plan, verdicts, tree
+            verdicts += [{"case_id": x["case_id"], "criterion_id": leaf, "checker": "ta",
+                          "verdict": v, "correct_status": fix, "note": ""},
+                         {"case_id": x["case_id"], "criterion_id": leaf, "checker": "tb",
+                          "verdict": w, "correct_status": fix, "note": ""}]  # fmt: skip
+    silver = {x["case_id"]: dict(SILVER) for x in plan["cases"]}
+    return plan, verdicts, silver
 
 
-def test_the_pass_line_is_the_wilson_upper_bound_on_cases():
-    # 80 cases with none in error bound the case error rate at 4.6%; one case in error fails
-    plan, verdicts, tree = _big(0)
-    r = au.report(plan, verdicts, [], tree)
-    assert r["line"].startswith("PASS") and r["case_error_rate"]["n"] == 80
-    assert round(r["case_error_rate"]["wilson_high"], 3) == 0.046 <= au.THRESHOLD
-    plan, verdicts, tree = _big(3)  # three wrong labels, all in the first case
-    r = au.report(plan, verdicts, [], tree)
-    assert r["line"].startswith("FAIL") and "fix the generator" in r["line"]
-    assert r["case_error_rate"]["errors"] == 1 and r["label_error_rate"]["errors"] == 3
-    assert r["by_error_type"] == {"MISSED_EVIDENCE": 3} and r["label_error_rate"]["n"] == 800
-    assert set(r["by_partition"]) == {"train", "dev-test"} and len(r["by_criterion"]) == 10
+def _report(plan, verdicts, silver, settled=()):
+    return au.report(plan, verdicts, list(settled), fx.TREE, silver, fx.RED_FLAGS)
+
+
+def test_the_headline_passes_on_the_outcome_change_rate():
+    # 0 of 80 outcomes changed bounds it at 4.6%; one changed outcome fails
+    plan, verdicts, silver = _big()
+    r = _report(plan, verdicts, silver)
+    assert r["line"].startswith("PASS") and r["outcome_change_rate"]["n"] == 80
+    assert round(r["outcome_change_rate"]["wilson_high"], 3) == 0.046
+    plan, verdicts, silver = _big(status_fixes=1)
+    r = _report(plan, verdicts, silver)
+    assert r["line"].startswith("FAIL") and r["outcome_change_rate"]["errors"] == 1
+
+
+def test_errors_that_change_no_outcome_dont_fail_the_headline():
+    # evidence errors in several cases: every outcome stays, so the headline passes, while the
+    # any-error case rate and the per-label rate report them
+    plan, verdicts, silver = _big(errors=5, kind="WRONG_EVIDENCE")
+    r = _report(plan, verdicts, silver)
+    assert r["line"].startswith("PASS") and r["outcome_change_rate"]["errors"] == 0
+    assert r["case_error_rate"]["errors"] == 2 and r["label_error_rate"]["errors"] == 5
+    assert r["by_error_type"] == {"WRONG_EVIDENCE": 5}
+    assert set(r["by_partition"]) == {"train", "dev-test"} and len(r["by_criterion"]) == 3
+
+
+def test_the_generator_line_is_per_label():
+    # 240 labels on the fixture tree: up to 5 wrong pass (800 on tree v1: up to 27)
+    plan, verdicts, silver = _big(errors=5)
+    assert _report(plan, verdicts, silver)["generator_line"].startswith("OK")
+    plan, verdicts, silver = _big(errors=6)
+    r = _report(plan, verdicts, silver)
+    assert r["generator_line"].startswith("FIX THE GENERATOR")
+    assert r["label_error_rate"]["n"] == 240
 
 
 def test_the_report_waits_for_missing_verdicts_and_unsettled_units():
-    plan, verdicts, tree = _big(0, disagree=3)
-    r = au.report(plan, verdicts, [], tree)
+    plan, verdicts, silver = _big(disagree=3)
+    r = _report(plan, verdicts, silver)
     assert r["line"] == "INCOMPLETE: 0 verdicts missing, 3 units to settle"
-    assert r["checker_agreement"]["units"] == 800 and r["checker_agreement"]["raw"] < 1
-    settled = [{"case_id": c, "criterion_id": k, "verdict": "OK"} for c, k in r["pending_settle"]]
-    assert au.report(plan, verdicts, settled, tree)["line"].startswith("PASS")
-    r = au.report(plan, verdicts[2:], settled, tree)
+    assert r["generator_line"] == "INCOMPLETE"
+    assert r["checker_agreement"]["units"] == 240 and r["checker_agreement"]["raw"] < 1
+    settled = [{"case_id": c, "criterion_id": k, "verdict": "OK", "correct_status": None}
+               for c, k in r["pending_settle"]]  # fmt: skip
+    assert _report(plan, verdicts, silver, settled)["line"].startswith("PASS")
+    r = _report(plan, verdicts[2:], silver, settled)
     assert r["line"].startswith("INCOMPLETE: 1 verdicts missing")
-    assert "PASS" in au.summary(au.report(plan, verdicts, settled, tree))
+    text = au.summary(_report(plan, verdicts, silver, settled))
+    assert "PASS" in text and "outcome changed: 0 of 80" in text and "generator: OK" in text
 
 
 def test_the_module_reads_dev_silver_only():

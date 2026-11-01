@@ -1,7 +1,13 @@
-"""The silver audit (B8.1; docs/specs/silver-audit.md): two people check 80 seeded silver dev
-cases, 20% of all ~400 silver, label by label against the case text. The report says whether
-the case error rate's Wilson upper bound is within 5% (PLAN.md §9.5, item 6): with no case in
-error, 80 cases bound it at 4.6%.
+"""The silver audit (B8.1; docs/specs/silver-audit.md): two people check 80 seeded silver train
+cases, 20% of all ~400 silver, label by label against the case text (PLAN.md §9.5, item 6).
+
+Two rates, each backing its own claim:
+- **The headline: the outcome-change rate.** Each audited case's outcome is derived from silver,
+  and again from silver with its WRONG_STATUS corrections (decide.status_outcome). PASS when the
+  Wilson upper bound on the share whose outcome changes is within 5% (0 of 80 gives 4.6%).
+- **The generator-fix line: the per-label rate,** over 800 labels. Above 5% (Wilson upper; up to
+  27 errors pass), the generator is fixed before the Week 9 freeze.
+The any-error case rate is reported beside them.
 
     uv run python -m policylens.labels.audit sample --checkers <h1> <h2> <h3> [--partitions ...]
     uv run python -m policylens.labels.audit export --tree <tree.json>
@@ -29,7 +35,7 @@ from datetime import date
 from itertools import combinations
 from pathlib import Path
 
-from policylens import config
+from policylens import config, decide
 from policylens.data import cases as case_io
 from policylens.eval.wilson import wilson
 from policylens.labels import sheets
@@ -46,7 +52,7 @@ PARTITIONS = ("train", "validation", "dev-test")
 SAMPLE = 80  # 20% of all ~400 silver; 73 is the least that can bound 0 errors within 5%
 SAMPLE_FROM = ("train",)
 SEED = "silver-audit-v1"
-THRESHOLD = 0.05  # the Wilson upper bound on the case error rate must not exceed this
+THRESHOLD = 0.05  # for the outcome-change rate (headline) and the per-label rate (generator)
 VERDICT_VALUES = ("OK", "WRONG_STATUS", "WRONG_EVIDENCE", "MISSED_EVIDENCE")
 COLUMNS = ("case_id", "criterion_id", "claim", "silver_status", "silver_evidence", "verdict",
            "correct_status", "note")  # fmt: skip
@@ -197,7 +203,7 @@ def _check_row(row: Mapping, silver_status: str, where: str, problems: list[str]
 
 
 def _rows(text: str, columns: Sequence[str], problems: list[str]) -> list[dict]:
-    reader = csv.DictReader(io.StringIO(text))
+    reader = csv.DictReader(io.StringIO(text.removeprefix("\ufeff")))
     if tuple(reader.fieldnames or ()) != tuple(columns):
         problems.append(f"columns must be {columns}")
         return []
@@ -348,17 +354,19 @@ def _rate(k: int, n: int) -> dict:
 
 
 def report(plan: Mapping, verdicts: Sequence[Mapping], settled: Sequence[Mapping],
-           tree: CriteriaTree) -> dict:  # fmt: skip
-    """The case error rate with its Wilson interval and the pass line (a case is in error when
-    any of its labels is); beside it the per-label rate, split by criterion, error type and
-    partition; and the checkers' agreement."""
+           tree: CriteriaTree, silver: Mapping[str, Mapping[str, str]],
+           red_flags: Sequence[str] = ()) -> dict:  # fmt: skip
+    """`silver` is {case ID: {leaf: silver status}}. The headline outcome-change rate and its
+    pass line; the per-label rate and the generator-fix line; the any-error case rate; the
+    per-label rate split by criterion, error type and partition; the checkers' agreement."""
     leaves = [leaf.id for leaf in tree.leaves()]
     by: dict[tuple[str, str], dict[str, Mapping]] = defaultdict(dict)
     for v in verdicts:
         by[(v["case_id"], v["criterion_id"])][v["checker"]] = v
     fixed = {(s["case_id"], s["criterion_id"]): s for s in settled}
     part = {x["case_id"]: x["partition"] for x in plan["cases"]}
-    final, missing, pending, first, second = {}, 0, [], [], []
+    final: dict[tuple[str, str], Mapping] = {}
+    missing, pending, first, second = 0, [], [], []
     for x in plan["cases"]:
         a, b = x["checkers"]
         for crit in leaves:
@@ -369,26 +377,42 @@ def report(plan: Mapping, verdicts: Sequence[Mapping], settled: Sequence[Mapping
             first.append(vs[a]["verdict"])
             second.append(vs[b]["verdict"])
             if _pair(vs[a]) == _pair(vs[b]):
-                final[(x["case_id"], crit)] = vs[a]["verdict"]
+                final[(x["case_id"], crit)] = vs[a]
             elif (x["case_id"], crit) in fixed:
-                final[(x["case_id"], crit)] = fixed[(x["case_id"], crit)]["verdict"]
+                final[(x["case_id"], crit)] = fixed[(x["case_id"], crit)]
             else:
                 pending.append([x["case_id"], crit])
-    wrong = {u for u, v in final.items() if v != "OK"}
+    wrong = {u for u, v in final.items() if v["verdict"] != "OK"}
     total = len(plan["cases"]) * len(leaves)
-    overall = _rate(len(wrong), len(final))
-    cases = {u[0] for u in final}
-    bad_cases = {u[0] for u in wrong}
-    by_case = _rate(len(bad_cases), len(cases))
+    by_label = _rate(len(wrong), len(final))
+    complete = [x["case_id"] for x in plan["cases"]
+                if all((x["case_id"], crit) in final for crit in leaves)]  # fmt: skip
+    by_case = _rate(len({u[0] for u in wrong}), len(complete))
+
+    def outcome(statuses: Mapping[str, str]) -> str:
+        return decide.status_outcome(tree, dict(statuses), red_flags=red_flags)[0]
+
+    changed = []
+    for cid in complete:
+        before = dict(silver[cid])
+        after = {**before, **{crit: final[(cid, crit)]["correct_status"] for crit in leaves
+                              if final[(cid, crit)]["verdict"] == "WRONG_STATUS"}}  # fmt: skip
+        if outcome(before) != outcome(after):
+            changed.append(cid)
+    by_outcome = _rate(len(changed), len(complete))
     if missing or pending:
         line = f"INCOMPLETE: {missing} verdicts missing, {len(pending)} units to settle"
-    elif by_case["wilson_high"] <= THRESHOLD:
-        line = f"PASS: case-level Wilson upper bound {by_case['wilson_high']:.3f} <= {THRESHOLD}"
+        generator = "INCOMPLETE"
     else:
-        line = (
-            f"FAIL: case-level Wilson upper bound {by_case['wilson_high']:.3f} > "
-            f"{THRESHOLD}; fix the generator before the Week 9 freeze"
-        )
+        hi = by_outcome["wilson_high"]
+        line = (f"PASS: outcome-change Wilson upper bound {hi:.3f} <= {THRESHOLD}"
+                if hi <= THRESHOLD else
+                f"FAIL: outcome-change Wilson upper bound {hi:.3f} > {THRESHOLD}")  # fmt: skip
+        hi = by_label["wilson_high"]
+        generator = (f"OK: per-label Wilson upper bound {hi:.3f} <= {THRESHOLD}"
+                     if hi <= THRESHOLD else
+                     f"FIX THE GENERATOR before the Week 9 freeze: per-label Wilson upper "
+                     f"bound {hi:.3f} > {THRESHOLD}")  # fmt: skip
 
     def split(key) -> dict:
         groups: dict[str, list] = defaultdict(list)
@@ -401,11 +425,13 @@ def report(plan: Mapping, verdicts: Sequence[Mapping], settled: Sequence[Mapping
         "scope": plan["scope"],
         "labels_planned": total,
         "line": line,
-        "label_error_rate": overall,
+        "outcome_change_rate": by_outcome,
+        "generator_line": generator,
+        "label_error_rate": by_label,
+        "case_error_rate": by_case,
         "by_criterion": split(lambda u: u[1]),
         "by_partition": split(lambda u: part[u[0]]),
-        "by_error_type": dict(sorted(Counter(final[u] for u in wrong).items())),
-        "case_error_rate": by_case,
+        "by_error_type": dict(sorted(Counter(final[u]["verdict"] for u in wrong).items())),
         "checker_agreement": {
             "units": len(first),
             "raw": round(sum(x == y for x, y in zip(first, second, strict=True)) / len(first), 3)
@@ -415,17 +441,18 @@ def report(plan: Mapping, verdicts: Sequence[Mapping], settled: Sequence[Mapping
             "kappa_ok_vs_not": _kappa([x == "OK" for x in first], [y == "OK" for y in second]),
         },
         "pending_settle": pending,
-        "caveat": "the pass line is per case; labels within one case are not independent",
+        "caveat": "the headline is the outcome-change rate; labels within one case are not "
+        "independent, so the per-label rate backs only the generator-fix line",
     }
 
 
 def summary(r: Mapping) -> str:
-    e, c = r["label_error_rate"], r["case_error_rate"]
-    pct = "n/a" if e["rate"] is None else f"{e['rate']:.1%}"
+    o, e, c = r["outcome_change_rate"], r["label_error_rate"], r["case_error_rate"]
     return (
-        f"{r['line']}\ncases with an error: {c['errors']} of {c['n']} (Wilson "
-        f"{c['wilson_low']:.3f}-{c['wilson_high']:.3f}); labels: {e['errors']} wrong of "
-        f"{e['n']} ({pct}); checker kappa {r['checker_agreement']['kappa_verdict']}"
+        f"{r['line']}\noutcome changed: {o['errors']} of {o['n']} cases (Wilson "
+        f"{o['wilson_low']:.3f}-{o['wilson_high']:.3f})\ngenerator: {r['generator_line']}; "
+        f"labels: {e['errors']} wrong of {e['n']}\ncases with any error: {c['errors']} of "
+        f"{c['n']}; checker kappa {r['checker_agreement']['kappa_verdict']}"
     )
 
 
@@ -486,7 +513,9 @@ def main(argv: list[str] | None = None) -> None:
             rows = [
                 r
                 for s in a.sheets
-                for r in import_sheet(s.read_text(encoding="utf-8"), plan, a.checker, labels, tree)
+                for r in import_sheet(
+                    s.read_text(encoding=sheets.SHEET_ENCODING), plan, a.checker, labels, tree
+                )
             ]
             print(f"{merge(VERDICTS, rows, ('case_id', 'criterion_id', 'checker'))}: "
                   f"{len(rows)} verdicts")  # fmt: skip
@@ -499,11 +528,16 @@ def main(argv: list[str] | None = None) -> None:
             rows = [
                 r
                 for s in a.sheets
-                for r in import_settled(s.read_text(encoding="utf-8"), plan, verdicts, labels)
+                for r in import_settled(
+                    s.read_text(encoding=sheets.SHEET_ENCODING), plan, verdicts, labels
+                )
             ]
             print(f"{merge(SETTLED, rows, ('case_id', 'criterion_id'))}: {len(rows)} settled")
         else:
-            r = report(plan, verdicts, _read(SETTLED), tree)
+            silver = defaultdict(dict)
+            for x in labels:
+                silver[x.case_id][x.criterion_id] = x.status
+            r = report(plan, verdicts, _read(SETTLED), tree, silver, sheets.red_flags_for(tree))
             out = AUDIT_DIR / "silver_audit_report.json"
             out.write_text(json.dumps(r, indent=2) + "\n", encoding="utf-8", newline="\n")
             print(summary(r))

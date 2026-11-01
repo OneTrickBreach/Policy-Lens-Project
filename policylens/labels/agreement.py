@@ -97,8 +97,9 @@ def _evidence(x: GoldLabel) -> set[tuple]:
 
 def to_settle(labels: Sequence[GoldLabel], unblinded: Collection[str] = ()) -> dict:
     """Status disagreements, and span differences where statuses agree (adjudicated units are
-    settled already). For a span difference, `used` is whose spans derive.py takes. An entry
-    involving an `unblinded` annotator (D-033) names them."""
+    settled already). For a span difference, `used` is whose spans derive.py takes: the first
+    blind handle, or an unblinded one only when no blind annotator labeled the unit (derive.py,
+    C7.2; D-033). An entry involving an `unblinded` annotator names them."""
     disagree, spans = [], []
     for (case, crit), v in sorted(units(labels).items()):
         if len(v) < 2 or any(x.adjudicated for x in v.values()):
@@ -113,7 +114,9 @@ def to_settle(labels: Sequence[GoldLabel], unblinded: Collection[str] = ()) -> d
         ev = {a: _evidence(x) for a, x in v.items()}
         if len({frozenset(s) for s in ev.values()}) > 1:
             common = set.intersection(*ev.values())
-            used = min(v.values(), key=lambda x: (x.annotator, x.labeled_on)).annotator
+            used = min(
+                v.values(), key=lambda x: (x.annotator in unblinded, x.annotator, x.labeled_on)
+            ).annotator  # as derive.py
             spans.append({
                 "case_id": case, "criterion_id": crit, "status": next(iter(statuses.values())),
                 "used": used, **seen,

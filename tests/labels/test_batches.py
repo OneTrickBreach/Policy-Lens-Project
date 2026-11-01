@@ -238,3 +238,14 @@ def test_collect_needs_all_three_complete_on_shared_with_their_posted_hashes(tmp
     mixed = texts["ta.jsonl"] + texts["tb.jsonl"]
     with pytest.raises(b.BatchError, match="not one plan annotator"):
         b.collect(plan, {**texts, "ta.jsonl": mixed}, fx.TREE, expect)
+
+
+def test_seal_reads_a_sheet_saved_with_a_byte_order_mark(tmp_path):
+    a, r, c = _world()
+    plan = b.make_plan(b.gold_order(a, r, c), HANDLES)
+    d = _fill(tmp_path, plan, c, "ta", plan["shared"][:2])
+    plain = b.sealed_text(b.seal(plan, "ta", d, c, fx.TREE, date(2026, 11, 3)))
+    for cid in plan["shared"][:2]:
+        p = d / f"{cid}.csv"
+        p.write_bytes(b"\xef\xbb\xbf" + p.read_bytes())
+    assert b.sealed_text(b.seal(plan, "ta", d, c, fx.TREE, date(2026, 11, 3))) == plain

@@ -651,7 +651,11 @@ The source is the CMS Medicare Coverage Database: `https://www.cms.gov/medicare-
    - A criterion that can't be written down without clinical judgment is retyped `JUDGMENT` or `UNRESOLVABLE` in a new tree version.
 6. **Silver audit:** take a random 20% of silver cases and check manifest against text, with two people per case. If the error rate exceeds 5% (Wilson upper bound), fix the generator and regenerate **before** the Week 9 freeze.
    - **80 dev silver cases, all from silver train** (team decision, Nov 1). That is 20% of all ~400 silver, as Appendix A asks, with no holdout case: auditing holdout silver would mean people reading holdout text outside the scheduled reads (D-008). Holdout silver comes from the same generator, so the train rate estimates it. Train, because dev-test stays unread until every configuration is frozen (experiment cards), and validation's templates are the gold validation cases' too.
-   - **The rate is per case** (a case is in error if any label is), with the per-label rate beside it. With no case in error, 80 cases bound the rate at 4.6%; 73 is the least that can reach 5% (`docs/specs/silver-audit.md`).
+   - **Two rates, two claims** (`docs/specs/silver-audit.md`).
+     - **The headline is the outcome-change rate:** each audited case's outcome, derived from silver and again from silver with its `WRONG_STATUS` corrections. It passes when the Wilson upper bound is 5% or lower (0 of 80 gives 4.6%).
+     - **The generator-fix line above is per label,** over 800 labels: up to 27 errors pass.
+     - The any-error case rate is reported beside them.
+   - **When.** Each checker audits only after sealing all their gold labels. A silver-rule fix changes silver only; regenerating notes would change gold cases' text and void their labels.
 
 ---
 

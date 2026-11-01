@@ -139,7 +139,11 @@ def test_an_unblinded_annotators_pairs_and_entries_are_flagged():
     ev = _ev(case, crit)
     [s] = ag.to_settle([_lab(case, crit, "MET", "ab", [ev]), _lab(case, crit, "MET", "tb", [])],
                        ["ab"])["span_differences"]  # fmt: skip
-    assert s["used"] == "ab" and s["used_unblinded"] is True and s["unblinded"] == ["ab"]
+    # derive.py takes the first blind handle (C7.2), though "ab" sorts first
+    assert s["used"] == "tb" and "used_unblinded" not in s and s["unblinded"] == ["ab"]
+    [s] = ag.to_settle([_lab(case, crit, "MET", "ab", [ev]), _lab(case, crit, "MET", "ac", [])],
+                       ["ab", "ac"])["span_differences"]  # fmt: skip
+    assert s["used"] == "ab" and s["used_unblinded"] is True  # no blind annotator on the unit
     report = {"kappa": ag.kappa_report(labels, unblinded=["tc"]),
               "settle": ag.to_settle(labels, ["tc"]), "unblinded": ["tc"]}  # fmt: skip
     text = ag.summary(report)

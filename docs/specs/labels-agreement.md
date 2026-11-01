@@ -34,7 +34,7 @@ The run omits the flag only if D-033 is superseded.
 
 - **Status disagreements.** These are the units where annotators gave different statuses and no label is `adjudicated`. Each is listed with every annotator's status. It is settled by a rubric fix and a relabel, or by adjudication (guide §7). `derive.py` refuses the labels until then.
 - **Span differences.** These are the units where every status agrees but the evidence differs. Evidence is compared as the set of (document, start, end, stance, support).
-  - The list names the annotator whose spans `derive.py` will use: the handle that sorts first (`docs/specs/eval.md`).
+  - The list names the annotator whose spans `derive.py` will use (`docs/specs/eval.md`, C7.2): the first blind handle in sort order. With `--unblinded`, an unblinded annotator's spans are used only where no blind annotator labeled the unit, and such an entry is marked `used_unblinded`.
   - The team agrees the spans, and **that annotator re-imports** their sheet with the agreed spans (`labels/sheets.py`). The import replaces only their labels.
   - A unit with an adjudicated label is skipped, because the adjudicated label wins.
 

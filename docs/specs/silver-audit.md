@@ -1,6 +1,6 @@
 # The silver audit (B8.1)
 
-`policylens/labels/audit.py` has two people check 80 seeded silver dev cases, 20% of all ~400 silver, against the case text, label by label. It then reports whether the case error rate is within 5% (PLAN.md §9.5, item 6). No model is involved. A verdict is an audit record, never a gold label (D-007).
+`policylens/labels/audit.py` has two people check 80 seeded silver train cases, 20% of all ~400 silver, against the case text, label by label (PLAN.md §9.5, item 6). Two rates come out of it, each backing its own claim ("The report"). No model is involved. A verdict is an audit record, never a gold label (D-007).
 
 ```bash
 uv run python -m policylens.labels.audit sample --checkers deva teja ishan   # 80 from train
@@ -23,7 +23,11 @@ The team decided on Nov 1 that the audit covers the 200 silver dev cases only, n
 
 ## When it runs
 
-Only after silver dev is rewritten on tree v1 (G3, Phase 2 checkpoint), and before the Week 9 freeze. Until then, silver dev cites the old order documents. Nobody runs `sample` or `export` on real data before that rewrite.
+- **After silver dev is on tree v1** (G3, Nov 1), and before the Week 9 freeze.
+- **Each checker audits only after sealing all their gold labels,** the shared and the singles (`batches seal`). An audit sheet shows silver labels and planted spans, and train's are generator output like every gold case's. So nobody sees one before their own gold labels are final.
+- **What a fix touches.**
+  - **A silver-rule fix** changes silver only: `silver.py` or the concept map, rerun with 0 model calls. The cases and every gold label stay as they are.
+  - **Regenerating notes** would change gold cases' text too, which voids their gold labels and means labeling them again. It also costs paid calls. So it is the last resort, and it needs the Track B owner's and the team's OK.
 
 ## The sample: `data/splits/silver_audit.v1.json`
 
@@ -34,7 +38,7 @@ Only after silver dev is rewritten on tree v1 (G3, Phase 2 checkpoint), and befo
   `--partitions` can name others; the sample is then shared in proportion to their sizes.
 - **What it doesn't cover.** Train cases carry train templates only. So a realization error specific to another partition's templates wouldn't show. The order, the rendered record and the untemplated note sentences are written the same way in every partition.
 - **The draw.** Cases are ordered by a hash of the seed (`silver-audit-v1`) and the case ID, not by file order.
-- **Checkers.** The drawn cases go to the three checker pairs in turn (deva–teja, deva–ishan, teja–ishan). Each person checks 53 or 54 cases: at about 15 minutes a case, some 13 hours each.
+- **Checkers.** The drawn cases go to the three checker pairs in turn (deva–teja, deva–ishan, teja–ishan). That is about 53 checks each, some 13 hours at about 15 minutes a case.
 - **Contents.** Case IDs, partitions, pairs, the seed, the rule and the scope. An existing plan is replaced only with `--replace`, because verdicts may point at it.
 
 ## Export
@@ -72,19 +76,22 @@ Verdicts go to `data/audit/silver_audit.jsonl` (committed), keyed by case, leaf 
 
 ## The report
 
-- **The unit is the case.** A case is in error when any of its 10 labels' final verdict isn't `OK`. With no case in error, 80 cases bound the case error rate at 4.6% (Wilson, 95%). One case in error gives 6.7%, which fails. The per-label rate over 800 labels is reported beside it.
 - **An error** is a final verdict other than `OK`. The final verdict is the agreed one, or the settled one.
-- **The line:**
-  - `PASS` when the 95% Wilson upper bound on the case error rate is 5% or lower;
-  - `FAIL`, with "fix the generator before the Week 9 freeze", when it is higher;
-  - `INCOMPLETE` while verdicts are missing or units are unsettled.
+- **Which rate backs which claim:**
+
+  | Rate | Over | Backs | Pass line |
+  |---|---|---|---|
+  | **Outcome change** (the headline) | the 80 cases | "silver gives the right outcome": the claim results scored on silver rest on | Each case's outcome is derived from silver, and again from silver with its `WRONG_STATUS` corrections (`decide.status_outcome`, tree v1 and its red flags). `PASS` when the Wilson upper bound on the share that changes is 5% or lower: 0 of 80 gives 4.6%, and one changed outcome fails |
+  | **Per label** | 800 labels | the generator-fix decision (PLAN.md §9.5) | Above 5% (Wilson upper; up to 27 wrong labels pass): fix the generator before the Week 9 freeze |
+  | **Any error, per case** | the 80 cases | nothing on its own; it shows how errors cluster | reported beside the others |
+
+- **`INCOMPLETE`** while verdicts are missing or units are unsettled.
+- **Why the outcome is the headline.** Silver's purpose in the results is outcomes, and most label errors (a quote's support, a missed passage) leave the outcome as it is. Labels within one case aren't independent, so the per-label rate backs only the decision to fix the generator.
 - **Also reported:**
-  - the rate by criterion, by partition and by error type;
-  - the per-label rate;
+  - the per-label rate by criterion, by partition and by error type;
   - the checkers' agreement: raw, κ over the four verdicts, and κ over `OK` vs not.
-- **Why the case.** Labels within one case aren't independent, so the case is the honest unit. The per-label rate shows where the errors are.
 - **Output.** It is written to `data/audit/silver_audit_report.json`, and a summary is printed.
-- **If it fails.** The report's error types say what to fix. A generator rule costs nothing. Regenerating notes costs paid calls and needs the Track B owner's OK first.
+- **If the generator line fails.** The error types say what to fix. A silver rule is fixed first ("When it runs").
 
 ## Tests
 
@@ -95,5 +102,6 @@ On fixture cases and `tmp_path` only:
 - `import` accepts a filled sheet and refuses each bad verdict, a stale export, a case that isn't the checker's, and a missing leaf;
 - merging is keyed, sorted and idempotent;
 - disputed units are listed and settled, and only disputed units with a note are accepted;
-- the pass line: 80 cases with none in error pass (4.6%), one case in error fails; the report waits for missing verdicts and unsettled units;
+- **the headline:** 0 of 80 changed outcomes pass (4.6%) and one fails, and errors that change no outcome leave it passing;
+- **the generator line:** per label, up to the Wilson limit (5 of 240 on the fixture tree, 27 of 800 on tree v1); the report waits for missing verdicts and unsettled units;
 - the module never names a holdout path.

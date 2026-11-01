@@ -44,6 +44,8 @@ For each case, two files:
 - **`NEEDS_JUDGMENT`** needs a note, unless the leaf is typed `JUDGMENT` or `UNRESOLVABLE`.
 - **Split.** A holdout case is refused. Holdout labels are written only by a labeling session a person runs, to the guarded path in `policylens.config`.
 
+**Excel's "CSV UTF-8".** It starts a saved sheet with a byte-order mark. Sheets are read with `utf-8-sig` (`SHEET_ENCODING`, here and in `batches seal`), and `import_sheet` drops a stray mark too, so the first column's name still matches.
+
 **Output.** Labels are merged into the output file, keyed by (case, criterion, annotator), so several annotators per case are kept (B7.2) and a re-import replaces only that annotator's labels. The file is sorted for stable diffs.
 
 ## Tests

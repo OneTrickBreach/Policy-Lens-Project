@@ -243,9 +243,9 @@ def test_a_red_flag_is_another_purpose_citing_the_flag():
 
 def test_the_v1_concept_map_maps_the_frozen_tree():
     tree = CriteriaTree.model_validate_json(
-        (REPO_ROOT / "data" / "criteria" / "criteria_tree.v1.json").read_text()
+        (REPO_ROOT / "data" / "criteria" / "criteria_tree.v1.json").read_text(encoding="utf-8")
     )
-    m = json.loads((MANIFESTS_DIR / "concept_map.v1.json").read_text())
+    m = json.loads((MANIFESTS_DIR / "concept_map.v1.json").read_text(encoding="utf-8"))
     leaf_map = silver.load_map(m, tree)
     assert {r.rule for r in leaf_map.values()} >= {"red_flag_screen", "conservative_trial",
                                                     "presumed_purpose"}  # fmt: skip
@@ -261,7 +261,7 @@ def test_every_committed_silver_quote_is_in_its_case():
     for p in silver.DEV_PARTITIONS:
         for c in case_io.read_cases(case_io.dev_path(p)):
             docs.update({d.document_id: d.text for d in c.documents})
-    for line in config.SILVER_DEV.read_text().splitlines():
+    for line in config.SILVER_DEV.read_text(encoding="utf-8").splitlines():
         x = json.loads(line)
         for e in x["evidence"]:
             s = e["span"]

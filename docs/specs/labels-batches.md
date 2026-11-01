@@ -27,7 +27,7 @@ uv run python -m policylens.labels.batches status --tree <tree.json> --labels da
 
 ## Export
 
-- **Each person exports their own sheets** on their own machine, with `--annotator <their handle>`. The export reads only committed files (the dev cases, the plan and the frozen tree), and it is deterministic: Track C's `--annotator teja` export matched Track B's byte for byte on Nov 1. So no case text is sent between people.
+- **Each person exports their own sheets** on their own machine, with `--annotator <their handle>`. The export reads only committed files (the dev cases, the plan and the frozen tree), and it is deterministic: on Nov 1 an `--annotator teja` export (Track A's handle) matched the same folder of the earlier all-annotator export byte for byte. So no case text is sent between people.
 - **One folder per annotator** with their shared and single cases, written by `labels/sheets.py`, so they are blind exactly as that tool is.
 - **When.** After tree v1 is frozen, with `--tree data/criteria/criteria_tree.v1.json`, because labels name the tree's leaves. A test export with tree v0 on Oct 31 wrote 40 cases per annotator, and was deleted.
 - **Default output** goes under `.cache/labeling/`, which is git-ignored. Sheets are working files; the labels that come back are what get committed.

@@ -191,3 +191,13 @@ def test_a_red_flag_leaf_may_keep_a_screen_beside_the_present_item():
     assert sheets._status_rules("MET", [ref], red_flag=True) is not None  # still needs support
     assert sheets.red_flags_for(fx.TREE.model_copy(update={"tree_version": "v1"})) == [
         "C4.rf_trauma", "C5.rf_cancer_infection", "C6.rf_neurologic"]  # fmt: skip
+
+
+def test_a_sheet_saved_by_excel_with_a_byte_order_mark_imports(tmp_path):
+    # Excel's "CSV UTF-8" starts the file with a BOM; reading with utf-8-sig drops it, and
+    # import_sheet drops one left in the text
+    want = _import(_filled())
+    path = tmp_path / "sheet.csv"
+    path.write_bytes(b"\xef\xbb\xbf" + _filled().encode("utf-8"))
+    assert _import(path.read_text(encoding=sheets.SHEET_ENCODING)) == want
+    assert _import(path.read_text(encoding="utf-8")) == want

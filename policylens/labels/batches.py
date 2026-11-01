@@ -155,7 +155,7 @@ def seal(plan: Mapping, handle: str, sheet_dir: Path, cases: Sequence[PARequest]
         path = sheet_dir / f"{cid}.csv"
         if not path.exists():
             continue
-        text = path.read_text(encoding="utf-8")
+        text = path.read_text(encoding=sheets.SHEET_ENCODING)
         if not any(r.get("status", "").strip() for r in csv.DictReader(io.StringIO(text))):
             continue
         try:

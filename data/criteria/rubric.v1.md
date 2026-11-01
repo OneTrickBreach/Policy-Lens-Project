@@ -29,15 +29,15 @@
 
 ## Red-flag screens (Q4, Q18)
 
-- **What a screen is** (Decided, defined with Track C). A clinician's sentence, from the history or the exam, that does either of these:
+- **What a screen is** (Decided, defined with Track C). A clinician's sentence that does either of these. It can come from the history, the exam, or the order's red-flag field:
   - names at least one item of a red-flag leaf as absent: "No fever", "Strength and sensation intact", "no trauma";
-  - denies red flags as a whole: "no red flags", "red-flag screen negative".
+  - denies red flags as a whole: "no red flags", "red-flag screen negative", or an order's "Red-flag screen: none identified on history and exam.".
 - **What a screen does.** It refutes that leaf: `NOT_MET`, `REFUTES`/`ENTAILED`, even though the leaf's other items go unmentioned.
 - **What isn't a screen.** A sentence that names none of a leaf's items is silence on that leaf. That includes a general "ROS negative" and an onset such as "after gardening".
 - **A present item and a screen.** A quote's label never depends on other quotes, so a screen stays `REFUTES`/`ENTAILED`.
   - **Same item:** the screen names the item that is documented as present ("No fever" and "Temp 38.9"). That is a contradiction: `NEEDS_JUDGMENT`, and the case escalates (D-021).
   - **Other items only:** the screen names only other items ("No fever" and a documented history of breast cancer). The present item settles the leaf: `MET`.
-  - **The pipeline differs.** v0's leaf rule reads any pair of `ENTAILED` quotes as `NEEDS_JUDGMENT`, so the case escalates. C10.1 decides whether to follow the rubric here; either way, it can't approve wrongly.
+  - **The pipeline differs.** C10.1 keeps any pair of `ENTAILED` quotes as `NEEDS_JUDGMENT`, so the case escalates: the pipeline can't tell which item a screen names (Track C). That can't approve wrongly. Gold labels still follow this rubric, so these cases count as pipeline disagreements.
 
 ## Answers to the guide's questions (§5.9)
 
@@ -60,7 +60,7 @@
 | 15 | C15's first half without a red flag | Presumed: the MRI evaluates disc disease, and nothing is cited for it. Only a red-flag condition is another purpose. Stenosis, spondylosis and other degenerative labels count as disc disease | Decided |
 | 16 | Silence on prior imaging | C12 is `NOT_DOCUMENTED`. Track B's generator states imaging history in most charts, so that leaving it out is a deliberate injection | Decided |
 | 17 | Quotes over several sentences | Allowed for consecutive sentences of one passage, when no single sentence settles the leaf: the shortest such run (Track C) | Agreed |
-| 18 | What counts as a screen | See "Red-flag screens" (Track C) | Decided |
+| 18 | What counts as a screen | See "Red-flag screens" (Track C). It includes the order's red-flag field (Nov 1) | Decided |
 | 19 | A contingent plan in C15 | "If no improvement, would consider referral" is `NOT_DOCUMENTED` for C15, as for C10 (Track C). C15 `MET` opens an approval path, so the stricter reading is safer | Decided |
 
 **Also decided (Oct 31):**

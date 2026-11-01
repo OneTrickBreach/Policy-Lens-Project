@@ -50,9 +50,10 @@ def _ids(pred, n=1):
     return out[:n]
 
 
-def _build(case_id, f, prior=False, tx="MET", variant="signed", notes="", partition="dev-test"):
+def _build(case_id, f, prior=False, tx="MET", variant="signed", notes="", partition="dev-test",
+           rf="NOT_DOCUMENTED"):  # fmt: skip
     return order.build(case_id, partition, f, tx_status=tx, variant=variant, notes_text=notes,
-                       record_docs=_record(prior, case_id))  # fmt: skip
+                       record_docs=_record(prior, case_id), rf_status=rf)  # fmt: skip
 
 
 def _bank(slot, partition="dev-test"):
@@ -287,6 +288,7 @@ def _old_format(gc):
         rec["status"].pop(k)
     rec.pop("order_omitted")
     rec.pop("order_layout")
+    rec.pop("order_screened")
     return case, rec
 
 
@@ -328,26 +330,73 @@ def test_no_template_is_named_in_an_order_line():
             assert words not in " ".join(re.findall(r"[a-z]+", line.lower())), (t.id, line)
 
 
-# --- the red-flag screen line is gone (G1) ----------------------------------------------------
-
-
-def test_no_order_carries_a_red_flag_screen_line():
-    from policylens.labels import silver
-
-    for slot, words in order.WORDINGS.items():
-        assert not any(silver.WHOLE_GROUP.search(w) or re.search(r"red[- ]flag", w, re.I)
-                       for w in words), slot  # fmt: skip
-    gc, _ = _generated()
-    assert "order_screened" not in gc.record
-    assert not any(p["concept"] == "RF" and p["document_id"] == _order_id(gc.case)
-                   for p in gc.record["planted"])  # fmt: skip
+# --- the order's red-flag field (D-036) -------------------------------------------------------
 
 
 def _order_id(case):
     return next(d.document_id for d in case.documents if d.source == "imaging_order")
 
 
-def test_a_rebuild_drops_an_old_screen_line_and_its_span():
+def test_the_red_flag_field_goes_on_most_screened_no_red_flag_cases_only():
+    f = _facts(red_flags=[], prior_mri=None)
+    for partition in ("validation", "dev-test"):
+        [cid] = _ids(lambda c: order.screen_draw(c) and _kept(c))
+        o = _build(cid, f, rf="NOT_MET", partition=partition)
+        assert o.screened
+        [span] = [s for s in o.spans if s.concept == "RF"]
+        assert (span.role, span.injection, span.item) == ("REFUTING", "NONE", "RF-screen")
+        assert span.quote in _bank("screen_rf", partition) + _bank("screen_other", partition)
+        _check(o, case_id=cid)
+    # never on a red-flag case, nor one planned silent on red flags, nor a lost draw
+    assert not _build(cid, _facts(red_flags=["cancer"], prior_mri=None), rf="MET").screened
+    assert not _build(cid, f, rf="NOT_DOCUMENTED").screened
+    [lost] = _ids(lambda c: not order.screen_draw(c))
+    o = _build(lost, f, rf="NOT_MET")
+    assert not o.screened and not [s for s in o.spans if s.concept == "RF"]
+
+
+def test_each_bank_words_the_field_with_and_without_red_flag():
+    for b in ("A", "B"):
+        rf, other = order.BANKS["screen_rf"][b], order.BANKS["screen_other"][b]
+        assert len(rf) == len(other) == 2
+        assert all(re.search(r"red[- ]flag", w, re.I) for w in rf)
+        assert not any(re.search(r"red[- ]flag", w, re.I) for w in other)
+    # only the red-flag field speaks of red flags; every wording denies the whole screen
+    for slot, words in order.WORDINGS.items():
+        if not slot.startswith("screen_"):
+            assert not any(re.search(r"red[- ]flag", w, re.I) for w in words), slot
+    for w in order.WORDINGS["screen_rf"] + order.WORDINGS["screen_other"]:
+        assert re.search(r"\b(none|negative)\b", w), w
+    # both kinds are used within a bank
+    lines = {order.screen_line(c, "dev-test") for c in _ids(lambda c: True, 60)}
+    assert lines == set(_bank("screen_rf") + _bank("screen_other"))
+
+
+def test_the_screen_draw_is_the_one_used_before_and_close_to_seventy_percent():
+    # The Oct 30-31 draw (salt "rf_screen"), so the same cases carry the field again (D-036).
+    import hashlib
+
+    ids = [f"lbp-{i:010x}" for i in range(4000)]
+    old = [int(hashlib.sha256(f"{c}:rf_screen".encode()).hexdigest(), 16) / 2**256 < 0.70
+           for c in ids]  # fmt: skip
+    assert [order.screen_draw(c) for c in ids] == old
+    ci = wilson(sum(old), len(ids))
+    assert ci.low <= order.SCREEN_RATE <= ci.high
+
+
+def test_the_field_sits_in_the_body_and_keeps_both_layouts_valid():
+    f = _facts(red_flags=[], prior_mri=None)
+    for style in ("form", "prose"):
+        [cid] = _ids(lambda c, s=style: order.screen_draw(c) and _kept(c)
+                     and order.layout(c)[0] == s)  # fmt: skip
+        o = _build(cid, f, rf="NOT_MET")
+        lines = o.doc.text.splitlines()
+        assert len(lines) == (8 if style == "form" else 3)
+        assert lines[0] in _bank("header") and o.screened
+        _check(o, case_id=cid)
+
+
+def test_a_rebuild_replaces_an_old_screen_line_with_the_banked_field():
     gc, f = _generated()
     case, rec = _old_format(gc)
     old = next(d for d in case["documents"] if d["source"] == "imaging_order")
@@ -361,21 +410,28 @@ def test_a_rebuild_drops_an_old_screen_line_and_its_span():
     for p in rec["planted"]:
         if p["document_id"] == old["document_id"]:
             p["document_id"] = doc.document_id
-            p["start_char"], p["end_char"] = (
-                text.index(p["quote"]),
-                text.index(p["quote"]) + len(p["quote"]),
-            )
+            p["start_char"] = text.index(p["quote"])
+            p["end_char"] = p["start_char"] + len(p["quote"])
     rec["planted"].append({"concept": "RF", "item": "RF-screen", "role": "REFUTING",
                            "injection": "NONE", "template_id": None,
                            "document_id": doc.document_id, "start_char": start,
                            "end_char": start + len(line), "quote": line})  # fmt: skip
     rec["order_screened"] = True
     new_case, new_rec = order.rebuild_case(case, rec, f)
-    assert "order_screened" not in new_rec
-    assert not any(p["item"] == "RF-screen" for p in new_rec["planted"])
-    assert line not in next(d["text"] for d in new_case["documents"]
-                            if d["source"] == "imaging_order")  # fmt: skip
+    new_text = next(d["text"] for d in new_case["documents"] if d["source"] == "imaging_order")
+    assert line not in new_text  # the old wording isn't in either bank
+    screens = [p for p in new_rec["planted"] if p["item"] == "RF-screen"]
+    assert new_rec["order_screened"] == bool(screens)
+    words = order.WORDINGS["screen_rf"] + order.WORDINGS["screen_other"]
+    assert all(p["quote"] in words for p in screens)
     assert order.check_rebuild(case, rec, new_case, new_rec) == []
+
+
+def test_generated_records_say_whether_the_order_carries_the_field():
+    gc, _ = _generated()
+    rf = [p for p in gc.record["planted"]
+          if p["concept"] == "RF" and p["document_id"] == _order_id(gc.case)]  # fmt: skip
+    assert gc.record["order_screened"] == bool(rf)
 
 
 # --- the rebuild checks and the person-run holdout rebuild -------------------------------------
@@ -446,8 +502,9 @@ def test_the_holdout_rebuild_backs_up_rewrites_and_prints_counts_only(tmp_path):
     [case] = case_io.read_cases(cases)
     assert [d.text for d in case.documents] == [d.text for d in gc.case.documents]
     assert said and not any(gc.case.case_id in x or gc.case.patient_id in x for x in said)
-    assert re.fullmatch(r"holdout: 1 orders rebuilt, \d with an omitted line, \d in prose; "
-                        r"every other document, span and status unchanged", said[0])  # fmt: skip
+    assert re.fullmatch(r"holdout: 1 orders rebuilt, \d with an omitted line, \d in prose, \d "
+                        r"with the red-flag field; every other document, span and status "
+                        r"unchanged", said[0])  # fmt: skip
     # a rerun keeps the first backup, the generated original
     order.rebuild_holdout(cases, recs, cohort_dir, environ=OFFLINE, out=said.append)
     assert backups[0].read_bytes() == before[0]

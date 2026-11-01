@@ -38,11 +38,23 @@ Two generator concepts are added beside `RF`, `CONS`, `TX`, `ORD` and `EXAM`. Th
 - **no red flag, and TX `MET`:** surgical or injection planning, by the referral in the record;
 - **otherwise:** a disc herniation with nerve root compression (radicular) or degenerative disc disease (not radicular). These name what the MRI evaluates, which C15's first half needs. With TX `NOT_MET`, C15 is then refuted on both halves.
 
-## The red-flag screen line: dropped (G1, Oct 31)
+## The red-flag field (D-036, Nov 1)
 
-From Oct 30 to Oct 31 about 70% of no-red-flag orders whose notes screen for red flags carried a code-written whole-list denial ("Red-flag screen: none identified on history and exam."), so C4–C6 could be refuted under tree v0's whole-group rule. Rubric v1's Q4 makes any documented red-flag denial refute every group without a flag of its own, so the line is no longer needed. It was dropped in the G1 rebuild:
-- the rebuild removes its `RF-screen` span and the record's `order_screened`;
-- the RF concept status doesn't change, because the notes already deny red flags.
+- **History.**
+  - **Oct 30–31:** about 70% of no-red-flag orders whose notes screen for red flags carried a whole-list denial.
+  - **Oct 31:** G1 dropped it.
+  - **Nov 1:** it came back as a banked field. Rubric v1 makes a screen refute only the leaf whose items it names, and our notes rarely name trauma. Without the field, silver's mix fell to 66/23/111.
+- **What.** One of `screen_rf` (wordings built on "red flag") or `screen_other` (other words, such as "Screen for serious spinal pathology: negative.").
+  - Each list is dealt into banks A and B separately, so each bank holds two of each kind.
+  - A case's wording is picked from its bank's four.
+  - Every wording denies the whole screen, so under rubric v1 (Q18, "or the order's red-flag field") it refutes every red-flag leaf.
+- **Where.**
+  - **Eligible cases:** only a case with no red flag whose plan has RF `NOT_MET`, meaning its notes screen for red flags.
+  - **The draw:** of those, the seeded `screen_draw` picks about `SCREEN_RATE` (70%). It is the same draw as Oct 30–31, so the same cases carry it: 130 of 280 dev cases, 94 of the 200 silver ones.
+  - **Excluded:** a case planned silent on red flags stays silent, and a red-flag case never gets the field.
+- **Position.** After the clinical question, in every field order (`LINE_ORDERS`), on its own line in a form and inside the paragraph in prose.
+- **In the record.** It is an `RF` span: `REFUTING`, `NONE`, item `RF-screen`. The record sets `order_screened`. The RF concept status is unchanged.
+- **Silver** reads it by its `RF-screen` item on tree v1 (G3), since half the wordings don't say "red flag".
 
 ## Omissions ("not documented")
 
@@ -79,6 +91,9 @@ uv run python -m policylens.data.notes.order --partition validation   # train, d
 
   If any case fails, nothing is written, and the command names the failed checks with counts only.
 - **Oct 31 dev rebuild (G1):** 280 orders, 43 with an omitted line, 78 in prose. All checks passed. Every note, record document, status and omission is identical to the files before it. The 130 `RF-screen` spans are gone, and no dev-test order carries a bank-A wording.
+- **Nov 1 dev rebuild (D-036):** the red-flag field is back on the same 130 cases as before G1 (94 silver).
+  - **Wording:** 71 wordings without "red flag" and 59 with it, each from its case's own bank.
+  - **Checks:** they all passed again. Every note, record document, status and omission is unchanged.
 
 ### The holdout (run by a person, outside Claude Code)
 
@@ -104,12 +119,19 @@ POLICYLENS_LLM_OFFLINE=1 uv run python -m policylens.data.notes.order --partitio
   - train and validation orders carry no bank-B wording, and dev-test and holdout orders no bank-A wording;
   - the same case in a tuning and a scored partition gets the same layout, omissions, statuses and span concepts;
 - **layout:** the prose rate is within its Wilson interval, every field order is used, and both layouts keep the header first, the signature last and spans that pass stage 1;
-- no order wording is a whole-list red-flag denial or names a catalogued template, and a rebuild drops an old screen line and its span;
+- **the red-flag field:**
+  - it goes only on eligible cases that win the draw;
+  - each bank has wordings with and without "red flag", and only the field speaks of red flags;
+  - the draw is the Oct 30–31 one, and close to 70%;
+  - both layouts stay valid;
+  - a rebuild replaces an old screen line with the banked field;
+  - generated records say whether the order carries it;
+- no order wording names a catalogued template;
 - **the rebuild:**
   - it changes only the order document and its spans, and is idempotent;
   - `check_rebuild` names a changed document, a changed status and a moved span, with no case text;
 - **the holdout rebuild** (in `tmp_path` only):
   - it refuses inside Claude Code and without the offline flag;
-  - it backs up, rewrites and prints counts only;
+  - it backs up, rewrites and prints counts only, the red-flag field among them;
   - a failed check writes nothing;
   - its paths come from config.

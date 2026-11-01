@@ -181,7 +181,7 @@ A template is a surface pattern the generator realizes in its own words. The cri
 
 **Order omissions aren't hard injections.** Each of the order's clinical-question and prior-imaging lines is left out of about 10% of cases. The draw is seeded per case and independent of the planner. It is skipped when a note already settles the line. The record lists omissions in `order_omitted`, and they don't count towards the at-most-3 rule. *(Added Oct 30 after the A5.2 review: without them, C10 and C12 would be `NOT_DOCUMENTED` on almost every case.)*
 
-**The order's wording comes from two banks (G1, D-034).** Train and validation orders use bank A, and dev-test and holdout orders bank B, with the same layouts and rates. The red-flag screen line that went on most no-red-flag orders from Oct 30 was dropped in the same rebuild (`docs/specs/imaging-order.md`).
+**The order's wording comes from two banks (G1, D-034).** Train and validation orders use bank A, and dev-test and holdout orders bank B, with the same layouts and rates. The red-flag field went on most no-red-flag orders from Oct 30. G1 dropped it, and it came back on Nov 1, banked and varied (D-036): an `RF` `REFUTING` span on the same 130 dev cases, which doesn't change the RF status (`docs/specs/imaging-order.md`).
 
 `CMP-` templates are `RF`, because they phrase compound red-flag sentences. `NEG-` templates are cue patterns that fit any concept (`ANY`).
 

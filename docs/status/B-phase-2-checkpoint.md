@@ -42,12 +42,12 @@
 1. Each value's wordings are written as one list, then dealt with a seed into bank A (train, validation) and bank B (dev-test, holdout). Both get the same layout mix (form or prose, field order) and the same rates. Only wordings a real order form would use; nothing written to dodge a regex.
 2. Every system tunes on bank A only.
 3. Track C asked which field the table above uses (answered above).
-4. The PT summary stays canonical, and the screen line is dropped.
+4. The PT summary stays canonical, and the screen line is dropped. *(The screen line came back on Nov 1, banked: see D-036 below.)*
 
 **Built on Oct 31 (D-034; `docs/specs/imaging-order.md`).**
 - **The banks.** Every code-written order line draws from its partition's bank: header, study, indication, ordering provider, clinical-question label and value, prior imaging and signature (NM-ORD ones too). There are 3–4 wordings per value per bank, and the field labels vary ("Reason for exam:", "Question for radiology:", ...).
 - **Layout.** Each order is a fielded form, or one prose paragraph (30%). The fields come in one of 4 orders. The draws don't depend on the bank.
-- **Screen line.** Dropped.
+- **Screen line.** Dropped on Oct 31, and back as a banked red-flag field on Nov 1 (D-036, below).
 - **PT summary.** Unchanged (D-015).
 - **The rebuild checks.** It refuses to write if any other document, span outside the order or status changes, or if a span fails stage 1.
 - **Tests:** 32 order tests. Among them: bank disjointness and the seeded deal, no other-bank wording in any partition, the same layouts, omissions and statuses in both banks, the prose rate, and the holdout command's refusals, backup, counts-only output and paths.
@@ -69,38 +69,44 @@
 
 G3's holdout record spans (Q9) come in a second, later run of the same command, once G3 is built.
 
-**What it changes.** The order document's text and span offsets, and the screen line's removal. Notes, records and every other span stay byte-identical, and every generation-record status stays the same. Silver's red-flag leaves in the 94 cases that carried the screen line are settled by note text under rubric v1's Q4 (G3).
+**What it changes.** The order document's text and span offsets. Notes, records and every other span stay byte-identical, and every generation-record status stays the same.
+
+**The red-flag field comes back (D-036, Nov 1).**
+- **Why.** Rubric v1's Q4 and Q18 make a screen refute only the leaf whose items it names, or every leaf for a whole-list denial. Track B had read Q4 as "any denial refutes every group", and that reading was wrong. Our notes rarely name trauma, so without the line the silver mix would fall to 66/23/111.
+- **Track C's three conditions:**
+  - the field is dealt into banks A and B, and varied within each bank, with half its wordings not built on "red flag";
+  - it keeps the old carry;
+  - it goes only on cases planned with no red flag.
+
+  Track A adds "or the order's red-flag field" to Q18.
+- **The dev rebuild (0 model calls).** The field is back on the same 130 dev cases as before G1 (94 silver). It uses 71 wordings without "red flag" and 59 with it, each from its case's own bank. Every check passed again: every note, record document, status and omission is unchanged.
 
 **Cost.** $0 and 0 model calls.
 
 ### G3: Silver under rubric v1 (A7.1)
 
-**Status:** Track B accepted three push-backs on Track A's rubric draft (`data/criteria/rubric.v1.md` on `track-a`), and they are with Track A.
-- **Track C agrees** with the C9 and C2 push-backs (Oct 31).
-- **On Q13, Track C proposed a change, and Track B agrees** (below).
-- Nothing is built until Track A confirms them and freezes tree v1.
+**Status (Nov 1).** Rubric v1 is in PR #6 (A7.1) with all three of Track B's push-backs, Track C's revised Q13, and Track A's C6 answer. Track B approves it. Nothing is built until tree v1 is frozen (D-035).
 
-**The push-backs:**
-1. **C9:** a clinician's symptom history and a coded diagnosis aren't findings. An exam finding, a clinician-stated finding or a coded finding (a deficit) is. Otherwise C9 can never be `NOT_DOCUMENTED`, and 10 silver dev cases flip from a records request to approval.
+**The push-backs, all in rubric v1:**
+1. **C9:** a clinician's symptom history and a coded condition alone aren't findings. An exam finding, a clinician-stated finding or a coded deficit is.
 2. **C2:** a quote that the patient has tried no conservative care is `NOT_MET`.
-3. **Q13** *(revised Oct 31, on Track C's proposal):*
-   - Patient interest the physician only records doesn't settle C15. It is quoted `SUPPORTS`/`NOT_ENTAILED`.
-   - So C15 is `NOT_DOCUMENTED` unless something else settles it. A recorded decline still makes C15 `NOT_MET`.
-   - The earlier push-back made it `NEEDS_JUDGMENT` when nothing else settles C15.
-   - **No silver dev label changes.** All 10 silver dev cases with the patient-interest template (NM-TX-01) already quote the line `SUPPORTS`/`NOT_ENTAILED`, and something else settles C15 in every one: a refuting TX span in 5, a red flag in 5.
+3. **Q13** *(on Track C's proposal):* interest the physician only records is quoted `SUPPORTS`/`NOT_ENTAILED`, so C15 is `NOT_DOCUMENTED` unless something else settles it. No silver dev label changes: in all 10 cases with that template, something else settles C15.
 
-**What changes, if they are accepted** (0 model calls, everything rebuilt from the cache):
+**What rubric v1 changes in silver dev** (0 model calls, everything rebuilt from the committed files):
 
 | Rule | Change | Silver dev labels |
 |---|---|---|
-| Q4 | Any red-flag denial refutes every group without its own flag | 90 `NOT_DOCUMENTED` → `NOT_MET` |
+| Q4, Q18 | A screen refutes the leaves whose items it names, or every leaf when it denies red flags as a whole, as the order's red-flag field does (D-036). Silver reads the field by its `RF-screen` item | C4 `NOT_MET` 94, `NOT_DOCUMENTED` 104; C5 `NOT_MET` 115; C6 `NOT_MET` 124 |
+| C6 (Q8; Track A, Nov 1) | Weakness counts only when bilateral or documented as worsening. A coded weakness with no side, grade or course is a doubtful red flag: `NEEDS_JUDGMENT` (D-021) | 11 `MET` → `NEEDS_JUDGMENT` |
 | Q9 | C2 `NOT_MET` for symptoms under 4 weeks, citing the rendered "Onset:" line. The generator gains that record span | 69 keep `NOT_MET`, with a new citation |
 | C2 | Care under 4 weeks with longer symptoms: the PT summary is `REFUTES`/`NOT_ENTAILED` | 8 `NOT_MET` → `NOT_DOCUMENTED` |
 | Q15 | Decision 6's gap rule is undone. Nothing is cited for the presumed half, and a red flag counts as another purpose | 6 (2 → `NOT_MET`, 4 → `MET`); 40 labels drop the clinical-question citation |
-| C9, Q13, Q16 | none | 0 |
+| C9, Q13, Q16, Q19 | none | 0 |
 
-- **In all, 104 of 2,000 labels change.** The silver mix goes from 66/67/67 to 66 approve, 76 escalate and 58 records requests.
-- **Rubric v1 as drafted** would instead change 133 labels and give 76/75/49.
+- **About 101 of 2,000 labels change status.** The projected silver mix goes from 66/67/67 to about **59 approve, 61 escalate and 80 records requests**.
+  - The 7 fewer approvals are the neuro-deficit cases that now go to the nurse. Track A says that's intended.
+  - These are projections from a read-only script, not silver files. The rewrite gives the final numbers.
+- **Superseded.** The Oct 31 projection (104 labels, 66/76/58) assumed the wrong Q4 reading and no C6 change.
 
 **Rebuilt with G1.** The holdout's Q9 record spans come from the same person-run holdout rebuild as G1. Silver for the holdout uses tree v1 and `concept_map.v1.json`.
 

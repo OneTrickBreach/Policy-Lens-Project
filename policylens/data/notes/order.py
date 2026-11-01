@@ -167,6 +167,15 @@ WORDINGS: dict[str, tuple[str, ...]] = {
                       "Signed by the ordering physician (no date).",
                       "Physician signature on file; date blank.",
                       "Signature: ordering physician; date not entered."),
+    # The order's red-flag field (D-036): a whole-list denial, so under rubric v1 (Q18, "or the
+    # order's red-flag field") it refutes every red-flag leaf. Wordings built on "red flag" and
+    # wordings without it are dealt separately, so each bank has both kinds.
+    "screen_rf": ("Red-flag screen: negative.", "Red flags: none identified on history and exam.",
+                  "Red-flag symptoms and signs: none.", "Red flag review: none present."),
+    "screen_other": ("Warning signs of serious spinal pathology: none.",
+                     "Alarm features (cancer, infection, fracture, cauda equina): none.",
+                     "Screen for serious spinal pathology: negative.",
+                     "Alarm symptoms: none reported or found on exam."),
 }  # fmt: skip
 
 
@@ -183,10 +192,14 @@ BANKS = {slot: deal(slot, w) for slot, w in WORDINGS.items()}
 # The layout: a fielded form (one line per field) or one prose paragraph, with the fields in one
 # of LINE_ORDERS. The header comes first and the signature last, as on a real order.
 PROSE_RATE = 0.30
-LINE_ORDERS = (("study", "indication", "by", "question", "img"),
-               ("study", "by", "indication", "question", "img"),
-               ("by", "study", "indication", "question", "img"),
-               ("study", "indication", "question", "img", "by"))  # fmt: skip
+LINE_ORDERS = (("study", "indication", "by", "question", "screen", "img"),
+               ("study", "by", "indication", "question", "screen", "img"),
+               ("by", "study", "indication", "question", "screen", "img"),
+               ("study", "indication", "question", "screen", "img", "by"))  # fmt: skip
+# The red-flag field goes on SCREEN_RATE of the cases planned with no red flag whose notes
+# screen for red flags (RF NOT_MET). The draw is the one used Oct 30-31 (salt "rf_screen"), so
+# the same cases carry it: 130 of 280 dev cases, 94 of the 200 silver ones (D-036).
+SCREEN_RATE = 0.70
 
 
 @dataclass
@@ -209,6 +222,7 @@ class Order:
     status: dict[str, str]  # IMG, PURPOSE
     omitted: list[str] = field(default_factory=list)
     layout: str = "form"  # "form" or "prose"
+    screened: bool = False  # the order carries the red-flag field
 
 
 def _pick(case_id: str, salt: str, options) -> str:
@@ -220,6 +234,18 @@ def omit_draw(case_id: str, concept: str) -> bool:
     """The seeded, per-case omission draw: about OMIT_RATE of cases, independent per line."""
     h = int(hashlib.sha256(f"{case_id}:omit:{concept}".encode()).hexdigest(), 16)
     return h / 2**256 < OMIT_RATE
+
+
+def screen_draw(case_id: str) -> bool:
+    """The seeded, per-case draw for the red-flag field: about SCREEN_RATE of the eligible
+    cases, independent of the omission and layout draws."""
+    h = int(hashlib.sha256(f"{case_id}:rf_screen".encode()).hexdigest(), 16)
+    return h / 2**256 < SCREEN_RATE
+
+
+def screen_line(case_id: str, partition: str) -> str:
+    b = bank(partition)
+    return _pick(case_id, "rf_screen_line", BANKS["screen_rf"][b] + BANKS["screen_other"][b])
 
 
 def bank(partition: str) -> str:
@@ -261,9 +287,15 @@ def imaging_line(case_id: str, partition: str, facts: cohort.PatientFacts) -> st
 
 
 def build(case_id: str, partition: str, facts: cohort.PatientFacts, *, tx_status: str,
-          variant: str, notes_text: str, record_docs: list[Document]) -> Order:  # fmt: skip
+          variant: str, notes_text: str, record_docs: list[Document],
+          rf_status: str) -> Order:  # fmt: skip
     """The order document, its spans and the IMG/PURPOSE statuses. `notes_text` is every note
-    of the case, `record_docs` its rendered record. Wordings come from the partition's bank."""
+    of the case, `record_docs` its rendered record, `rf_status` the plan's RF status. Wordings
+    come from the partition's bank.
+
+    The red-flag field goes only on a case with no red flag whose notes screen for red flags
+    (RF planned NOT_MET), so it never contradicts a note, and a case planned silent on red
+    flags stays silent."""
     d: date = facts.requested_on
     sig = wording(case_id, partition, f"sig:{variant}").format(d=d)
     by = wording(case_id, partition, "ordered_by")
@@ -274,10 +306,13 @@ def build(case_id: str, partition: str, facts: cohort.PatientFacts, *, tx_status
         omitted.append("PURPOSE")
     if omit_draw(case_id, "IMG") and not IMG_CUE.search(notes_text):
         omitted.append("IMG")
+    screened = not facts.red_flags and rf_status == "NOT_MET" and screen_draw(case_id)
+    screen = screen_line(case_id, partition)
     indication = "sciatica" if facts.radicular else "low back pain"
     fields = {"study": wording(case_id, partition, "study"),
               "indication": wording(case_id, partition, "indication").format(x=indication),
               "by": by, "question": None if "PURPOSE" in omitted else q,
+              "screen": screen if screened else None,
               "img": None if "IMG" in omitted else img}  # fmt: skip
     style, line_order = layout(case_id)
     body = [fields[k] for k in line_order if fields[k] is not None]
@@ -301,6 +336,8 @@ def build(case_id: str, partition: str, facts: cohort.PatientFacts, *, tx_status
     status = {"PURPOSE": "NOT_DOCUMENTED" if "PURPOSE" in omitted else "MET"}
     if "PURPOSE" not in omitted:
         spans.append(at(doc, q, "PURPOSE", "PURPOSE", "SUPPORTING", "NONE", None))
+    if screened:
+        spans.append(at(doc, screen, "RF", "RF-screen", "REFUTING", "NONE", None))
     prior_docs = [x for x in record_docs if x.text.startswith(PRIOR_MRI_LINE)]
     if facts.prior_mri is None:
         if prior_docs:
@@ -316,7 +353,7 @@ def build(case_id: str, partition: str, facts: cohort.PatientFacts, *, tx_status
         spans.append(at(prior_docs[0], first, "IMG", "IMG-rec", "REFUTING", "NONE", None))
         if "IMG" not in omitted:
             spans.append(at(doc, img, "IMG", "IMG", "REFUTING", "NONE", None))
-    return Order(doc, spans, status, omitted, style)
+    return Order(doc, spans, status, omitted, style, screened)
 
 
 # --- rebuilding committed cases (no model calls) --------------------------------------------
@@ -333,16 +370,16 @@ def rebuild_case(case: dict, record: dict, facts: cohort.PatientFacts) -> tuple[
     record_docs = [d for d in docs if d.kind == "fhir_resource"]
     variant = next((t for t in record["near_miss"] if t.startswith("NM-ORD-")), "signed")
     o = build(case["case_id"], record["partition"], facts, tx_status=record["status"]["TX"],
-              variant=variant, notes_text=notes, record_docs=record_docs)  # fmt: skip
+              variant=variant, notes_text=notes, record_docs=record_docs,
+              rf_status=record["status"]["RF"])  # fmt: skip
     new_case = dict(case, documents=[json.loads((o.doc if d is old[0] else d).model_dump_json())
                                      for d in docs])  # fmt: skip
     # The old order document's spans go, the red-flag screen line's (RF-screen) among them.
     keep = [p for p in record["planted"] if p["document_id"] != old[0].document_id
             and p["concept"] not in ("ORD", *ORDER_CONCEPTS)]  # fmt: skip
-    new_record = {k: v for k, v in record.items() if k != "order_screened"}
-    new_record.update(planted=keep + [vars(s) for s in o.spans],
+    new_record = dict(record, planted=keep + [vars(s) for s in o.spans],
                       status={**record["status"], **o.status}, order_omitted=o.omitted,
-                      order_layout=o.layout)  # fmt: skip
+                      order_layout=o.layout, order_screened=o.screened)  # fmt: skip
     return new_case, new_record
 
 
@@ -405,8 +442,10 @@ def rebuild_files(cases_path, rec_path, cohort_dir) -> tuple[list, list[dict], C
 def _summary(name: str, records: list[dict]) -> str:
     omitted = sum(bool(r["order_omitted"]) for r in records)
     prose = sum(r["order_layout"] == "prose" for r in records)
+    screened = sum(r["order_screened"] for r in records)
     return (f"{name}: {len(records)} orders rebuilt, {omitted} with an omitted line, {prose} in "
-            f"prose; every other document, span and status unchanged")  # fmt: skip
+            f"prose, {screened} with the red-flag field; every other document, span and status "
+            f"unchanged")  # fmt: skip
 
 
 def rebuild_holdout(cases_path, rec_path, cohort_dir, *, environ=os.environ, out=print) -> None:

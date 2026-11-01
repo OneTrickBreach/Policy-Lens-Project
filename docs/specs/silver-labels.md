@@ -28,7 +28,11 @@ uv run python -m policylens.labels.silver --tree data/criteria/criteria_tree.v0.
 
 ### Leaf rules (tree v0)
 
-Until Oct 31 the imaging order carried a red-flag screen line that matched `WHOLE_GROUP`, so the red-flag leaves were `NOT_MET` on the cases that carried it. G1 dropped the line (`docs/specs/imaging-order.md`). Under tree v1, rubric v1's Q4 makes any red-flag denial refute every group without a flag of its own (G3, Phase 2 checkpoint). Silver dev is rewritten with that rule after tree v1's freeze.
+The imaging order's red-flag field (D-036) denies red flags as a whole, on 94 of the 200 silver dev cases.
+- **Under tree v1,** rubric v1's Q18 counts "the order's red-flag field" as a whole-list screen, so it refutes every red-flag leaf without a flag of its own.
+- **A note's denial** refutes only the leaves whose items it names (Q4).
+- **How silver reads the field.** By its `RF-screen` item, not by `WHOLE_GROUP`, because half its wordings don't say "red flag".
+- **When.** Silver dev is rewritten with these rules after tree v1's freeze (G3, Phase 2 checkpoint).
 
 A map entry is either a concept name or an object `{"concept": ..., "rule": ..., ...}`. The rules carry the rubric answers Track A proposed on Oct 30, pending A7.1 (labeling guide §6). Each rule is one function in `silver.py`, so a changed rubric answer changes one function.
 

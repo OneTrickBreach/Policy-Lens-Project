@@ -1,6 +1,6 @@
 # D-034: The imaging order's code-written lines use two wording banks, one for the partitions where systems are tuned and one for the partitions where they are scored
 
-- **Status:** Accepted
+- **Status:** Accepted. Its bullet "The red-flag screen line is dropped" is superseded by D-036 (Nov 1).
 - **Date:** 2026-10-31
 - **Decided by:** Track B (data steward); approved by Track C with four conditions
 

@@ -13,10 +13,11 @@ flags. A tree past v0 runs only once Track A has frozen it (D-032). Each label p
 its own flag: --gold, --silver, --adversarial. While D-033 stands, a run with gold labels
 passes --unblinded <Track C's handle>, so a blind labeler's spans are used first.
 
-B1 makes one free LLM call per case not already cached and the pipeline three, plus
-retries when the model errors. More than 20 calls needs --yes, and the group should hear
-about bulk runs first: the free allowance is shared. The pipeline needs the Track C GPU
-and the pinned local models. Results go to evals/results/<date>-<name>/.
+B1 makes one free LLM call per case not already cached and the pipeline three. Each
+unreadable or truncated answer is sent once more, and the client retries errors. More
+than 20 calls needs --yes, and the group should hear about bulk runs first: the free
+allowance is shared. The pipeline needs the Track C GPU and the pinned local models.
+Results go to evals/results/<date>-<name>/.
 """
 
 import argparse
@@ -91,7 +92,7 @@ def main(argv: list[str]) -> int:
         _, cases, _ = runner.load(inputs)
         calls = per_case * len(cases)
         print(f"{args.system}: {len(cases)} cases, so up to {calls} extraction calls, plus "
-              "retries if the model errors. Cached ones cost none.")  # fmt: skip
+              "one more per unreadable answer. Cached ones cost none.")  # fmt: skip
         if calls > MAX_CALLS_WITHOUT_OK and not args.yes:
             print(f"More than {MAX_CALLS_WITHOUT_OK}: tell the group, then rerun with --yes.")
             return 2

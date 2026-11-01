@@ -92,9 +92,15 @@ No AI and no retrieval. For each leaf, a **rule**:
   - **The trace** lists each read as `passages_read`. Stage 1 still checks every quote.
 - **Verification.** Stage 1 checks every candidate. Accepted spans get B1's own verdict, `baseline:b1-direct-v1` (D-025); there is no stage 2 and no rerank. Rejected ones stay on the result for audit.
 - **Failure.** If the call fails or its answer can't be read, every criterion of the case is `NEEDS_JUDGMENT`, so the case escalates. A failure is never read as silence (D-002). A missing cache entry offline, the daily free limit or a paid-model refusal stops the whole run instead, because it would fail every case alike.
+- **One retry** (C8.2, Nov 1). An answer that can't be read, or that hit the token limit, is sent again once before it counts as a failure. On Nov 1, 34 of 160 calls on 40 validation cases failed.
+  - The retry is the same request at the same temperature, with seed 1000 + the sample index. That makes it a new draw and its own cache entry.
+  - Most unreadable answers (21 of 30) stopped right after a complete item, without the closing `]}`. They are never patched: an answer that stopped early may have lost an item, and a lost item isn't silence.
+  - The trace says why a call was retried (`retried`, or `samples_retried` for the pipeline), and the run's metrics count `extraction_retries` beside `extraction_failures`.
 - **Dropped items aren't silence either.** Some items in an answer are unusable: an unknown passage, an empty quote, a bad stance, or a non-string ID.
   - If such an item names a criterion, that criterion becomes `NEEDS_JUDGMENT`: it might have been the refutation.
   - If it names no known criterion, it could have been a refutation of a criterion that now reads `MET`. So every criterion becomes `NEEDS_JUDGMENT`, and the case escalates and never auto-approves on a lost refutation.
   - Stage-1 rejections are different. An unverifiable quote is no evidence (§5).
+  - **An item that says nothing is silence** (C8.2, Nov 1). Such an item has no quote and no stance (missing, blank or "none") and no keys beyond the four asked for. It is the model's "nothing for this criterion": 59 of 865 items on 40 validation cases. It cites and claims nothing, so it is neither dropped nor evidence, whatever its passage field says. The trace lists each one as `read_as_nothing`.
+  - **An item with a stance but no quote, or with other keys, is still dropped.** It may have been the refutation.
 - **Model.** B1 runs the free fast extraction model (`--extraction-role`, default `extraction_fast`). PolicyLens's extraction model is still undecided (D-017). Once it is chosen, B1 should run the same role, so that B1 versus PolicyLens compares architectures, not models. Until then, any comparison has to say the models differ.
 - **What B1 is expected to get wrong.** It takes the model's word for every verified span. On the fixtures it cited "patient reports completing six weeks of PT" and missed the discharge note saying 2 of 12 visits, so it approved a contradiction. Stage 2 and the three extraction samples (Phase 3) are there to catch that.

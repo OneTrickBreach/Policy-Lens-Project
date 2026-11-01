@@ -21,7 +21,7 @@ from policylens import config
 from policylens.data import cases as case_io
 from policylens.data import splits
 from policylens.data.notes import injections as inj
-from policylens.data.notes import order
+from policylens.data.notes import order, record_extras
 from policylens.data.notes import templates as tpl
 from policylens.data.synthea import cohort
 from policylens.fhir import render
@@ -500,7 +500,15 @@ def generate_case(a: splits.Assignment, resources: list[dict], facts: cohort.Pat
                     variant=plan.order_variant, notes_text="\n".join(d.text for d in notes),
                     record_docs=record_docs, rf_status=plan.status["RF"])  # fmt: skip
     planted += [Planted(**vars(s)) for s in o.spans]
-    documents = record_docs + notes + [o.doc]
+    # What code adds to the record after the notes (G3; record_extras): the weakness exam
+    # result and the onset citation. The prompt never sees them, so cached notes still fit.
+    try:
+        ex = record_extras.extras(a.case_id, facts, "\n".join(d.text for d in notes),
+                                  record_docs, plan.status["CONS"])  # fmt: skip
+    except ValueError as e:
+        raise GenerationError(str(e)) from None
+    planted += [Planted(**vars(s)) for s in ex.spans]
+    documents = record_docs + ex.documents + notes + [o.doc]
     for p in planted:  # stage 1, on every planted span, before anything is written
         doc = next(d for d in documents if d.document_id == p.document_id)
         if check_span(doc.span(p.start_char, p.end_char), documents) is not None:

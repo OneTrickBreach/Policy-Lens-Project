@@ -10,7 +10,7 @@ import argparse
 import json
 import os
 import re
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Collection, Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import date
 from pathlib import Path
@@ -53,9 +53,14 @@ class SilverError(ValueError):
 
 # --- the concept map ------------------------------------------------------------------------
 
-RULES = (None, "red_flag_group", "stated_deficit", "red_flag_purpose", "none")
-# Track A's proposed rubric answers (Oct 30, pending A7.1; labeling guide §6), one rule each.
-# C4-C6: only a denial of the whole list refutes a group; a partial denial leaves it unsettled.
+RULES = (None, "red_flag_group", "stated_deficit", "red_flag_purpose", "none",
+         "red_flag_screen", "conservative_trial", "presumed_purpose")  # fmt: skip
+RED_FLAG_RULES = ("red_flag_group", "red_flag_screen")
+# Tree v0 used Track A's proposed answers (Oct 30): red_flag_group, red_flag_purpose. Tree v1
+# uses rubric v1 (D-035; labeling guide §6): red_flag_screen, conservative_trial and
+# presumed_purpose. One rule each, so a changed rubric answer changes one function.
+# v0's C4-C6: only a denial of the whole list refutes a group; a partial denial leaves it
+# unsettled. v1's: a screen refutes every leaf whose items it names (Q4, Q18).
 WHOLE_GROUP = re.compile(
     r"\bno (other |further )?red[- ]flags?\b|\bno red[- ]flag (symptoms|signs|features|"
     r"findings)\b|\b(denies|without|negative for|free of) (any |all )?(other )?red[- ]flags?|"
@@ -78,6 +83,9 @@ class Rule:
     rule: str | None = None
     red_flags: tuple[str, ...] = ()
     group: str | None = None  # a key of GROUP_WORDS
+    # red_flag_screen: flags documented by a coded condition alone are doubtful (C6's weakness,
+    # rubric v1 Q8): MET only with the exam result (record_extras), else NEEDS_JUDGMENT
+    doubtful: tuple[str, ...] = ()
 
 
 def _rule(cid: str, entry, problems: list[str]) -> Rule | None:
@@ -87,13 +95,16 @@ def _rule(cid: str, entry, problems: list[str]) -> Rule | None:
         problems.append(f"{cid}: an entry is a concept name or an object")
         return None
     r = Rule(concept=entry.get("concept"), rule=entry.get("rule"),
-             red_flags=tuple(entry.get("red_flags", ())), group=entry.get("group"))  # fmt: skip
+             red_flags=tuple(entry.get("red_flags", ())), group=entry.get("group"),
+             doubtful=tuple(entry.get("doubtful", ())))  # fmt: skip
     if r.concept not in CONCEPTS:
         problems.append(f"{cid}: unknown concept {r.concept!r}")
     if r.rule not in RULES:
         problems.append(f"{cid}: unknown rule {r.rule!r}")
-    if r.rule == "red_flag_group" and (not r.red_flags or r.group not in GROUP_WORDS):
-        problems.append(f"{cid}: a red_flag_group names its red_flags and its group")
+    if r.rule in RED_FLAG_RULES and (not r.red_flags or r.group not in GROUP_WORDS):
+        problems.append(f"{cid}: a {r.rule} names its red_flags and its group")
+    if not set(r.doubtful) <= set(r.red_flags):
+        problems.append(f"{cid}: doubtful flags must be among its red_flags")
     return r
 
 
@@ -117,7 +128,7 @@ def load_map(obj: Mapping, tree: CriteriaTree) -> dict[str, Rule]:
     if unmapped:
         problems.append(f"leaves no concept settles (ask Track A): {unmapped}")
     for t, leaf in sorted((obj.get("templates") or {}).items()):
-        if leaf not in out or out[leaf].rule != "red_flag_group":
+        if leaf not in out or out[leaf].rule not in RED_FLAG_RULES:
             problems.append(f"template {t}: {leaf} is not a red-flag group leaf")
     if problems:
         raise SilverError(problems)
@@ -135,7 +146,10 @@ def load_templates(obj: Mapping) -> dict[str, str]:
 class LeafPlan:
     status: str  # the leaf's intended status
     planted: list[dict]  # generation-record spans, with the role they have for this leaf
-    unsettled: list[dict] = field(default_factory=list)  # partial denials: REFUTES/NOT_ENTAILED
+    # Quotes that name the leaf without settling it: NOT_ENTAILED, with their "stance"
+    # (REFUTES unless given; v0's partial denials, v1's coded weakness beside an exam result).
+    unsettled: list[dict] = field(default_factory=list)
+    doubtful: bool = False  # a doubtful red flag: NEEDS_JUDGMENT, its quotes NOT_ENTAILED
 
 
 def _with(p: Mapping, role: str) -> dict:
@@ -146,9 +160,91 @@ def _of(record: Mapping, concept: str) -> list[dict]:
     return [p for p in record["planted"] if p["concept"] == concept]
 
 
+def _clash(spans: Sequence[Mapping]) -> bool:
+    return any(p["injection"] == "CONTRADICTION" for p in spans)
+
+
+def _red_flag_screen(record: Mapping, cid: str, r: Rule, templates: Mapping[str, str]) -> LeafPlan:
+    """Rubric v1, Q4 and Q18: a screen refutes every leaf whose items it names, or every leaf
+    when it denies red flags as a whole (the order's red-flag field among them). Q8: a flag
+    the record only codes, with no side, grade or course, is doubtful."""
+    flags = set(record["facts"]["red_flags"])
+    words = re.compile(GROUP_WORDS[r.group], re.I)
+    mine = flags & set(r.red_flags)
+    planted, unsettled = [], []
+    for p in _of(record, "RF"):
+        t = p["template_id"]
+        if p["injection"] == "NEAR_MISS" and t and t.startswith("NM-RF-"):
+            if t not in templates:
+                raise SilverError([f"{record['case_id']}: template {t} has no leaf in the map"])
+            if templates[t] == cid:
+                planted.append(_with(p, "NEAR_MISS"))
+            continue
+        if p["role"] == "SUPPORTING":
+            if mine and (flags <= set(r.red_flags) or words.search(p["quote"])
+                         or p["item"] == "RF-exam"):  # fmt: skip
+                planted.append(p)
+        elif p["role"] == "REFUTING":
+            screen = (
+                p["item"] == "RF-screen"
+                or WHOLE_GROUP.search(p["quote"])
+                or words.search(p["quote"])
+            )
+            if screen and mine:
+                # A screen naming other items beside a present one: the present item settles
+                # the leaf (rubric v1). The manifest keeps MET clean, so the screen is quoted
+                # REFUTES/NOT_ENTAILED here.
+                unsettled.append(p)
+            elif screen:
+                planted.append(p)
+    if mine:
+        if r.doubtful and mine <= set(r.doubtful) and not _clash(planted):
+            exam = [p for p in planted if p["item"] == "RF-exam"]
+            others = [p for p in planted if p["item"] != "RF-exam"]
+            if exam:  # the exam result settles it; the coded condition and reports don't
+                rest = [dict(p, stance="SUPPORTS") for p in others if p["role"] == "SUPPORTING"]
+                return LeafPlan("MET", exam, unsettled + rest)
+            return LeafPlan("MET", planted, unsettled, doubtful=True)
+        return LeafPlan("MET", planted, unsettled)
+    if any(p["role"] == "REFUTING" for p in planted):
+        return LeafPlan("NOT_MET", planted, unsettled)
+    return LeafPlan("NOT_DOCUMENTED", [p for p in planted if p["role"] == "NEAR_MISS"],
+                    unsettled)  # fmt: skip
+
+
+def _conservative_trial(record: Mapping) -> LeafPlan:
+    """Rubric v1's C2: symptoms under four weeks are NOT_MET, citing the record's onset (Q9);
+    care shorter than four weeks with longer symptoms leaves C2 NOT_DOCUMENTED, since care may
+    exist elsewhere, and its quotes are REFUTES/NOT_ENTAILED."""
+    spans, st = _of(record, "CONS"), record["status"]["CONS"]
+    if _clash(spans) or any(p["item"] == "CONS-onset" for p in spans):
+        return LeafPlan(st, spans)
+    if st == "NOT_MET" and record["facts"]["care_bucket"] == "under_4":
+        return LeafPlan("NOT_DOCUMENTED", [p for p in spans if p["role"] != "REFUTING"],
+                        [p for p in spans if p["role"] == "REFUTING"])  # fmt: skip
+    return LeafPlan(st, spans)
+
+
+def _presumed_purpose(record: Mapping) -> LeafPlan:
+    """Rubric v1's C15 (Q15): without a red flag the MRI is presumed to evaluate disc disease,
+    and nothing is cited for that half, so C15 turns on TX. A documented red-flag condition is
+    another purpose: MET, citing it."""
+    tx = _of(record, "TX")
+    if record["facts"]["red_flags"] and not _clash(tx):
+        rf = [p for p in _of(record, "RF") if p["role"] == "SUPPORTING"]
+        return LeafPlan("MET", rf + [p for p in tx if p["role"] == "NEAR_MISS"])
+    return LeafPlan(record["status"]["TX"], tx)
+
+
 def leaf_plan(record: Mapping, cid: str, r: Rule, templates: Mapping[str, str]) -> LeafPlan:
     status = record["status"]
     flags = set(record["facts"]["red_flags"])
+    if r.rule == "red_flag_screen":
+        return _red_flag_screen(record, cid, r, templates)
+    if r.rule == "conservative_trial":
+        return _conservative_trial(record)
+    if r.rule == "presumed_purpose":
+        return _presumed_purpose(record)
     if r.rule is None:
         return LeafPlan(status[r.concept], _of(record, r.concept))
     if r.rule == "none":
@@ -294,10 +390,11 @@ def needs_judgment(c: ManifestCriterion, leaf: Criterion) -> bool:
 
 def silver_labels(m: InjectionManifest, tree: CriteriaTree, case: PARequest, labeled_on: date,
                   rule: Callable[[ManifestCriterion, Criterion], bool] = needs_judgment,
-                  unsettled: Mapping[str, Sequence[Mapping]] = {}  # noqa: B006
-                  ) -> list[GoldLabel]:  # fmt: skip
+                  unsettled: Mapping[str, Sequence[Mapping]] = {},  # noqa: B006
+                  doubtful: Collection[str] = ()) -> list[GoldLabel]:  # fmt: skip
     """`unsettled` holds, per leaf, the partial denials that name it without settling it: they
-    become REFUTES/NOT_ENTAILED evidence (labeling guide §4)."""
+    become REFUTES/NOT_ENTAILED evidence (labeling guide §4). A leaf in `doubtful` is a
+    doubtful red flag (rubric v1, Q8): NEEDS_JUDGMENT, and its quotes don't settle it."""
     if case.pool != "silver":
         raise SilverError([f"{case.case_id}: a {case.pool} case gets no silver labels"])
     out = []
@@ -307,18 +404,22 @@ def silver_labels(m: InjectionManifest, tree: CriteriaTree, case: PARequest, lab
             if p.role not in EVIDENCE:
                 continue
             stance, support = EVIDENCE[p.role]
+            if c.criterion_id in doubtful:
+                support = "NOT_ENTAILED"
             key = (p.span.document_id, p.span.start_char, p.span.end_char, stance)
             if key in seen:
                 continue
             seen.add(key)
             evidence.append(LabeledSpan(span=p.span, stance=stance, support=support))
         for p in unsettled.get(c.criterion_id, ()):
-            key = (p["document_id"], p["start_char"], p["end_char"], "REFUTES")
+            stance = p.get("stance", "REFUTES")
+            key = (p["document_id"], p["start_char"], p["end_char"], stance)
             if key not in seen:
                 seen.add(key)
-                evidence.append(LabeledSpan(span=_span(p), stance="REFUTES",
+                evidence.append(LabeledSpan(span=_span(p), stance=stance,
                                             support="NOT_ENTAILED"))  # fmt: skip
-        status = "NEEDS_JUDGMENT" if rule(c, tree.node(c.criterion_id)) else c.intended_status
+        judged = rule(c, tree.node(c.criterion_id)) or c.criterion_id in doubtful
+        status = "NEEDS_JUDGMENT" if judged else c.intended_status
         label = GoldLabel(case_id=m.case_id, criterion_id=c.criterion_id, status=status,
                           evidence=evidence, annotator=f"silver:{m.prompt_version}",
                           labeled_on=labeled_on)  # fmt: skip
@@ -349,9 +450,11 @@ def build(records: Sequence[Mapping], cases: Sequence[PARequest], tree: Criteria
     for m in manifests:
         if by_id[m.case_id].pool != "silver":
             continue
-        loose = {cid: lp.unsettled for cid, lp in plans(rec[m.case_id], leaf_map,
-                                                         templates).items()}  # fmt: skip
-        labels += silver_labels(m, tree, by_id[m.case_id], dates[m.case_id], unsettled=loose)
+        lps = plans(rec[m.case_id], leaf_map, templates)
+        loose = {cid: lp.unsettled for cid, lp in lps.items()}
+        doubt = {cid for cid, lp in lps.items() if lp.doubtful}
+        labels += silver_labels(m, tree, by_id[m.case_id], dates[m.case_id], unsettled=loose,
+                                doubtful=doubt)  # fmt: skip
     return manifests, labels
 
 

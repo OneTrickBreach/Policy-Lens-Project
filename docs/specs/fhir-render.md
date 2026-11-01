@@ -32,6 +32,7 @@ Each document is one resource. Lines are separated by `\n`, and every date is IS
 | Procedure | `Procedure: Referral to spinal surgeon (SNOMED 763251001).` / `Date: 2026-02-10.` / `Reason: Low back pain.` (when present) |
 | MedicationRequest | `Medication: naproxen 500 MG Oral Tablet (RxNorm 198014).` / `Prescribed: 2026-01-07.` / `Dosage: twice daily.` (read from `dosageInstruction`: as needed, or once to four times daily; any other shape is an error, never a guess) / `Reason: Low back pain.` |
 | Pain score | `Pain severity, 0-10 (reported): 7.` / `Date: 2026-01-03.` (rounded half up to an integer) |
+| Weakness exam result (D-037) | `Muscle strength, left lower limb (exam): 4/5, worse than at the previous visit.` / `Date: 2026-03-19.` A local code (`urn:policylens:exam`), added by code after the notes (`docs/specs/record-extras.md`) and rendered with `render_resource` |
 | PT care plan | the **summary line** first, then `Care plan: Physiotherapy care plan (SNOMED 773513001).` / `Started: 2026-01-07.` / `Ended: 2026-02-04.` or `Ongoing as of 2026-01-20.` / `Activities: Physical therapy procedure; Home exercise program.` / `Reason: Low back pain.` |
 | Other care plan | the same, without the summary line |
 
@@ -50,7 +51,7 @@ Each document is one resource. Lines are separated by `\n`, and every date is IS
 - **Source:** `<ResourceType>/<resource id>`.
 - **Order:** documents are sorted by (date, resource type, resource id).
 
-**Versions.** v2 (Oct 30) renders history findings as history. v1 printed `Status: active` for them, because they have no end date, and a generated note then called a cancer history active cancer.
+**Versions.** v2 (Oct 30) renders history findings as history. The weakness exam result (Nov 1) is a new format; every existing one renders as before, so it stays v2 and no document ID changes. v1 printed `Status: active` for them, because they have no end date, and a generated note then called a cancer history active cancer.
 
 ## Tests
 

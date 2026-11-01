@@ -527,3 +527,15 @@ def test_the_holdout_command_takes_its_paths_from_config(monkeypatch):
     monkeypatch.setattr(order, "rebuild_holdout", lambda *a, **k: seen.setdefault("args", a))
     order.main(["--partition", "holdout"])
     assert seen["args"][:2] == (case_io.holdout_path(), g.record_path("holdout"))
+
+
+def test_a_case_that_cant_be_rebuilt_is_counted_without_its_id(tmp_path, monkeypatch):
+    cases, recs, cohort_dir, gc = _holdout_files(tmp_path)
+
+    def broken(*a, **k):
+        raise ValueError(f"{gc.case.case_id}: something the record and facts disagree on")
+
+    monkeypatch.setattr(order, "rebuild_case", broken)
+    with pytest.raises(SystemExit) as e:
+        order.rebuild_holdout(cases, recs, cohort_dir, environ=OFFLINE)
+    assert "a case could not be rebuilt" in str(e.value) and gc.case.case_id not in str(e.value)

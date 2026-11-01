@@ -18,6 +18,7 @@ import os
 import re
 import shutil
 from collections import Counter
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 from datetime import date
 
@@ -359,25 +360,40 @@ def build(case_id: str, partition: str, facts: cohort.PatientFacts, *, tx_status
 # --- rebuilding committed cases (no model calls) --------------------------------------------
 
 
+def _code_written(p: Mapping, order_id: str, exam_ids: set[str]) -> bool:
+    """A span code writes after the notes: the order's, the exam result's, the onset citation."""
+    return (p["document_id"] == order_id or p["document_id"] in exam_ids
+            or p["concept"] in ("ORD", *ORDER_CONCEPTS) or p["item"] == "CONS-onset")  # fmt: skip
+
+
 def rebuild_case(case: dict, record: dict, facts: cohort.PatientFacts) -> tuple[dict, dict]:
-    """The case with its new order document, and the record with the order's spans replaced.
+    """The case with its code-written parts rebuilt: the order document, and the record's
+    additions (record_extras: the weakness exam result, the onset citation), with their spans.
     Every other document and span is left exactly as it was."""
+    from policylens.data.notes import record_extras as rx
+
     docs = [Document.model_validate(d) for d in case["documents"]]
     old = [d for d in docs if d.source == "imaging_order"]
     if len(old) != 1:
         raise ValueError(f"{case['case_id']}: expected one imaging order, found {len(old)}")
+    old_exam = {d.document_id for d in docs if rx.is_exam_document(d)}
+    docs = [d for d in docs if d.document_id not in old_exam]
     notes = "\n".join(d.text for d in docs if d.kind == "note" and d.source != "imaging_order")
     record_docs = [d for d in docs if d.kind == "fhir_resource"]
     variant = next((t for t in record["near_miss"] if t.startswith("NM-ORD-")), "signed")
     o = build(case["case_id"], record["partition"], facts, tx_status=record["status"]["TX"],
               variant=variant, notes_text=notes, record_docs=record_docs,
               rf_status=record["status"]["RF"])  # fmt: skip
+    ex = rx.extras(case["case_id"], facts, notes, record_docs, record["status"]["CONS"])
+    last_record = max(i for i, d in enumerate(docs) if d.kind == "fhir_resource")
+    docs = docs[: last_record + 1] + ex.documents + docs[last_record + 1 :]
     new_case = dict(case, documents=[json.loads((o.doc if d is old[0] else d).model_dump_json())
                                      for d in docs])  # fmt: skip
-    # The old order document's spans go, the red-flag screen line's (RF-screen) among them.
-    keep = [p for p in record["planted"] if p["document_id"] != old[0].document_id
-            and p["concept"] not in ("ORD", *ORDER_CONCEPTS)]  # fmt: skip
-    new_record = dict(record, planted=keep + [vars(s) for s in o.spans],
+    # The old order's spans go (the red-flag field's among them), and so do the old extras'.
+    keep = [p for p in record["planted"]
+            if not _code_written(p, old[0].document_id, old_exam)]  # fmt: skip
+    new = [vars(s) for s in o.spans] + [vars(s) for s in ex.spans]
+    new_record = dict(record, planted=keep + new,
                       status={**record["status"], **o.status}, order_omitted=o.omitted,
                       order_layout=o.layout, order_screened=o.screened)  # fmt: skip
     return new_case, new_record
@@ -385,14 +401,22 @@ def rebuild_case(case: dict, record: dict, facts: cohort.PatientFacts) -> tuple[
 
 def check_rebuild(old_case: dict, old_rec: dict, new_case: dict, new_rec: dict) -> list[str]:
     """What a rebuild broke, as check names only (never case text): every document but the
-    order, every span outside it and every status are unchanged, and every span passes stage 1."""
+    code-written ones (the order, the exam result), every span outside them but the onset
+    citation, and every status are unchanged, and every span passes stage 1."""
 
     def outside(case, rec):
         order_id = next(d["document_id"] for d in case["documents"]
                         if d["source"] == "imaging_order")  # fmt: skip
-        docs = [d for d in case["documents"] if d["document_id"] != order_id]
+        exam = {
+            d["document_id"]
+            for d in case["documents"]
+            if d["kind"] == "fhir_resource" and d["source"].startswith("Observation/strength-")
+        }
+        docs = [d for d in case["documents"] if d["document_id"] != order_id
+                and d["document_id"] not in exam]  # fmt: skip
         spans = sorted(json.dumps(p, sort_keys=True) for p in rec["planted"]
-                       if p["document_id"] != order_id)  # fmt: skip
+                       if p["document_id"] != order_id and p["document_id"] not in exam
+                       and p["item"] != "CONS-onset")  # fmt: skip
         return docs, spans
 
     old_docs, old_spans = outside(old_case, old_rec)
@@ -432,7 +456,11 @@ def rebuild_files(cases_path, rec_path, cohort_dir) -> tuple[list, list[dict], C
     for c in cases:
         facts = cohort.facts(cohort.load(cohort_dir / rows[c["patient_id"]]["bundle"]))
         old = records[c["case_id"]]
-        nc, nr = rebuild_case(c, old, facts)
+        try:
+            nc, nr = rebuild_case(c, old, facts)
+        except ValueError:  # named by count only: the holdout's output never names a case
+            failed["a case could not be rebuilt"] += 1
+            continue
         failed.update(check_rebuild(c, old, nc, nr))
         out_cases.append(PARequest.model_validate(nc))
         out_records.append(nr)

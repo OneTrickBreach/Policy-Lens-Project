@@ -34,7 +34,7 @@ The imaging order's red-flag field (D-036) denies red flags as a whole, on 94 of
 - **How silver reads the field.** By its `RF-screen` item, not by `WHOLE_GROUP`, because half its wordings don't say "red flag".
 - **When.** Silver dev is rewritten with these rules after tree v1's freeze (G3, Phase 2 checkpoint).
 
-A map entry is either a concept name or an object `{"concept": ..., "rule": ..., ...}`. The rules carry the rubric answers Track A proposed on Oct 30, pending A7.1 (labeling guide §6). Each rule is one function in `silver.py`, so a changed rubric answer changes one function.
+A map entry is either a concept name or an object `{"concept": ..., "rule": ..., ...}`. Tree v0's rules (below) carry Track A's Oct 30 proposed answers. Tree v1's rules (the next section) carry rubric v1. Each rule is one function in `silver.py`, so a changed rubric answer changes one function.
 
 | Rule | Leaf | Status | Evidence |
 |---|---|---|---|
@@ -43,6 +43,24 @@ A map entry is either a concept name or an object `{"concept": ..., "rule": ...,
 | `stated_deficit` | C9 | EXAM's status, except an exam left silent on a patient with a `neuro_deficit` or `cauda_equina` red flag. There the deficit is recorded as a clinician-coded condition, so `MET` | that red flag's record line, `SUPPORTS`/`ENTAILED` |
 | `red_flag_purpose` | C15 | with a red flag and a clinical question, `MET`: the MRI isn't for uncomplicated disc disease. **Without a red flag, TX `NOT_MET` and no clinical question** (the order line omitted), `NOT_DOCUMENTED`: a refutation must show both halves (criteria draft, decision 6), and only the second is refuted. Otherwise TX's status | the clinical question (`PURPOSE`) span, plus TX's spans. In the `NOT_DOCUMENTED` case, TX's refuting spans become `REFUTES`/`NOT_ENTAILED` and stay out of the manifest |
 | `none` | C13 (`JUDGMENT`) | no planted status (`NOT_DOCUMENTED` in the manifest). Silver gives `NEEDS_JUDGMENT` by the leaf's type | none |
+
+### Leaf rules (tree v1, rubric v1; `concept_map.v1.json`)
+
+| Rule | Leaf | Status | Evidence |
+|---|---|---|---|
+| (none) | C8, C10, C12 | the concept's planned status | the concept's spans, by role |
+| `red_flag_screen` | C4, C5, C6 | **`MET`** if the patient has a flag of the leaf, with its `SUPPORTING` spans. **`NOT_MET`** if a `REFUTING` span is a screen of the leaf: the order's red-flag field (item `RF-screen`), a whole-list denial (`WHOLE_GROUP`), or a sentence naming one of the leaf's items (`GROUP_WORDS`) (Q4, Q18). Otherwise **`NOT_DOCUMENTED`** | a screen beside a present flag of the leaf is quoted `REFUTES`/`NOT_ENTAILED`, so the manifest's `MET` stays clean. Near-misses go to the leaf their template names |
+| ... with `doubtful` | C6 (`neuro_deficit`) | a flag the record only codes is doubtful (Q8): **`MET`** with the exam result (item `RF-exam`, D-037), else silver **`NEEDS_JUDGMENT`** | with the exam result, it alone is `SUPPORTS`/`ENTAILED`, and the coded condition and the patient's report are `SUPPORTS`/`NOT_ENTAILED`. Without it, every quote is `NOT_ENTAILED` |
+| `conservative_trial` | C2 | **`NOT_MET`** when the onset is cited (item `CONS-onset`, Q9). **`NOT_DOCUMENTED`** when care was shorter than four weeks and the symptoms longer (`care_bucket` `under_4`). A contradiction keeps its own shape. Otherwise CONS's status | the short care's refuting spans become `REFUTES`/`NOT_ENTAILED` |
+| `presumed_purpose` | C15 | without a red flag, TX's status: the MRI is presumed to evaluate disc disease, and nothing is cited for that half (Q15). With a red flag, **`MET`**: another purpose | TX's spans; with a red flag, the flag's `SUPPORTING` spans and TX's near-misses. The clinical question isn't cited |
+| `stated_deficit` | C9 | as in v0: EXAM's status, or a coded deficit (the exam result included) when the exam is silent | as in v0 |
+| `none` | C13 | as in v0: silver `NEEDS_JUDGMENT` by type | none |
+
+**Nov 1 rewrite.** On tree v1, silver dev's 200 cases give 61 approve, 70 escalate and 69 records requests. On v0 they gave 66/67/67. 68 labels changed status:
+- **C6:** 30 `NOT_DOCUMENTED` → `NOT_MET` (screens naming its items), and 5 `MET` → `NEEDS_JUDGMENT` (coded weakness alone);
+- **C5:** 21 `NOT_DOCUMENTED` → `NOT_MET`;
+- **C2:** 6 `NOT_MET` → `NOT_DOCUMENTED`;
+- **C15:** 6 labels.
 
 ## Manifests
 
@@ -65,7 +83,7 @@ A map entry is either a concept name or an object `{"concept": ..., "rule": ...,
   - `DISTRACTOR` is dropped.
 
   A span repeated under one leaf is kept once. Every label passes `check_label`.
-- **Status.** It is `intended_status`, unless `needs_judgment()` says `NEEDS_JUDGMENT`. `NOT_MET` and `NOT_DOCUMENTED` pass through unchanged (D-002).
+- **Status.** It is `intended_status`, unless `needs_judgment()` says `NEEDS_JUDGMENT`, or the leaf's plan is a doubtful red flag (tree v1, D-037). `NOT_MET` and `NOT_DOCUMENTED` pass through unchanged (D-002).
 
 **`needs_judgment()` is the one switch.** It holds the derivation rule Track C approved on Oct 31 (taxonomy, "NEEDS_JUDGMENT in silver"): a planted `CONTRADICTION` span, or a leaf typed `JUDGMENT` or `UNRESOLVABLE`, gives `NEEDS_JUDGMENT`. `intended_status` stays without `NEEDS_JUDGMENT`. A later change to the rule changes this function and nothing else.
 

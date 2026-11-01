@@ -102,6 +102,7 @@ B7.1 reads both the manifest and the tree, because the status depends on leaf ty
 - **`NEEDS_JUDGMENT` in silver.** `ManifestCriterion.intended_status` has no `NEEDS_JUDGMENT`, so the silver status is **derived**:
   - any planted `CONTRADICTION` span makes it `NEEDS_JUDGMENT`;
   - so does a leaf typed `JUDGMENT` or `UNRESOLVABLE`;
+  - so does a doubtful red flag (tree v1, rubric v1 Q8; D-037): a red-flag leaf whose flags are all marked `doubtful` in the concept map and which has no exam result, that is, a coded weakness alone. Its quotes become `NOT_ENTAILED`;
   - otherwise it is `intended_status`.
 
   **Resolved (2026-10-31):** Track C approved this derivation rule. `intended_status` stays without `NEEDS_JUDGMENT`, and there is no schema PR. Silver applies the rule in `needs_judgment()` (`docs/specs/silver-labels.md`).

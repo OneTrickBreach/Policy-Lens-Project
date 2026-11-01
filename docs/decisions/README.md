@@ -30,6 +30,7 @@ Every non-obvious choice gets a short record: context, decision, alternatives, c
 | [D-034](D-034-order-wording-banks-by-partition.md) | The imaging order's code-written lines use two wording banks: one for the tuning partitions, one for the scored partitions | Accepted; screen-line bullet superseded by D-036 |
 | [D-035](D-035-tree-v1-frozen.md) | Criteria tree v1 is frozen (`tree_sha256` c1bdb2801804…), with its sign-offs and rubric v1 | Accepted |
 | [D-036](D-036-banked-red-flag-field-on-the-order.md) | The order carries a red-flag field again, banked and varied like its other lines | Accepted |
+| [D-037](D-037-code-written-record-extras.md) | Code adds a weakness exam result and an onset citation to the record after the notes; a coded weakness alone is a doubtful red flag in silver | Accepted |
 
 ## Adding a record
 

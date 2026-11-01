@@ -78,6 +78,8 @@ Two generator concepts are added beside `RF`, `CONS`, `TX`, `ORD` and `EXAM`. Th
 
 ## Rebuilding committed cases (no model calls)
 
+Since Nov 1 the rebuild also rebuilds what code adds to the record after the notes: the weakness exam result and the onset citation (`docs/specs/record-extras.md`, D-037). `check_rebuild` leaves those out of its "unchanged" comparison, as it does the order.
+
 ```bash
 uv run python -m policylens.data.notes.order --partition validation   # train, dev-test likewise
 ```

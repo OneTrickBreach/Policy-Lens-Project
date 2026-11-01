@@ -1,0 +1,31 @@
+{
+  "tree_version": "v1",
+  "status": "Track B, 2026-11-01, for tree v1 (D-035, tree_sha256 c1bdb2801804616143473b4fe88c792ac7bb73311ff3a8e27f64446d6e1faf62); rules per docs/specs/silver-labels.md, carrying rubric v1 (labeling guide \u00a76)",
+  "leaves": {
+    "C2.conservative_mgmt": {"concept": "CONS", "rule": "conservative_trial"},
+    "C15.aggressive_treatment": {"concept": "TX", "rule": "presumed_purpose"},
+    "C4.rf_trauma": {"concept": "RF", "rule": "red_flag_screen", "group": "trauma", "red_flags": ["trauma_osteoporosis"]},
+    "C5.rf_cancer_infection": {"concept": "RF", "rule": "red_flag_screen", "group": "cancer_infection", "red_flags": ["cancer", "infection", "weight_loss_night"]},
+    "C6.rf_neurologic": {"concept": "RF", "rule": "red_flag_screen", "group": "neurologic", "red_flags": ["neuro_deficit", "cauda_equina"], "doubtful": ["neuro_deficit"]},
+    "C8.signed_order": "ORD",
+    "C9.findings_documented": {"concept": "EXAM", "rule": "stated_deficit"},
+    "C10.treatment_change": "PURPOSE",
+    "C12.first_lumbar_mri": "IMG",
+    "C13.repeat_mri_needed": {"concept": "IMG", "rule": "none"}
+  },
+  "templates": {
+    "NM-RF-01": "C5.rf_cancer_infection",
+    "NM-RF-02": "C4.rf_trauma",
+    "NM-RF-03": "C6.rf_neurologic",
+    "NM-RF-04": "C5.rf_cancer_infection",
+    "NM-RF-05": "C6.rf_neurologic",
+    "NM-RF-06": "C5.rf_cancer_infection",
+    "NM-RF-07": "C5.rf_cancer_infection",
+    "NM-RF-08": "C5.rf_cancer_infection",
+    "NM-RF-09": "C6.rf_neurologic",
+    "NM-RF-10": "C5.rf_cancer_infection",
+    "NM-RF-11": "C5.rf_cancer_infection",
+    "NM-RF-12": "C6.rf_neurologic",
+    "NM-RF-13": "C4.rf_trauma"
+  }
+}

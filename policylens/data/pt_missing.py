@@ -192,12 +192,14 @@ def draw(records: Sequence[Mapping], seed: str = SEED) -> list[Mapping]:
 
 def silver_statuses(record: Mapping, tree, leaf_map, templates: Mapping[str, str]) -> dict:
     """Every leaf's status as silver reads the record: the stand-in for gold until the
-    source has gold labels (B7.3). The status switch is silver's own needs_judgment()."""
+    source has gold labels (B7.3). The status switch is silver's own: needs_judgment(), or a
+    doubtful red flag (rubric v1)."""
     from policylens.labels import silver
 
     m = silver.manifest(record, leaf_map, templates)
+    doubt = {cid for cid, lp in silver.plans(record, leaf_map, templates).items() if lp.doubtful}
     return {c.criterion_id: "NEEDS_JUDGMENT" if silver.needs_judgment(c, tree.node(c.criterion_id))
-            else c.intended_status for c in m.criteria}  # fmt: skip
+            or c.criterion_id in doubt else c.intended_status for c in m.criteria}  # fmt: skip
 
 
 def check_copy(source: Mapping, copy: Mapping, tree, leaf_map, templates: Mapping[str, str],

@@ -38,7 +38,12 @@ def _module_codes() -> set[str]:
     return codes
 
 
-MODULE_CODES = _module_codes()
+# The weakness exam result (D-037): not emitted by Synthea, but added by code after the notes
+# (policylens/data/notes/exam.py). A local code, so no real terminology code is invented. It is
+# a new format; every existing one renders as before, so RENDERER_VERSION stays.
+STRENGTH_EXAM = {"system": "urn:policylens:exam", "code": "lower-limb-strength",
+                 "display": "Muscle strength of lower limb"}  # fmt: skip
+MODULE_CODES = _module_codes() | {STRENGTH_EXAM["code"]}
 
 
 def round_score(value: float) -> int:
@@ -146,6 +151,11 @@ def _render_one(r: dict, as_of: date, conditions: dict[str, dict],
     elif t == "MedicationRequest":
         lines += [f"Medication: {_named(c)}.", f"Prescribed: {_when(r).isoformat()}.",
                   f"Dosage: {_dosage(r)}."]  # fmt: skip
+    elif t == "Observation" and c["code"] == STRENGTH_EXAM["code"]:
+        grade = r["valueQuantity"]["value"]
+        course = r["interpretation"][0]["text"]
+        lines += [f"Muscle strength, {r['bodySite']['text']} (exam): {grade}/5, {course}.",
+                  f"Date: {_when(r).isoformat()}."]  # fmt: skip
     elif t == "Observation":
         score = round_score(r["valueQuantity"]["value"])
         lines += [f"Pain severity, 0-10 (reported): {score}.", f"Date: {_when(r).isoformat()}."]
@@ -180,6 +190,20 @@ def renderable(resources: Iterable[dict], as_of: date) -> list[dict]:
     return sorted(keep, key=lambda r: (_when(r), r["resourceType"], r["id"]))
 
 
+def _document(case_id: str, t: str, rid: str, text: str) -> Document:
+    return Document.build(kind="fhir_resource", owner_id=f"{case_id}-{t}-{rid}-r{RENDERER_VERSION}",
+                          text=canonical_text(text), source=f"{t}/{rid}", case_id=case_id,
+                          renderer_version=RENDERER_VERSION)  # fmt: skip
+
+
+def render_resource(r: dict, case_id: str, as_of: date) -> Document:
+    """One resource added after the rest of the record was rendered, such as the weakness exam
+    result: the same document format and ID scheme as render_case."""
+    if r["resourceType"] not in RENDERED_TYPES or _coding(r).get("code") not in MODULE_CODES:
+        raise ValueError(f"{r['resourceType']}/{r.get('id')} isn't a rendered resource")
+    return _document(case_id, r["resourceType"], r["id"], _render_one(r, as_of, {}, []))
+
+
 def render_case(resources: list[dict], case_id: str, as_of: date) -> list[Document]:
     """One Document for the patient (age and sex only) and one per renderable resource."""
     patient = next(r for r in resources if r["resourceType"] == "Patient")
@@ -192,14 +216,4 @@ def render_case(resources: list[dict], case_id: str, as_of: date) -> list[Docume
               f"Patient: {age}-year-old {patient.get('gender', 'unknown')}.")]  # fmt: skip
     texts += [(r["resourceType"], r["id"], _render_one(r, as_of, conditions, pt_visits))
               for r in kept]  # fmt: skip
-    return [
-        Document.build(
-            kind="fhir_resource",
-            owner_id=f"{case_id}-{t}-{rid}-r{RENDERER_VERSION}",
-            text=canonical_text(text),
-            source=f"{t}/{rid}",
-            case_id=case_id,
-            renderer_version=RENDERER_VERSION,
-        )  # fmt: skip
-        for t, rid, text in texts
-    ]
+    return [_document(case_id, t, rid, text) for t, rid, text in texts]

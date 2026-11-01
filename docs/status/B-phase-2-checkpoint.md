@@ -59,7 +59,7 @@
   - the 130 `RF-screen` spans are gone;
   - no dev-test order carries a bank-A wording.
 - **B0 v0's order patterns now miss dev-test.** Its `Clinical question:` pattern matches 0 dev-test orders, down from 76 of 80. Its `Prior lumbar imaging: none` pattern matches 17, down from 66.
-- **Silver dev is stale until G3.** `data/gold/silver_dev.jsonl` and the silver manifests (`data/manifests/{train,validation,dev-test}.jsonl`) still cite the old order documents: 1,034 of the 2,000 labels name a document that no longer exists. They are rewritten on tree v1, after Track A's freeze, and nothing should read them before then.
+- **Silver dev was stale until G3.** From Oct 31 to Nov 1, 1,034 of the 2,000 silver labels cited order documents that no longer existed. G3 rewrote silver on tree v1 on Nov 1, and a test now checks that every committed silver quote is in its case.
 
 **The holdout rebuild (person-run, ready).** `POLICYLENS_LLM_OFFLINE=1 uv run python -m policylens.data.notes.order --partition holdout`, in the person's own terminal:
 - it refuses inside Claude Code or without the offline flag;
@@ -85,7 +85,7 @@ G3's holdout record spans (Q9) come in a second, later run of the same command, 
 
 ### G3: Silver under rubric v1 (A7.1)
 
-**Status (Nov 1).** Rubric v1 is in PR #6 (A7.1) with all three of Track B's push-backs, Track C's revised Q13, and Track A's C6 answer. Track B approves it. Nothing is built until tree v1 is frozen (D-035).
+**Status: built (Nov 1).** Tree v1 was frozen (D-035, `tree_sha256` c1bdb2801804…), with rubric v1, which carries all three of Track B's push-backs, Track C's revised Q13 and Track A's C6 answer. Rubric v1 is copied into the labeling guide's §6. `concept_map.v1.json` and the v1 silver rules are built, dev is rebuilt from the committed files (0 model calls), and silver dev is rewritten on v1.
 
 **The push-backs, all in rubric v1:**
 1. **C9:** a clinician's symptom history and a coded condition alone aren't findings. An exam finding, a clinician-stated finding or a coded deficit is.
@@ -103,12 +103,17 @@ G3's holdout record spans (Q9) come in a second, later run of the same command, 
 | Q15 | Decision 6's gap rule is undone. Nothing is cited for the presumed half, and a red flag counts as another purpose | 6 (2 → `NOT_MET`, 4 → `MET`); 40 labels drop the clinical-question citation |
 | C9, Q13, Q16, Q19 | none | 0 |
 
-- **About 101 of 2,000 labels change status.** The projected silver mix goes from 66/67/67 to about **59 approve, 61 escalate and 80 records requests**.
-  - The 7 fewer approvals are the neuro-deficit cases that now go to the nurse. Track A says that's intended.
-  - These are projections from a read-only script, not silver files. The rewrite gives the final numbers.
-- **Superseded.** The Oct 31 projection (104 labels, 66/76/58) assumed the wrong Q4 reading and no C6 change.
+- **The rewrite (Nov 1): 68 of 2,000 labels changed status, and the silver mix went from 66/67/67 to 61 approve, 70 escalate and 69 records requests.**
+  - **C6:** 30 `NOT_DOCUMENTED` → `NOT_MET`, and 5 `MET` → `NEEDS_JUDGMENT`. Those 5 are the coded-only neuro-deficit cases that go to the nurse, as Track A intends.
+  - **C5:** 21 `NOT_DOCUMENTED` → `NOT_MET`.
+  - **C2:** 6 `NOT_MET` → `NOT_DOCUMENTED`.
+  - **C15:** 2 → `NOT_MET`, 4 → `MET`.
+  - **The Q9 onset citations** keep C2 `NOT_MET` on 78 silver cases. That is 9 more than the Oct 31 count of 69: that count took the earliest back condition in the record, and 11 patients also have an earlier, separate back episode.
+  - **Short care, fewer than projected.** Only 6 of the 19 long-symptom short-care cases became `NOT_DOCUMENTED`. The others are planted contradictions, which stay `NEEDS_JUDGMENT`.
+- **By partition:** train 34/44/42, validation 14/12/14, dev-test 13/14/13.
+- **Superseded projections.** The Nov 1 projection of about 59/61/80 had no exam line (6 of the 11 silver neuro-deficit cases now have one) and counted contradiction cases as short care. The Oct 31 projection (66/76/58) assumed the wrong Q4 reading.
 
-**A code-written exam line for weakness** (Track A's suggestion; decided by Track B on Nov 1; built with G3 after the freeze).
+**A code-written exam line for weakness** (Track A's suggestion; decided by Track B on Nov 1; built with G3, D-037, `docs/specs/record-extras.md`).
 - **The problem.** C6 under v1 needs weakness documented with side, grade and course. Today a neuro-deficit chart has only the record's coded "Weakness of muscle of lower limb" and the patient's own report in the notes.
 - **What is added.** For about 70% of neuro-deficit cases, chosen by a seeded draw, code adds one structured exam result (an Observation) to the rendered record. Its one line states side, grade and course, for example "Muscle strength, left lower limb (exam): 4/5, worse than at the previous visit."
   - **Always qualifying.** Each line is worsening or covers both legs. The side is both legs when the notes already say "extremities", "legs" or "both", so the record never contradicts a note.
@@ -118,7 +123,8 @@ G3's holdout record spans (Q9) come in a second, later run of the same command, 
   - The renderer gains this one Observation type. Each affected case gets one new record document and one red-flag supporting span.
   - Notes, the order, every other document, span and status are unchanged, and the rebuild checks that.
 - **Cases.** In dev, 14 neuro-deficit cases: 11 silver (train 5, validation 4, dev-test 2) and 3 gold (validation). The holdout's are added by the person-run rebuild, counts only.
-- **Pending:** Track A's confirmation that such a line counts for C6 ("documented as worsening", or bilateral).
+- **Confirmed by Track A (Nov 1):** "Muscle strength, left lower limb (exam): 4/5, worse than at the previous visit" is C6 `MET`, `SUPPORTS`/`ENTAILED`. Weakness with no course documented stays `NEEDS_JUDGMENT`.
+- **Built:** in dev, 9 of the 14 neuro-deficit cases got the line (5 on one leg, 4 on both). The rebuild checks passed.
 - **Silver.** The G3 C6 rule cites the line as settling C6 (`MET`); a coded weakness alone stays `NEEDS_JUDGMENT`.
 
 **Rebuilt with G1.** The holdout's Q9 record spans and the weakness exam lines come from the same person-run holdout rebuild as G1. Silver for the holdout uses tree v1 and `concept_map.v1.json`.
@@ -137,19 +143,17 @@ The sheets are exported once tree v1 is frozen, because labels name tree v1's le
 ## Order of the remaining Phase 2 steps
 
 1. **Done:**
-   - G1 built, and dev rebuilt from the committed files (Oct 31);
-   - the red-flag field brought back, banked (D-036, Nov 1);
-   - PR #6 (rubric v1, tree v1 sign-off) approved by Track B (Nov 1).
-2. **Waiting:**
-   - tree v1's freeze (D-035), with Q18's "or the order's red-flag field";
-   - Track A's confirmation that the weakness exam line counts for C6.
-3. **Track B builds** G3 together with the weakness exam line. It then rebuilds dev from the committed files, rewrites silver dev on tree v1 (which fixes silver's stale order citations), and exports the labeling sheets with tree v1.
-4. **A person rebuilds the holdout** from the committed files, outside Claude Code, with `order --partition holdout`:
-   - G1 and the red-flag field can run now;
-   - the last run, after G3 is built, adds the Q9 record spans and the weakness exam lines.
-
-   The holdout's 240 cases were generated on Oct 31.
-5. **The PT-missing copies** are made from the rebuilt dev-test (B10.1).
-6. **Holdout silver labels and `hash-holdout`** follow, and the hashes are committed. Both `.gitignore` rules are in.
-7. **The checkpoint review** fills in this file.
-8. **One PR from `track-b` to `main`** for Phases 0 to 2, so Track C can score.
+   - G1 (Oct 31);
+   - the red-flag field (D-036);
+   - PR #6 approved, and tree v1 frozen (D-035);
+   - G3 with the weakness exam line (D-037): dev rebuilt and silver dev rewritten on v1 (Nov 1);
+   - labeling sheets exported with tree v1 for deva, teja and ishan (40 cases each: the 30 shared and 10 singles), in `.cache/labeling/round1/`.
+2. **The holdout, run by a person in their own terminal, outside Claude Code.** It is one rebuild with everything above. Every command prints counts only. Nobody reads holdout cases between these steps.
+   1. `POLICYLENS_LLM_OFFLINE=1 uv run python -m policylens.data.notes.order --partition holdout`: the order wordings (bank B), the red-flag field, the weakness exam lines and the onset citations. It backs up both files first.
+   2. `uv run python -m policylens.data.notes.disjoint holdout`: every template is from the holdout's catalog, and no holdout template quote is written again in dev.
+   3. `POLICYLENS_LLM_OFFLINE=1 uv run python -m policylens.labels.silver --tree data/criteria/criteria_tree.v1.json --concept-map data/manifests/concept_map.v1.json --partition holdout`: the holdout manifests and silver labels.
+   4. `uv run python -m policylens.data.cases hash-holdout`: `data/splits/holdout_hashes.v1.json`.
+   5. Commit only the hash file, after the key scan. The holdout files themselves are git-ignored.
+3. **The PT-missing copies** are made from the rebuilt dev-test (B10.1), and Track B confirms them in Week 9.
+4. **The checkpoint review** fills in this file.
+5. **One PR from `track-b` to `main`** for Phases 0 to 2, so Track C can score.

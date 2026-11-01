@@ -1,0 +1,8 @@
+{
+ "tree_version": "v1",
+ "red_flags": [
+  "C4.rf_trauma",
+  "C5.rf_cancer_infection",
+  "C6.rf_neurologic"
+ ]
+}

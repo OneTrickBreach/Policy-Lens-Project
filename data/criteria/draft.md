@@ -1,6 +1,6 @@
 # LCD L34220 v40: criteria draft (A5.2)
 
-- **Status:** the list for tree v1. Drafted with Claude Code from the policy text, and checked by the policy steward. Every v1 node was signed off by the steward on Oct 31 (`signoffs.v1.json`), and Tracks B and C agreed the rubric (`rubric.v1.md`). Tree v1 is not frozen yet.
+- **Status:** the list for tree v1. Drafted with Claude Code from the policy text, and checked by the policy steward. Every v1 node was signed off by the steward (`signoffs.v1.json`), and Tracks B and C agreed the rubric (`rubric.v1.md`). Tree v1 was frozen on Nov 1 (D-035); any change now is v2.
 - **Source:** the pinned LCD L34220 version 40 (`data/policies/manifest.json`), sections *Coverage Indications, Limitations, and/or Medical Necessity* and *Associated Information* (`docs/specs/ingest.md`).
 - **Role in the experiments:** experiment card F1 scores every drafter against this list: rules, logistic regression and Nemotron. Card F1 describes the reference as the steward's; it was drafted with Claude and checked by the steward. Claude is not one of the drafters F1 compares.
 - **Feeds:** criteria trees v0 (A6.2) and v1 (A7.1), their red-flag files, the B0 rules, the labeling guide (B5.3) and the generator's manifests.

@@ -1,6 +1,6 @@
 # D-032: A sign-off covers the node as shown, and a frozen tree's hash is checked in CI
 
-- **Status:** Proposed. Track C agreed (Oct 31); accepted once Track B agrees.
+- **Status:** Accepted. Track C agreed on Oct 31, Track B by approving PR #6 on Nov 1.
 - **Date:** 2026-10-31
 - **Decided by:** Track A (policy steward)
 

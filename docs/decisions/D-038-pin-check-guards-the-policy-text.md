@@ -1,6 +1,6 @@
 # D-038: The pin check guards the policy text, not the page around it
 
-- **Status:** Proposed. Accepted once Track B and Track C agree.
+- **Status:** Accepted. Track C agreed, and Track B approved PR #7 (Nov 1).
 - **Date:** 2026-11-01
 - **Decided by:** Track A (policy steward)
 
@@ -10,7 +10,7 @@
 - **The result.** `--check`, and its network test, now failed on every CMS site change. A check that always fails gets ignored, and then a real revision could slip by.
 
 ## Decision
-- **The comparison is automatic.** When the page hash differs, `--check` parses the live page and the pinned page and compares the policy text's `document_id`:
+- **The comparison is automatic.** When the page hash differs, `--check` parses the live page and the pinned page and compares the full SHA-256 of the two policy texts, not just the 12-digit prefix in their `document_id` (Track C's review):
   - **the same text passes,** printing both hashes, and the pin stands;
   - **a different text fails,** as a policy revision for the policy steward;
   - **a text that can't be compared fails** as before: the pinned page is missing or doesn't match the manifest, or a page doesn't parse.

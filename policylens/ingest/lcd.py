@@ -87,27 +87,35 @@ def load_manifest() -> PolicyManifest:
     return PolicyManifest.model_validate_json(MANIFEST_PATH.read_text(encoding="utf-8"))
 
 
-def policy_text_id(page: bytes) -> str | None:
-    """The `document_id` of the policy text on this page, or None if the page doesn't parse."""
+def _policy_text(page: bytes):
+    """The policy Document on this page, or None if the page doesn't parse."""
     from policylens.ingest import parse  # parse imports this module
 
     try:
-        return parse.parse_page(page)[0].document_id
+        return parse.parse_page(page)[0]
     except ValueError:
         return None
 
 
+def policy_text_id(page: bytes) -> str | None:
+    """The `document_id` of the policy text on this page, or None if the page doesn't parse."""
+    doc = _policy_text(page)
+    return doc.document_id if doc else None
+
+
 def _same_policy_text(page: bytes, pinned: PolicyManifest) -> tuple[bool, str]:
-    """Whether this page carries the pinned page's policy text, and what to report if not."""
+    """Whether this page carries the pinned page's policy text, and what to report if not.
+    The texts are compared by their full SHA-256, not the ID's 12-digit prefix."""
     if not PAGE_PATH.exists() or page_sha256(PAGE_PATH.read_bytes()) != pinned.sha256:
         return False, "The pinned page isn't here, so the policy text can't be compared."
-    live, kept = policy_text_id(page), policy_text_id(PAGE_PATH.read_bytes())
+    live, kept = _policy_text(page), _policy_text(PAGE_PATH.read_bytes())
     if live is None or kept is None:
         return False, "The policy text couldn't be compared: a page doesn't parse."
-    if live != kept:
-        return False, (f"The policy text changed: pinned {kept}, live {live}. That is a policy "
-                       "revision: tell the policy steward.")  # fmt: skip
-    return True, live
+    if live.sha256 != kept.sha256:
+        return False, (f"The policy text changed: pinned {kept.document_id}, live "
+                       f"{live.document_id}. That is a policy revision: tell the policy "
+                       "steward.")  # fmt: skip
+    return True, live.document_id
 
 
 def _save_candidate(page: bytes) -> None:

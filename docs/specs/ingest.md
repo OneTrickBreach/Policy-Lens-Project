@@ -29,7 +29,7 @@ uv run python -m policylens.ingest.lcd --check   # fetch again; exit 1 unless th
 
 A mismatch means the page changed, not necessarily the policy: a CMS site deploy changes script URLs.
 
-**`--check` compares the policy text itself (D-038).** When the hash differs, it parses the live page and the pinned page, and compares their `document_id`s:
+**`--check` compares the policy text itself (D-038).** When the hash differs, it parses the live page and the pinned page, and compares the full SHA-256 of their policy texts, reporting each by its `document_id`:
 - **The same text passes.** It prints both hashes, and the pin stands. Nothing is re-pinned: a re-pin would stamp a new retrieval date into every tree's header (D-035).
 - **A different text fails.** That is a policy revision, so tell the policy steward.
 - **A text that can't be compared also fails:** the pinned page is missing or doesn't match the manifest, or a page doesn't parse. Then follow the steps below.

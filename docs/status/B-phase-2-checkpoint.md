@@ -154,6 +154,6 @@ The sheets are exported once tree v1 is frozen, because labels name tree v1's le
    3. `POLICYLENS_LLM_OFFLINE=1 uv run python -m policylens.labels.silver --tree data/criteria/criteria_tree.v1.json --concept-map data/manifests/concept_map.v1.json --partition holdout`: the holdout manifests and silver labels.
    4. `uv run python -m policylens.data.cases hash-holdout`: `data/splits/holdout_hashes.v1.json`, covering the holdout cases, generation records, manifests and `silver_holdout.jsonl`. It refuses until all four exist.
    5. Commit only the hash file, after the key scan. The holdout files themselves are git-ignored.
-3. **The PT-missing copies** are made from the rebuilt dev-test (B10.1), and Track B confirms them in Week 9.
+3. **The PT-missing copies:** made on Nov 1 from the rebuilt dev-test (B10.1): 10 copies (6 from gold sources), none skipped, read by nobody. Track B confirms them, and labels the 4 copies of silver sources, in Week 9.
 4. **The checkpoint review** fills in this file.
 5. **One PR from `track-b` to `main`** for Phases 0 to 2, so Track C can score.

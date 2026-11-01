@@ -51,3 +51,5 @@ dense = DenseIndex(case, SentenceTransformerEmbedder(), chunks=chunks).search(cr
 - **The reranker orders, never thresholds.** It returns raw logits, used only to sort. The C5.5 smoke test showed its sigmoid scores are near zero even for true supports, while its order is right.
 - **Agreement** is the Jaccard overlap of the BM25-only and dense-only top k. Two empty results agree, at 1.0. It is the `retrieval_agreement` input to structural confidence (§5).
 - **The C8.4 ablation** compares the four modes on gold-span recall@k: `scripts/retrieval_ablation.py`.
+  - **First run** (Nov 1, `evals/results/2026-11-01-retrieval-ablation-v1-silver-train-validation`): silver spans on 160 train and validation cases, tree v1.
+  - Recall@5: `bm25` 0.86, `dense` 0.79, `hybrid` 0.86, `hybrid_rerank` 0.72. The reranker loses recall on the red flags and C15 (`docs/status/C7.3-baseline-gate.md`).

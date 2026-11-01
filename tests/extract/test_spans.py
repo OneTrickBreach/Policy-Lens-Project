@@ -65,7 +65,9 @@ def test_a_quote_not_in_its_passage_keeps_no_offsets_for_stage_1_to_decide():
         ((["C3"], "P1", "Six weeks of PT done.", "SUPPORTS"), "unknown criterion", set(), 1),
         ((fx.CONSERVATIVE, "P7", "Six weeks of PT done.", "SUPPORTS"), "unknown passage",
          {fx.CONSERVATIVE}, 0),
-        ((fx.CONSERVATIVE, ["P1"], "Six weeks of PT done.", "SUPPORTS"), "unknown passage",
+        ((fx.CONSERVATIVE, [7], "Six weeks of PT done.", "SUPPORTS"), "unknown passage",
+         {fx.CONSERVATIVE}, 0),
+        ((fx.CONSERVATIVE, {"P": 1}, "Six weeks of PT done.", "SUPPORTS"), "unknown passage",
          {fx.CONSERVATIVE}, 0),
         ((fx.CONSERVATIVE, "P1", "   ", "SUPPORTS"), "empty quote", {fx.CONSERVATIVE}, 0),
         ((fx.CONSERVATIVE, "P1", "Six weeks of PT done.", "MAYBE"), "stance",
@@ -78,6 +80,50 @@ def test_bad_items_are_dropped_with_a_reason_and_remembered(item, problem, dropp
     p = parse(answer(item), LEAVES, PASSAGES)
     assert p.candidates == [] and problem in p.problems[0]
     assert (p.dropped, p.unattributed) == (dropped, unattributed)
+
+
+NOTE = "Six weeks of PT done. No fever."
+SPLIT = [
+    Passage("P1", Chunk(DOC, 0, 21, NOTE[:21])),
+    Passage("P2", Chunk(DOC, 22, 31, "No fever.")),
+]
+
+
+@pytest.mark.parametrize("given", ["P1, P2", "p2 and P1", ["P2", "P1"], "", [], None, "P2, P9"])
+def test_a_listed_or_blank_passage_is_read_where_the_quote_sits(given):
+    # C8.2, Nov 1: Nemotron wrote "P1, P4" or "" for 26 items on 5 train cases.
+    p = parse(answer((fx.RADICULAR, given, "No fever.", "REFUTES")), LEAVES, SPLIT)
+    [c] = p.candidates
+    assert (c.document_id, c.start_char, c.end_char) == (DOC, 22, 31)
+    assert (p.problems, p.dropped, p.unattributed) == ([], set(), 0)
+    assert p.resolved == [f"item 0: passage {given!r} read as P2, the one place holding the quote"]
+
+
+def test_overlapping_passages_holding_the_same_place_count_once():
+    overlap = [Passage("P1", Chunk(DOC, 0, 31, NOTE)), SPLIT[1]]
+    [c] = parse(answer((fx.RADICULAR, "P1, P2", "No fever.", "REFUTES")), LEAVES,
+                overlap).candidates  # fmt: skip
+    assert (c.start_char, c.end_char) == (22, 31)
+
+
+@pytest.mark.parametrize(
+    ("given", "passages", "places"),
+    [("P1, P2", PASSAGES, 2), ("", PASSAGES, 2), (None, PASSAGES, 2), ("P1, P2", SPLIT, 0),
+     ("P8, P9", SPLIT, None), ("1", SPLIT, None)],
+)  # fmt: skip
+def test_a_listed_passage_is_still_dropped_unless_the_quote_sits_at_one_place(given, passages,
+                                                                               places):  # fmt: skip
+    # Two places (copy-forward) can't be told apart; no place, or no known ID, isn't a guess.
+    quote = "Six weeks of PT done." if passages is PASSAGES else "Twelve weeks of PT."
+    p = parse(answer((fx.CONSERVATIVE, given, quote, "SUPPORTS")), LEAVES, passages)
+    assert p.candidates == [] and p.resolved == [] and p.dropped == {fx.CONSERVATIVE}
+    assert p.problems[0].startswith(f"item 0: unknown passage {given!r}")
+    assert (f"at {places} places" in p.problems[0]) == (places is not None)
+
+
+def test_the_prompt_asks_for_one_passage_per_item():
+    assert '"passage": "<one passage ID, such as P3>"' in spans.SYSTEM
+    assert "P1, P2" not in spans.SYSTEM and spans.PROMPT_VERSION == "extract-v2"
 
 
 def test_fences_and_thinking_around_the_json_are_tolerated():
@@ -144,6 +190,16 @@ def test_a_failed_call_is_reported_not_turned_into_silence(error):
     case, hits = case_and_hits()
     result = extract(case, fx.TREE, hits, role="extraction_fast", client=FakeModel(error=error))
     assert result.failed and result.candidates == []
+
+
+def test_a_read_passage_reaches_the_extraction_for_the_trace():
+    case, hits = case_and_hits()
+    first = number_passages(hits)[0]
+    model = FakeModel(answer((fx.CONSERVATIVE, "P1, P99", first.chunk.text, "SUPPORTS")))
+    result = extract(case, fx.TREE, hits, role="extraction_fast", client=model)
+    assert len(result.candidates) == 1 and result.problems == []
+    assert result.resolved == ["item 0: passage 'P1, P99' read as P1, the one place holding the "
+                               "quote"]  # fmt: skip
 
 
 def test_an_unreadable_answer_is_a_failure_too():

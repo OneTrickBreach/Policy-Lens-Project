@@ -53,3 +53,5 @@ dense = DenseIndex(case, SentenceTransformerEmbedder(), chunks=chunks).search(cr
 - **The C8.4 ablation** compares the four modes on gold-span recall@k: `scripts/retrieval_ablation.py`.
   - **First run** (Nov 1, `evals/results/2026-11-01-retrieval-ablation-v1-silver-train-validation`): silver spans on 160 train and validation cases, tree v1.
   - Recall@5: `bm25` 0.86, `dense` 0.79, `hybrid` 0.86, `hybrid_rerank` 0.72. The reranker loses recall on the red flags and C15 (`docs/status/C7.3-baseline-gate.md`).
+  - Recall@7 (`…-k7`): `bm25` 0.91, `dense` 0.84, `hybrid` 0.91, `hybrid_rerank` 0.80. Only C2 gains from the reranker.
+  - **What the pipeline should do about it waits for the team.** The contract's specification names the reranker; the options are in the status file.

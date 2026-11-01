@@ -32,6 +32,37 @@ uv run python -m policylens.labels.batches status --tree <tree.json> --labels da
 - **When.** After tree v1 is frozen, with `--tree data/criteria/criteria_tree.v1.json`, because labels name the tree's leaves. A test export with tree v0 on Oct 31 wrote 40 cases per annotator, and was deleted.
 - **Default output** goes under `.cache/labeling/`, which is git-ignored. Sheets are working files; the labels that come back are what get committed.
 
+## Handing labels in: seal, post the hash, collect
+
+The shared 30 are labeled independently, so nobody sees another person's labels before all three are in. The Track B owner is a labeler too, so filled sheets are never sent to them.
+
+1. **Seal (each person, on their own machine).**
+
+   ```bash
+   uv run python -m policylens.labels.batches seal --annotator <h> --tree data/criteria/criteria_tree.v1.json
+   ```
+
+   - It imports every started sheet in `.cache/labeling/round1/<h>/` (a sheet with no status filled in is skipped), with the same checks as `labels/sheets.py`. Any problem refuses, naming the sheet.
+   - It writes `.cache/labeling/sealed/<h>.jsonl` (git-ignored), sorted, so the same labels always give the same bytes.
+   - It prints the shared and single cases complete, and the file's SHA-256.
+2. **Post only the hash** in the team chat. Never the file, and never a label.
+3. **When all three hashes are posted,** each person shares their file:
+   - they copy it to `data/gold/labels/<h>.jsonl`;
+   - they push it on a branch of its own, `labels/<h>`, holding only that file.
+4. **Collect (the Track B owner).**
+
+   ```bash
+   uv run python -m policylens.labels.batches collect --tree data/criteria/criteria_tree.v1.json --expect deva=<sha> teja=<sha> ishan=<sha>
+   ```
+
+   - It reads `data/gold/labels/<h>.jsonl` for each annotator.
+   - **It refuses unless** each file holds one plan annotator's labels only, its hash is the one that person posted, all three are there, and each has all 30 shared cases complete.
+   - It then merges the labels into `data/gold/dev.jsonl`, keyed by (case, criterion, annotator).
+   - The hash check proves no file changed after anyone could see another.
+5. **Then** `labels/agreement.py` runs on the shared cases (B7.2), with `--unblinded ishan` (D-033).
+
+**Singles handed in later** go the same way: re-seal, post the new hash, share, collect again. Collect still checks the shared cases in every file, and merging replaces only that annotator's labels.
+
 ## Status
 
 - **Per annotator:** assigned, started and complete cases. A case is complete when every leaf has that annotator's label.
@@ -44,6 +75,10 @@ On fixture cases and generation records in `tmp_path`:
 - the 30 shared cases come first in slot order, with a spare in its slot's place;
 - the singles are dealt 10/10/10;
 - `--annotator` exports only that person's folder, and an unknown handle is refused;
+- **seal:**
+  - it imports started sheets only, as that annotator, and the same labels give the same hash;
+  - a bad sheet is refused, naming the file, and so is an unknown handle;
+- **collect** needs all three files, each one person's, matching its posted hash and complete on the 30 shared cases;
 - an unblinded annotator gets dev-test singles only, still 10 each, and the shared set is unchanged;
 - an unknown unblinded handle, or one that leaves too few blind annotators, is refused;
 - too few cases, bad handles and an existing plan are each refused;

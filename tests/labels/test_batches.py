@@ -1,11 +1,15 @@
-"""Labeling batches (B7.3): plan order, dealing, refusals and progress, on synthetic inputs."""
+"""Labeling batches (B7.3): plan order, dealing, refusals, progress, and sealing and collecting
+labels, on synthetic inputs."""
 
+import csv
+import io
 from datetime import date
 
 import pytest
 
 from policylens.data.splits import Assignment
 from policylens.labels import batches as b
+from policylens.labels import sheets
 from policylens.schemas import GoldLabel, PARequest
 from tests.fixtures import pipeline as fx
 
@@ -165,3 +169,72 @@ def test_one_annotator_exports_only_their_own_sheets(tmp_path, monkeypatch):
                                      "--annotator", "zz"])  # fmt: skip
     with pytest.raises(SystemExit, match="not an annotator"):
         b.main()
+
+
+# --- sealing and collecting: the shared cases stay independent ---------------------------------
+
+
+def _fill(tmp_path, plan, cases, handle, cids=None):
+    """Export the annotator's sheets and fill some of them (every leaf NOT_DOCUMENTED)."""
+    d = tmp_path / "sheets" / handle
+    sheets.export([c for c in cases if c.case_id in set(b.assigned(plan, handle))], fx.TREE, d)
+    for cid in cids if cids is not None else b.assigned(plan, handle):
+        p = d / f"{cid}.csv"
+        rows = list(csv.DictReader(io.StringIO(p.read_text())))
+        for r in rows:
+            r["status"] = "NOT_DOCUMENTED"
+        buf = io.StringIO()
+        w = csv.DictWriter(buf, sheets.COLUMNS, lineterminator="\n")
+        w.writeheader()
+        w.writerows(rows)
+        p.write_text(buf.getvalue())
+    return d
+
+
+def _sealed(tmp_path, plan, cases, handle, cids=None):
+    d = _fill(tmp_path, plan, cases, handle, cids)
+    return b.sealed_text(b.seal(plan, handle, d, cases, fx.TREE, date(2026, 11, 3)))
+
+
+def test_seal_imports_started_sheets_only_and_gives_a_stable_hash(tmp_path):
+    a, r, c = _world()
+    plan = b.make_plan(b.gold_order(a, r, c), HANDLES)
+    first = plan["shared"][:5]
+    text = _sealed(tmp_path, plan, c, "ta", first)
+    labels = [GoldLabel.model_validate_json(x) for x in text.splitlines()]
+    assert {x.annotator for x in labels} == {"ta"} and {x.case_id for x in labels} == set(first)
+    assert b.progress(plan, labels, fx.TREE, "ta") == (5, 0)
+    again = b.sealed_text(b.seal(plan, "ta", tmp_path / "sheets" / "ta", c, fx.TREE,
+                                 date(2026, 11, 3)))  # fmt: skip
+    assert b.sha256(again) == b.sha256(text)
+
+
+def test_seal_refuses_a_bad_sheet_and_an_unknown_handle(tmp_path):
+    a, r, c = _world()
+    plan = b.make_plan(b.gold_order(a, r, c), HANDLES)
+    d = _fill(tmp_path, plan, c, "ta", plan["shared"][:1])
+    p = d / f"{plan['shared'][0]}.csv"
+    p.write_text(p.read_text().replace("NOT_DOCUMENTED", "MAYBE", 1))
+    with pytest.raises(b.BatchError, match=f"{plan['shared'][0]}.csv"):
+        b.seal(plan, "ta", d, c, fx.TREE, date(2026, 11, 3))
+    with pytest.raises(b.BatchError, match="not an annotator"):
+        b.seal(plan, "zz", d, c, fx.TREE, date(2026, 11, 3))
+
+
+def test_collect_needs_all_three_complete_on_shared_with_their_posted_hashes(tmp_path):
+    a, r, c = _world()
+    plan = b.make_plan(b.gold_order(a, r, c), HANDLES)
+    texts = {f"{h}.jsonl": _sealed(tmp_path, plan, c, h, plan["shared"]) for h in HANDLES}
+    expect = {h: b.sha256(texts[f"{h}.jsonl"]) for h in HANDLES}
+    labels = b.collect(plan, texts, fx.TREE, expect)
+    assert len(labels) == 3 * 30 * len(fx.TREE.leaves())
+    with pytest.raises(b.BatchError, match="isn't the one tb posted"):
+        b.collect(plan, texts, fx.TREE, {**expect, "tb": "0" * 64})
+    with pytest.raises(b.BatchError, match=r"no sealed file from \['tc'\]"):
+        b.collect(plan, {k: v for k, v in texts.items() if k != "tc.jsonl"}, fx.TREE, expect)
+    short = _sealed(tmp_path / "short", plan, c, "tc", plan["shared"][:29])
+    with pytest.raises(b.BatchError, match="tc has 29 of 30 shared"):
+        b.collect(plan, {**texts, "tc.jsonl": short}, fx.TREE, {**expect, "tc": b.sha256(short)})
+    mixed = texts["ta.jsonl"] + texts["tb.jsonl"]
+    with pytest.raises(b.BatchError, match="not one plan annotator"):
+        b.collect(plan, {**texts, "ta.jsonl": mixed}, fx.TREE, expect)

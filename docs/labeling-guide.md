@@ -440,6 +440,11 @@ Track A labeled PC-01 to PC-04 blind to this section and to the taxonomy, with r
 ## 7. Agreement and adjudication
 
 - **Shared cases.** All three label the same 30 gold validation cases independently (experiment cards, "Partitions"). B7.2 computes pairwise Cohen's κ per criterion. Below 0.70, that criterion's rubric is rewritten and the cases are relabeled.
+- **Handing labels in** (`docs/specs/labels-batches.md`):
+  - seal your own sheets with `batches seal --annotator <you>`, and post only the hash it prints;
+  - share your sealed file only after all three hashes are posted;
+  - never send a filled sheet or a label to anyone before then, and never discuss a shared case;
+  - the Track B owner collects the three files, and the collect refuses any file whose hash differs from the one posted.
 - **Reconciling spans.** When annotators agree on a status, they also reconcile their spans, because the evaluation uses one annotator's spans per criterion (`docs/specs/eval.md`).
 - **The 25 hardest cases** are adjudicated by the three of us against the rubric. Each is marked `adjudicated`, with `adjudicator = "team"` and a note naming who took part, by handle.
 

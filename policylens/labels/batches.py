@@ -4,14 +4,24 @@ toward 60 (B7.3; docs/specs/labels-batches.md).
     uv run python -m policylens.labels.batches plan --annotators <h1> <h2> <h3> [--unblinded <h>]
     uv run python -m policylens.labels.batches export --tree <tree.json> [--annotator <h>]
     uv run python -m policylens.labels.batches status --tree <tree.json>
+    uv run python -m policylens.labels.batches seal --annotator <h> --tree <tree.json>
+    uv run python -m policylens.labels.batches collect --tree <tree.json> --expect <h>=<sha256> ...
+
+Sealing keeps the shared cases independent: each person imports their own sheets into a sealed
+file and posts only its SHA-256. Files are exchanged, and collected into data/gold/dev.jsonl,
+only once all three hashes are posted, and collect refuses a file whose hash doesn't match.
 
 Labels come from people (D-007, D-020): nothing here shows, suggests or checks a label.
 """
 
 import argparse
+import csv
+import hashlib
+import io
 import json
 import re
 from collections.abc import Mapping, Sequence
+from datetime import date
 from pathlib import Path
 
 from policylens import config
@@ -27,6 +37,8 @@ SHARED, SINGLE = 30, 30
 ORDER = ("validation", "dev-test")  # shared from validation first, then singles continue
 HANDLE = re.compile(r"^[a-z0-9-]{1,12}$")
 EXPORT_DIR = config.CACHE_DIR / "labeling"
+SEALED_DIR = EXPORT_DIR / "sealed"  # git-ignored, like the sheets
+LABELS_DIR = config.GOLD_DIR / "labels"  # each person's sealed file, committed after collect
 
 
 class BatchError(ValueError):
@@ -129,6 +141,86 @@ def status(plan: Mapping, labels: Sequence[GoldLabel], tree: CriteriaTree) -> di
             "gold_cases": len(shared_done) + len(single_done)}  # fmt: skip
 
 
+# --- sealing and collecting ------------------------------------------------------------------
+
+
+def seal(plan: Mapping, handle: str, sheet_dir: Path, cases: Sequence[PARequest],
+         tree: CriteriaTree, on: date) -> list[GoldLabel]:  # fmt: skip
+    """Every started sheet of one annotator's batch, imported as their labels. A sheet with no
+    status filled in is not started and is skipped; any problem in a started sheet refuses."""
+    if handle not in plan["annotators"]:
+        raise BatchError(f"{handle} is not an annotator in the plan")
+    labels, problems = [], []
+    for cid in assigned(plan, handle):
+        path = sheet_dir / f"{cid}.csv"
+        if not path.exists():
+            continue
+        text = path.read_text(encoding="utf-8")
+        if not any(r.get("status", "").strip() for r in csv.DictReader(io.StringIO(text))):
+            continue
+        try:
+            labels += sheets.import_sheet(text, cases, tree, handle, on)
+        except sheets.SheetError as e:
+            problems += [f"{path.name}: {x}" for x in e.problems]
+    if problems:
+        raise BatchError("\n".join(problems))
+    return labels
+
+
+def sealed_text(labels: Sequence[GoldLabel]) -> str:
+    """One label per line, sorted, so the same labels always give the same bytes and hash."""
+    lines = sorted((x.case_id, x.criterion_id, x.model_dump_json()) for x in labels)
+    return "".join(line + "\n" for *_, line in lines)
+
+
+def sha256(text: str) -> str:
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
+def progress(plan: Mapping, labels: Sequence[GoldLabel], tree: CriteriaTree,
+             handle: str) -> tuple[int, int]:  # fmt: skip
+    """(shared cases complete, single cases complete) for one annotator."""
+    leaves = {lf.id for lf in tree.leaves()}
+    done: dict[str, set[str]] = {}
+    for x in labels:
+        if x.annotator == handle:
+            done.setdefault(x.case_id, set()).add(x.criterion_id)
+    complete = {c for c, crits in done.items() if leaves <= crits}
+    return len(complete & set(plan["shared"])), len(complete & set(plan["single"][handle]))
+
+
+def collect(plan: Mapping, texts: Mapping[str, str], tree: CriteriaTree,
+            expect: Mapping[str, str]) -> list[GoldLabel]:  # fmt: skip
+    """The three sealed files ({file name: text}) checked and merged: each holds one plan
+    annotator's labels only, its hash is the one they posted, all three are there, and each
+    has every shared case complete, so no shared label is read before all three are in."""
+    problems, labels, seen = [], [], {}
+    for name, text in sorted(texts.items()):
+        mine = [GoldLabel.model_validate_json(x) for x in text.splitlines() if x]
+        who = {x.annotator for x in mine}
+        if len(who) != 1 or not who <= set(plan["annotators"]):
+            problems.append(f"{name}: holds labels of {sorted(who)}, not one plan annotator")
+            continue
+        (h,) = who
+        if h in seen:
+            problems.append(f"{name}: a second file for {h} ({seen[h]})")
+            continue
+        seen[h] = name
+        if h not in expect:
+            problems.append(f"{name}: no posted hash for {h}; pass --expect {h}=<sha256>")
+        elif expect[h] != sha256(text):
+            problems.append(f"{name}: its hash isn't the one {h} posted")
+        shared, _ = progress(plan, mine, tree, h)
+        if shared < len(plan["shared"]):
+            problems.append(f"{name}: {h} has {shared} of {len(plan['shared'])} shared cases")
+        labels += mine
+    if missing := sorted(set(plan["annotators"]) - set(seen)):
+        problems.append(f"no sealed file from {missing}")
+    if problems:
+        raise BatchError("\n".join(problems))
+    return labels
+
+
 def _dev_inputs():
     records, cases = [], []
     for p in ORDER:
@@ -161,6 +253,21 @@ def main() -> None:
     s = sub.add_parser("status")
     s.add_argument("--tree", type=Path, required=True)
     s.add_argument("--labels", type=Path, default=config.GOLD_DEV)
+    se = sub.add_parser("seal")
+    se.add_argument("--annotator", required=True)
+    se.add_argument("--tree", type=Path, required=True)
+    se.add_argument("--sheets", type=Path, help="default: .cache/labeling/round1/<annotator>")
+    se.add_argument("--labeled-on", type=date.fromisoformat, default=date.today())
+    co = sub.add_parser("collect")
+    co.add_argument("--tree", type=Path, required=True)
+    co.add_argument("--expect", nargs="+", required=True, help="<handle>=<sha256>, as posted")
+    co.add_argument(
+        "--labels",
+        type=Path,
+        nargs="+",
+        help="default: data/gold/labels/<handle>.jsonl for each annotator",
+    )
+    co.add_argument("--out", type=Path, default=config.GOLD_DEV)
     a = ap.parse_args()
     try:
         if a.cmd == "plan":
@@ -178,6 +285,29 @@ def main() -> None:
             for h in [a.annotator] if a.annotator else plan["annotators"]:
                 paths = sheets.export([by_id[c] for c in assigned(plan, h)], tree, a.out / h)
                 print(f"{h}: {len(paths) // 2} cases in {a.out / h}")
+        elif a.cmd == "seal":
+            _, cases = _dev_inputs()
+            labels = seal(plan, a.annotator, a.sheets or EXPORT_DIR / "round1" / a.annotator,
+                          cases, tree, a.labeled_on)  # fmt: skip
+            text = sealed_text(labels)
+            out = SEALED_DIR / f"{a.annotator}.jsonl"
+            out.parent.mkdir(parents=True, exist_ok=True)
+            out.write_text(text, encoding="utf-8", newline="\n")
+            shared, single = progress(plan, labels, tree, a.annotator)
+            print(
+                f"{a.annotator}: {shared} of {len(plan['shared'])} shared and {single} of "
+                f"{len(plan['single'][a.annotator])} single cases complete, in {out}"
+            )
+            print(f"sha256 {sha256(text)}")
+            print("Post only this hash. Share the file once all three hashes are posted.")
+        elif a.cmd == "collect":
+            expect = dict(x.split("=", 1) for x in a.expect)
+            paths = a.labels or [LABELS_DIR / f"{h}.jsonl" for h in plan["annotators"]]
+            texts = {p.name: p.read_text(encoding="utf-8") for p in paths}
+            labels = collect(plan, texts, tree, expect)
+            sheets.merge(a.out, labels)
+            print(f"{len(labels)} labels from {len(texts)} sealed files merged into {a.out}; "
+                  f"hashes match")  # fmt: skip
         else:
             labels = read_labels(a.labels) if a.labels.exists() else []
             r = status(plan, labels, tree)

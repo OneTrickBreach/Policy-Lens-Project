@@ -15,6 +15,7 @@
 | `signoffs.v1.json` | The steward's sign-offs and rejections, each with a fingerprint of the node it covers (D-032). |
 | `criteria_tree.v1.json`, `red_flags.v1.json` | Written only by the freeze: v1 with one `NodeSignoff` per node. Never edited. |
 | `frozen.json` | Per frozen version: `tree_sha256`, red flags, policy document ID and date. |
+| `requests.v0.json`, `requests.v1.json` | The records request for each automatable leaf (A8.1), with its `tree_version`. v0 has the same leaves, so the same text, for runs still on v0. |
 | `rubric.v1.md` | The labeling rubric for every leaf of v1 (D-020): drafted by Track A, agreed by Tracks B and C. It is merged into `docs/labeling-guide.md` §6. |
 
 ## Building the tree (`criteria/tree.py`)
@@ -98,6 +99,22 @@ uv run python -m policylens.criteria.verify_cli check      # v1 is still what wa
 
     Editing all of those files in one commit would still pass. It would show in review.
 
+## Routing and records requests (A8.1, `criteria/routing.py`)
+
+- **Type routing.** A `JUDGMENT` or `UNRESOLVABLE` leaf always needs judgment (PLAN.md §5). `needs_judgment` uses Track C's own `decide.ALWAYS_ESCALATE`, so the two can't drift.
+- **Records requests.** `missing_item(tree, criterion_id)` returns the `MissingItem` the aggregator lists when a case is `INSUFFICIENT_DOCUMENTATION`.
+  - The text comes from `requests.<tree version>.json`: one plain-language request per automatable leaf, saying what the provider should send.
+  - Each request is written from the rubric's `NOT_DOCUMENTED` conditions.
+  - Red-flag leaves ask for the screening history or exam (D-021).
+- **It never returns `None`.** It raises a `ValueError` in each of these cases, and the aggregator should never ask for any of them:
+  - there is no requests file for the tree's version;
+  - the file is for another version;
+  - the node is `JUDGMENT`, `UNRESOLVABLE`, internal or unknown.
+- **Each caller gets its own copy** of the requests, so changing it changes nothing for others.
+- **Not frozen with the tree.** A request's wording changes no status, so it can be improved without a new tree version. Each file names the version it is for.
+- **Coverage.** `check_requests` lists the mismatches between a tree and its requests file. A test runs it on every frozen tree. Another test, which needs no policy text, checks `requests.v1.json` against `tree_source.v1.json`.
+- **Who calls it.** Track C switches its three call sites (pipeline, B0 and B1) from "Records showing: \<claim\>" to `missing_item` in C10.1, and registers `requests.vN.json` in PLAN.md §7.4.
+
 ## Tests
 
 - **`tree.py`:**
@@ -121,3 +138,11 @@ uv run python -m policylens.criteria.verify_cli check      # v1 is still what wa
   - the freeze: every sign-off attached in node order, the recorded hash, a refreeze, and a change refused, including a red-flag change alone;
   - `check_frozen` catching an edited claim, an edited span, changed red flags, an edited or missing sign-off record, a missing sign-off, or a tree with no `frozen.json` entry;
   - the command line end to end: `sign` refused once frozen, and `check` reporting a refused rebuild.
+- **`routing.py`:**
+  - a request for each automatable leaf;
+  - an error, never `None`, for a `JUDGMENT`, internal or unknown node, a missing request, or another tree version;
+  - every kind of mismatch `check_requests` reports;
+  - the type rule is Track C's own;
+  - a malformed requests file is refused;
+  - v1's requests cover exactly its automatable leaves, and every frozen tree has a request per automatable leaf;
+  - no request mentions a denial.

@@ -46,6 +46,31 @@ def test_shared_are_the_first_30_validation_slots_and_singles_are_dealt_evenly()
     assert sum(x.startswith("lbp-val") for x in singles) == 10  # validation's last 10 first
 
 
+def test_an_unblinded_annotator_gets_dev_test_singles_only():
+    # D-033: the validation singles go to the blind annotators, the unblinded one takes
+    # dev-test cases, and everyone still has 10
+    a, r, c = _world()
+    plan = b.make_plan(b.gold_order(a, r, c), HANDLES, unblinded=["tc"])
+    assert plan["unblinded"] == ["tc"] and plan["unblinded_why"] == "D-033"
+    assert [len(plan["single"][h]) for h in HANDLES] == [10, 10, 10]
+    assert not any(x.startswith("lbp-val") for x in plan["single"]["tc"])
+    assert [sum(x.startswith("lbp-val") for x in plan["single"][h]) for h in ("ta", "tb")] == [
+        5, 5]  # fmt: skip
+    plain = b.make_plan(b.gold_order(a, r, c), HANDLES)
+    assert sorted(x for h in HANDLES for x in plan["single"][h]) == sorted(
+        x for h in HANDLES for x in plain["single"][h]
+    )  # the same 30, dealt differently
+    assert plan["shared"] == plain["shared"]
+
+
+def test_unblinded_handles_must_be_annotators_and_fit():
+    a, r, c = _world()
+    with pytest.raises(b.BatchError, match="must be annotators"):
+        b.make_plan(b.gold_order(a, r, c), HANDLES, unblinded=["zz"])
+    with pytest.raises(b.BatchError, match="don't fit"):
+        b.make_plan(b.gold_order(a, r, c), HANDLES, unblinded=["ta", "tb", "tc"])
+
+
 def test_a_spare_stands_in_its_slots_place():
     a0, _, _ = _world()
     slot = next(x.case_id for x in a0 if x.partition == "validation" and x.order == 2)
@@ -116,6 +141,7 @@ def test_status_counts_complete_cases_toward_60():
 def test_the_plan_holds_case_ids_and_handles_only():
     a, r, c = _world()
     plan = b.make_plan(b.gold_order(a, r, c), HANDLES)
-    assert set(plan) == {"version", "rule", "annotators", "shared", "single"}
+    assert set(plan) == {"version", "rule", "annotators", "unblinded", "unblinded_why", "shared",
+                         "single"}  # fmt: skip
     assert all(isinstance(x, str) and x.startswith("lbp-") for x in plan["shared"])
     assert isinstance(c[0], PARequest)

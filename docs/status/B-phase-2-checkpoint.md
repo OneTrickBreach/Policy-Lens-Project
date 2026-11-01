@@ -108,7 +108,12 @@ G3's holdout record spans (Q9) come in a second, later run of the same command, 
 
 This is disclosed in `docs/datasheet.md`. The B7.2 report runs with `--unblinded <Track C's handle>`.
 
-**Open:** dealing the validation single-labeled gold cases to the two blind labelers only (D-033, Consequences) needs the team's OK before the batch plan is written.
+**Resolved (Oct 31):** at Track C's request, the batch plan (`data/splits/labeling_batches.v1.json`) deals the validation singles to the two blind labelers only:
+- the 30 shared validation cases go to all three;
+- each blind labeler gets 5 validation and 5 dev-test singles;
+- Track C gets 10 dev-test singles.
+
+The sheets are exported once tree v1 is frozen, because labels name tree v1's leaves.
 
 ## Order of the remaining Phase 2 steps
 

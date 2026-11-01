@@ -25,6 +25,7 @@
 
 ## Consequences
 - **Open for the team (B7.3 batches):** the 30 single-labeled gold cases are dealt round-robin. About 3 of their 10 validation cases would go to Track C, labeled by one unblinded person. Track B proposes dealing the validation single cases to the two blind labelers only, with Track C taking dev-test cases. That needs the team's OK before `labeling_batches.v1.json` is written.
+  - *Resolved Oct 31:* Track C asked for this dealing. The plan was written with `--unblinded` for Track C's handle: Track C labels 10 dev-test singles, and the two blind labelers 5 validation and 5 dev-test each.
 - **Evaluation spans.** `eval/derive.py` uses the spans of the handle that sorts first (`docs/specs/eval.md`). If that is Track C's handle, the shared cases' evaluation spans come from the unblinded labeler. Flagged to Track C, who owns `derive.py`.
 - **B0 on validation** is tuned with knowledge of validation's plan. Its validation numbers are tuning numbers only. Its reported numbers come from dev-test and the holdout, which it hasn't seen.
 - **Read #1 pre-registration** notes this alongside D-028.

@@ -1,7 +1,7 @@
 """Labeling batches: which gold dev cases each person labels, their sheets, and progress
 toward 60 (B7.3; docs/specs/labels-batches.md).
 
-    uv run python -m policylens.labels.batches plan --annotators <h1> <h2> <h3>
+    uv run python -m policylens.labels.batches plan --annotators <h1> <h2> <h3> [--unblinded <h>]
     uv run python -m policylens.labels.batches export --tree <tree.json>
     uv run python -m policylens.labels.batches status --tree <tree.json>
 
@@ -48,26 +48,50 @@ def gold_order(assignments: Sequence[splits.Assignment], records: Sequence[Mappi
     return [(slot[c].partition, c) for c in ranked]
 
 
-def make_plan(order: Sequence[tuple[str, str]], annotators: Sequence[str]) -> dict:
-    """`order` is gold_order's. The shared 30 are validation cases only (labeling guide §7)."""
+def make_plan(order: Sequence[tuple[str, str]], annotators: Sequence[str],
+              unblinded: Sequence[str] = ()) -> dict:  # fmt: skip
+    """`order` is gold_order's. The shared 30 are validation cases only (labeling guide §7).
+
+    An `unblinded` annotator saw validation's plan (D-033), so they get no validation single:
+    the validation singles are dealt round-robin to the blind annotators, then the dev-test
+    singles fill everyone up to 10, round-robin. With nobody unblinded, all three share both."""
     if len(annotators) != 3 or len(set(annotators)) != 3:
         raise BatchError("exactly 3 distinct annotator handles")
     bad = [h for h in annotators if not HANDLE.match(h)]
     if bad:
         raise BatchError(f"handles are short team handles (a-z, 0-9, -; <= 12): {bad}")
+    if not set(unblinded) <= set(annotators):
+        raise BatchError(f"unblinded handles must be annotators: {sorted(unblinded)}")
     if len(order) < SHARED + SINGLE:
         raise BatchError(f"{len(order)} gold dev cases; B7.3 needs {SHARED + SINGLE}")
     if any(p != "validation" for p, _ in order[:SHARED]):
         raise BatchError(f"fewer than {SHARED} validation gold cases for the shared set")
     shared = [c for _, c in order[:SHARED]]
-    rest = [c for _, c in order[SHARED : SHARED + SINGLE]]
+    rest = order[SHARED : SHARED + SINGLE]
+    quota = SINGLE // len(annotators)
+    blind = [h for h in annotators if h not in unblinded]
+    single: dict[str, list[str]] = {h: [] for h in annotators}
+    val = [c for p, c in rest if p == "validation"]
+    if len(val) > quota * len(blind):
+        raise BatchError(f"{len(val)} validation singles don't fit {len(blind)} blind annotators")
+    for i, c in enumerate(val):
+        single[blind[i % len(blind)]].append(c)
+    i = 0
+    for c in (c for p, c in rest if p != "validation"):
+        while len(single[annotators[i % len(annotators)]]) >= quota:
+            i += 1
+        single[annotators[i % len(annotators)]].append(c)
+        i += 1
     return {
         "version": 1,
-        "rule": "shared = first 30 validation gold by slot order; single = next 30 gold "
-        "(validation, then dev-test) dealt round-robin",
+        "rule": "shared = first 30 validation gold by slot order; single = next 30 gold: "
+        "validation's dealt round-robin to the blind annotators, then dev-test's filling each "
+        "annotator to 10, round-robin",
         "annotators": list(annotators),
+        "unblinded": list(unblinded),
+        "unblinded_why": "D-033" if unblinded else None,
         "shared": shared,
-        "single": {h: rest[i::3] for i, h in enumerate(annotators)},
+        "single": single,
     }
 
 
@@ -122,6 +146,12 @@ def main() -> None:
     sub = ap.add_subparsers(dest="cmd", required=True)
     p = sub.add_parser("plan")
     p.add_argument("--annotators", nargs="+", required=True)
+    p.add_argument(
+        "--unblinded",
+        nargs="*",
+        default=[],
+        help="annotators who saw validation's plan (D-033): no validation singles",
+    )
     p.add_argument("--replace", action="store_true")
     e = sub.add_parser("export")
     e.add_argument("--tree", type=Path, required=True)
@@ -134,7 +164,7 @@ def main() -> None:
         if a.cmd == "plan":
             records, cases = _dev_inputs()
             order = gold_order(splits.load(), records, cases)
-            print(write_plan(make_plan(order, a.annotators), replace=a.replace))
+            print(write_plan(make_plan(order, a.annotators, a.unblinded), replace=a.replace))
             return
         plan = json.loads(PLAN.read_text(encoding="utf-8"))
         tree = CriteriaTree.model_validate_json(a.tree.read_text(encoding="utf-8"))

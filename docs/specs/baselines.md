@@ -84,8 +84,12 @@ No AI and no retrieval. For each leaf, a **rule**:
 - **Extraction.** One call per case covers every criterion (`extract/spans.py`):
   - The model sees the criteria and the retrieved chunks, numbered P1, P2, ….
   - It answers with JSON items of criterion, passage, verbatim quote and stance, and nothing else. It is never asked how sure it is (D-005).
-  - Model: the free Nemotron 3.5 Lightning (role `extraction_fast`), with prompt version `extract-v1`, `max_tokens` 8192 and a thinking budget of 3,000 tokens. Without the budget, 2 of the 7 fixture cases ran out of tokens.
+  - Model: the free Nemotron 3.5 Lightning (role `extraction_fast`), with prompt version `extract-v2`, `max_tokens` 8192 and a thinking budget of 3,000 tokens. Without the budget, 2 of the 7 fixture cases ran out of tokens.
 - **Parsing.** `<think>` blocks and code fences are tolerated. A short criterion ID ("C2" for "C2.conservative_mgmt") is read as its leaf when it names exactly one. An item for an unknown criterion or passage, with an empty quote or with another stance is dropped, with a reason in the trace. A quote is placed inside the passage it came from; if it isn't there, stage 1 searches the whole document.
+- **A passage field that isn't one ID** (C8.2, Nov 1). `extract-v1`'s answer shape read `"passage": "<P1, P2, ...>"`, and the model answered with lists such as "P1, P4" or with blanks: 26 dropped items on 5 train cases. `extract-v2` asks for one ID per item.
+  - **How the parser reads one.** A list (in a string or as JSON) or a blank is read only where the quote sits at exactly one place in the chart: among the passages it names, or among all of them for a blank. Overlapping chunks that hold the same place count once.
+  - **Otherwise it is dropped** as an unknown passage, as before: no known ID, the quote at no place, or at two (copy-forward text).
+  - **The trace** lists each read as `passages_read`. Stage 1 still checks every quote.
 - **Verification.** Stage 1 checks every candidate. Accepted spans get B1's own verdict, `baseline:b1-direct-v1` (D-025); there is no stage 2 and no rerank. Rejected ones stay on the result for audit.
 - **Failure.** If the call fails or its answer can't be read, every criterion of the case is `NEEDS_JUDGMENT`, so the case escalates. A failure is never read as silence (D-002). A missing cache entry offline, the daily free limit or a paid-model refusal stops the whole run instead, because it would fail every case alike.
 - **Dropped items aren't silence either.** Some items in an answer are unusable: an unknown passage, an empty quote, a bad stance, or a non-string ID.

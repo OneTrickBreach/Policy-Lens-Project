@@ -19,7 +19,7 @@ from policylens.llm import CacheMiss, DailyLimitError, LLMError, PaidModelError,
 from policylens.retrieval import Chunk, Hit
 from policylens.schemas import CriteriaTree, EvidenceCandidate, PARequest
 
-PROMPT_VERSION = "extract-v1"
+PROMPT_VERSION = "extract-v2"
 MAX_TOKENS = 8192
 # Reasoning models think before they answer. Unbounded, Nemotron 3.5 Lightning ran past 8,192
 # tokens on 2 of the 7 fixture cases (Oct 29), and "low" effort still lost the contradiction
@@ -41,10 +41,14 @@ and "REFUTES" if it shows the claim is false.
 4. Silence is not refutation. If the passages say nothing about a criterion, give nothing \
 for it. Never cite text just because it mentions the topic.
 5. Use only the passages given.
+6. Each item cites one passage. To cite the same point in two places, give two items.
 
 Answer with JSON only, in exactly this shape:
-{"evidence": [{"criterion_id": "<id>", "passage": "<P1, P2, ...>", "quote": "<exact text>", \
-"stance": "SUPPORTS"}]}"""
+{"evidence": [{"criterion_id": "<id>", "passage": "<one passage ID, such as P3>", \
+"quote": "<exact text>", "stance": "SUPPORTS"}]}"""
+# extract-v1's shape read "passage": "<P1, P2, ...>", and on Nov 1 Nemotron answered with
+# lists such as "P1, P4" for 19 items on 5 train cases (and 7 blanks), all dropped. v2 asks
+# for one ID, and the parser reads a list or a blank where the quote sits at one place.
 
 
 @dataclass(frozen=True)
@@ -63,6 +67,7 @@ class Parsed:
     problems: list[str] = field(default_factory=list)  # what was dropped from the answer, why
     dropped: set[str] = field(default_factory=set)
     unattributed: int = 0
+    resolved: list[str] = field(default_factory=list)  # kept items whose passage field was read
 
 
 @dataclass
@@ -75,6 +80,7 @@ class Extraction:
     usage: dict = field(default_factory=dict)
     dropped: set[str] = field(default_factory=set)  # see Parsed
     unattributed: int = 0
+    resolved: list[str] = field(default_factory=list)  # see Parsed
 
 
 def number_passages(retrieved: Mapping[str, Sequence[Hit]]) -> list[Passage]:
@@ -132,6 +138,35 @@ def _json_payload(text: str):
     return obj
 
 
+_PID = re.compile(r"\bP\d+\b", re.IGNORECASE)
+
+
+def _read_passage(given, quote: str, passages: Sequence[Passage]) -> tuple[str | None, str]:
+    """A passage field that isn't one known ID: a list ("P1, P4", or a JSON list) or a blank.
+    The quote is placed if it sits at exactly one place in the chart among the passages named,
+    or among all of them for a blank. Overlapping chunks can hold the same place twice, which
+    counts once. Anything else is dropped, as before: (None, why), else (ID, what was read)."""
+    if isinstance(given, list) and all(isinstance(x, str) for x in given):
+        named, blank = [x.strip().upper() for x in given], not given
+    elif isinstance(given, str):
+        named, blank = [m.upper() for m in _PID.findall(given)], not given.strip()
+    else:
+        return None, f"unknown passage {given!r}"
+    known = {p.pid: p for p in passages}
+    pool = list(passages) if blank else [known[x] for x in dict.fromkeys(named) if x in known]
+    if not pool or not quote:
+        return None, f"unknown passage {given!r}"
+    places: dict[tuple[str, int], str] = {}
+    for p in pool:
+        at = p.chunk.text.find(quote)
+        if at != -1:
+            places.setdefault((p.chunk.document_id, p.chunk.start + at), p.pid)
+    if len(places) != 1:
+        return None, f"unknown passage {given!r}: the quote is at {len(places)} places in it"
+    [pid] = places.values()
+    return pid, f"passage {given!r} read as {pid}, the one place holding the quote"
+
+
 def parse(text: str, leaf_ids: Sequence[str], passages: Sequence[Passage]) -> Parsed:
     """Candidates from the model's answer, and a note for everything dropped. Raises
     ValueError if the answer isn't the JSON asked for."""
@@ -169,13 +204,19 @@ def parse(text: str, leaf_ids: Sequence[str], passages: Sequence[Passage]) -> Pa
             continue
         pid = pid.strip() if isinstance(pid, str) else pid
         stance = stance.strip().upper() if isinstance(stance, str) else stance
+        read = None
         if not isinstance(pid, str) or pid not in by_pid:
-            drop(n, f"unknown passage {pid!r}", cid)
+            text = quote.strip() if isinstance(quote, str) else ""
+            pid, read = _read_passage(pid, text, passages)
+        if pid is None:
+            drop(n, read, cid)
         elif not isinstance(quote, str) or not quote.strip():
             drop(n, "empty quote", cid)
         elif stance not in ("SUPPORTS", "REFUTES"):
             drop(n, f"stance {stance!r}", cid)
         else:
+            if read is not None:
+                out.resolved.append(f"item {n}: {read}")
             chunk, quote = by_pid[pid], quote.strip()
             at = chunk.text.find(quote)
             start = chunk.start + at if at != -1 else None
@@ -237,7 +278,7 @@ def extract(
         return Extraction([], failed=f"unparseable answer: {e}", model=r.model_served,
                           cached=r.cached, usage=r.usage)  # fmt: skip
     return Extraction(p.candidates, p.problems, None, r.model_served, r.cached, r.usage,
-                      p.dropped, p.unattributed)  # fmt: skip
+                      p.dropped, p.unattributed, p.resolved)  # fmt: skip
 
 
 SAMPLES = 3

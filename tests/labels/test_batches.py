@@ -145,3 +145,23 @@ def test_the_plan_holds_case_ids_and_handles_only():
                          "single"}  # fmt: skip
     assert all(isinstance(x, str) and x.startswith("lbp-") for x in plan["shared"])
     assert isinstance(c[0], PARequest)
+
+
+def test_one_annotator_exports_only_their_own_sheets(tmp_path, monkeypatch):
+    a, r, c = _world()
+    plan = b.make_plan(b.gold_order(a, r, c), HANDLES, unblinded=["tc"])
+    path = b.write_plan(plan, tmp_path / "plan.json")
+    tree = tmp_path / "tree.json"
+    tree.write_text(fx.TREE.model_dump_json())
+    monkeypatch.setattr(b, "PLAN", path)
+    monkeypatch.setattr(b, "_dev_inputs", lambda: (r, c))
+    out = tmp_path / "out"
+    monkeypatch.setattr("sys.argv", ["batches", "export", "--tree", str(tree), "--out", str(out),
+                                     "--annotator", "tb"])  # fmt: skip
+    b.main()
+    assert [p.name for p in out.iterdir()] == ["tb"]
+    assert len(list((out / "tb").glob("*.csv"))) == len(b.assigned(plan, "tb"))
+    monkeypatch.setattr("sys.argv", ["batches", "export", "--tree", str(tree), "--out", str(out),
+                                     "--annotator", "zz"])  # fmt: skip
+    with pytest.raises(SystemExit, match="not an annotator"):
+        b.main()

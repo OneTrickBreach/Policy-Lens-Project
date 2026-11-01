@@ -147,12 +147,12 @@ The sheets are exported once tree v1 is frozen, because labels name tree v1's le
    - the red-flag field (D-036);
    - PR #6 approved, and tree v1 frozen (D-035);
    - G3 with the weakness exam line (D-037): dev rebuilt and silver dev rewritten on v1 (Nov 1);
-   - labeling sheets exported with tree v1 for deva, teja and ishan (40 cases each: the 30 shared and 10 singles), in `.cache/labeling/round1/`.
+   - labeling sheets exported with tree v1 for deva (40 cases: the 30 shared and 10 singles), in `.cache/labeling/round1/`, which is git-ignored. Teja and Ishan each export their own with `--annotator <handle>` from `track-b` (identical bytes).
 2. **The holdout, run by a person in their own terminal, outside Claude Code.** It is one rebuild with everything above. Every command prints counts only. Nobody reads holdout cases between these steps.
    1. `POLICYLENS_LLM_OFFLINE=1 uv run python -m policylens.data.notes.order --partition holdout`: the order wordings (bank B), the red-flag field, the weakness exam lines and the onset citations. It backs up both files first.
    2. `uv run python -m policylens.data.notes.disjoint holdout`: every template is from the holdout's catalog, and no holdout template quote is written again in dev.
    3. `POLICYLENS_LLM_OFFLINE=1 uv run python -m policylens.labels.silver --tree data/criteria/criteria_tree.v1.json --concept-map data/manifests/concept_map.v1.json --partition holdout`: the holdout manifests and silver labels.
-   4. `uv run python -m policylens.data.cases hash-holdout`: `data/splits/holdout_hashes.v1.json`.
+   4. `uv run python -m policylens.data.cases hash-holdout`: `data/splits/holdout_hashes.v1.json`, covering the holdout cases, generation records, manifests and `silver_holdout.jsonl`. It refuses until all four exist.
    5. Commit only the hash file, after the key scan. The holdout files themselves are git-ignored.
 3. **The PT-missing copies** are made from the rebuilt dev-test (B10.1), and Track B confirms them in Week 9.
 4. **The checkpoint review** fills in this file.

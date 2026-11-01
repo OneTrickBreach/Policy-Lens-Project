@@ -4,7 +4,7 @@
 
 ```bash
 uv run python -m policylens.labels.batches plan --annotators <h1> <h2> <h3> [--unblinded <h> ...]
-uv run python -m policylens.labels.batches export --tree <tree.json> --out .cache/labeling/round1
+uv run python -m policylens.labels.batches export --tree <tree.json> [--annotator <h>] --out .cache/labeling/round1
 uv run python -m policylens.labels.batches status --tree <tree.json> --labels data/gold/dev.jsonl
 ```
 
@@ -27,6 +27,7 @@ uv run python -m policylens.labels.batches status --tree <tree.json> --labels da
 
 ## Export
 
+- **Each person exports their own sheets** on their own machine, with `--annotator <their handle>`. The export reads only committed files (the dev cases, the plan and the frozen tree), and it is deterministic: Track C's `--annotator teja` export matched Track B's byte for byte on Nov 1. So no case text is sent between people.
 - **One folder per annotator** with their shared and single cases, written by `labels/sheets.py`, so they are blind exactly as that tool is.
 - **When.** After tree v1 is frozen, with `--tree data/criteria/criteria_tree.v1.json`, because labels name the tree's leaves. A test export with tree v0 on Oct 31 wrote 40 cases per annotator, and was deleted.
 - **Default output** goes under `.cache/labeling/`, which is git-ignored. Sheets are working files; the labels that come back are what get committed.
@@ -42,6 +43,7 @@ uv run python -m policylens.labels.batches status --tree <tree.json> --labels da
 On fixture cases and generation records in `tmp_path`:
 - the 30 shared cases come first in slot order, with a spare in its slot's place;
 - the singles are dealt 10/10/10;
+- `--annotator` exports only that person's folder, and an unknown handle is refused;
 - an unblinded annotator gets dev-test singles only, still 10 each, and the shared set is unchanged;
 - an unknown unblinded handle, or one that leaves too few blind annotators, is refused;
 - too few cases, bad handles and an existing plan are each refused;

@@ -90,22 +90,34 @@ def hash_files(paths: Sequence[Path], root: Path = config.REPO_ROOT) -> dict[str
             for p in paths}  # fmt: skip
 
 
+def holdout_files(hold: Path | None = None, silver: Path = config.SILVER_HOLDOUT) -> list[Path]:
+    """What `hash-holdout` covers: the holdout cases and generation records, and what is derived
+    from them, its manifests and silver labels. Paths come from config (D-008)."""
+    hold = hold or holdout_path().parent
+    return [hold / "holdout.jsonl", hold / "generation.jsonl", hold / "manifests.jsonl", silver]
+
+
+def write_holdout_hashes(files: Sequence[Path], out: Path = HOLDOUT_HASHES,
+                         root: Path = config.REPO_ROOT) -> dict[str, str]:  # fmt: skip
+    if missing := [p.name for p in files if not p.exists()]:
+        raise SystemExit(f"no {missing} yet: rebuild the holdout and write its silver labels "
+                         f"first")  # fmt: skip
+    hashes = hash_files(files, root)
+    out.write_text(json.dumps({"files": hashes}, indent=2, sort_keys=True) + "\n",
+                   encoding="utf-8", newline="\n")  # fmt: skip
+    return hashes
+
+
 def main() -> None:
-    """`hash-holdout`: write the holdout files' SHA-256 for the commit that precedes the freeze
-    (D-031). It reads the holdout, so a person runs it in their own terminal."""
+    """`hash-holdout`: write the SHA-256 of the holdout files and the silver labels and
+    manifests derived from them, for the commit that precedes the freeze (D-031). It reads the
+    holdout, so a person runs it in their own terminal."""
     ap = argparse.ArgumentParser(description="Case files: hash the holdout (D-031)")
     ap.add_argument("cmd", choices=["hash-holdout"])
     ap.parse_args()
     if os.environ.get("CLAUDECODE"):
         raise SystemExit("this reads the holdout: run it in your own terminal (D-031)")
-    hold = holdout_path().parent
-    files = [holdout_path(), hold / "generation.jsonl"]
-    missing = [p.name for p in files if not p.exists()]
-    if missing:
-        raise SystemExit(f"no {missing} yet: generate the holdout first")
-    hashes = hash_files(files)
-    HOLDOUT_HASHES.write_text(json.dumps({"files": hashes}, indent=2, sort_keys=True) + "\n",
-                              encoding="utf-8", newline="\n")  # fmt: skip
+    hashes = write_holdout_hashes(holdout_files())
     print(f"wrote {HOLDOUT_HASHES.relative_to(config.REPO_ROOT)} ({len(hashes)} files)")
 
 

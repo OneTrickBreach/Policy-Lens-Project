@@ -2,6 +2,7 @@
 generation records, and the holdout run's guarded paths (D-031). Holdout paths are only ever
 tmp_path here, or compared, never opened."""
 
+import json
 import re
 from datetime import date
 
@@ -217,6 +218,29 @@ def test_hashes_are_repo_relative_sha256(tmp_path):
     assert case_io.hash_files([f], root=tmp_path) == {
         "x/a.jsonl": "ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356"
     }
+
+
+def test_hash_holdout_covers_the_cases_records_manifests_and_silver_labels(tmp_path):
+    hold, silver = tmp_path / "hold", tmp_path / "gold" / "silver_holdout.jsonl"
+    files = case_io.holdout_files(hold, silver)
+    assert [p.name for p in files] == ["holdout.jsonl", "generation.jsonl", "manifests.jsonl",
+                                       "silver_holdout.jsonl"]  # fmt: skip
+    # the real paths come from config, never retyped
+    assert case_io.holdout_files()[0] == case_io.holdout_path()
+    assert case_io.holdout_files()[-1] == config.SILVER_HOLDOUT
+    out = tmp_path / "hashes.json"
+    hold.mkdir()
+    for p in files[:3]:
+        p.write_text("{}\n")
+    with pytest.raises(SystemExit, match="silver_holdout.jsonl"):  # silver not written yet
+        case_io.write_holdout_hashes(files, out, root=tmp_path)
+    assert not out.exists()
+    silver.parent.mkdir()
+    silver.write_text("{}\n")
+    hashes = case_io.write_holdout_hashes(files, out, root=tmp_path)
+    assert sorted(hashes) == ["gold/silver_holdout.jsonl", "hold/generation.jsonl",
+                              "hold/holdout.jsonl", "hold/manifests.jsonl"]  # fmt: skip
+    assert json.loads(out.read_text()) == {"files": hashes}
 
 
 def test_hashing_the_holdout_refuses_inside_claude_code(monkeypatch):

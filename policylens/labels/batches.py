@@ -2,7 +2,7 @@
 toward 60 (B7.3; docs/specs/labels-batches.md).
 
     uv run python -m policylens.labels.batches plan --annotators <h1> <h2> <h3> [--unblinded <h>]
-    uv run python -m policylens.labels.batches export --tree <tree.json>
+    uv run python -m policylens.labels.batches export --tree <tree.json> [--annotator <h>]
     uv run python -m policylens.labels.batches status --tree <tree.json>
 
 Labels come from people (D-007, D-020): nothing here shows, suggests or checks a label.
@@ -156,6 +156,8 @@ def main() -> None:
     e = sub.add_parser("export")
     e.add_argument("--tree", type=Path, required=True)
     e.add_argument("--out", type=Path, default=EXPORT_DIR / "round1")
+    e.add_argument("--annotator", help="export only this annotator's cases (each person runs "
+                   "the export on their own machine)")  # fmt: skip
     s = sub.add_parser("status")
     s.add_argument("--tree", type=Path, required=True)
     s.add_argument("--labels", type=Path, default=config.GOLD_DEV)
@@ -171,7 +173,9 @@ def main() -> None:
         if a.cmd == "export":
             _, cases = _dev_inputs()
             by_id = {c.case_id: c for c in cases}
-            for h in plan["annotators"]:
+            if a.annotator and a.annotator not in plan["annotators"]:
+                raise BatchError(f"{a.annotator} is not an annotator in the plan")
+            for h in [a.annotator] if a.annotator else plan["annotators"]:
                 paths = sheets.export([by_id[c] for c in assigned(plan, h)], tree, a.out / h)
                 print(f"{h}: {len(paths) // 2} cases in {a.out / h}")
         else:

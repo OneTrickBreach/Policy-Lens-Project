@@ -8,6 +8,7 @@ from pathlib import Path
 import pytest
 
 from policylens import decide
+from policylens.criteria import tree as criteria_tree
 from policylens.eval import runner
 from policylens.eval.runner import Inputs
 from policylens.schemas import CriteriaTree
@@ -323,6 +324,19 @@ def test_v0_predates_the_freeze_and_needs_no_record(files, tmp_path):
                      out_root=tmp_path, commit="abc1234", now=NOW)  # fmt: skip
     config = read(out, "config.json")
     assert config["tree_frozen_on"] is None and len(config["tree_sha256"]) == 64
+
+
+def test_every_tree_track_a_froze_passes_the_runners_check():
+    # The committed files, not a fixture: Track A's freeze (D-035) and this runner agree.
+    frozen = json.loads(runner.FROZEN.read_text(encoding="utf-8"))
+    assert "v1" in frozen
+    for version, entry in frozen.items():
+        _, tree_path, flags_path = criteria_tree.paths(version)
+        tree = criteria_tree.load_tree(tree_path)
+        flags = runner.red_flags_from_file(flags_path, tree_path)
+        decide.check_red_flags(tree, flags)
+        assert runner.check_frozen(tree, flags, runner.FROZEN) == entry
+        assert entry["policy_document_id"] == tree.policy_document_id
 
 
 def test_the_command_line_takes_the_adversarial_pool_and_unblinded(files, tmp_path, capsys):

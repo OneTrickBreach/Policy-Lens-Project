@@ -197,9 +197,12 @@ def decide_all(
             {
                 "case_id": r.decision.case_id,
                 "samples_failed": [s.failed for s in r.samples if s.failed],
+                "samples_retried": [s.retried for s in r.samples if s.retried],
                 "problems": [p for s in r.samples for p in s.problems],
                 "dropped_for": sorted({c for s in r.samples for c in s.dropped}),
                 "unattributed": sum(s.unattributed for s in r.samples),
+                "passages_read": [x for s in r.samples for x in s.resolved],
+                "read_as_nothing": [x for s in r.samples for x in s.nothing],
                 "candidates_per_sample": [len(s.candidates) for s in r.samples],
                 "rejected_by_stage_1": r.rejected,
                 "sample_statuses": r.sample_statuses,
@@ -222,9 +225,12 @@ def decide_all(
             {
                 "case_id": r.decision.case_id,
                 "failed": r.extraction.failed,
+                "retried": r.extraction.retried,
                 "problems": r.extraction.problems,
                 "dropped_for": sorted(r.extraction.dropped),
                 "unattributed": r.extraction.unattributed,
+                "passages_read": r.extraction.resolved,
+                "read_as_nothing": r.extraction.nothing,
                 "candidates": len(r.extraction.candidates),
                 "rejected_by_stage_1": r.rejected,
                 "model": r.extraction.model,
@@ -353,6 +359,10 @@ def run(
         "system": system,
         "extraction_failures": sum(
             1 if t.get("failed") else len(t.get("samples_failed", [])) for t in trace
+        ),
+        # Calls sent again once after an unreadable or truncated answer (extract/spans.py).
+        "extraction_retries": sum(
+            1 if t.get("retried") else len(t.get("samples_retried", [])) for t in trace
         ),
         "pools": {
             pool: score(

@@ -1,0 +1,159 @@
+{
+  "system": "b1",
+  "extraction_failures": 9,
+  "pools": {
+    "silver": {
+      "cases": 40,
+      "gold_outcomes": {
+        "AUTO_APPROVE": 14,
+        "ESCALATE": 12,
+        "INSUFFICIENT_DOCUMENTATION": 14
+      },
+      "system_outcomes": {
+        "AUTO_APPROVE": 5,
+        "ESCALATE": 28,
+        "INSUFFICIENT_DOCUMENTATION": 7
+      },
+      "coverage": {
+        "successes": 5,
+        "n": 40,
+        "point": 0.125,
+        "low": 0.054595002509454024,
+        "high": 0.2611211983885109,
+        "confidence": 0.95
+      },
+      "false_approval_rate": {
+        "successes": 2,
+        "n": 5,
+        "point": 0.4,
+        "low": 0.11762077423264794,
+        "high": 0.769275718723987,
+        "confidence": 0.95
+      },
+      "decision_accuracy": {
+        "AUTO_APPROVE": {
+          "successes": 3,
+          "n": 14,
+          "point": 0.21428571428571427,
+          "low": 0.07571386712693182,
+          "high": 0.47589230586600284,
+          "confidence": 0.95
+        },
+        "ESCALATE": {
+          "successes": 8,
+          "n": 12,
+          "point": 0.6666666666666666,
+          "low": 0.39062208887279953,
+          "high": 0.8618799089087867,
+          "confidence": 0.95
+        },
+        "INSUFFICIENT_DOCUMENTATION": {
+          "successes": 1,
+          "n": 14,
+          "point": 0.07142857142857142,
+          "low": 0.012722215247890911,
+          "high": 0.31468704424151117,
+          "confidence": 0.95
+        },
+        "overall": {
+          "successes": 12,
+          "n": 40,
+          "point": 0.3,
+          "low": 0.1807484522974653,
+          "high": 0.45430018818144935,
+          "confidence": 0.95
+        }
+      },
+      "evidence_recall": {
+        "C10.treatment_change": {
+          "successes": 8,
+          "n": 39,
+          "point": 0.20512820512820512,
+          "low": 0.10779718230710389,
+          "high": 0.3553396801358229,
+          "confidence": 0.95
+        },
+        "C12.first_lumbar_mri": {
+          "successes": 16,
+          "n": 37,
+          "point": 0.43243243243243246,
+          "low": 0.28671719277157315,
+          "high": 0.5908581890983191,
+          "confidence": 0.95
+        },
+        "C15.aggressive_treatment": {
+          "successes": 11,
+          "n": 63,
+          "point": 0.1746031746031746,
+          "low": 0.1003939657946789,
+          "high": 0.28621427520758963,
+          "confidence": 0.95
+        },
+        "C2.conservative_mgmt": {
+          "successes": 25,
+          "n": 79,
+          "point": 0.31645569620253167,
+          "low": 0.22445285966871514,
+          "high": 0.4254808762548768,
+          "confidence": 0.95
+        },
+        "C4.rf_trauma": {
+          "successes": 0,
+          "n": 19,
+          "point": 0.0,
+          "low": 0.0,
+          "high": 0.16817922405261618,
+          "confidence": 0.95
+        },
+        "C5.rf_cancer_infection": {
+          "successes": 11,
+          "n": 45,
+          "point": 0.24444444444444444,
+          "low": 0.14235479433771725,
+          "high": 0.38673380057020346,
+          "confidence": 0.95
+        },
+        "C6.rf_neurologic": {
+          "successes": 12,
+          "n": 72,
+          "point": 0.16666666666666666,
+          "low": 0.09799371242561687,
+          "high": 0.26910706930535494,
+          "confidence": 0.95
+        },
+        "C8.signed_order": {
+          "successes": 24,
+          "n": 80,
+          "point": 0.3,
+          "low": 0.21064571260081347,
+          "high": 0.40768153921339745,
+          "confidence": 0.95
+        },
+        "C9.findings_documented": {
+          "successes": 18,
+          "n": 36,
+          "point": 0.5,
+          "low": 0.34474325409626827,
+          "high": 0.6552567459037317,
+          "confidence": 0.95
+        },
+        "overall": {
+          "successes": 125,
+          "n": 470,
+          "point": 0.26595744680851063,
+          "low": 0.2280265548307458,
+          "high": 0.3076831305405167,
+          "confidence": 0.95
+        }
+      },
+      "span_validity": {
+        "successes": 224,
+        "n": 224,
+        "point": 1.0,
+        "low": 0.9831397725393022,
+        "high": 1.0,
+        "confidence": 0.95
+      }
+    }
+  }
+}

@@ -11,8 +11,10 @@ from policylens import decide
 from policylens.criteria import tree as criteria_tree
 from policylens.eval import runner
 from policylens.eval.runner import Inputs
+from policylens.extract import spans
 from policylens.schemas import CriteriaTree
 from tests.baselines.test_b1 import GoldModel
+from tests.extract.test_spans import Reply
 from tests.fixtures import pipeline as fx
 
 NOW = datetime(2026, 10, 28, 23, 0, tzinfo=UTC)
@@ -87,6 +89,24 @@ def test_b1_with_a_perfect_extractor_scores_perfectly(files, tmp_path):
     trace = read(out, "trace.jsonl")
     assert len(trace) == 7 and not any(t["failed"] for t in trace)
     assert read(out, "metrics.json")["extraction_failures"] == 0
+
+
+class UnreadableFirst(PerCase):
+    """PerCase, but each request's first draw (no retry seed) is an unreadable answer."""
+
+    def generate(self, messages, **kwargs):
+        if (kwargs.get("seed") or 0) < spans.RETRY_SEED:
+            return Reply('{"evidence": [')
+        return super().generate(messages, **kwargs)
+
+
+def test_an_unreadable_answer_sent_again_is_counted_in_the_trace_and_metrics(files, tmp_path):
+    out = runner.run("b1", inputs(files), name="b1", out_root=tmp_path, client=UnreadableFirst(),
+                     commit="abc1234", now=NOW)  # fmt: skip
+    trace, result = read(out, "trace.jsonl"), read(out, "metrics.json")
+    assert all(t["retried"].startswith("unparseable") and not t["failed"] for t in trace)
+    assert (result["extraction_retries"], result["extraction_failures"]) == (7, 0)
+    assert result["pools"]["gold"]["decision_accuracy"]["overall"]["point"] == 1.0
 
 
 SILVER = {"fx-05-silent", "fx-06-copy-forward"}

@@ -32,6 +32,7 @@ Every non-obvious choice gets a short record: context, decision, alternatives, c
 | [D-036](D-036-banked-red-flag-field-on-the-order.md) | The order carries a red-flag field again, banked and varied like its other lines | Accepted |
 | [D-037](D-037-code-written-record-extras.md) | Code adds a weakness exam result and an onset citation to the record after the notes; a coded weakness alone is a doubtful red flag in silver | Accepted |
 | [D-038](D-038-pin-check-guards-the-policy-text.md) | The pin check passes when only the page around the policy changes; a changed policy text still fails | Accepted |
+| [D-039](D-039-reranker-orders-fusions-passages.md) | The pipeline's reranker orders fusion's top passages instead of choosing them (C8.4) | Accepted |
 
 ## Adding a record
 

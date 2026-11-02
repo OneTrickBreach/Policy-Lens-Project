@@ -45,9 +45,16 @@ dense = DenseIndex(case, SentenceTransformerEmbedder(), chunks=chunks).search(cr
 | `bm25` | BM25 top k, as B1 does |
 | `dense` | BGE-M3 top k |
 | `hybrid` | reciprocal rank fusion (RRF) of BM25 and dense, top k |
-| `hybrid_rerank` | RRF's top 20, reranked by bge-reranker-v2-m3, top k. This is what PolicyLens uses |
+| `hybrid_rerank` | RRF's top 20, reranked by bge-reranker-v2-m3, top k |
+| `hybrid_reordered` | RRF's top k, in bge-reranker-v2-m3's order. This is what PolicyLens uses (D-039): fusion chooses the passages, the reranker orders them |
 
 - **RRF.** A chunk scores Σ 1/(60 + rank) over the rankings it appears in. That needs no calibration between BM25 scores and cosine similarities.
 - **The reranker orders, never thresholds.** It returns raw logits, used only to sort. The C5.5 smoke test showed its sigmoid scores are near zero even for true supports, while its order is right.
 - **Agreement** is the Jaccard overlap of the BM25-only and dense-only top k. Two empty results agree, at 1.0. It is the `retrieval_agreement` input to structural confidence (§5).
 - **The C8.4 ablation** compares the four modes on gold-span recall@k: `scripts/retrieval_ablation.py`.
+  - **First run** (Nov 1, `evals/results/2026-11-01-retrieval-ablation-v1-silver-train-validation`): silver spans on 160 train and validation cases, tree v1.
+  - Recall@5: `bm25` 0.86, `dense` 0.79, `hybrid` 0.86, `hybrid_rerank` 0.72. The reranker loses recall on the red flags and C15 (`docs/status/C7.3-baseline-gate.md`).
+  - Recall@7 (`…-k7`): `bm25` 0.91, `dense` 0.84, `hybrid` 0.91, `hybrid_rerank` 0.80. Only C2 gains from the reranker.
+  - **So the reranker now only orders** (`hybrid_reordered`, D-039, accepted Nov 2). The contract's specification names the reranker, so taking it out would need an amendment.
+  - **Cut against order** (Nov 2, `…-ordered` and `…-ordered-k7`, all five modes): `hybrid_reordered` gets 0.86 at 5 and 0.91 at 7, `hybrid`'s recall on every criterion. The per-criterion table is in `docs/status/C7.3-baseline-gate.md`.
+  - **On the pipeline** it lifted silver spans recalled on the 40 silver validation cases from 0.40 to 0.49 (`evals/results/2026-11-02-pipeline-v1-validation-silver-reordered`).

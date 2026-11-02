@@ -56,6 +56,25 @@ No AI and no retrieval. For each leaf, a **rule**:
 - **Blindness.** This section names no case content on purpose. The shared gold cases are validation cases, and annotators must not learn what was planted there before they label (`docs/labeling-guide.md`, section 2).
 - **On validation** B0 v0 agrees with that silver on 79 of 80 outcomes, and makes no approval silver disagrees with. That number is a tuning-set number, so it's optimistic. Dev-test changes the note phrasings and near-miss templates, but not the rendered record and order lines (`docs/difficulty-taxonomy.md`, "Partitions"), so expect much of it to carry over.
 
+**Rules v1** (`policylens/baselines/rules/b0_rules.v1.json`, tree v1, Nov 1).
+- **Tuned on the 40 silver validation cases only:** never on train, dev-test or the holdout, and never on the gold-pool validation cases. It was checked against Track B's silver labels (`track-b` 377189a).
+- **Starting point:** v0's rules, with these changes:
+
+| Leaf | Change from v0 |
+|---|---|
+| C4, C5, C6 | A denial now refutes (rubric v1: a screen refutes the red flags it covers, whole or in part), so `on_negation` is back to its default. The whole-screen refutation also reads the train and validation wordings of the screen line ("…: negative", "serious spinal pathology"). C6 adds a strength line that is worse than at the previous visit (a progressive deficit), and refutes on an intact, symmetric or normal strength, sensation and reflex exam |
+| C8 | The order's signature line in its train and validation wordings |
+| C10 | The order's question line in its other wordings, and "MRI requested to …" |
+| C12 | v0's refutation "prior lumbar MRI" also matched "Prior lumbar MRI: none", 13 times; it now skips a "none". The support reads the "none" lines in their other wordings |
+| C15 | Also supported by any C4–C6 support: a documented red flag means the MRI isn't for uncomplicated disc disease (silver's `presumed_purpose`). A denied red flag says nothing about C15 (`on_negation` `ignore`, `negation_window` 30); its refutations stay explicit |
+
+- **On those 40 cases** B0 v1 agrees with silver on 34 of 40 outcomes, with 12 approvals and none that silver disagrees with. All 6 disagreements escalate where silver reads `INSUFFICIENT_DOCUMENTATION` (4) or `AUTO_APPROVE` (2). This is a tuning-set number, and optimistic.
+- **Where B0 and silver still read a line differently.** These are left to Track A's review rather than tuned away:
+  - **A too-short course** (C2, 3 leaves): B0 reads `NOT_MET` by its duration rule; silver reads `NOT_DOCUMENTED`.
+  - **A review-of-systems denial** such as "No fever" (C5, 3 leaves): B0 refutes; silver reads `NOT_DOCUMENTED`.
+  - **A present red flag beside a screen denying other items** (C5, 2 leaves): `decide.leaf_status` reads support plus refutation as `NEEDS_JUDGMENT`, so the case escalates. Silver applies rubric v1's screen exception and reads `MET`. Whether the tree walk should apply that exception is C10.1's.
+  - **A past, resolved fever reads as current** (C5, C15): one of the errors listed below.
+
 **What B0 is expected to get wrong.** This is the point of a floor:
 - "PT for 6 weeks, stopped after one session" is `MET`;
 - a duration in a neighbouring clause joined by a comma can still be read as the PT's;
@@ -84,13 +103,23 @@ No AI and no retrieval. For each leaf, a **rule**:
 - **Extraction.** One call per case covers every criterion (`extract/spans.py`):
   - The model sees the criteria and the retrieved chunks, numbered P1, P2, ….
   - It answers with JSON items of criterion, passage, verbatim quote and stance, and nothing else. It is never asked how sure it is (D-005).
-  - Model: the free Nemotron 3.5 Lightning (role `extraction_fast`), with prompt version `extract-v1`, `max_tokens` 8192 and a thinking budget of 3,000 tokens. Without the budget, 2 of the 7 fixture cases ran out of tokens.
+  - Model: the free Nemotron 3.5 Lightning (role `extraction_fast`), with prompt version `extract-v2`, `max_tokens` 8192 and a thinking budget of 3,000 tokens. Without the budget, 2 of the 7 fixture cases ran out of tokens.
 - **Parsing.** `<think>` blocks and code fences are tolerated. A short criterion ID ("C2" for "C2.conservative_mgmt") is read as its leaf when it names exactly one. An item for an unknown criterion or passage, with an empty quote or with another stance is dropped, with a reason in the trace. A quote is placed inside the passage it came from; if it isn't there, stage 1 searches the whole document.
+- **A passage field that isn't one ID** (C8.2, Nov 1). `extract-v1`'s answer shape read `"passage": "<P1, P2, ...>"`, and the model answered with lists such as "P1, P4" or with blanks: 26 dropped items on 5 train cases. `extract-v2` asks for one ID per item, which ended the lists and blanks on the same cases; 10 items then had no passage key at all.
+  - **How the parser reads one.** A list (in a string or as JSON), a blank, or no passage key at all is read only where the quote sits at exactly one place in the chart: among the passages it names, or among all of them when it names none. Overlapping chunks that hold the same place count once.
+  - **Otherwise it is dropped** as an unknown passage, as before: no known ID, the quote at no place, or at two (copy-forward text).
+  - **The trace** lists each read as `passages_read`. Stage 1 still checks every quote.
 - **Verification.** Stage 1 checks every candidate. Accepted spans get B1's own verdict, `baseline:b1-direct-v1` (D-025); there is no stage 2 and no rerank. Rejected ones stay on the result for audit.
 - **Failure.** If the call fails or its answer can't be read, every criterion of the case is `NEEDS_JUDGMENT`, so the case escalates. A failure is never read as silence (D-002). A missing cache entry offline, the daily free limit or a paid-model refusal stops the whole run instead, because it would fail every case alike.
+- **One retry** (C8.2, Nov 1). An answer that can't be read, or that hit the token limit, is sent again once before it counts as a failure. On Nov 1, 34 of 160 calls on 40 validation cases failed.
+  - The retry is the same request at the same temperature, with seed 1000 + the sample index. That makes it a new draw and its own cache entry.
+  - Most unreadable answers (21 of 30) stopped right after a complete item, without the closing `]}`. They are never patched: an answer that stopped early may have lost an item, and a lost item isn't silence.
+  - The trace says why a call was retried (`retried`, or `samples_retried` for the pipeline), and the run's metrics count `extraction_retries` beside `extraction_failures`.
 - **Dropped items aren't silence either.** Some items in an answer are unusable: an unknown passage, an empty quote, a bad stance, or a non-string ID.
   - If such an item names a criterion, that criterion becomes `NEEDS_JUDGMENT`: it might have been the refutation.
   - If it names no known criterion, it could have been a refutation of a criterion that now reads `MET`. So every criterion becomes `NEEDS_JUDGMENT`, and the case escalates and never auto-approves on a lost refutation.
   - Stage-1 rejections are different. An unverifiable quote is no evidence (§5).
+  - **An item that says nothing is silence** (C8.2, Nov 1). Such an item has no quote and no stance (missing, blank or "none") and no keys beyond the four asked for. It is the model's "nothing for this criterion": 59 of 865 items on 40 validation cases. It cites and claims nothing, so it is neither dropped nor evidence, whatever its passage field says. The trace lists each one as `read_as_nothing`.
+  - **An item with a stance but no quote, or with other keys, is still dropped.** It may have been the refutation.
 - **Model.** B1 runs the free fast extraction model (`--extraction-role`, default `extraction_fast`). PolicyLens's extraction model is still undecided (D-017). Once it is chosen, B1 should run the same role, so that B1 versus PolicyLens compares architectures, not models. Until then, any comparison has to say the models differ.
 - **What B1 is expected to get wrong.** It takes the model's word for every verified span. On the fixtures it cited "patient reports completing six weeks of PT" and missed the discharge note saying 2 of 12 visits, so it approved a contradiction. Stage 2 and the three extraction samples (Phase 3) are there to catch that.

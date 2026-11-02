@@ -1,6 +1,6 @@
 """PolicyLens v0 end to end: the Nov 3 Pipeline skeleton (PLAN.md §5, Phase 3).
 
-    hybrid retrieval → 3 extraction samples → stage 1 → stage 2 (NLI) → §5 tree walk
+    hybrid retrieval, reranked → 3 extraction samples → stage 1 → stage 2 (NLI) → §5 tree walk
 
 Per criterion, the evidence is the union of what the samples found: if any sample cites a
 refutation that stage 2 confirms, it counts. Each sample's own status is also computed, to
@@ -127,7 +127,7 @@ class Pipeline:
         *,
         role: str = ROLE,
         samples: int = 3,
-        mode: str = "hybrid_rerank",
+        mode: str = "hybrid_reordered",  # D-039
         client=None,
     ):
         self.retriever, self.nli, self.role = retriever, nli, role

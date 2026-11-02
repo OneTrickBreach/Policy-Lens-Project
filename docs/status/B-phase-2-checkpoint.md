@@ -180,7 +180,7 @@ The sheets are exported once tree v1 is frozen, because labels name tree v1's le
 - **(c) No gap note for a prescribed judgment:** the import doesn't ask for a "rubric missing" note on a contradiction, or on C4 and C6.
 - **(d) The audit export requires a matching, complete seal** (`--checker`, `--seal-hash`).
 
-**The silver audit sample** was drawn on Nov 2 (`data/splits/silver_audit.v1.json`): 80 silver train cases, with 54 checks for deva and 53 each for teja and ishan. Deva's folder is exported after her seal. Teja and Ishan export theirs after they seal.
+**The silver audit sample** was drawn on Nov 2 (`data/splits/silver_audit.v1.json`): 80 silver train cases, with 54 checks for deva and 53 each for teja and ishan. Deva's folder is exported after her seal. Teja and Ishan export theirs after they seal. Verdicts come back sealed, as gold labels do: seal, post the hash, collect (`docs/specs/silver-audit.md`, "Handing verdicts in").
 
 **Track A's review, part 2** (silver rules and the concept map against rubric v1) comes after Track A seals, and may change silver labels. Until it merges, before the Nov 10 freeze, silver-scored numbers are provisional.
 

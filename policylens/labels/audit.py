@@ -11,7 +11,8 @@ The any-error case rate is reported beside them.
 
     uv run python -m policylens.labels.audit sample --checkers <h1> <h2> <h3> [--partitions ...]
     uv run python -m policylens.labels.audit export --tree <tree.json>
-    uv run python -m policylens.labels.audit import --checker <h> --tree <tree.json> <sheet.csv>...
+    uv run python -m policylens.labels.audit seal --checker <h> --tree <tree.json>
+    uv run python -m policylens.labels.audit collect --tree <tree.json> --expect <h>=<sha256> ...
     uv run python -m policylens.labels.audit settle --tree <tree.json>
     uv run python -m policylens.labels.audit import-settled --tree <tree.json> <settle.csv>
     uv run python -m policylens.labels.audit report --tree <tree.json>
@@ -48,6 +49,8 @@ AUDIT_DIR = config.DATA_DIR / "audit"
 VERDICTS = AUDIT_DIR / "silver_audit.jsonl"
 SETTLED = AUDIT_DIR / "silver_audit_settled.jsonl"
 EXPORT_DIR = config.CACHE_DIR / "audit"
+SEALED_DIR = EXPORT_DIR / "sealed"  # git-ignored, like the sheets
+SHARED_DIR = AUDIT_DIR / "verdicts"  # each checker's sealed file, committed once all are posted
 PARTITIONS = ("train", "validation", "dev-test")
 SAMPLE = 80  # 20% of all ~400 silver; 73 is the least that can bound 0 errors within 5%
 SAMPLE_FROM = ("train",)
@@ -301,6 +304,88 @@ def _read(path: Path) -> list[dict]:
     return [json.loads(x) for x in path.read_text(encoding="utf-8").splitlines() if x]
 
 
+# --- sealing and collecting verdicts -----------------------------------------------------------
+# The two checkers of a case judge it independently, so nobody sees another's verdicts before
+# all three are in: each seals their sheets and posts only the file's hash; the files are
+# shared once all three hashes are posted, and collect refuses a file whose hash differs.
+
+
+def seal(plan: Mapping, checker: str, sheet_dir: Path, labels: Sequence[GoldLabel],
+         tree: CriteriaTree, on: date | None = None) -> list[dict]:  # fmt: skip
+    """Every started audit sheet of one checker, imported with import_sheet's checks. A sheet
+    with no verdict filled in is not started and is skipped; any problem refuses, naming the
+    sheet."""
+    if checker not in plan["checkers"]:
+        raise AuditError([f"{checker} is not a checker in the plan"])
+    rows, problems = [], []
+    for cid in assigned(plan, checker):
+        path = sheet_dir / f"{cid}.audit.csv"
+        if not path.exists():
+            continue
+        text = path.read_text(encoding=sheets.SHEET_ENCODING)
+        reader = csv.DictReader(io.StringIO(text.removeprefix("\ufeff")))
+        if not any((r.get("verdict") or "").strip() for r in reader):
+            continue
+        try:
+            rows += import_sheet(text, plan, checker, labels, tree, on)
+        except AuditError as e:
+            problems += [f"{path.name}: {x}" for x in e.problems]
+    if problems:
+        raise AuditError(problems)
+    return rows
+
+
+def sealed_text(rows: Sequence[Mapping]) -> str:
+    """One verdict per line, sorted, so the same verdicts always give the same bytes and hash."""
+    ordered = sorted(rows, key=lambda r: (r["case_id"], r["criterion_id"]))
+    return "".join(json.dumps(r, sort_keys=True) + "\n" for r in ordered)
+
+
+def sha256(text: str) -> str:
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
+def complete(plan: Mapping, checker: str, rows: Sequence[Mapping], tree: CriteriaTree) -> int:
+    """How many of the checker's audit cases have a verdict on every leaf."""
+    leaves = {lf.id for lf in tree.leaves()}
+    done: dict[str, set[str]] = defaultdict(set)
+    for r in rows:
+        if r["checker"] == checker:
+            done[r["case_id"]].add(r["criterion_id"])
+    return sum(leaves <= done[c] for c in assigned(plan, checker))
+
+
+def collect(plan: Mapping, texts: Mapping[str, str], tree: CriteriaTree,
+            expect: Mapping[str, str]) -> list[dict]:  # fmt: skip
+    """The three sealed files ({file name: text}) checked: each holds one plan checker's
+    verdicts only, its hash is the one they posted, all three are there, and each covers every
+    leaf of every one of that checker's cases. Then their verdicts, for merging."""
+    problems, rows, seen = [], [], {}
+    for name, text in sorted(texts.items()):
+        mine = [json.loads(x) for x in text.splitlines() if x]
+        who = {r.get("checker") for r in mine}
+        if len(who) != 1 or not who <= set(plan["checkers"]):
+            problems.append(f"{name}: holds verdicts of {sorted(map(str, who))}, not one checker")
+            continue
+        (h,) = who
+        if h in seen:
+            problems.append(f"{name}: a second file for {h} ({seen[h]})")
+            continue
+        seen[h] = name
+        if h not in expect:
+            problems.append(f"{name}: no posted hash for {h}; pass --expect {h}=<sha256>")
+        elif expect[h] != sha256(text):
+            problems.append(f"{name}: its hash isn't the one {h} posted")
+        if (n := complete(plan, h, mine, tree)) < len(assigned(plan, h)):
+            problems.append(f"{name}: {h} has finished {n} of {len(assigned(plan, h))} cases")
+        rows += mine
+    if missing := sorted(set(plan["checkers"]) - set(seen)):
+        problems.append(f"no sealed verdicts from {missing}")
+    if problems:
+        raise AuditError(problems)
+    return rows
+
+
 # --- settle and report ---------------------------------------------------------------------
 
 
@@ -512,7 +597,7 @@ def main(argv: list[str] | None = None) -> None:
     )
     p.add_argument("--n", type=int, default=SAMPLE)
     p.add_argument("--replace", action="store_true")
-    for name in ("export", "import", "settle", "import-settled", "report"):
+    for name in ("export", "seal", "collect", "settle", "import-settled", "report"):
         s = sub.add_parser(name)
         s.add_argument("--tree", type=Path, required=True)
         if name == "export":
@@ -523,9 +608,20 @@ def main(argv: list[str] | None = None) -> None:
                 required=True,
                 help="the hash you posted when you sealed your gold labels",
             )
-        if name == "import":
+        if name == "seal":
             s.add_argument("--checker", required=True)
-        if name in ("import", "import-settled"):
+            s.add_argument("--sheets", type=Path, help="default: .cache/audit/round1/<checker>")
+        if name == "collect":
+            s.add_argument(
+                "--expect", nargs="+", required=True, help="<handle>=<sha256>, as posted"
+            )
+            s.add_argument(
+                "--verdicts",
+                type=Path,
+                nargs="+",
+                help="default: data/audit/verdicts/<handle>.jsonl for each checker",
+            )
+        if name == "import-settled":
             s.add_argument("sheets", type=Path, nargs="+")
         if name == "settle":
             s.add_argument("--out", type=Path, default=EXPORT_DIR / "settle.csv")
@@ -553,16 +649,24 @@ def main(argv: list[str] | None = None) -> None:
             cases = [c for cs in _dev_silver_cases().values() for c in cs]
             for h, n in export(plan, cases, labels, tree, a.out, only=[a.checker]).items():
                 print(f"{h}: {n} cases in {a.out / h}")
-        elif a.cmd == "import":
-            rows = [
-                r
-                for s in a.sheets
-                for r in import_sheet(
-                    s.read_text(encoding=sheets.SHEET_ENCODING), plan, a.checker, labels, tree
-                )
-            ]
+        elif a.cmd == "seal":
+            rows = seal(plan, a.checker, a.sheets or EXPORT_DIR / "round1" / a.checker, labels,
+                        tree)  # fmt: skip
+            text = sealed_text(rows)
+            out = SEALED_DIR / f"{a.checker}.jsonl"
+            out.parent.mkdir(parents=True, exist_ok=True)
+            out.write_text(text, encoding="utf-8", newline="\n")
+            n, total = complete(plan, a.checker, rows, tree), len(assigned(plan, a.checker))
+            print(f"{a.checker}: {n} of {total} audit cases finished, in {out}")
+            print(f"sha256 {sha256(text)}")
+            print("Post only this hash. Share the file once all three hashes are posted.")
+        elif a.cmd == "collect":
+            expect = dict(x.split("=", 1) for x in a.expect)
+            paths = a.verdicts or [SHARED_DIR / f"{h}.jsonl" for h in plan["checkers"]]
+            texts = {p_.name: p_.read_text(encoding="utf-8") for p_ in paths}
+            rows = collect(plan, texts, tree, expect)
             print(f"{merge(VERDICTS, rows, ('case_id', 'criterion_id', 'checker'))}: "
-                  f"{len(rows)} verdicts")  # fmt: skip
+                  f"{len(rows)} verdicts from {len(texts)} sealed files; hashes match")  # fmt: skip
         elif a.cmd == "settle":
             a.out.parent.mkdir(parents=True, exist_ok=True)
             a.out.write_text(settle_sheet(plan, verdicts, labels, tree), encoding="utf-8",

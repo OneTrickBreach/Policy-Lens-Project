@@ -368,3 +368,70 @@ def test_export_can_write_one_checkers_folder_only(tmp_path):
     assert counts == {"tb": 1} and [p.name for p in tmp_path.iterdir()] == ["tb"]
     with pytest.raises(au.AuditError, match="not a checker"):
         au.export(_plan(), _cases(), _silver(), fx.TREE, tmp_path, only=["zz"])
+
+
+# --- sealing and collecting verdicts: the two checkers of a case stay independent --------------
+
+
+def _fill_dir(tmp_path, checker, cids=None, verdict="OK"):
+    """Export the plan's sheets and fill this checker's (all, or `cids`) with one verdict."""
+    au.export(_plan(), _cases(), _silver(), fx.TREE, tmp_path)
+    d = tmp_path / checker
+    for cid in cids if cids is not None else au.assigned(_plan(), checker):
+        p = d / f"{cid}.audit.csv"
+        rows = list(csv.DictReader(io.StringIO(p.read_text())))
+        for r in rows:
+            r["verdict"] = verdict
+            r["note"] = "" if verdict == "OK" else "why"
+        buf = io.StringIO()
+        w = csv.DictWriter(buf, au.COLUMNS, lineterminator="\n")
+        w.writeheader()
+        w.writerows(rows)
+        p.write_text(buf.getvalue())
+    return d
+
+
+def test_seal_imports_started_sheets_only_with_a_stable_hash(tmp_path):
+    first = au.assigned(_plan(), "ta")[:1]
+    d = _fill_dir(tmp_path, "ta", first)
+    rows = au.seal(_plan(), "ta", d, _silver(), fx.TREE, DAY)
+    assert {r["case_id"] for r in rows} == set(first) and {r["checker"] for r in rows} == {"ta"}
+    assert au.complete(_plan(), "ta", rows, fx.TREE) == 1
+    again = au.seal(_plan(), "ta", d, _silver(), fx.TREE, DAY)
+    assert au.sha256(au.sealed_text(again)) == au.sha256(au.sealed_text(rows))
+
+
+def test_seal_refuses_a_bad_sheet_naming_it_and_an_unknown_checker(tmp_path):
+    d = _fill_dir(tmp_path, "ta", verdict="MAYBE")
+    with pytest.raises(au.AuditError, match=r"\.audit\.csv: line 2"):
+        au.seal(_plan(), "ta", d, _silver(), fx.TREE, DAY)
+    with pytest.raises(au.AuditError, match="not a checker"):
+        au.seal(_plan(), "zz", d, _silver(), fx.TREE, DAY)
+
+
+def test_collect_needs_all_three_complete_with_their_posted_hashes(tmp_path):
+    texts = {}
+    for h in CHECKERS:
+        d = _fill_dir(tmp_path / h, h)
+        texts[f"{h}.jsonl"] = au.sealed_text(au.seal(_plan(), h, d, _silver(), fx.TREE, DAY))
+    expect = {h: au.sha256(texts[f"{h}.jsonl"]) for h in CHECKERS}
+    rows = au.collect(_plan(), texts, fx.TREE, expect)
+    assert len(rows) == sum(len(au.assigned(_plan(), h)) for h in CHECKERS) * 3
+    with pytest.raises(au.AuditError, match="isn't the one tb posted"):
+        au.collect(_plan(), texts, fx.TREE, {**expect, "tb": "0" * 64})
+    with pytest.raises(au.AuditError, match=r"no sealed verdicts from \['tc'\]"):
+        au.collect(_plan(), {k: v for k, v in texts.items() if k != "tc.jsonl"}, fx.TREE, expect)
+    d = _fill_dir(tmp_path / "short", "ta", au.assigned(_plan(), "ta")[:1])
+    short = au.sealed_text(au.seal(_plan(), "ta", d, _silver(), fx.TREE, DAY))
+    with pytest.raises(au.AuditError, match="ta has finished 1 of 2"):
+        au.collect(
+            _plan(), {**texts, "ta.jsonl": short}, fx.TREE, {**expect, "ta": au.sha256(short)}
+        )
+    with pytest.raises(au.AuditError, match="not one checker"):
+        au.collect(_plan(), {**texts, "ta.jsonl": texts["ta.jsonl"] + texts["tb.jsonl"]},
+                   fx.TREE, expect)  # fmt: skip
+
+
+def test_there_is_no_unsealed_import_command():
+    with pytest.raises(SystemExit):
+        au.main(["import", "--tree", "t.json", "--checker", "ta", "x.csv"])

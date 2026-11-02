@@ -5,7 +5,8 @@
 ```bash
 uv run python -m policylens.labels.audit sample --checkers deva teja ishan   # 80 from train
 uv run python -m policylens.labels.audit export --tree data/criteria/criteria_tree.v1.json --checker <you> --seal-hash <your posted hash>
-uv run python -m policylens.labels.audit import --checker <h> --tree <tree> <sheet.csv> ...
+uv run python -m policylens.labels.audit seal --checker <you> --tree <tree>
+uv run python -m policylens.labels.audit collect --tree <tree> --expect deva=<sha> teja=<sha> ishan=<sha>
 uv run python -m policylens.labels.audit settle --tree <tree>
 uv run python -m policylens.labels.audit import-settled --tree <tree> .cache/audit/settle.csv
 uv run python -m policylens.labels.audit report --tree <tree>
@@ -59,7 +60,7 @@ Each leaf gets one verdict:
 | `WRONG_EVIDENCE` | a quote's stance or support is wrong, though the status may stand |
 | `MISSED_EVIDENCE` | the chart has a deciding passage silver doesn't cite, such as text the generator wrote without being asked |
 
-**`import` checks:**
+**Every sealed sheet is checked** (`seal`, through `import_sheet`):
 - the columns;
 - that the checker is in the plan and each case is theirs;
 - that every leaf appears exactly once;
@@ -68,7 +69,47 @@ Each leaf gets one verdict:
 - that every verdict other than `OK` has a note;
 - that silver's status is still the one exported. If silver was rewritten since, export again.
 
-Verdicts go to `data/audit/silver_audit.jsonl` (committed), keyed by case, leaf and checker.
+A sheet with no verdict filled in isn't started and is skipped. Any problem in a started sheet refuses the whole seal, naming the sheet and line, and writes nothing.
+
+## Handing verdicts in: seal, post the hash, collect
+
+The two checkers of a case judge it independently, so nobody sees another's verdicts before all three checkers are in. This is the same hand-in as the gold labels (`docs/specs/labels-batches.md`). There is no command that writes verdicts unsealed.
+
+1. **Seal (each checker, on their own machine).**
+
+   ```bash
+   uv run python -m policylens.labels.audit seal --checker <you> --tree data/criteria/criteria_tree.v1.json
+   ```
+
+   - It reads every started sheet in `.cache/audit/round1/<you>/`, with the checks above.
+   - It writes `.cache/audit/sealed/<you>.jsonl` (git-ignored), sorted, so the same verdicts give the same bytes.
+   - It prints how many of your cases are finished, and the file's SHA-256.
+2. **Post only the hash** in the team chat. Never the file, a sheet or a verdict.
+3. **When all three hashes are posted,** each checker shares their file:
+   - copy it to `data/audit/verdicts/<you>.jsonl`;
+   - push it on a branch of its own, `audit/<you>`, holding only that file.
+4. **Collect (the Track B owner).**
+
+   ```bash
+   uv run python -m policylens.labels.audit collect --tree data/criteria/criteria_tree.v1.json --expect deva=<sha> teja=<sha> ishan=<sha>
+   ```
+
+   - It reads `data/audit/verdicts/<h>.jsonl` for each checker.
+   - **It refuses unless** each file holds one checker's verdicts only, its hash is the one that checker posted, all three are there, and each covers every leaf of every one of that checker's cases.
+   - It then merges the verdicts into `data/audit/silver_audit.jsonl` (committed), keyed by case, leaf and checker.
+5. **Then** `settle`, and `report`.
+
+**For Teja and Ishan**, in the labeling checkout, after sealing their gold labels. This is for Teja; Ishan uses `ishan`:
+
+```bash
+uv run python -m policylens.labels.audit export --tree data/criteria/criteria_tree.v1.json --checker teja --seal-hash <your posted gold hash>
+# ... fill the 53 sheets in .cache/audit/round1/teja/ ...
+uv run python -m policylens.labels.audit seal --checker teja --tree data/criteria/criteria_tree.v1.json
+# post the printed sha256; once all three are posted:
+mkdir -p data/audit/verdicts && cp .cache/audit/sealed/teja.jsonl data/audit/verdicts/teja.jsonl
+git switch -c audit/teja && git add data/audit/verdicts/teja.jsonl
+git commit -m "B8.1 Teja's sealed audit verdicts" && git push origin audit/teja
+```
 
 ## Settling
 
@@ -99,7 +140,10 @@ On fixture cases and `tmp_path` only:
 - the sample is 80 seeded train cases by default, doesn't depend on file order, shares other partitions in proportion, refuses too few cases, and deals the pairs in turn;
 - bad checkers, a holdout partition and an existing plan are each refused;
 - `export` writes each checker's charts and sheets, and refuses a gold case, a holdout case or a missing silver label before writing;
-- `import` accepts a filled sheet and refuses each bad verdict, a stale export, a case that isn't the checker's, and a missing leaf;
+- a sheet's checks: each bad verdict, a stale export, a case that isn't the checker's and a missing leaf are refused;
+- `seal` imports started sheets only, with a stable hash, and refuses a bad sheet (naming it) and an unknown checker;
+- `collect` needs all three files, each one checker's, matching its posted hash and complete;
+- there is no unsealed `import` command;
 - merging is keyed, sorted and idempotent;
 - disputed units are listed and settled, and only disputed units with a note are accepted;
 - **the headline:** 0 of 80 changed outcomes pass (4.6%) and one fails, and errors that change no outcome leave it passing;

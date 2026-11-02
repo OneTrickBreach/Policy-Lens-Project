@@ -25,6 +25,7 @@ Every non-obvious choice gets a short record: context, decision, alternatives, c
 | [D-032](D-032-signoff-and-freeze.md) | A sign-off covers the node as shown; a frozen tree's hash is recorded and checked in CI | Accepted |
 | [D-035](D-035-tree-v1-frozen.md) | Criteria tree v1 is frozen (`tree_sha256` c1bdb2801804…), with its sign-offs and rubric v1 | Accepted |
 | [D-038](D-038-pin-check-guards-the-policy-text.md) | The pin check passes when only the page around the policy changes; a changed policy text still fails | Accepted |
+| [D-039](D-039-reranker-orders-fusions-passages.md) | The pipeline's reranker orders fusion's top passages instead of choosing them (C8.4) | Proposed: the team was asked (a, b or c) on Nov 1 |
 
 ## Adding a record
 

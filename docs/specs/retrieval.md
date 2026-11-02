@@ -45,7 +45,8 @@ dense = DenseIndex(case, SentenceTransformerEmbedder(), chunks=chunks).search(cr
 | `bm25` | BM25 top k, as B1 does |
 | `dense` | BGE-M3 top k |
 | `hybrid` | reciprocal rank fusion (RRF) of BM25 and dense, top k |
-| `hybrid_rerank` | RRF's top 20, reranked by bge-reranker-v2-m3, top k. This is what PolicyLens uses |
+| `hybrid_rerank` | RRF's top 20, reranked by bge-reranker-v2-m3, top k |
+| `hybrid_reordered` | RRF's top k, in bge-reranker-v2-m3's order. This is what PolicyLens uses (D-039): fusion chooses the passages, the reranker orders them |
 
 - **RRF.** A chunk scores Σ 1/(60 + rank) over the rankings it appears in. That needs no calibration between BM25 scores and cosine similarities.
 - **The reranker orders, never thresholds.** It returns raw logits, used only to sort. The C5.5 smoke test showed its sigmoid scores are near zero even for true supports, while its order is right.
@@ -54,4 +55,4 @@ dense = DenseIndex(case, SentenceTransformerEmbedder(), chunks=chunks).search(cr
   - **First run** (Nov 1, `evals/results/2026-11-01-retrieval-ablation-v1-silver-train-validation`): silver spans on 160 train and validation cases, tree v1.
   - Recall@5: `bm25` 0.86, `dense` 0.79, `hybrid` 0.86, `hybrid_rerank` 0.72. The reranker loses recall on the red flags and C15 (`docs/status/C7.3-baseline-gate.md`).
   - Recall@7 (`…-k7`): `bm25` 0.91, `dense` 0.84, `hybrid` 0.91, `hybrid_rerank` 0.80. Only C2 gains from the reranker.
-  - **What the pipeline should do about it waits for the team.** The contract's specification names the reranker; the options are in the status file.
+  - **So the reranker now only orders** (`hybrid_reordered`, D-039, proposed to the team). The contract's specification names the reranker, so taking it out needs an amendment.

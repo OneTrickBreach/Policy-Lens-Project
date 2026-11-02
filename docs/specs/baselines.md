@@ -56,6 +56,25 @@ No AI and no retrieval. For each leaf, a **rule**:
 - **Blindness.** This section names no case content on purpose. The shared gold cases are validation cases, and annotators must not learn what was planted there before they label (`docs/labeling-guide.md`, section 2).
 - **On validation** B0 v0 agrees with that silver on 79 of 80 outcomes, and makes no approval silver disagrees with. That number is a tuning-set number, so it's optimistic. Dev-test changes the note phrasings and near-miss templates, but not the rendered record and order lines (`docs/difficulty-taxonomy.md`, "Partitions"), so expect much of it to carry over.
 
+**Rules v1** (`policylens/baselines/rules/b0_rules.v1.json`, tree v1, Nov 1).
+- **Tuned on the 40 silver validation cases only:** never on train, dev-test or the holdout, and never on the gold-pool validation cases. It was checked against Track B's silver labels (`track-b` 377189a).
+- **Starting point:** v0's rules, with these changes:
+
+| Leaf | Change from v0 |
+|---|---|
+| C4, C5, C6 | A denial now refutes (rubric v1: a screen refutes the red flags it covers, whole or in part), so `on_negation` is back to its default. The whole-screen refutation also reads the train and validation wordings of the screen line ("…: negative", "serious spinal pathology"). C6 adds a strength line that is worse than at the previous visit (a progressive deficit), and refutes on an intact, symmetric or normal strength, sensation and reflex exam |
+| C8 | The order's signature line in its train and validation wordings |
+| C10 | The order's question line in its other wordings, and "MRI requested to …" |
+| C12 | v0's refutation "prior lumbar MRI" also matched "Prior lumbar MRI: none", 13 times; it now skips a "none". The support reads the "none" lines in their other wordings |
+| C15 | Also supported by any C4–C6 support: a documented red flag means the MRI isn't for uncomplicated disc disease (silver's `presumed_purpose`). A denied red flag says nothing about C15 (`on_negation` `ignore`, `negation_window` 30); its refutations stay explicit |
+
+- **On those 40 cases** B0 v1 agrees with silver on 34 of 40 outcomes, with 12 approvals and none that silver disagrees with. All 6 disagreements escalate where silver reads `INSUFFICIENT_DOCUMENTATION` (4) or `AUTO_APPROVE` (2). This is a tuning-set number, and optimistic.
+- **Where B0 and silver still read a line differently.** These are left to Track A's review rather than tuned away:
+  - **A too-short course** (C2, 3 leaves): B0 reads `NOT_MET` by its duration rule; silver reads `NOT_DOCUMENTED`.
+  - **A review-of-systems denial** such as "No fever" (C5, 3 leaves): B0 refutes; silver reads `NOT_DOCUMENTED`.
+  - **A present red flag beside a screen denying other items** (C5, 2 leaves): `decide.leaf_status` reads support plus refutation as `NEEDS_JUDGMENT`, so the case escalates. Silver applies rubric v1's screen exception and reads `MET`. Whether the tree walk should apply that exception is C10.1's.
+  - **A past, resolved fever reads as current** (C5, C15): one of the errors listed below.
+
 **What B0 is expected to get wrong.** This is the point of a floor:
 - "PT for 6 weeks, stopped after one session" is `MET`;
 - a duration in a neighbouring clause joined by a comma can still be read as the PT's;

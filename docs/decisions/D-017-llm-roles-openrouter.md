@@ -44,8 +44,9 @@ Pinned in `policylens/llm/models.py` by C5.6 and checked against OpenRouter's li
 
 The account has the $10 unlock and a $10 credit limit on the key. `/api/v1/key` reports `is_free_tier: false`, and its `rate_limit` field is deprecated. So the limits of 1,000 free requests a day and 20 a minute are OpenRouter's documented ones for an unlocked account; neither was measured. The client refuses a paid ID on a cache miss unless the caller passes `allow_paid=True`.
 
-**Settled since:** the note generator uses the paid Gemma endpoint (D-023): about $1 per full generation pass, not per project. Regenerations add to that, about $2–4 over the project.
+**Settled since:**
+- The note generator uses the paid Gemma endpoint (D-023): about $1 per full generation pass, not per project. Regenerations add to that, about $2–4 over the project.
+- The judge uses the paid Inkling endpoint, for card F2's comparison runs only (D-041). Measured on Nov 2, F2's 2,000 calls come to about $1–2, with a bound of about $7.
 
 **Open (a team decision, not made here):**
-- whether to use the paid Inkling endpoint for the judge (the same model, so the contract is unchanged; under $1, since the judge sees only a sample);
 - whether extraction pays for Nemotron 3 Super, or the contract's specification (Appendix A, F2 names "Nemotron 3 Super") is amended to the free Nemotron 3.5 Super. That change needs a signed amendment (Contract Clause 6) and a new decision record.

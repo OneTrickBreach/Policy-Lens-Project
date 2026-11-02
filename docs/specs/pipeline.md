@@ -49,6 +49,6 @@ v0 sets `confidence` to the weakest of them and applies **no threshold**: rule 5
 
 ## Not yet
 
-- **The Inkling judge** (C8.3's second verifier): it waits for a paid-model decision.
+- **The Inkling judge** (C8.3's second verifier, `verify/judge.py`, D-041): built, but for card F2's comparison only (C11.1), so the pipeline doesn't call it.
 - **The final extraction model** (D-017): until then, B1 and the pipeline both run Lightning, so a comparison between them is architecture only.
 - **Red-flag leaves** come from `--red-flags` until the tree schema can mark them.

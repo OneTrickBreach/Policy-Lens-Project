@@ -16,7 +16,7 @@ So ENTAILED always means "the span does what its stance claims", and the score i
 model's probability of exactly that. v0 takes the most probable label; the operating
 threshold is chosen on dev in C10.2. Stage 2 sees only the claim and the span with its
 sentence, never the retriever's or extractor's reasoning (D-009). Spans that failed stage 1
-stay UNCHECKED. The Inkling judge (judge.py) is deferred until paying for it is decided.
+stay UNCHECKED. The Inkling judge (judge.py, D-041) reads the same pairs, for card F2 only.
 """
 
 from collections.abc import Sequence

@@ -56,3 +56,4 @@ dense = DenseIndex(case, SentenceTransformerEmbedder(), chunks=chunks).search(cr
   - Recall@5: `bm25` 0.86, `dense` 0.79, `hybrid` 0.86, `hybrid_rerank` 0.72. The reranker loses recall on the red flags and C15 (`docs/status/C7.3-baseline-gate.md`).
   - Recall@7 (`…-k7`): `bm25` 0.91, `dense` 0.84, `hybrid` 0.91, `hybrid_rerank` 0.80. Only C2 gains from the reranker.
   - **So the reranker now only orders** (`hybrid_reordered`, D-039, proposed to the team). The contract's specification names the reranker, so taking it out needs an amendment.
+  - **On the pipeline** it lifted silver spans recalled on the 40 silver validation cases from 0.40 to 0.49 (`evals/results/2026-11-02-pipeline-v1-validation-silver-reordered`).

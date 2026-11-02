@@ -29,3 +29,4 @@ The model sees `hybrid`'s passages, so recall@5 is `hybrid`'s 0.86, and the rera
 - **The final report says so:** the reranker orders only, and why.
 - **k stays 5.** k=7 lifts recall to 0.91 but lengthens the prompt, so it gets its own test.
 - **The earlier runs used `hybrid_rerank`:** the pipeline runs before this one, `…-validation-silver` and `…-validation-silver-retry`.
+- **On the pipeline** (`evals/results/2026-11-02-pipeline-v1-validation-silver-reordered`, 40 silver validation cases), silver spans recalled went from 0.40 to 0.49. Outcomes didn't improve, because stage 2 still accepts too few spans (`docs/status/C7.3-baseline-gate.md`).

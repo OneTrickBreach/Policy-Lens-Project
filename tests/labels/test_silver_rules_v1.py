@@ -314,3 +314,96 @@ def test_a_holdout_refusal_names_no_case_leaf_or_status(tmp_path):
     assert "nothing written" in msg and "problems" in msg
     assert not any(x in msg for x in (case.case_id, "T.", "MET", "SUPPORTING", "weight"))
     assert not paths["out"].exists() and not paths["manifests"].exists()
+
+
+def test_the_silver_command_refuses_an_unfrozen_tree(tmp_path, monkeypatch):
+    tree = tmp_path / "tree.json"
+    tree.write_text(fx.TREE.model_copy(update={"tree_version": "v9"}).model_dump_json())
+    monkeypatch.setattr("sys.argv", ["silver", "--tree", str(tree), "--concept-map",
+                                     str(MANIFESTS_DIR / "concept_map.v1.json")])  # fmt: skip
+    with pytest.raises(SystemExit, match="isn't frozen"):
+        silver.main()
+
+
+# --- silver reads every bank's order wording the same way (D-034; Track A's review) ------------
+
+
+FLAG_QUOTE = {
+    "cancer": "History of cancer.",
+    "infection": "Recent bacterial infection.",
+    "weight_loss_night": "Unexplained weight loss.",
+    "neuro_deficit": "Leg weakness.",
+    "cauda_equina": "Cauda equina syndrome.",
+    "trauma_osteoporosis": "Fell at home.",
+}
+
+
+def test_silver_reads_bank_a_and_bank_b_orders_alike():
+    # The train audit sees bank A only, so silver must not depend on which bank wrote the
+    # order: the same case in a tuning and a scored partition gives the same leaf plans
+    # (statuses, roles, items), and together the orders use every unformatted wording.
+    from dataclasses import replace
+    from datetime import date
+
+    from policylens.data.notes import order
+    from tests.data.test_notes import _case as notes_case
+    from tests.data.test_order import _record as order_record
+
+    tree = CriteriaTree.model_validate_json(
+        (REPO_ROOT / "data" / "criteria" / "criteria_tree.v1.json").read_text(encoding="utf-8")
+    )
+    m = json.loads((MANIFESTS_DIR / "concept_map.v1.json").read_text(encoding="utf-8"))
+    leaf_map, templates = silver.load_map(m, tree), silver.load_templates(m)
+    _, base = notes_case()
+    facts = [replace(base, red_flags=[f], prior_mri=None) for f in
+             ("cancer", "infection", "weight_loss_night", "neuro_deficit", "cauda_equina",
+              "trauma_osteoporosis")]  # fmt: skip
+    facts += [replace(base, red_flags=[], treatment=t, radicular=r, prior_mri=p)
+              for t in ("surgery", "injection", "none") for r in (True, False)
+              for p in (None, date(2024, 10, 19))]  # fmt: skip
+    seen = {"A": "", "B": ""}
+    for i in range(60):
+        cid = f"lbp-{i:010x}"
+        for f in facts:
+            for variant in ("signed", "NM-ORD-01", "NM-ORD-02"):
+                rf = "MET" if f.red_flags else "NOT_MET"
+                tx = "MET" if f.treatment != "none" else "NOT_MET"
+                plans = {}
+                for partition in ("validation", "dev-test"):
+                    o = order.build(cid, partition, f, tx_status=tx, variant=variant,
+                                    notes_text="", record_docs=order_record(
+                                        f.prior_mri is not None, cid), rf_status=rf)  # fmt: skip
+                    seen[order.bank(partition)] += o.doc.text
+                    flag = [
+                        {
+                            "concept": "RF",
+                            "item": "P1",
+                            "role": "SUPPORTING",
+                            "injection": "NONE",
+                            "template_id": None,
+                            "document_id": "n",
+                            "start_char": 0,
+                            "end_char": 1,
+                            "quote": FLAG_QUOTE[x],
+                        }
+                        for x in f.red_flags
+                    ]  # what the generator plants for a flag
+                    rec = {"case_id": cid, "planted": [vars(s) for s in o.spans] + flag,
+                           "status": {"RF": rf, "CONS": "MET", "TX": tx, "EXAM": "MET",
+                                      "ORD": "MET" if variant == "signed" else "NOT_MET",
+                                      **o.status},
+                           "facts": {"red_flags": f.red_flags, "care_bucket": "w6_12"}}  # fmt: skip
+                    plans[partition] = {
+                        cid_: (
+                            lp.status,
+                            lp.doubtful,
+                            sorted((p["concept"], p["role"], p["item"]) for p in lp.planted),
+                        )
+                        for cid_, lp in silver.plans(rec, leaf_map, templates).items()
+                    }
+                assert plans["validation"] == plans["dev-test"], (cid, f.red_flags, variant)
+    for slot, words in order.WORDINGS.items():
+        for w in words:
+            if "{" not in w:
+                bank = "A" if w in order.BANKS[slot]["A"] else "B"
+                assert w in seen[bank], (slot, w)

@@ -333,3 +333,38 @@ def test_the_report_requires_the_trees_red_flags():
     plan, verdicts, silver = _big()
     with pytest.raises(TypeError):
         au.report(plan, verdicts, [], fx.TREE, silver)
+
+
+# --- "When it runs": a checker audits only after sealing all their gold labels -----------------
+
+
+def test_a_checker_exports_only_after_a_complete_seal_matching_the_posted_hash(tmp_path):
+    from policylens.labels import batches as bt
+    from tests.labels.test_batches import HANDLES as BH
+    from tests.labels.test_batches import _sealed
+    from tests.labels.test_batches import _world as batch_world
+
+    a, r, c = batch_world()
+    bplan = bt.make_plan(bt.gold_order(a, r, c), BH)
+    sealed = tmp_path / "sealed"
+    sealed.mkdir()
+    with pytest.raises(au.AuditError, match="no sealed gold labels"):
+        au.check_sealed("ta", "0" * 8, bplan, fx.TREE, sealed)
+    part = _sealed(tmp_path / "part", bplan, c, "ta", bplan["shared"])  # shared only
+    (sealed / "ta.jsonl").write_text(part)
+    with pytest.raises(au.AuditError, match="seal them all"):
+        au.check_sealed("ta", bt.sha256(part), bplan, fx.TREE, sealed)
+    full = _sealed(tmp_path / "full", bplan, c, "ta")
+    (sealed / "ta.jsonl").write_text(full)
+    with pytest.raises(au.AuditError, match="doesn't match the posted hash"):
+        au.check_sealed("ta", bt.sha256(part), bplan, fx.TREE, sealed)
+    with pytest.raises(au.AuditError, match="doesn't match"):
+        au.check_sealed("ta", bt.sha256(full)[:7], bplan, fx.TREE, sealed)  # too short
+    au.check_sealed("ta", bt.sha256(full)[:8], bplan, fx.TREE, sealed)  # a posted prefix
+
+
+def test_export_can_write_one_checkers_folder_only(tmp_path):
+    counts = au.export(_plan(), _cases(), _silver(), fx.TREE, tmp_path, only=["tb"])
+    assert counts == {"tb": 1} and [p.name for p in tmp_path.iterdir()] == ["tb"]
+    with pytest.raises(au.AuditError, match="not a checker"):
+        au.export(_plan(), _cases(), _silver(), fx.TREE, tmp_path, only=["zz"])

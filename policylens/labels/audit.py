@@ -153,10 +153,38 @@ def audit_sheet(case: PARequest, silver: Mapping[str, GoldLabel], tree: Criteria
     return buf.getvalue()
 
 
+def check_sealed(handle: str, seal_hash: str, batch_plan: Mapping, tree: CriteriaTree,
+                 sealed_dir: Path) -> None:  # fmt: skip
+    """A checker audits only after sealing all their gold labels ("When it runs"): their sealed
+    file (`batches seal`) must hash to the one they posted, given whole or as at least its
+    first 8 characters, and hold every one of their gold cases, the shared and the singles."""
+    from policylens.labels import batches
+
+    path = sealed_dir / f"{handle}.jsonl"
+    if not path.exists():
+        raise AuditError([f"{handle} has no sealed gold labels here: run batches seal first"])
+    text = path.read_text(encoding="utf-8")
+    want = seal_hash.strip().lower()
+    if len(want) < 8 or not batches.sha256(text).startswith(want):
+        raise AuditError([f"{handle}'s sealed file doesn't match the posted hash"])
+    mine = [GoldLabel.model_validate_json(x) for x in text.splitlines() if x]
+    shared, single = batches.progress(batch_plan, mine, tree, handle)
+    need = len(batch_plan["shared"]), len(batch_plan["single"][handle])
+    if (shared, single) != need:
+        raise AuditError(
+            [
+                f"{handle} has sealed {shared} of {need[0]} shared and {single} of "
+                f"{need[1]} single gold cases: seal them all before auditing"
+            ]
+        )
+
+
 def export(plan: Mapping, cases: Sequence[PARequest], labels: Sequence[GoldLabel],
-           tree: CriteriaTree, out: Path) -> dict[str, int]:  # fmt: skip
-    """One folder per checker: each assigned case's chart and audit sheet. Refused before
-    anything is written if a case is missing, isn't dev, or lacks a silver label on a leaf."""
+           tree: CriteriaTree, out: Path,
+           only: Sequence[str] | None = None) -> dict[str, int]:  # fmt: skip
+    """One folder per checker (or only those in `only`): each assigned case's chart and audit
+    sheet. Refused before anything is written if a case is missing, isn't dev, or lacks a
+    silver label on a leaf."""
     by_id = {c.case_id: c for c in cases}
     silver = _silver_by_case(labels)
     leaves = [leaf.id for leaf in tree.leaves()]
@@ -172,7 +200,9 @@ def export(plan: Mapping, cases: Sequence[PARequest], labels: Sequence[GoldLabel
     if problems:
         raise AuditError(problems)
     counts = {}
-    for h in plan["checkers"]:
+    for h in only if only is not None else plan["checkers"]:
+        if h not in plan["checkers"]:
+            raise AuditError([f"{h} is not a checker in the plan"])
         d = out / h
         d.mkdir(parents=True, exist_ok=True)
         mine = assigned(plan, h)
@@ -487,6 +517,12 @@ def main(argv: list[str] | None = None) -> None:
         s.add_argument("--tree", type=Path, required=True)
         if name == "export":
             s.add_argument("--out", type=Path, default=EXPORT_DIR / "round1")
+            s.add_argument("--checker", required=True, help="your handle: export only yours")
+            s.add_argument(
+                "--seal-hash",
+                required=True,
+                help="the hash you posted when you sealed your gold labels",
+            )
         if name == "import":
             s.add_argument("--checker", required=True)
         if name in ("import", "import-settled"):
@@ -503,11 +539,19 @@ def main(argv: list[str] | None = None) -> None:
             return
         plan = json.loads(PLAN.read_text(encoding="utf-8"))
         tree = CriteriaTree.model_validate_json(a.tree.read_text(encoding="utf-8"))
+        try:
+            flags = sheets.require_frozen(tree)  # D-032
+        except ValueError as e:
+            raise AuditError([str(e)]) from None
         labels = read_labels(config.SILVER_DEV)
         verdicts = _read(VERDICTS)
         if a.cmd == "export":
+            from policylens.labels import batches
+
+            batch_plan = json.loads(batches.PLAN.read_text(encoding="utf-8"))
+            check_sealed(a.checker, a.seal_hash, batch_plan, tree, batches.SEALED_DIR)
             cases = [c for cs in _dev_silver_cases().values() for c in cs]
-            for h, n in export(plan, cases, labels, tree, a.out).items():
+            for h, n in export(plan, cases, labels, tree, a.out, only=[a.checker]).items():
                 print(f"{h}: {n} cases in {a.out / h}")
         elif a.cmd == "import":
             rows = [
@@ -537,7 +581,7 @@ def main(argv: list[str] | None = None) -> None:
             silver = defaultdict(dict)
             for x in labels:
                 silver[x.case_id][x.criterion_id] = x.status
-            r = report(plan, verdicts, _read(SETTLED), tree, silver, sheets.red_flags_for(tree))
+            r = report(plan, verdicts, _read(SETTLED), tree, silver, flags)
             out = AUDIT_DIR / "silver_audit_report.json"
             out.write_text(json.dumps(r, indent=2) + "\n", encoding="utf-8", newline="\n")
             print(summary(r))

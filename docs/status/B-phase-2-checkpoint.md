@@ -172,6 +172,16 @@ The sheets are exported once tree v1 is frozen, because labels name tree v1's le
 - Silver and `hash-holdout` were written.
 - Because the review fixes change the silver rules and the exam side, **the holdout must be run once more** (step 2 below), and its hash recommitted.
 
+## After PR #8 (Nov 2)
+
+**Track A's review, part 1: non-blocking follow-ups, done on `track-b`.**
+- **(a) Frozen trees only:** the sheet tools, `batches`, `silver` and the audit refuse a tree past v0 that isn't in `frozen.json` (D-032), with Track C's runner check.
+- **(b) Silver reads both banks alike:** a test builds the same orders from bank A and bank B and requires identical silver plans, using every bank wording. So the train audit's result carries over to bank-B orders.
+- **(c) No gap note for a prescribed judgment:** the import doesn't ask for a "rubric missing" note on a contradiction, or on C4 and C6.
+- **(d) The audit export requires a matching, complete seal** (`--checker`, `--seal-hash`).
+
+**Track A's review, part 2** (silver rules and the concept map against rubric v1) comes after Track A seals, and may change silver labels. Until it merges, before the Nov 10 freeze, silver-scored numbers are provisional.
+
 ## Order of the remaining Phase 2 steps
 
 1. **Done:**

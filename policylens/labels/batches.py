@@ -277,6 +277,10 @@ def main() -> None:
             return
         plan = json.loads(PLAN.read_text(encoding="utf-8"))
         tree = CriteriaTree.model_validate_json(a.tree.read_text(encoding="utf-8"))
+        try:
+            sheets.require_frozen(tree)  # D-032, before any sheet, seal or collect
+        except ValueError as e:
+            raise BatchError(str(e)) from None
         if a.cmd == "export":
             _, cases = _dev_inputs()
             by_id = {c.case_id: c for c in cases}

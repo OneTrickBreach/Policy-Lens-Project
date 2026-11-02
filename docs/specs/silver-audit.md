@@ -4,7 +4,7 @@
 
 ```bash
 uv run python -m policylens.labels.audit sample --checkers deva teja ishan   # 80 from train
-uv run python -m policylens.labels.audit export --tree data/criteria/criteria_tree.v1.json
+uv run python -m policylens.labels.audit export --tree data/criteria/criteria_tree.v1.json --checker <you> --seal-hash <your posted hash>
 uv run python -m policylens.labels.audit import --checker <h> --tree <tree> <sheet.csv> ...
 uv run python -m policylens.labels.audit settle --tree <tree>
 uv run python -m policylens.labels.audit import-settled --tree <tree> .cache/audit/settle.csv
@@ -24,7 +24,7 @@ The team decided on Nov 1 that the audit covers the 200 silver dev cases only, n
 ## When it runs
 
 - **After silver dev is on tree v1** (G3, Nov 1), and before the Week 9 freeze.
-- **Each checker audits only after sealing all their gold labels,** the shared and the singles (`batches seal`). An audit sheet shows silver labels and planted spans, and train's are generator output like every gold case's. So nobody sees one before their own gold labels are final.
+- **Each checker audits only after sealing all their gold labels,** the shared and the singles (`batches seal`). `export` enforces it: it takes `--checker` and `--seal-hash`, and refuses unless that checker's sealed file on the machine matches the posted hash (whole, or its first 8 or more characters) and holds every one of their gold cases. It writes only that checker's folder. An audit sheet shows silver labels and planted spans, and train's are generator output like every gold case's. So nobody sees one before their own gold labels are final.
 - **What a fix touches.**
   - **A silver-rule fix** changes silver only: `silver.py` or the concept map, rerun with 0 model calls. The cases and every gold label stay as they are.
   - **Regenerating notes** would change gold cases' text too, which voids their gold labels and means labeling them again. It also costs paid calls. So it is the last resort, and it needs the Track B owner's and the team's OK.
@@ -36,7 +36,7 @@ The team decided on Nov 1 that the audit covers the 200 silver dev cases only, n
   - **not validation,** whose templates are the gold validation cases' too. Reading its silver manifests would show the gold labelers how those templates were planted, the exposure D-033 describes.
 
   `--partitions` can name others; the sample is then shared in proportion to their sizes.
-- **What it doesn't cover.** Train cases carry train templates only. So a realization error specific to another partition's templates wouldn't show. The order, the rendered record and the untemplated note sentences are written the same way in every partition.
+- **What it doesn't cover.** Train cases carry train templates only. So a realization error specific to another partition's templates wouldn't show. The order, the rendered record and the untemplated note sentences are written the same way in every partition. Train orders are written from wording bank A only (D-034). Silver reads the order through its spans' roles and items, not its words, and a test builds the same orders from both banks and requires identical silver plans, using every bank wording (`test_silver_reads_bank_a_and_bank_b_orders_alike`). So the train audit's rate carries over to bank-B orders in dev-test and the holdout.
 - **The draw.** Cases are ordered by a hash of the seed (`silver-audit-v1`) and the case ID, not by file order.
 - **Checkers.** The drawn cases go to the three checker pairs in turn (deva–teja, deva–ishan, teja–ishan). That is about 53 checks each, some 13 hours at about 15 minutes a case.
 - **Contents.** Case IDs, partitions, pairs, the seed, the rule and the scope. An existing plan is replaced only with `--replace`, because verdicts may point at it.

@@ -33,6 +33,10 @@ STATUSES = ("MET", "NOT_MET", "NOT_DOCUMENTED", "NEEDS_JUDGMENT")
 STANCES = ("SUPPORTS", "REFUTES")
 SUPPORTS = ("ENTAILED", "NOT_ENTAILED")  # CONTRADICTED is not used in gold v0 (guide §4)
 ALWAYS_JUDGMENT = (CriterionType.JUDGMENT, CriterionType.UNRESOLVABLE)
+# Leaves where rubric v1 itself prescribes NEEDS_JUDGMENT (labeling guide §6): C4 for minor
+# trauma with bone health unknown, C6 for a deficit with no side, grade or course. A label
+# there isn't a rubric gap, so it needs no note.
+RUBRIC_JUDGMENT = ("C4.rf_trauma", "C6.rf_neurologic")
 
 
 class SheetError(ValueError):
@@ -109,6 +113,14 @@ def _span(case: PARequest, document_id: str, quote: str, start: str, where: str,
             return None
         s = doc.text.index(quote)
     return doc.span(s, s + len(quote))
+
+
+def rubric_prescribes_judgment(criterion_id: str, spans: list[LabeledSpan]) -> bool:
+    """NEEDS_JUDGMENT the rubric itself calls for, so no "rubric is missing" note is needed: a
+    contradiction (an ENTAILED quote of each stance, rubric v1 rule 5), or a RUBRIC_JUDGMENT
+    leaf."""
+    entailed = {e.stance for e in spans if e.support == "ENTAILED"}
+    return entailed == {"SUPPORTS", "REFUTES"} or criterion_id in RUBRIC_JUDGMENT
 
 
 def _status_rules(status: str, spans: list[LabeledSpan], red_flag: bool = False) -> str | None:
@@ -188,7 +200,8 @@ def import_sheet(text: str, cases: Sequence[PARequest], tree: CriteriaTree, anno
         if (rule := _status_rules(status, spans, crit in red_flags)) is not None:
             problems.append(f"{where0}: {cid}/{crit}: {rule}")
             continue
-        if status == "NEEDS_JUDGMENT" and leaf.type not in ALWAYS_JUDGMENT and not notes:
+        if (status == "NEEDS_JUDGMENT" and leaf.type not in ALWAYS_JUDGMENT and not notes
+                and not rubric_prescribes_judgment(crit, spans)):  # fmt: skip
             problems.append(
                 f"{where0}: {cid}/{crit}: NEEDS_JUDGMENT on an automatable "
                 "criterion needs a note saying what the rubric is missing"
@@ -207,6 +220,19 @@ def import_sheet(text: str, cases: Sequence[PARequest], tree: CriteriaTree, anno
     if problems:
         raise SheetError(problems)
     return labels
+
+
+def require_frozen(tree: CriteriaTree, criteria_dir: Path = CRITERIA_DIR) -> list[str]:
+    """The tree's red flags, after Track C's runner check (D-032): a tree past v0 must have its
+    version's entry in `frozen.json`, hash to it, and keep the red flags frozen with it. Raises
+    otherwise. Every labeling and silver command calls this before it uses a tree."""
+    from policylens.eval.runner import check_frozen  # lazily: it imports the baselines
+
+    frozen = criteria_dir / "frozen.json"
+    check_frozen(tree, None, frozen)  # the freeze first: its error says what is wrong
+    flags = red_flags_for(tree, criteria_dir)
+    check_frozen(tree, flags, frozen)
+    return flags
 
 
 def red_flags_for(tree: CriteriaTree, criteria_dir: Path = CRITERIA_DIR) -> list[str]:
@@ -265,6 +291,10 @@ def main() -> None:
     a = ap.parse_args()
     cases = _read_cases(a.cases)
     tree = CriteriaTree.model_validate_json(a.tree.read_text(encoding="utf-8"))
+    try:
+        flags = require_frozen(tree)
+    except ValueError as e:
+        raise SystemExit(f"refused: {e}") from None
     if a.cmd == "export":
         if a.case_ids:
             cases = [c for c in cases if c.case_id in set(a.case_ids)]
@@ -273,8 +303,7 @@ def main() -> None:
     else:
         try:
             text = a.sheet.read_text(encoding=SHEET_ENCODING)
-            labels = import_sheet(text, cases, tree, a.annotator, a.labeled_on,
-                                  red_flags_for(tree))  # fmt: skip
+            labels = import_sheet(text, cases, tree, a.annotator, a.labeled_on, flags)
         except SheetError as e:
             raise SystemExit("sheet refused:\n" + str(e)) from e
         print(merge(a.out, labels), f"{len(labels)} labels")

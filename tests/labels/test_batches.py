@@ -249,3 +249,15 @@ def test_seal_reads_a_sheet_saved_with_a_byte_order_mark(tmp_path):
         p = d / f"{cid}.csv"
         p.write_bytes(b"\xef\xbb\xbf" + p.read_bytes())
     assert b.sealed_text(b.seal(plan, "ta", d, c, fx.TREE, date(2026, 11, 3))) == plain
+
+
+def test_the_batch_commands_refuse_an_unfrozen_tree(tmp_path, monkeypatch):
+    a, r, c = _world()
+    path = b.write_plan(b.make_plan(b.gold_order(a, r, c), HANDLES), tmp_path / "plan.json")
+    tree = tmp_path / "tree.json"
+    tree.write_text(fx.TREE.model_copy(update={"tree_version": "v9"}).model_dump_json())
+    monkeypatch.setattr(b, "PLAN", path)
+    for cmd in (["export"], ["seal", "--annotator", "ta"], ["status"]):
+        monkeypatch.setattr("sys.argv", ["batches", *cmd, "--tree", str(tree)])
+        with pytest.raises(SystemExit, match="isn't frozen"):
+            b.main()

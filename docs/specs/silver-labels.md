@@ -7,6 +7,8 @@ uv run python -m policylens.labels.silver --tree data/criteria/criteria_tree.v1.
     --concept-map data/manifests/concept_map.v1.json --generated-on 2026-10-30
 ```
 
+- **Only a frozen tree.** Past v0, the tree must be the one Track A froze (D-032). `require_frozen` applies Track C's runner check: `frozen.json` holds the version, the hash matches, and so do the red flags. The sheet import and export, `batches` and the audit check the same.
+- **Provisional until Track A's part 2.** Track A's second review of the silver rules and the concept map against rubric v1 comes after Track A seals their gold labels, and may change silver labels. Until that follow-up merges, before the Nov 10 freeze, every number scored on silver is provisional.
 - **`--generated-on 2026-10-30`** is needed for dev: validation's first 80 records predate `generated_on`.
 - **The holdout** (`--partition holdout`) runs in a person's own terminal (D-031), through `holdout_silver`. It prints counts only: a refusal gives the number of problems, never a case ID, a leaf, a status or text.
 - **Before Nov 1** silver dev used tree v0 and `concept_map.v0.json`. Those rules are kept, so v0 silver can still be reproduced.

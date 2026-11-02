@@ -44,6 +44,8 @@ For each case, two files:
 - **`NEEDS_JUDGMENT`** needs a note, unless the leaf is typed `JUDGMENT` or `UNRESOLVABLE`.
 - **Split.** A holdout case is refused. Holdout labels are written only by a labeling session a person runs, to the guarded path in `policylens.config`.
 
+**A judgment the rubric prescribes needs no note.** `NEEDS_JUDGMENT` on an automatable leaf needs a note naming the rubric gap, except where rubric v1 itself prescribes it (`rubric_prescribes_judgment`): a contradiction, meaning an `ENTAILED` quote of each stance, and C4 and C6 (`RUBRIC_JUDGMENT`).
+
 **Red flags.** `red_flags_for(tree)` reads the tree's red-flag leaves from `data/criteria/red_flags.<version>.json`. It raises if the file is missing or names another tree version: with no red flags, the import would refuse rubric v1's screen exception. The sheet import, `batches seal` and the audit report all use it.
 
 **Excel's "CSV UTF-8".** It starts a saved sheet with a byte-order mark. Sheets are read with `utf-8-sig` (`SHEET_ENCODING`, here and in `batches seal`), and `import_sheet` drops a stray mark too, so the first column's name still matches.

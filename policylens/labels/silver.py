@@ -536,6 +536,12 @@ def main() -> None:
                     help="dev: train, validation and dev-test (the default)")  # fmt: skip
     a = ap.parse_args()
     tree = CriteriaTree.model_validate_json(a.tree.read_text(encoding="utf-8"))
+    from policylens.labels.sheets import require_frozen
+
+    try:
+        require_frozen(tree)  # D-032: a tree past v0 only once Track A has frozen it
+    except ValueError as e:
+        raise SystemExit(f"refused: {e}") from None
     map_obj = json.loads(a.concept_map.read_text(encoding="utf-8"))
     leaf_map, templates = load_map(map_obj, tree), load_templates(map_obj)
     try:

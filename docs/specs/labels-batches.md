@@ -32,6 +32,8 @@ uv run python -m policylens.labels.batches status --tree <tree.json> --labels da
 - **When.** After tree v1 is frozen, with `--tree data/criteria/criteria_tree.v1.json`, because labels name the tree's leaves. A test export with tree v0 on Oct 31 wrote 40 cases per annotator, and was deleted.
 - **Default output** goes under `.cache/labeling/`, which is git-ignored. Sheets are working files; the labels that come back are what get committed.
 
+**Frozen trees only.** Every command that takes `--tree` refuses a tree past v0 that Track A hasn't frozen (D-032; `sheets.require_frozen`, Track C's runner check).
+
 ## Handing labels in: seal, post the hash, collect
 
 The shared 30 are labeled independently, so nobody sees another person's labels before all three are in. The Track B owner is a labeler too, so filled sheets are never sent to them.

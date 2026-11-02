@@ -31,7 +31,7 @@ Labels come from people (D-007, D-020). No model drafts, pre-fills or checks a g
 | `MET` | The chart establishes the criterion's claim, and nothing in it establishes the opposite | ≥ 1 `SUPPORTS`/`ENTAILED` span, and no `REFUTES`/`ENTAILED` span, except on a red-flag leaf (C4–C6): a screen naming *other* items stays `REFUTES`/`ENTAILED` beside the present item (§6, "A present item and a screen") |
 | `NOT_MET` | The chart establishes that the claim is false, and nothing in it establishes the claim | ≥ 1 `REFUTES`/`ENTAILED` span, and no `SUPPORTS`/`ENTAILED` span |
 | `NOT_DOCUMENTED` | The chart establishes neither: it is silent, or says only things that don't settle it | no `ENTAILED` span of either stance (`NOT_ENTAILED` spans are allowed) |
-| `NEEDS_JUDGMENT` | The chart establishes both (a contradiction), or the rubric doesn't settle it | any spans; **a note is required** |
+| `NEEDS_JUDGMENT` | The chart establishes both (a contradiction), or the rubric doesn't settle it | any spans; **a note is required**, except where the rubric itself prescribes `NEEDS_JUDGMENT`: a contradiction, and C4 and C6's doubtful cases (§6) |
 
 - **`NOT_MET` and `NOT_DOCUMENTED` are different answers (D-002).** `NOT_MET` needs a span that really refutes. Silence is never `NOT_MET`.
 - **`NEEDS_JUDGMENT` because the rubric doesn't settle the case** means the rubric has a gap (D-020). Say what is missing in the note. Each such label goes on the list of rubric revisions, and the case is relabeled once the rubric is fixed.

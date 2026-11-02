@@ -130,7 +130,7 @@ def test_status_evidence_rules():
     assert any("MET needs" in p for p in _problems(_edit(text, row, status="MET")))
 
 
-def test_needs_judgment_on_an_automatable_leaf_needs_a_note():
+def test_a_contradiction_needs_no_rubric_gap_note():
     text = _filled()
     rows = [
         i
@@ -139,7 +139,10 @@ def test_needs_judgment_on_an_automatable_leaf_needs_a_note():
     ]
     for row in rows:
         text = _edit(text, row, notes="")
-    assert any("needs a note" in p for p in _problems(text))
+    # a contradiction is a judgment the rubric prescribes, so it needs no "rubric is missing"
+    # note (rubric v1, rule 5); a non-contradiction still does (see the test below)
+    got = {(x.case_id, x.criterion_id): x for x in _import(text)}
+    assert got[("fx-07-contradiction", fx.CONSERVATIVE)].status == "NEEDS_JUDGMENT"
 
 
 def test_missing_leaf_unknown_criterion_and_mixed_status():
@@ -212,3 +215,57 @@ def test_red_flags_for_raises_on_a_missing_or_mismatched_file(tmp_path):
         sheets.red_flags_for(tree, tmp_path)
     (tmp_path / "red_flags.v9.json").write_text('{"tree_version": "v9", "red_flags": ["X"]}')
     assert sheets.red_flags_for(tree, tmp_path) == ["X"]
+
+
+def test_only_v0_or_a_frozen_tree_is_used(tmp_path):
+    # D-032, as Track C's runner checks: past v0, the version's frozen.json entry, its hash and
+    # its red flags must all match. The real frozen v1 passes.
+    import json
+
+    from policylens.config import CRITERIA_DIR
+    from policylens.schemas import CriteriaTree
+
+    v1 = CriteriaTree.model_validate_json((CRITERIA_DIR / "criteria_tree.v1.json").read_text(
+        encoding="utf-8"))  # fmt: skip
+    assert sheets.require_frozen(v1) == sheets.red_flags_for(v1)
+    v0 = fx.TREE  # v0 predates the freeze
+    assert sheets.require_frozen(v0) == sheets.red_flags_for(v0)
+    for name in ("red_flags.v1.json", "frozen.json"):
+        (tmp_path / name).write_text((CRITERIA_DIR / name).read_text(encoding="utf-8"))
+    (tmp_path / "red_flags.v9.json").write_text('{"tree_version": "v9", "red_flags": []}')
+    with pytest.raises(ValueError, match="isn't frozen"):
+        sheets.require_frozen(v1.model_copy(update={"tree_version": "v9"}), tmp_path)
+    leaf = v1.leaves()[0]
+    edited = json.loads(v1.model_dump_json())
+    edited["root"]["children"][0]["children"][0]["children"][0]["claim"] = leaf.claim + " (edited)"
+    with pytest.raises(ValueError, match="hash differs"):
+        sheets.require_frozen(CriteriaTree.model_validate(edited), tmp_path)
+
+
+def test_a_judgment_the_rubric_prescribes_needs_no_note(monkeypatch):
+    # contradictions anywhere, and C4/C6 (rubric v1), aren't rubric gaps; other leaves still
+    # need the note
+    case = fx.cases()[0]
+    doc = case.documents[0]
+    end = len(doc.text.split(".")[0]) + 1
+    sup = sheets.LabeledSpan(span=doc.span(0, end), stance="SUPPORTS", support="ENTAILED")
+    ref = sheets.LabeledSpan(span=doc.span(0, end), stance="REFUTES", support="ENTAILED")
+    weak = sheets.LabeledSpan(span=doc.span(0, end), stance="SUPPORTS", support="NOT_ENTAILED")
+    assert sheets.rubric_prescribes_judgment(fx.CONSERVATIVE, [sup, ref])
+    assert not sheets.rubric_prescribes_judgment(fx.CONSERVATIVE, [weak])
+    assert sheets.rubric_prescribes_judgment("C4.rf_trauma", [weak])
+    assert sheets.rubric_prescribes_judgment("C6.rf_neurologic", [])
+
+    def nj_rows(crit, ev):
+        labs = [x for x in fx.gold() if x.case_id == case.case_id]
+        return _filled([x.model_copy(update={"status": "NEEDS_JUDGMENT", "evidence": ev,
+                                             "notes": ""}) if x.criterion_id == crit else x
+                        for x in labs])  # fmt: skip
+
+    text = nj_rows(fx.CONSERVATIVE, [sup, ref]).replace("conflicting records", "")
+    assert any(x.status == "NEEDS_JUDGMENT" for x in _import(text))
+    text = nj_rows(fx.CONSERVATIVE, [weak]).replace("conflicting records", "")
+    assert any("needs a note" in p for p in _problems(text))
+    monkeypatch.setattr(sheets, "RUBRIC_JUDGMENT", (fx.RED,))  # the fixture's red-flag leaf
+    text = nj_rows(fx.RED, [weak]).replace("conflicting records", "")
+    assert any(x.status == "NEEDS_JUDGMENT" for x in _import(text))

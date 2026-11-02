@@ -1,6 +1,6 @@
 # D-039: The pipeline's reranker orders fusion's passages instead of choosing them
 
-- **Status:** Proposed. Track C built it on Nov 1. The team was asked the same day to pick (a), (b) or (c) below, with Track C recommending (b), this record.
+- **Status:** Accepted (Nov 2). Track C built it on Nov 1 and asked the team the same day to pick (a), (b) or (c) below, recommending (b), this record. Track B agreed on Nov 1. Track A agreed on Nov 2, as the contract's originator: "bge-reranker-v2-m3 reranks" still holds, since it orders fusion's passages.
 - **Date:** 2026-11-01
 - **Decided by:** Track C
 
@@ -28,5 +28,6 @@ The model sees `hybrid`'s passages, so recall@5 is `hybrid`'s 0.86, and the rera
 - **The reranker no longer changes recall.** It only orders the passages, which sets their numbering and the "check first" list in the prompt. Whether that order helps extraction isn't measured.
 - **The final report says so:** the reranker orders only, and why.
 - **k stays 5.** k=7 lifts recall to 0.91 but lengthens the prompt, so it gets its own test.
+- **Cut against order in one table,** as Track A asked: `evals/results/2026-11-02-retrieval-ablation-v1-silver-train-validation-ordered` and `…-ordered-k7` run all five modes, and the table is in `docs/status/C7.3-baseline-gate.md`.
 - **The earlier runs used `hybrid_rerank`:** the pipeline runs before this one, `…-validation-silver` and `…-validation-silver-retry`.
 - **On the pipeline** (`evals/results/2026-11-02-pipeline-v1-validation-silver-reordered`, 40 silver validation cases), silver spans recalled went from 0.40 to 0.49. Outcomes didn't improve, because stage 2 still accepts too few spans (`docs/status/C7.3-baseline-gate.md`).

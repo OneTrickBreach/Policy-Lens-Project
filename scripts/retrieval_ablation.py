@@ -4,8 +4,9 @@
         --cases data/cases/dev/<file>.jsonl --gold data/gold/dev.jsonl \\
         [--silver data/gold/silver_dev.jsonl] --name retrieval-ablation-dev
 
-Gold-span recall@k for bm25, dense, hybrid and hybrid_rerank, per criterion, with Wilson
-CIs. No LLM calls. Dev only: holdout paths are refused. A tree past v0 runs only once
+Gold-span recall@k for bm25, dense, hybrid, hybrid_rerank and hybrid_reordered, per
+criterion, with Wilson CIs (hybrid_reordered holds hybrid's passages, so its recall is the
+same). No LLM calls. Dev only: holdout paths are refused. A tree past v0 runs only once
 Track A has frozen it (D-032). While D-033 stands, a run with gold labels passes
 --unblinded <Track C's handle>. Results go to evals/results/<date>-<name>/.
 """

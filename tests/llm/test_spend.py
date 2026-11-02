@@ -74,7 +74,7 @@ def test_a_paid_model_without_a_price_ceiling_is_refused(make):
     with pytest.raises(PaidModelError, match="ROUTING"):
         client.generate(MSGS, role="extraction", prompt_version="v1", allow_paid=True)
     with pytest.raises(PaidModelError, match="ROUTING"):
-        client.generate(MSGS, model=models.JUDGE_PAID, prompt_version="v1", allow_paid=True)
+        client.generate(MSGS, model=models.EXTRACTION, prompt_version="v1", allow_paid=True)
     assert server.requests == []
 
 

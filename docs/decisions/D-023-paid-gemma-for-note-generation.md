@@ -31,6 +31,6 @@
 - Run `scripts/llm_spend.py` before and after each batch.
 - Generate 5 cases first and check the real cost per case.
 
-**Not decided here.** Paying for the judge (Inkling Small) or for extraction (Nemotron 3 Super) is still open. Neither has a price ceiling in `models.ROUTING`, so the client refuses both even with `allow_paid=True`.
+**Not decided here.** Paying for the judge (Inkling Small) or for extraction (Nemotron 3 Super) is still open. Neither has a price ceiling in `models.ROUTING`, so the client refuses both even with `allow_paid=True`. (Since Nov 2, the judge has one: D-041.)
 
 **Supersedes.** Nothing in D-017. This is the "move that role to a paid model, recorded as a new decision" step D-017 anticipated.

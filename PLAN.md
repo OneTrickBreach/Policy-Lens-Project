@@ -646,10 +646,17 @@ The source is the CMS Medicare Coverage Database: `https://www.cms.gov/medicare-
 2. Export labeling sheets with `labels/sheets.py`. Import validates every quote with stage 1.
 3. All three label the **same 30 gold-dev cases** independently and compute pairwise Cohen's κ per criterion. Below 0.70, rewrite that criterion's rubric and relabel before continuing. κ is reported per criterion in the results, not just overall.
 4. Split the remaining ~90 gold cases three ways. Label holdout cases in separate sessions, and never debug the system on what you saw there.
+   - **Dev-test gold is labeled only after every row is frozen** (experiment cards, "By people"). Round 1 labeled 20 dev-test singles before the freeze. That is disclosed, and each row's frozen files are leak-checked against those charts before dev-test is scored (D-042). Round 2b labels the rest after the freeze.
 5. **Adjudication (D-020):** no clinician reviews the labels. The 25 hardest cases are settled by the three of us together, against the rubric, and flagged `adjudicated` with a note.
    - A disagreement means the rubric is underspecified: fix it and relabel.
    - A criterion that can't be written down without clinical judgment is retyped `JUDGMENT` or `UNRESOLVABLE` in a new tree version.
 6. **Silver audit:** take a random 20% of silver cases and check manifest against text, with two people per case. If the error rate exceeds 5% (Wilson upper bound), fix the generator and regenerate **before** the Week 9 freeze.
+   - **80 dev silver cases, all from silver train** (team decision, Nov 1). That is 20% of all ~400 silver, as Appendix A asks, with no holdout case: auditing holdout silver would mean people reading holdout text outside the scheduled reads (D-008). Holdout silver comes from the same generator, so the train rate estimates it. Train, because dev-test stays unread until every configuration is frozen (experiment cards), and validation's templates are the gold validation cases' too.
+   - **Two rates, two claims** (`docs/specs/silver-audit.md`).
+     - **The headline is the outcome-change rate:** each audited case's outcome, derived from silver and again from silver with its `WRONG_STATUS` corrections. It passes when the Wilson upper bound is 5% or lower (0 of 80 gives 4.6%).
+     - **The generator-fix line above is per label,** over 800 labels: up to 27 errors pass.
+     - The any-error case rate is reported beside them.
+   - **When.** Each checker audits only after sealing all their gold labels. A silver-rule fix changes silver only; regenerating notes would change gold cases' text and void their labels.
 
 ---
 

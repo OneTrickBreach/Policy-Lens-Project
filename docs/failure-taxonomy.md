@@ -133,3 +133,18 @@ Entries F-002 to F-008 were found on Nov 1–2 by Track C. Their examples come f
 - Effect: misread citation. A reviewer is shown a refutation of the cancer and infection red flag that doesn't refute it, and C5 reads `NOT_MET` instead of `NOT_DOCUMENTED`.
 - Frequency: 41 accepted spans have no silver span of their stance on their criterion: C13 14 (a judgment leaf, so they change nothing), C5 7, C9 7, C6 6, C2 5 and C4 1, all refutations, and C10 1 support. Refuting-citation precision on silver is 66/117 = 0.56 (C9.1's metric).
 - Response: open. C9.3 measures stage 2 against gold support labels before holdout read #1. If disagreement exceeds 10%, stage 2 becomes advisory: it can force an escalation, never an approval.
+
+### F-009: Exam planned silent on a neurological red-flag case
+- Renumbered from Track B's F-001 on Nov 2, when it met Track C's F-001 in the merge, and again to F-009 on Nov 3, when it met Track C's F-002 to F-008; found first, numbered last.
+- Found: 2026-10-30, Track B, while reading the validation generation run (dev).
+- Stage: data/generator.
+- Example: case `lbp-1caa114e56` (silver), concept `EXAM` (exam findings documented). The planner made the exam silent, so its silver status is `NOT_DOCUMENTED`. The case's red flag is a neurological deficit ("Condition: Weakness of muscle of lower limb"), and the visit note says "Sciatica with associated lower extremity weakness." in its assessment.
+- Effect: other (a silver label a person may read differently). A labeler could take the stated weakness as a documented clinical finding and mark the exam criterion `MET`. Then a system that agrees with the labeler is scored as wrong on silver.
+- Frequency:
+  - 1 / 80 validation cases ship like this.
+  - 1 more slot (`lbp-2921fedea5`) had the same plan. The silence check refused all 4 of its attempts on "neurological deficits", and a spare took its place: 1 of the 3 rejected slots in the run.
+- Response: fixed in silver.
+  - **Track A's C9 answer** (Oct 30): a deficit counts when a clinician states it as a finding or assessment. Track A agreed that a coded condition is such a statement.
+  - **Silver's `stated_deficit` rule** reads the record's coded condition ("Condition: Weakness of muscle of lower limb") as that statement. So the case's C9 silver label is `MET`, citing that line. It affects 5 dev cases (3 train, 1 validation, 1 dev-test).
+  - **The planner is unchanged**, so dev and holdout keep the same plan distribution.
+  - **The silver audit (B8.1)** still includes these cases.

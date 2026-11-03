@@ -1,0 +1,970 @@
+{
+ "name": "lbp_background",
+ "gmf_version": 2,
+ "remarks": [
+  "PolicyLens background facts (B6.1); built by build_modules.py, do not edit."
+ ],
+ "states": {
+  "Initial": {
+   "type": "Initial",
+   "direct_transition": "Wait_History"
+  },
+  "Wait_History": {
+   "type": "Guard",
+   "allow": {
+    "condition_type": "Date",
+    "operator": ">=",
+    "date": {
+     "year": 2023,
+     "month": 4,
+     "day": 23,
+     "hour": 0,
+     "minute": 0,
+     "second": 0,
+     "millisecond": 0
+    }
+   },
+   "direct_transition": "Wait_Branch"
+  },
+  "Wait_Branch": {
+   "type": "Delay",
+   "exact": {
+    "quantity": 1,
+    "unit": "weeks"
+   },
+   "direct_transition": "Maybe_PRN"
+  },
+  "Maybe_PRN": {
+   "type": "Simple",
+   "distributed_transition": [
+    {
+     "distribution": 0.3,
+     "transition": "Delay_PRN"
+    },
+    {
+     "distribution": 0.7,
+     "transition": "Maybe_Other_PT"
+    }
+   ]
+  },
+  "Delay_PRN": {
+   "type": "Delay",
+   "range": {
+    "low": 0,
+    "high": 2,
+    "unit": "months"
+   },
+   "direct_transition": "PRN_Enc"
+  },
+  "PRN_Enc": {
+   "type": "Encounter",
+   "encounter_class": "ambulatory",
+   "telemedicine_possibility": "none",
+   "codes": [
+    {
+     "system": "SNOMED-CT",
+     "code": "185345009",
+     "display": "Encounter for symptom"
+    }
+   ],
+   "direct_transition": "PRN_Med"
+  },
+  "PRN_Med": {
+   "type": "MedicationOrder",
+   "codes": [
+    {
+     "system": "RxNorm",
+     "code": "313782",
+     "display": "acetaminophen 325 MG Oral Tablet"
+    }
+   ],
+   "assign_to_attribute": "bg_prn",
+   "direct_transition": "PRN_End",
+   "prescription": {
+    "as_needed": true
+   }
+  },
+  "PRN_End": {
+   "type": "EncounterEnd",
+   "direct_transition": "Done_PRN"
+  },
+  "Done_PRN": {
+   "type": "Simple",
+   "direct_transition": "Maybe_Other_PT"
+  },
+  "Maybe_Other_PT": {
+   "type": "Simple",
+   "distributed_transition": [
+    {
+     "distribution": 0.1,
+     "transition": "Delay_Other_PT"
+    },
+    {
+     "distribution": 0.9,
+     "transition": "Maybe_Joint_Injection"
+    }
+   ]
+  },
+  "Delay_Other_PT": {
+   "type": "Delay",
+   "range": {
+    "low": 0,
+    "high": 2,
+    "unit": "months"
+   },
+   "direct_transition": "Other_PT_Enc"
+  },
+  "Other_PT_Enc": {
+   "type": "Encounter",
+   "encounter_class": "ambulatory",
+   "telemedicine_possibility": "none",
+   "codes": [
+    {
+     "system": "SNOMED-CT",
+     "code": "185345009",
+     "display": "Encounter for symptom"
+    }
+   ],
+   "direct_transition": "Other_PT_Site"
+  },
+  "Other_PT_Site": {
+   "type": "Simple",
+   "distributed_transition": [
+    {
+     "distribution": 0.5,
+     "transition": "Other_PT_Shoulder"
+    },
+    {
+     "distribution": 0.5,
+     "transition": "Other_PT_Knee"
+    }
+   ]
+  },
+  "Other_PT_Shoulder": {
+   "type": "ConditionOnset",
+   "target_encounter": "Other_PT_Enc",
+   "codes": [
+    {
+     "system": "SNOMED-CT",
+     "code": "307731004",
+     "display": "Injury of tendon of the rotator cuff of shoulder"
+    }
+   ],
+   "direct_transition": "Other_PT_Plan",
+   "assign_to_attribute": "bg_injury"
+  },
+  "Other_PT_Knee": {
+   "type": "ConditionOnset",
+   "target_encounter": "Other_PT_Enc",
+   "codes": [
+    {
+     "system": "SNOMED-CT",
+     "code": "125601008",
+     "display": "Injury of knee"
+    }
+   ],
+   "direct_transition": "Other_PT_Plan",
+   "assign_to_attribute": "bg_injury"
+  },
+  "Other_PT_Plan": {
+   "type": "CarePlanStart",
+   "codes": [
+    {
+     "system": "SNOMED-CT",
+     "code": "773513001",
+     "display": "Physiotherapy care plan"
+    }
+   ],
+   "activities": [
+    {
+     "system": "SNOMED-CT",
+     "code": "91251008",
+     "display": "Physical therapy procedure"
+    }
+   ],
+   "assign_to_attribute": "bg_pt_plan",
+   "direct_transition": "Other_PT_Visit",
+   "reason": "bg_injury"
+  },
+  "Other_PT_Visit": {
+   "type": "Procedure",
+   "codes": [
+    {
+     "system": "SNOMED-CT",
+     "code": "91251008",
+     "display": "Physical therapy procedure"
+    }
+   ],
+   "direct_transition": "Other_PT_End",
+   "reason": "bg_injury"
+  },
+  "Other_PT_End": {
+   "type": "EncounterEnd",
+   "direct_transition": "Other_PT_Gap"
+  },
+  "Other_PT_Gap": {
+   "type": "Delay",
+   "exact": {
+    "quantity": 4,
+    "unit": "weeks"
+   },
+   "direct_transition": "Other_PT_Close_Enc"
+  },
+  "Other_PT_Close_Enc": {
+   "type": "Encounter",
+   "encounter_class": "ambulatory",
+   "telemedicine_possibility": "none",
+   "codes": [
+    {
+     "system": "SNOMED-CT",
+     "code": "185389009",
+     "display": "Follow-up visit"
+    }
+   ],
+   "direct_transition": "Other_PT_Last",
+   "reason": "bg_injury"
+  },
+  "Other_PT_Last": {
+   "type": "Procedure",
+   "codes": [
+    {
+     "system": "SNOMED-CT",
+     "code": "91251008",
+     "display": "Physical therapy procedure"
+    }
+   ],
+   "direct_transition": "Other_PT_Close",
+   "reason": "bg_injury"
+  },
+  "Other_PT_Close": {
+   "type": "CarePlanEnd",
+   "referenced_by_attribute": "bg_pt_plan",
+   "direct_transition": "Other_PT_Heal"
+  },
+  "Other_PT_Heal": {
+   "type": "ConditionEnd",
+   "referenced_by_attribute": "bg_injury",
+   "direct_transition": "Other_PT_Close_End"
+  },
+  "Other_PT_Close_End": {
+   "type": "EncounterEnd",
+   "direct_transition": "Done_Other_PT"
+  },
+  "Done_Other_PT": {
+   "type": "Simple",
+   "direct_transition": "Maybe_Joint_Injection"
+  },
+  "Maybe_Joint_Injection": {
+   "type": "Simple",
+   "distributed_transition": [
+    {
+     "distribution": 0.1,
+     "transition": "Delay_Joint_Injection"
+    },
+    {
+     "distribution": 0.9,
+     "transition": "Maybe_Earlier_Back"
+    }
+   ]
+  },
+  "Delay_Joint_Injection": {
+   "type": "Delay",
+   "range": {
+    "low": 0,
+    "high": 2,
+    "unit": "months"
+   },
+   "direct_transition": "Joint_Enc"
+  },
+  "Joint_Enc": {
+   "type": "Encounter",
+   "encounter_class": "ambulatory",
+   "telemedicine_possibility": "none",
+   "codes": [
+    {
+     "system": "SNOMED-CT",
+     "code": "185345009",
+     "display": "Encounter for symptom"
+    }
+   ],
+   "direct_transition": "Joint_Site"
+  },
+  "Joint_Site": {
+   "type": "Simple",
+   "distributed_transition": [
+    {
+     "distribution": 0.5,
+     "transition": "Joint_Knee"
+    },
+    {
+     "distribution": 0.5,
+     "transition": "Joint_Hip"
+    }
+   ]
+  },
+  "Joint_Knee": {
+   "type": "Procedure",
+   "codes": [
+    {
+     "system": "SNOMED-CT",
+     "code": "301877006",
+     "display": "Injection of steroid into knee joint"
+    }
+   ],
+   "direct_transition": "Joint_End"
+  },
+  "Joint_Hip": {
+   "type": "Procedure",
+   "codes": [
+    {
+     "system": "SNOMED-CT",
+     "code": "428906001",
+     "display": "Injection of steroid into hip joint"
+    }
+   ],
+   "direct_transition": "Joint_End"
+  },
+  "Joint_End": {
+   "type": "EncounterEnd",
+   "direct_transition": "Done_Joint_Injection"
+  },
+  "Done_Joint_Injection": {
+   "type": "Simple",
+   "direct_transition": "Maybe_Earlier_Back"
+  },
+  "Maybe_Earlier_Back": {
+   "type": "Simple",
+   "distributed_transition": [
+    {
+     "distribution": 0.1,
+     "transition": "Delay_Earlier_Back"
+    },
+    {
+     "distribution": 0.9,
+     "transition": "Maybe_Past_Consult"
+    }
+   ]
+  },
+  "Delay_Earlier_Back": {
+   "type": "Delay",
+   "range": {
+    "low": 0,
+    "high": 2,
+    "unit": "months"
+   },
+   "direct_transition": "Earlier_Enc"
+  },
+  "Earlier_Enc": {
+   "type": "Encounter",
+   "encounter_class": "ambulatory",
+   "telemedicine_possibility": "none",
+   "codes": [
+    {
+     "system": "SNOMED-CT",
+     "code": "185345009",
+     "display": "Encounter for symptom"
+    }
+   ],
+   "direct_transition": "Earlier_LBP"
+  },
+  "Earlier_LBP": {
+   "type": "ConditionOnset",
+   "target_encounter": "Earlier_Enc",
+   "codes": [
+    {
+     "system": "SNOMED-CT",
+     "code": "279039007",
+     "display": "Low back pain"
+    }
+   ],
+   "direct_transition": "Earlier_PT",
+   "assign_to_attribute": "bg_earlier_lbp"
+  },
+  "Earlier_PT": {
+   "type": "Procedure",
+   "codes": [
+    {
+     "system": "SNOMED-CT",
+     "code": "91251008",
+     "display": "Physical therapy procedure"
+    }
+   ],
+   "direct_transition": "Earlier_End",
+   "reason": "bg_earlier_lbp"
+  },
+  "Earlier_End": {
+   "type": "EncounterEnd",
+   "direct_transition": "Earlier_Heal_Delay"
+  },
+  "Earlier_Heal_Delay": {
+   "type": "Delay",
+   "exact": {
+    "quantity": 6,
+    "unit": "weeks"
+   },
+   "direct_transition": "Earlier_Heal_Enc"
+  },
+  "Earlier_Heal_Enc": {
+   "type": "Encounter",
+   "encounter_class": "ambulatory",
+   "telemedicine_possibility": "none",
+   "codes": [
+    {
+     "system": "SNOMED-CT",
+     "code": "185389009",
+     "display": "Follow-up visit"
+    }
+   ],
+   "direct_transition": "Earlier_Heal"
+  },
+  "Earlier_Heal": {
+   "type": "ConditionEnd",
+   "referenced_by_attribute": "bg_earlier_lbp",
+   "direct_transition": "Earlier_Heal_End"
+  },
+  "Earlier_Heal_End": {
+   "type": "EncounterEnd",
+   "direct_transition": "Done_Earlier_Back"
+  },
+  "Done_Earlier_Back": {
+   "type": "Simple",
+   "direct_transition": "Maybe_Past_Consult"
+  },
+  "Maybe_Past_Consult": {
+   "type": "Simple",
+   "distributed_transition": [
+    {
+     "distribution": 0.05,
+     "transition": "Delay_Past_Consult"
+    },
+    {
+     "distribution": 0.95,
+     "transition": "Maybe_BPH"
+    }
+   ]
+  },
+  "Delay_Past_Consult": {
+   "type": "Delay",
+   "range": {
+    "low": 0,
+    "high": 2,
+    "unit": "months"
+   },
+   "direct_transition": "Consult_Enc"
+  },
+  "Consult_Enc": {
+   "type": "Encounter",
+   "encounter_class": "ambulatory",
+   "telemedicine_possibility": "none",
+   "codes": [
+    {
+     "system": "SNOMED-CT",
+     "code": "185387006",
+     "display": "New patient consultation"
+    }
+   ],
+   "direct_transition": "Consult_Referral"
+  },
+  "Consult_Referral": {
+   "type": "Procedure",
+   "codes": [
+    {
+     "system": "SNOMED-CT",
+     "code": "763251001",
+     "display": "Referral to spinal surgeon"
+    }
+   ],
+   "direct_transition": "Consult_End"
+  },
+  "Consult_End": {
+   "type": "EncounterEnd",
+   "direct_transition": "Done_Past_Consult"
+  },
+  "Done_Past_Consult": {
+   "type": "Simple",
+   "direct_transition": "Maybe_BPH"
+  },
+  "Maybe_BPH": {
+   "type": "Simple",
+   "conditional_transition": [
+    {
+     "condition": {
+      "condition_type": "Gender",
+      "gender": "M"
+     },
+     "transition": "Roll_BPH"
+    },
+    {
+     "transition": "Maybe_UTI"
+    }
+   ]
+  },
+  "Roll_BPH": {
+   "type": "Simple",
+   "distributed_transition": [
+    {
+     "distribution": 0.15,
+     "transition": "Delay_BPH"
+    },
+    {
+     "distribution": 0.85,
+     "transition": "Maybe_UTI"
+    }
+   ]
+  },
+  "Delay_BPH": {
+   "type": "Delay",
+   "range": {
+    "low": 0,
+    "high": 2,
+    "unit": "months"
+   },
+   "direct_transition": "BPH_Enc"
+  },
+  "BPH_Enc": {
+   "type": "Encounter",
+   "encounter_class": "ambulatory",
+   "telemedicine_possibility": "none",
+   "codes": [
+    {
+     "system": "SNOMED-CT",
+     "code": "185345009",
+     "display": "Encounter for symptom"
+    }
+   ],
+   "direct_transition": "BPH_Dx"
+  },
+  "BPH_Dx": {
+   "type": "ConditionOnset",
+   "target_encounter": "BPH_Enc",
+   "codes": [
+    {
+     "system": "SNOMED-CT",
+     "code": "266569009",
+     "display": "Benign prostatic hyperplasia"
+    }
+   ],
+   "direct_transition": "BPH_Nocturia"
+  },
+  "BPH_Nocturia": {
+   "type": "ConditionOnset",
+   "target_encounter": "BPH_Enc",
+   "codes": [
+    {
+     "system": "SNOMED-CT",
+     "code": "139394000",
+     "display": "Nocturia"
+    }
+   ],
+   "direct_transition": "BPH_End"
+  },
+  "BPH_End": {
+   "type": "EncounterEnd",
+   "direct_transition": "Done_BPH"
+  },
+  "Done_BPH": {
+   "type": "Simple",
+   "direct_transition": "Maybe_UTI"
+  },
+  "Maybe_UTI": {
+   "type": "Simple",
+   "distributed_transition": [
+    {
+     "distribution": 0.08,
+     "transition": "Delay_UTI"
+    },
+    {
+     "distribution": 0.92,
+     "transition": "Maybe_Skin_Lesion"
+    }
+   ]
+  },
+  "Delay_UTI": {
+   "type": "Delay",
+   "range": {
+    "low": 0,
+    "high": 2,
+    "unit": "months"
+   },
+   "direct_transition": "UTI_Enc"
+  },
+  "UTI_Enc": {
+   "type": "Encounter",
+   "encounter_class": "ambulatory",
+   "telemedicine_possibility": "none",
+   "codes": [
+    {
+     "system": "SNOMED-CT",
+     "code": "185345009",
+     "display": "Encounter for symptom"
+    }
+   ],
+   "direct_transition": "UTI_Dx"
+  },
+  "UTI_Dx": {
+   "type": "ConditionOnset",
+   "target_encounter": "UTI_Enc",
+   "codes": [
+    {
+     "system": "SNOMED-CT",
+     "code": "68566005",
+     "display": "Urinary tract infectious disease"
+    }
+   ],
+   "direct_transition": "UTI_End",
+   "assign_to_attribute": "bg_uti"
+  },
+  "UTI_End": {
+   "type": "EncounterEnd",
+   "direct_transition": "UTI_Delay"
+  },
+  "UTI_Delay": {
+   "type": "Delay",
+   "exact": {
+    "quantity": 10,
+    "unit": "days"
+   },
+   "direct_transition": "UTI_Heal_Enc"
+  },
+  "UTI_Heal_Enc": {
+   "type": "Encounter",
+   "encounter_class": "ambulatory",
+   "telemedicine_possibility": "none",
+   "codes": [
+    {
+     "system": "SNOMED-CT",
+     "code": "185389009",
+     "display": "Follow-up visit"
+    }
+   ],
+   "direct_transition": "UTI_Heal"
+  },
+  "UTI_Heal": {
+   "type": "ConditionEnd",
+   "referenced_by_attribute": "bg_uti",
+   "direct_transition": "UTI_Heal_End"
+  },
+  "UTI_Heal_End": {
+   "type": "EncounterEnd",
+   "direct_transition": "Done_UTI"
+  },
+  "Done_UTI": {
+   "type": "Simple",
+   "direct_transition": "Maybe_Skin_Lesion"
+  },
+  "Maybe_Skin_Lesion": {
+   "type": "Simple",
+   "distributed_transition": [
+    {
+     "distribution": 0.1,
+     "transition": "Delay_Skin_Lesion"
+    },
+    {
+     "distribution": 0.9,
+     "transition": "Maybe_Weight_Mgmt"
+    }
+   ]
+  },
+  "Delay_Skin_Lesion": {
+   "type": "Delay",
+   "range": {
+    "low": 0,
+    "high": 2,
+    "unit": "months"
+   },
+   "direct_transition": "Skin_Enc"
+  },
+  "Skin_Enc": {
+   "type": "Encounter",
+   "encounter_class": "ambulatory",
+   "telemedicine_possibility": "none",
+   "codes": [
+    {
+     "system": "SNOMED-CT",
+     "code": "185345009",
+     "display": "Encounter for symptom"
+    }
+   ],
+   "direct_transition": "Skin_Dx"
+  },
+  "Skin_Dx": {
+   "type": "ConditionOnset",
+   "target_encounter": "Skin_Enc",
+   "codes": [
+    {
+     "system": "SNOMED-CT",
+     "code": "92384009",
+     "display": "Benign neoplasm of skin"
+    }
+   ],
+   "direct_transition": "Skin_Excision",
+   "assign_to_attribute": "bg_skin"
+  },
+  "Skin_Excision": {
+   "type": "Procedure",
+   "codes": [
+    {
+     "system": "SNOMED-CT",
+     "code": "35646002",
+     "display": "Excision of lesion of skin"
+    }
+   ],
+   "direct_transition": "Skin_Heal",
+   "reason": "bg_skin"
+  },
+  "Skin_Heal": {
+   "type": "ConditionEnd",
+   "referenced_by_attribute": "bg_skin",
+   "direct_transition": "Skin_End"
+  },
+  "Skin_End": {
+   "type": "EncounterEnd",
+   "direct_transition": "Done_Skin_Lesion"
+  },
+  "Done_Skin_Lesion": {
+   "type": "Simple",
+   "direct_transition": "Maybe_Weight_Mgmt"
+  },
+  "Maybe_Weight_Mgmt": {
+   "type": "Simple",
+   "distributed_transition": [
+    {
+     "distribution": 0.05,
+     "transition": "Delay_Weight_Mgmt"
+    },
+    {
+     "distribution": 0.95,
+     "transition": "Maybe_Influenza"
+    }
+   ]
+  },
+  "Delay_Weight_Mgmt": {
+   "type": "Delay",
+   "range": {
+    "low": 0,
+    "high": 2,
+    "unit": "months"
+   },
+   "direct_transition": "Weight_Enc"
+  },
+  "Weight_Enc": {
+   "type": "Encounter",
+   "encounter_class": "ambulatory",
+   "telemedicine_possibility": "none",
+   "codes": [
+    {
+     "system": "SNOMED-CT",
+     "code": "185345009",
+     "display": "Encounter for symptom"
+    }
+   ],
+   "direct_transition": "Weight_Plan"
+  },
+  "Weight_Plan": {
+   "type": "CarePlanStart",
+   "codes": [
+    {
+     "system": "SNOMED-CT",
+     "code": "718361005",
+     "display": "Weight management program"
+    }
+   ],
+   "activities": [
+    {
+     "system": "SNOMED-CT",
+     "code": "718361005",
+     "display": "Weight management program"
+    }
+   ],
+   "assign_to_attribute": "bg_weight",
+   "direct_transition": "Weight_End"
+  },
+  "Weight_End": {
+   "type": "EncounterEnd",
+   "direct_transition": "Done_Weight_Mgmt"
+  },
+  "Done_Weight_Mgmt": {
+   "type": "Simple",
+   "direct_transition": "Maybe_Influenza"
+  },
+  "Maybe_Influenza": {
+   "type": "Simple",
+   "distributed_transition": [
+    {
+     "distribution": 0.1,
+     "transition": "Delay_Influenza"
+    },
+    {
+     "distribution": 0.9,
+     "transition": "Maybe_Minor_Fall"
+    }
+   ]
+  },
+  "Delay_Influenza": {
+   "type": "Delay",
+   "range": {
+    "low": 0,
+    "high": 2,
+    "unit": "months"
+   },
+   "direct_transition": "Flu_Enc"
+  },
+  "Flu_Enc": {
+   "type": "Encounter",
+   "encounter_class": "ambulatory",
+   "telemedicine_possibility": "none",
+   "codes": [
+    {
+     "system": "SNOMED-CT",
+     "code": "185345009",
+     "display": "Encounter for symptom"
+    }
+   ],
+   "direct_transition": "Flu_Dx"
+  },
+  "Flu_Dx": {
+   "type": "ConditionOnset",
+   "target_encounter": "Flu_Enc",
+   "codes": [
+    {
+     "system": "SNOMED-CT",
+     "code": "6142004",
+     "display": "Influenza"
+    }
+   ],
+   "direct_transition": "Flu_End",
+   "assign_to_attribute": "bg_flu"
+  },
+  "Flu_End": {
+   "type": "EncounterEnd",
+   "direct_transition": "Flu_Delay"
+  },
+  "Flu_Delay": {
+   "type": "Delay",
+   "exact": {
+    "quantity": 2,
+    "unit": "weeks"
+   },
+   "direct_transition": "Flu_Heal_Enc"
+  },
+  "Flu_Heal_Enc": {
+   "type": "Encounter",
+   "encounter_class": "ambulatory",
+   "telemedicine_possibility": "none",
+   "codes": [
+    {
+     "system": "SNOMED-CT",
+     "code": "185389009",
+     "display": "Follow-up visit"
+    }
+   ],
+   "direct_transition": "Flu_Heal"
+  },
+  "Flu_Heal": {
+   "type": "ConditionEnd",
+   "referenced_by_attribute": "bg_flu",
+   "direct_transition": "Flu_Heal_End"
+  },
+  "Flu_Heal_End": {
+   "type": "EncounterEnd",
+   "direct_transition": "Done_Influenza"
+  },
+  "Done_Influenza": {
+   "type": "Simple",
+   "direct_transition": "Maybe_Minor_Fall"
+  },
+  "Maybe_Minor_Fall": {
+   "type": "Simple",
+   "conditional_transition": [
+    {
+     "condition": {
+      "condition_type": "Attribute",
+      "attribute": "lbp_branch",
+      "operator": "==",
+      "value": "uncomplicated"
+     },
+     "transition": "Roll_Minor_Fall"
+    },
+    {
+     "transition": "Terminal"
+    }
+   ]
+  },
+  "Roll_Minor_Fall": {
+   "type": "Simple",
+   "distributed_transition": [
+    {
+     "distribution": 0.08,
+     "transition": "Delay_Minor_Fall"
+    },
+    {
+     "distribution": 0.92,
+     "transition": "Terminal"
+    }
+   ]
+  },
+  "Delay_Minor_Fall": {
+   "type": "Delay",
+   "range": {
+    "low": 0,
+    "high": 2,
+    "unit": "months"
+   },
+   "direct_transition": "Fall_Enc"
+  },
+  "Fall_Enc": {
+   "type": "Encounter",
+   "encounter_class": "ambulatory",
+   "telemedicine_possibility": "none",
+   "codes": [
+    {
+     "system": "SNOMED-CT",
+     "code": "185345009",
+     "display": "Encounter for symptom"
+    }
+   ],
+   "direct_transition": "Fall_Dx"
+  },
+  "Fall_Dx": {
+   "type": "ConditionOnset",
+   "target_encounter": "Fall_Enc",
+   "codes": [
+    {
+     "system": "SNOMED-CT",
+     "code": "1912002",
+     "display": "Fall"
+    }
+   ],
+   "direct_transition": "Fall_Xray",
+   "assign_to_attribute": "bg_fall"
+  },
+  "Fall_Xray": {
+   "type": "Procedure",
+   "codes": [
+    {
+     "system": "SNOMED-CT",
+     "code": "1290953004",
+     "display": "Plain X-ray of spine and pelvis"
+    }
+   ],
+   "direct_transition": "Fall_Heal",
+   "reason": "bg_fall"
+  },
+  "Fall_Heal": {
+   "type": "ConditionEnd",
+   "referenced_by_attribute": "bg_fall",
+   "direct_transition": "Fall_End"
+  },
+  "Fall_End": {
+   "type": "EncounterEnd",
+   "direct_transition": "Done_Minor_Fall"
+  },
+  "Done_Minor_Fall": {
+   "type": "Simple",
+   "direct_transition": "Terminal"
+  },
+  "Terminal": {
+   "type": "Terminal"
+  }
+ }
+}

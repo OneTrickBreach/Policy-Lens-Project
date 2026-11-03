@@ -20,14 +20,22 @@ Every non-obvious choice gets a short record: context, decision, alternatives, c
 | [D-024](D-024-branch-workflow-without-protection.md) | One branch per person, merge commits, CI on every push, and no branch protection on `main` | Proposed: in use, awaiting A and B |
 | [D-025](D-025-baselines-record-their-own-verdicts.md) | Baselines record their own verdicts under a `baseline:` verifier ID; stage-2 metrics skip them | Accepted |
 | [D-026](D-026-policy-pin-hash.md) | The policy pin hashes the CMS page with its two per-request values blanked | Proposed: awaiting Track C |
+| [D-027](D-027-complete-record-undocumented-care-in-copies.md) | Every case carries its complete rendered record; undocumented conservative care exists only in PT-missing copies | Accepted |
+| [D-028](D-028-holdout-branch-exposure-in-pr-1.md) | Holdout red-flag membership was exposed through PR #1; it is removed from history and disclosed, not re-drawn | Accepted |
 | [D-029](D-029-html-parser-for-the-lcd.md) | The LCD is parsed with Python's built-in HTML parser, not Docling | Proposed: awaiting Track C |
 | [D-030](D-030-tree-v0-and-the-drafting-model.md) | Tree v0 comes from the steward's list; the free Nemotron 3.5 Super drafts alongside for the A7.1 sign-off | Proposed: awaiting Tracks B and C; contract question settled (meets F1) |
+| [D-031](D-031-holdout-generation-run-and-paths.md) | Holdout generation is run by a person, and everything it writes stays in the guarded holdout directory | Accepted |
 | [D-032](D-032-signoff-and-freeze.md) | A sign-off covers the node as shown; a frozen tree's hash is recorded and checked in CI | Accepted |
+| [D-033](D-033-track-c-validation-manifest-exposure.md) | Track C read the validation concept manifests while tuning B0; it is disclosed, and its labels on validation are flagged | Accepted |
+| [D-034](D-034-order-wording-banks-by-partition.md) | The imaging order's code-written lines use two wording banks: one for the tuning partitions, one for the scored partitions | Accepted; screen-line bullet superseded by D-036 |
 | [D-035](D-035-tree-v1-frozen.md) | Criteria tree v1 is frozen (`tree_sha256` c1bdb2801804…), with its sign-offs and rubric v1 | Accepted |
+| [D-036](D-036-banked-red-flag-field-on-the-order.md) | The order carries a red-flag field again, banked and varied like its other lines | Accepted |
+| [D-037](D-037-code-written-record-extras.md) | Code adds a weakness exam result and an onset citation to the record after the notes; a coded weakness alone is a doubtful red flag in silver | Accepted |
 | [D-038](D-038-pin-check-guards-the-policy-text.md) | The pin check passes when only the page around the policy changes; a changed policy text still fails | Accepted |
 | [D-039](D-039-reranker-orders-fusions-passages.md) | The pipeline's reranker orders fusion's top passages instead of choosing them (C8.4) | Accepted |
 | [D-040](D-040-rubric-v1-after-the-settle-call.md) | Rubric v1 after gold round 1's settle call: a named suspected diagnosis meets C10, a refusal refutes C15, C2 needs one quote and counts a dated onset | Accepted |
 | [D-041](D-041-paid-inkling-judge-comparison-only.md) | The stage-2 judge uses the paid Inkling Small endpoint, for card F2's comparison only, with a cap per run | Accepted; Track A checked all four of its conditions |
+| [D-042](D-042-dev-test-gold-labeled-before-the-row-freeze.md) | Round 1 labeled 20 dev-test gold cases before the row freeze: disclosed, leak-checked at the freeze, and no more dev-test labeling until then | Proposed |
 | [D-043](D-043-onset-date-check-on-temporal-leaves.md) | Code, not the NLI model, reads a dated onset against the request date on temporal leaves; extraction gets the request date | Accepted, with Track A's three asks built |
 
 ## Adding a record

@@ -1,0 +1,653 @@
+{
+  "version": 1,
+  "scope": "dev silver only (team decision, Nov 1; D-008)",
+  "rule": "80 silver cases from train (20% of all ~400 silver), in proportion to the partitions' sizes, by a seeded hash of the case ID; dealt to the three checker pairs in turn",
+  "seed": "silver-audit-v1",
+  "checkers": [
+    "deva",
+    "teja",
+    "ishan"
+  ],
+  "cases": [
+    {
+      "case_id": "lbp-d0a113fce0",
+      "partition": "train",
+      "checkers": [
+        "deva",
+        "teja"
+      ]
+    },
+    {
+      "case_id": "lbp-d4494c463f",
+      "partition": "train",
+      "checkers": [
+        "deva",
+        "ishan"
+      ]
+    },
+    {
+      "case_id": "lbp-f4e2fdecf7",
+      "partition": "train",
+      "checkers": [
+        "teja",
+        "ishan"
+      ]
+    },
+    {
+      "case_id": "lbp-44576e34bd",
+      "partition": "train",
+      "checkers": [
+        "deva",
+        "teja"
+      ]
+    },
+    {
+      "case_id": "lbp-ca6197080f",
+      "partition": "train",
+      "checkers": [
+        "deva",
+        "ishan"
+      ]
+    },
+    {
+      "case_id": "lbp-e60e6d9a5a",
+      "partition": "train",
+      "checkers": [
+        "teja",
+        "ishan"
+      ]
+    },
+    {
+      "case_id": "lbp-93d3a11246",
+      "partition": "train",
+      "checkers": [
+        "deva",
+        "teja"
+      ]
+    },
+    {
+      "case_id": "lbp-1f518ae5aa",
+      "partition": "train",
+      "checkers": [
+        "deva",
+        "ishan"
+      ]
+    },
+    {
+      "case_id": "lbp-a2c3f0d2f3",
+      "partition": "train",
+      "checkers": [
+        "teja",
+        "ishan"
+      ]
+    },
+    {
+      "case_id": "lbp-af25e20c32",
+      "partition": "train",
+      "checkers": [
+        "deva",
+        "teja"
+      ]
+    },
+    {
+      "case_id": "lbp-648d4de464",
+      "partition": "train",
+      "checkers": [
+        "deva",
+        "ishan"
+      ]
+    },
+    {
+      "case_id": "lbp-b18146010c",
+      "partition": "train",
+      "checkers": [
+        "teja",
+        "ishan"
+      ]
+    },
+    {
+      "case_id": "lbp-de43636ee0",
+      "partition": "train",
+      "checkers": [
+        "deva",
+        "teja"
+      ]
+    },
+    {
+      "case_id": "lbp-177cafff9a",
+      "partition": "train",
+      "checkers": [
+        "deva",
+        "ishan"
+      ]
+    },
+    {
+      "case_id": "lbp-8c40db60a9",
+      "partition": "train",
+      "checkers": [
+        "teja",
+        "ishan"
+      ]
+    },
+    {
+      "case_id": "lbp-68f599ac7f",
+      "partition": "train",
+      "checkers": [
+        "deva",
+        "teja"
+      ]
+    },
+    {
+      "case_id": "lbp-bd8b5d75ef",
+      "partition": "train",
+      "checkers": [
+        "deva",
+        "ishan"
+      ]
+    },
+    {
+      "case_id": "lbp-52a14201f7",
+      "partition": "train",
+      "checkers": [
+        "teja",
+        "ishan"
+      ]
+    },
+    {
+      "case_id": "lbp-a54eadb6cb",
+      "partition": "train",
+      "checkers": [
+        "deva",
+        "teja"
+      ]
+    },
+    {
+      "case_id": "lbp-0e37166f25",
+      "partition": "train",
+      "checkers": [
+        "deva",
+        "ishan"
+      ]
+    },
+    {
+      "case_id": "lbp-6bf5699fb0",
+      "partition": "train",
+      "checkers": [
+        "teja",
+        "ishan"
+      ]
+    },
+    {
+      "case_id": "lbp-7fd7fda313",
+      "partition": "train",
+      "checkers": [
+        "deva",
+        "teja"
+      ]
+    },
+    {
+      "case_id": "lbp-c0b43b4646",
+      "partition": "train",
+      "checkers": [
+        "deva",
+        "ishan"
+      ]
+    },
+    {
+      "case_id": "lbp-9ebc286a96",
+      "partition": "train",
+      "checkers": [
+        "teja",
+        "ishan"
+      ]
+    },
+    {
+      "case_id": "lbp-48c15a9ef2",
+      "partition": "train",
+      "checkers": [
+        "deva",
+        "teja"
+      ]
+    },
+    {
+      "case_id": "lbp-cce05da4b2",
+      "partition": "train",
+      "checkers": [
+        "deva",
+        "ishan"
+      ]
+    },
+    {
+      "case_id": "lbp-b6130266d0",
+      "partition": "train",
+      "checkers": [
+        "teja",
+        "ishan"
+      ]
+    },
+    {
+      "case_id": "lbp-eafcaa21d8",
+      "partition": "train",
+      "checkers": [
+        "deva",
+        "teja"
+      ]
+    },
+    {
+      "case_id": "lbp-8f02474680",
+      "partition": "train",
+      "checkers": [
+        "deva",
+        "ishan"
+      ]
+    },
+    {
+      "case_id": "lbp-a1a84ed6a0",
+      "partition": "train",
+      "checkers": [
+        "teja",
+        "ishan"
+      ]
+    },
+    {
+      "case_id": "lbp-153aaaade5",
+      "partition": "train",
+      "checkers": [
+        "deva",
+        "teja"
+      ]
+    },
+    {
+      "case_id": "lbp-c7c799c10d",
+      "partition": "train",
+      "checkers": [
+        "deva",
+        "ishan"
+      ]
+    },
+    {
+      "case_id": "lbp-5f61654403",
+      "partition": "train",
+      "checkers": [
+        "teja",
+        "ishan"
+      ]
+    },
+    {
+      "case_id": "lbp-2c2af44b3f",
+      "partition": "train",
+      "checkers": [
+        "deva",
+        "teja"
+      ]
+    },
+    {
+      "case_id": "lbp-e309162177",
+      "partition": "train",
+      "checkers": [
+        "deva",
+        "ishan"
+      ]
+    },
+    {
+      "case_id": "lbp-ce4500cbb1",
+      "partition": "train",
+      "checkers": [
+        "teja",
+        "ishan"
+      ]
+    },
+    {
+      "case_id": "lbp-26424d2b1c",
+      "partition": "train",
+      "checkers": [
+        "deva",
+        "teja"
+      ]
+    },
+    {
+      "case_id": "lbp-b0e0bde8d7",
+      "partition": "train",
+      "checkers": [
+        "deva",
+        "ishan"
+      ]
+    },
+    {
+      "case_id": "lbp-ed2b9f59cd",
+      "partition": "train",
+      "checkers": [
+        "teja",
+        "ishan"
+      ]
+    },
+    {
+      "case_id": "lbp-ed1f3851a5",
+      "partition": "train",
+      "checkers": [
+        "deva",
+        "teja"
+      ]
+    },
+    {
+      "case_id": "lbp-659e40794c",
+      "partition": "train",
+      "checkers": [
+        "deva",
+        "ishan"
+      ]
+    },
+    {
+      "case_id": "lbp-f1f3b7f5b8",
+      "partition": "train",
+      "checkers": [
+        "teja",
+        "ishan"
+      ]
+    },
+    {
+      "case_id": "lbp-75d4d38be0",
+      "partition": "train",
+      "checkers": [
+        "deva",
+        "teja"
+      ]
+    },
+    {
+      "case_id": "lbp-63797edbad",
+      "partition": "train",
+      "checkers": [
+        "deva",
+        "ishan"
+      ]
+    },
+    {
+      "case_id": "lbp-667d76d84c",
+      "partition": "train",
+      "checkers": [
+        "teja",
+        "ishan"
+      ]
+    },
+    {
+      "case_id": "lbp-d7456b7160",
+      "partition": "train",
+      "checkers": [
+        "deva",
+        "teja"
+      ]
+    },
+    {
+      "case_id": "lbp-f1795c11a2",
+      "partition": "train",
+      "checkers": [
+        "deva",
+        "ishan"
+      ]
+    },
+    {
+      "case_id": "lbp-ee0e7e05ef",
+      "partition": "train",
+      "checkers": [
+        "teja",
+        "ishan"
+      ]
+    },
+    {
+      "case_id": "lbp-7bc177a7e9",
+      "partition": "train",
+      "checkers": [
+        "deva",
+        "teja"
+      ]
+    },
+    {
+      "case_id": "lbp-b2022dd459",
+      "partition": "train",
+      "checkers": [
+        "deva",
+        "ishan"
+      ]
+    },
+    {
+      "case_id": "lbp-67394780a0",
+      "partition": "train",
+      "checkers": [
+        "teja",
+        "ishan"
+      ]
+    },
+    {
+      "case_id": "lbp-8d8b8080c6",
+      "partition": "train",
+      "checkers": [
+        "deva",
+        "teja"
+      ]
+    },
+    {
+      "case_id": "lbp-62c522135b",
+      "partition": "train",
+      "checkers": [
+        "deva",
+        "ishan"
+      ]
+    },
+    {
+      "case_id": "lbp-6c9d6e1a6b",
+      "partition": "train",
+      "checkers": [
+        "teja",
+        "ishan"
+      ]
+    },
+    {
+      "case_id": "lbp-0e9b2f963f",
+      "partition": "train",
+      "checkers": [
+        "deva",
+        "teja"
+      ]
+    },
+    {
+      "case_id": "lbp-c1a7962ec7",
+      "partition": "train",
+      "checkers": [
+        "deva",
+        "ishan"
+      ]
+    },
+    {
+      "case_id": "lbp-88d87bcdbf",
+      "partition": "train",
+      "checkers": [
+        "teja",
+        "ishan"
+      ]
+    },
+    {
+      "case_id": "lbp-693a9f2837",
+      "partition": "train",
+      "checkers": [
+        "deva",
+        "teja"
+      ]
+    },
+    {
+      "case_id": "lbp-fa9250e067",
+      "partition": "train",
+      "checkers": [
+        "deva",
+        "ishan"
+      ]
+    },
+    {
+      "case_id": "lbp-66b938cc07",
+      "partition": "train",
+      "checkers": [
+        "teja",
+        "ishan"
+      ]
+    },
+    {
+      "case_id": "lbp-3cc7b7d36b",
+      "partition": "train",
+      "checkers": [
+        "deva",
+        "teja"
+      ]
+    },
+    {
+      "case_id": "lbp-90d1da1ac9",
+      "partition": "train",
+      "checkers": [
+        "deva",
+        "ishan"
+      ]
+    },
+    {
+      "case_id": "lbp-086f8321c1",
+      "partition": "train",
+      "checkers": [
+        "teja",
+        "ishan"
+      ]
+    },
+    {
+      "case_id": "lbp-15b0b309b1",
+      "partition": "train",
+      "checkers": [
+        "deva",
+        "teja"
+      ]
+    },
+    {
+      "case_id": "lbp-8782b6c1bc",
+      "partition": "train",
+      "checkers": [
+        "deva",
+        "ishan"
+      ]
+    },
+    {
+      "case_id": "lbp-7ce47d5f18",
+      "partition": "train",
+      "checkers": [
+        "teja",
+        "ishan"
+      ]
+    },
+    {
+      "case_id": "lbp-40cfccbaa8",
+      "partition": "train",
+      "checkers": [
+        "deva",
+        "teja"
+      ]
+    },
+    {
+      "case_id": "lbp-ca2d0cf95b",
+      "partition": "train",
+      "checkers": [
+        "deva",
+        "ishan"
+      ]
+    },
+    {
+      "case_id": "lbp-b65f77205a",
+      "partition": "train",
+      "checkers": [
+        "teja",
+        "ishan"
+      ]
+    },
+    {
+      "case_id": "lbp-c9a461cb3f",
+      "partition": "train",
+      "checkers": [
+        "deva",
+        "teja"
+      ]
+    },
+    {
+      "case_id": "lbp-c3761873a4",
+      "partition": "train",
+      "checkers": [
+        "deva",
+        "ishan"
+      ]
+    },
+    {
+      "case_id": "lbp-0a77348bed",
+      "partition": "train",
+      "checkers": [
+        "teja",
+        "ishan"
+      ]
+    },
+    {
+      "case_id": "lbp-1aed9bbf01",
+      "partition": "train",
+      "checkers": [
+        "deva",
+        "teja"
+      ]
+    },
+    {
+      "case_id": "lbp-1197e0c65b",
+      "partition": "train",
+      "checkers": [
+        "deva",
+        "ishan"
+      ]
+    },
+    {
+      "case_id": "lbp-ab6f168e13",
+      "partition": "train",
+      "checkers": [
+        "teja",
+        "ishan"
+      ]
+    },
+    {
+      "case_id": "lbp-51a4467108",
+      "partition": "train",
+      "checkers": [
+        "deva",
+        "teja"
+      ]
+    },
+    {
+      "case_id": "lbp-ce88ed3d87",
+      "partition": "train",
+      "checkers": [
+        "deva",
+        "ishan"
+      ]
+    },
+    {
+      "case_id": "lbp-e1f0b2bdb7",
+      "partition": "train",
+      "checkers": [
+        "teja",
+        "ishan"
+      ]
+    },
+    {
+      "case_id": "lbp-b203fed2bc",
+      "partition": "train",
+      "checkers": [
+        "deva",
+        "teja"
+      ]
+    },
+    {
+      "case_id": "lbp-beef69d6bb",
+      "partition": "train",
+      "checkers": [
+        "deva",
+        "ishan"
+      ]
+    }
+  ]
+}

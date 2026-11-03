@@ -1,0 +1,61 @@
+# Inter-annotator agreement (B7.2)
+
+`policylens/labels/agreement.py` reads people's `GoldLabel`s and reports how far the annotators agree. Silver labels (`silver:*` annotators) are ignored. It also lists what the team must settle before `eval/derive.py` can use the labels. It never changes a label.
+
+```bash
+uv run python -m policylens.labels.agreement --labels data/gold/dev.jsonl [--tree <tree.json>] [--out <report.json>]
+```
+
+**One part of a relabel round** (`--plan <round plan> --part relabel|fresh`): κ over that part's cases only (`docs/specs/labels-batches.md`, "Round 2").
+- **On the round's leaves only,** so the other leaves' round-1 labels on the same cases don't count.
+- **On every leaf** when the part's cases are all labeled in full, as 2b's fresh cases are.
+- **A part with no cases is refused,** such as 2a's `fresh`.
+
+## Cohen's κ, pairwise, per criterion
+
+- **A unit** is one (case, criterion) that two or more annotators labeled.
+- **For each criterion and each pair** of annotators, over the units both labeled:
+  - p_o is the share with the same status;
+  - p_e is Σ over statuses of p_a(s)·p_b(s), each annotator's own share of that status over those units;
+  - κ = (p_o − p_e) / (1 − p_e).
+
+  The categories are the four statuses. `NOT_MET` and `NOT_DOCUMENTED` stay apart (D-002).
+- **When p_e = 1**, both annotators used one and the same status on every unit, so κ is undefined. It is reported as `null` with the reason, never as 1.0.
+- **Per criterion**, the report gives each pair's n, p_o and κ, and the mean κ over the pairs that have one. A criterion whose mean κ is below **0.70** is flagged: its rubric block is rewritten and its units relabeled (PLAN.md §9.5).
+- **No confidence interval** is computed. With 30 shared cases a κ interval is wide, so the report states n beside every κ.
+- **With `--tree`,** a leaf with no shared units is listed, so a missing criterion can't pass unnoticed.
+
+## Unblinded annotators (D-033)
+
+Track C's labeler saw the validation concept manifests while tuning B0, before any gold label existed. So B7.2 runs with `--unblinded <Track C's handle>` (repeatable):
+- **Every pair** with that handle carries `"unblinded": [handle]`, and the summary stars it.
+- **Each criterion** also gets `blind_mean_kappa`, the mean over pairs without an unblinded annotator, and `blind_below_threshold`. "REWRITE RUBRIC" is shown when either mean is below 0.70. If the two means disagree, the team decides, with both in front of it.
+- **Settle entries.** A status disagreement or span difference that involves the handle names it. A span difference whose `used` annotator is the handle has `"used_unblinded": true`.
+- **The report** records `"unblinded"` and `"unblinded_why": "D-033"`.
+
+The run omits the flag only if D-033 is superseded.
+
+## What the team settles
+
+- **Status disagreements.** These are the units where annotators gave different statuses and no label is `adjudicated`. Each is listed with every annotator's status. It is settled by a rubric fix and a relabel, or by adjudication (guide §7). `derive.py` refuses the labels until then.
+- **Span differences.** These are the units where every status agrees but the evidence differs. Evidence is compared as the set of (document, start, end, stance, support).
+  - The list names the annotator whose spans `derive.py` will use (`docs/specs/eval.md`, C7.2): the first blind handle in sort order. With `--unblinded`, an unblinded annotator's spans are used only where no blind annotator labeled the unit, and such an entry is marked `used_unblinded`.
+  - The team agrees the spans, and **that annotator re-imports** their sheet with the agreed spans (`labels/sheets.py`). The import replaces only their labels.
+  - A unit with an adjudicated label is skipped, because the adjudicated label wins.
+
+## Refusals
+
+- **Holdout labels.** A labels path whose name contains `holdout` is refused. Holdout agreement, if it is ever run, is a person's job at a scheduled read.
+
+## Tests
+
+- κ equals a hand computation on a small table.
+- A relabel round's part scores its own cases on the round's leaves only, or on every leaf when they are labeled in full. Only `relabel` or `fresh` is accepted as a part, and an empty part is refused.
+- p_e = 1 gives an undefined κ, never 1.0; perfect agreement with varied statuses gives 1.0.
+- `NOT_MET` against `NOT_DOCUMENTED` counts as a disagreement.
+- Silver annotators are ignored.
+- A criterion under 0.70 is flagged; one at 0.70 is not.
+- Status disagreements are listed; an adjudicated unit isn't.
+- A span difference names the first-sorting annotator; identical spans give no entry.
+- A holdout-named path is refused.
+- An unblinded annotator's pairs are marked and left out of the blind mean; the settle entries involving them name them, and the summary stars them and cites D-033.

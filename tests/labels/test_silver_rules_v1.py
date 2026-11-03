@@ -1,0 +1,409 @@
+"""Silver leaf rules for tree v1, carrying rubric v1 (docs/specs/silver-labels.md, "Leaf rules";
+labeling guide §6): per-leaf red-flag screens (Q4, Q18), the doubtful coded weakness (Q8),
+conservative care's onset and short-care rules (Q9, C2), and C15's presumption (Q15). Built on
+a small tree shaped like v1 and hand-made charts, as the v0 rule tests are."""
+
+import json
+
+import pytest
+
+from policylens.config import MANIFESTS_DIR, REPO_ROOT
+from policylens.labels import silver
+from policylens.schemas import CriteriaTree, Criterion, CriterionType
+from tests.fixtures import pipeline as fx
+from tests.labels.test_silver_rules import GROUPS, _case, _ev, _p, _record
+
+SRC = fx.TREE.root.policy_source
+EXAM = "Muscle strength, left lower limb (exam): 4/5, worse than at the previous visit."
+CODED = "Condition: Weakness of muscle of lower limb (SNOMED 1137412000)."
+
+
+def _leaf(cid, ctype=CriterionType.OBJECTIVE):
+    return Criterion(id=cid, text=SRC.quote, policy_source=SRC, operator="LEAF", type=ctype,
+                     claim=f"claim {cid}")  # fmt: skip
+
+
+def _tree():
+    rf = Criterion(id="T.red_flag", text=SRC.quote, policy_source=SRC, operator="OR", type=None,
+                   claim=None, children=[_leaf(c) for c in GROUPS])  # fmt: skip
+    root = Criterion(id="T.root", text=SRC.quote, policy_source=SRC, operator="AND", type=None,
+                     claim=None, children=[rf, _leaf("T.cons", CriterionType.TEMPORAL),
+                                           _leaf("T.aggressive"),
+                                           _leaf("T.repeat", CriterionType.JUDGMENT)])  # fmt: skip
+    return CriteriaTree.model_validate(
+        fx.TREE.model_copy(update={"root": root, "signoffs": []}).model_dump()
+    )
+
+
+MAP = {
+    "tree_version": "v0",
+    "leaves": {
+        **{c: {"concept": "RF", "rule": "red_flag_screen", "group": g, "red_flags": f}
+           for c, (g, f) in GROUPS.items()},
+        "T.cons": {"concept": "CONS", "rule": "conservative_trial"},
+        "T.aggressive": {"concept": "TX", "rule": "presumed_purpose"},
+        "T.repeat": {"concept": "IMG", "rule": "none"},
+    },
+    "templates": {"NM-RF-02": "T.trauma", "NM-RF-03": "T.neuro"},
+}  # fmt: skip
+MAP["leaves"]["T.neuro"]["doubtful"] = ["neuro_deficit"]
+
+
+def _labels(case, rec):
+    tree = _tree()
+    ms, labels = silver.build([rec], [case], tree, silver.load_map(MAP, tree),
+                              templates=silver.load_templates(MAP))  # fmt: skip
+    return ms[0], {x.criterion_id: x for x in labels}
+
+
+def _rec(case, planted, status, flags=(), care="w6_12"):
+    r = _record(case, planted, {"CONS": "NOT_DOCUMENTED", **status}, flags)
+    r["facts"]["care_bucket"] = care
+    return r
+
+
+# --- C4-C6: a screen refutes the leaves whose items it names (Q4, Q18) ------------------------
+
+
+def test_a_partial_denial_refutes_only_the_leaves_it_names():
+    quote = "Denies saddle anesthesia and any bowel or bladder changes."
+    case = _case(f"Seen for back pain. {quote}")
+    rec = _rec(case, [_p(case, quote, "RF", "REFUTING", "NEGATION")], {"RF": "NOT_MET"})
+    _, labels = _labels(case, rec)
+    assert labels["T.neuro"].status == "NOT_MET"
+    assert _ev(labels["T.neuro"]) == [(quote, "REFUTES", "ENTAILED")]
+    assert labels["T.trauma"].status == labels["T.cancer"].status == "NOT_DOCUMENTED"
+    assert labels["T.trauma"].evidence == []  # silence on trauma, never NOT_MET (D-002)
+
+
+def test_the_orders_red_flag_field_refutes_every_leaf_whatever_its_words():
+    field = "Screen for serious spinal pathology: negative."  # no "red flag", no item named
+    case = _case("Seen for back pain.", order=f"Clinical question: Assess for disc herniation.\n"
+                                              f"{field}")  # fmt: skip
+    p = dict(_p(case, field, "RF", "REFUTING"), item="RF-screen")
+    _, labels = _labels(case, _rec(case, [p], {"RF": "NOT_MET"}))
+    for c in GROUPS:
+        assert labels[c].status == "NOT_MET" and _ev(labels[c]) == [(field, "REFUTES", "ENTAILED")]
+
+
+def test_a_sentence_naming_no_item_is_silence():
+    quote = "Review of systems otherwise negative."
+    case = _case(f"Seen for back pain. {quote}")
+    _, labels = _labels(case, _rec(case, [_p(case, quote, "RF", "REFUTING")], {"RF": "NOT_MET"}))
+    assert all(labels[c].status == "NOT_DOCUMENTED" and not labels[c].evidence for c in GROUPS)
+
+
+def test_a_screen_of_other_items_beside_a_present_one_leaves_the_leaf_met():
+    flag, screen = "Reports new urinary retention.", "Denies saddle anesthesia."
+    case = _case(f"Seen for back pain. {flag} {screen}")
+    rec = _rec(case, [_p(case, flag, "RF", "SUPPORTING"), _p(case, screen, "RF", "REFUTING")],
+               {"RF": "MET"}, flags=["cauda_equina"])  # fmt: skip
+    _, labels = _labels(case, rec)
+    assert labels["T.neuro"].status == "MET"
+    assert (screen, "REFUTES", "ENTAILED") in _ev(labels["T.neuro"])  # rubric v1: it stays
+
+
+# --- C6's weakness (Q8; Track A, Nov 1) -------------------------------------------------------
+
+
+def test_a_coded_weakness_alone_is_a_doubtful_red_flag():
+    report = "He notes weakness in his leg."
+    case = _case(f"Seen for back pain. {report}", record_lines=[CODED])
+    rec = _rec(case, [_p(case, report, "RF", "SUPPORTING"), _p(case, CODED, "RF", "SUPPORTING")],
+               {"RF": "MET"}, flags=["neuro_deficit"])  # fmt: skip
+    _, labels = _labels(case, rec)
+    neuro = labels["T.neuro"]
+    assert neuro.status == "NEEDS_JUDGMENT"  # the nurse decides (D-021), never records
+    assert {(e.stance, e.support) for e in neuro.evidence} == {("SUPPORTS", "NOT_ENTAILED")}
+
+
+def test_the_exam_result_settles_c6_and_the_rest_is_quoted_not_entailed():
+    report = "He notes weakness in his leg."
+    case = _case(f"Seen for back pain. {report}", record_lines=[CODED, EXAM])
+    exam = dict(_p(case, EXAM, "RF", "SUPPORTING"), item="RF-exam")
+    rec = _rec(case, [_p(case, report, "RF", "SUPPORTING"), _p(case, CODED, "RF", "SUPPORTING"),
+                      exam], {"RF": "MET"}, flags=["neuro_deficit"])  # fmt: skip
+    m, labels = _labels(case, rec)
+    assert labels["T.neuro"].status == "MET"
+    assert _ev(labels["T.neuro"]) == sorted([(EXAM, "SUPPORTS", "ENTAILED"),
+                                             (CODED, "SUPPORTS", "NOT_ENTAILED"),
+                                             (report, "SUPPORTS", "NOT_ENTAILED")])  # fmt: skip
+    [c6] = [c for c in m.criteria if c.criterion_id == "T.neuro"]
+    assert [p.span.quote for p in c6.planted] == [EXAM]
+
+
+def test_a_cauda_equina_sign_is_never_doubtful():
+    case = _case("Seen for back pain.", record_lines=["Condition: Cauda equina syndrome."])
+    rec = _rec(case, [_p(case, "Condition: Cauda equina syndrome.", "RF", "SUPPORTING")],
+               {"RF": "MET"}, flags=["cauda_equina"])  # fmt: skip
+    _, labels = _labels(case, rec)
+    assert labels["T.neuro"].status == "MET"
+
+
+def test_a_bone_risk_alone_doesnt_settle_c4_but_the_fall_does():
+    fall, risk = "Fell on the ice last week.", "Condition: Osteoporosis (SNOMED 64859006)."
+    case = _case(f"Seen for back pain. {fall}", record_lines=[risk])
+    rec = _rec(case, [_p(case, fall, "RF", "SUPPORTING"), _p(case, risk, "RF", "SUPPORTING")],
+               {"RF": "MET"}, flags=["trauma_osteoporosis"])  # fmt: skip
+    _, labels = _labels(case, rec)
+    assert labels["T.trauma"].status == "MET"
+    assert _ev(labels["T.trauma"]) == sorted([(fall, "SUPPORTS", "ENTAILED"),
+                                              (risk, "SUPPORTS", "NOT_ENTAILED")])  # fmt: skip
+
+
+def test_a_doubtful_flag_doesnt_settle_c15_unless_treatment_does():
+    case = _case("Seen for back pain.", record_lines=[CODED])
+    rec = _rec(case, [_p(case, CODED, "RF", "SUPPORTING")], {"RF": "MET"},
+               flags=["neuro_deficit"])  # fmt: skip
+    m = dict(MAP, leaves=dict(MAP["leaves"]))
+    m["leaves"]["T.aggressive"] = {"concept": "TX", "rule": "presumed_purpose",
+                                   "doubtful": ["neuro_deficit"]}  # fmt: skip
+    tree = _tree()
+    _, labels = silver.build([rec], [case], tree, silver.load_map(m, tree),
+                             templates=silver.load_templates(m))  # fmt: skip
+    c15 = next(x for x in labels if x.criterion_id == "T.aggressive")
+    assert c15.status == "NEEDS_JUDGMENT"  # to the nurse, never a records request (D-021)
+    assert {(e.stance, e.support) for e in c15.evidence} == {("SUPPORTS", "NOT_ENTAILED")}
+
+
+def test_doubtful_flags_must_be_among_the_leafs_red_flags():
+    bad = json.loads(json.dumps(MAP))
+    bad["leaves"]["T.neuro"]["doubtful"] = ["cancer"]
+    with pytest.raises(silver.SilverError, match="doubtful flags"):
+        silver.load_map(bad, _tree())
+
+
+# --- C2: onset under four weeks, and short care (Q9) -------------------------------------------
+
+ONSET = "Condition: Sciatica (SNOMED 23056005).\nOnset: 2026-10-20."
+
+
+def test_symptoms_under_four_weeks_are_not_met_citing_the_onset():
+    case = _case("Seen for back pain.", record_lines=[ONSET])
+    p = dict(_p(case, ONSET, "CONS", "REFUTING"), item="CONS-onset")
+    _, labels = _labels(case, _rec(case, [p], {"CONS": "NOT_MET"}, care="none"))
+    assert labels["T.cons"].status == "NOT_MET"
+    assert _ev(labels["T.cons"]) == [(ONSET, "REFUTES", "ENTAILED")]
+
+
+def test_short_care_with_longer_symptoms_is_not_documented():
+    pt = "PT for low back pain: 2 sessions, Oct 1 to Oct 8, 2026, 1 week"
+    case = _case("Seen for back pain.", record_lines=[pt])
+    rec = _rec(case, [_p(case, pt, "CONS", "REFUTING")], {"CONS": "NOT_MET"}, care="under_4")
+    m, labels = _labels(case, rec)
+    assert labels["T.cons"].status == "NOT_DOCUMENTED"
+    assert _ev(labels["T.cons"]) == [(pt, "REFUTES", "NOT_ENTAILED")]
+    assert next(c for c in m.criteria if c.criterion_id == "T.cons").planted == []
+
+
+def test_no_care_tried_stays_not_met():
+    quote = "Has not tried physical therapy, medication or home exercises."
+    case = _case(f"Seen for back pain. {quote}")
+    rec = _rec(case, [_p(case, quote, "CONS", "REFUTING", "NEGATION", "NEG-05")],
+               {"CONS": "NOT_MET"}, care="none")  # fmt: skip
+    _, labels = _labels(case, rec)
+    assert labels["T.cons"].status == "NOT_MET"
+
+
+# --- C15: the presumption (Q15) ----------------------------------------------------------------
+
+
+def test_treatment_ruled_out_is_not_met_even_without_the_clinical_question():
+    quote = "She does not want surgery or injections."
+    case = _case(f"Seen for back pain. {quote}", order="Ordered by: treating physician.")
+    rec = _rec(
+        case, [_p(case, quote, "TX", "REFUTING")], {"TX": "NOT_MET", "PURPOSE": "NOT_DOCUMENTED"}
+    )
+    _, labels = _labels(case, rec)
+    assert labels["T.aggressive"].status == "NOT_MET"
+    assert _ev(labels["T.aggressive"]) == [(quote, "REFUTES", "ENTAILED")]
+
+
+def test_a_treatment_plan_is_met_and_the_clinical_question_isnt_cited():
+    quote = "Referred to spine surgery; MRI needed first."
+    q = "Clinical question: Guide surgical planning."
+    case = _case(f"Seen for back pain. {quote}", order=q)
+    rec = _rec(case, [_p(case, quote, "TX", "SUPPORTING"), _p(case, q, "PURPOSE", "SUPPORTING")],
+               {"TX": "MET"})  # fmt: skip
+    _, labels = _labels(case, rec)
+    assert _ev(labels["T.aggressive"]) == [(quote, "SUPPORTS", "ENTAILED")]
+
+
+def test_a_red_flag_is_another_purpose_citing_the_flag():
+    flag = "Reports unintentional weight loss of 12 pounds."
+    case = _case(f"Seen for back pain. {flag}")
+    rec = _rec(case, [_p(case, flag, "RF", "SUPPORTING")], {"RF": "MET"}, flags=["cancer"])
+    _, labels = _labels(case, rec)
+    assert labels["T.aggressive"].status == "MET"
+    assert _ev(labels["T.aggressive"]) == [(flag, "SUPPORTS", "ENTAILED")]
+
+
+# --- the committed v1 files ------------------------------------------------------------------
+
+
+def test_the_v1_concept_map_maps_the_frozen_tree():
+    tree = CriteriaTree.model_validate_json(
+        (REPO_ROOT / "data" / "criteria" / "criteria_tree.v1.json").read_text(encoding="utf-8")
+    )
+    m = json.loads((MANIFESTS_DIR / "concept_map.v1.json").read_text(encoding="utf-8"))
+    leaf_map = silver.load_map(m, tree)
+    assert {r.rule for r in leaf_map.values()} >= {"red_flag_screen", "conservative_trial",
+                                                    "presumed_purpose"}  # fmt: skip
+    assert leaf_map["C6.rf_neurologic"].doubtful == ("neuro_deficit",)
+
+
+def test_every_committed_silver_quote_is_in_its_case():
+    # silver_dev.jsonl must be rewritten whenever the cases are rebuilt (G1, G3)
+    from policylens import config
+    from policylens.data import cases as case_io
+
+    docs = {}
+    for p in silver.DEV_PARTITIONS:
+        for c in case_io.read_cases(case_io.dev_path(p)):
+            docs.update({d.document_id: d.text for d in c.documents})
+    for line in config.SILVER_DEV.read_text(encoding="utf-8").splitlines():
+        x = json.loads(line)
+        for e in x["evidence"]:
+            s = e["span"]
+            assert docs[s["document_id"]][s["start_char"] : s["end_char"]] == s["quote"]
+
+
+# --- the holdout command prints counts only (D-031); files in tmp_path only ---------------------
+
+
+def _holdout(tmp_path, rec, case):
+    from policylens.data import cases as case_io
+
+    tree = _tree()
+    (tmp_path / "generation.jsonl").write_text(json.dumps(rec) + "\n")
+    hold_case = case.model_copy(update={"split": "holdout"})
+    case_io.write_holdout_cases([hold_case], root=tmp_path)
+    paths = {
+        "records": tmp_path / "generation.jsonl",
+        "cases": tmp_path / "holdout.jsonl",
+        "manifests": tmp_path / "manifests.jsonl",
+        "out": tmp_path / "silver.jsonl",
+    }
+    return tree, paths
+
+
+def test_the_holdout_command_refuses_inside_claude_code_and_prints_counts_only(tmp_path):
+    flag = "Reports unintentional weight loss of 12 pounds."
+    case = _case(f"Seen for back pain. {flag}")
+    rec = _rec(case, [_p(case, flag, "RF", "SUPPORTING")], {"RF": "MET"}, flags=["cancer"])
+    tree, paths = _holdout(tmp_path, rec, case)
+    leaf_map, templates = silver.load_map(MAP, tree), silver.load_templates(MAP)
+    with pytest.raises(SystemExit, match="outside Claude Code"):
+        silver.holdout_silver(tree, leaf_map, templates, None, **paths,
+                              environ={"CLAUDECODE": "1"})  # fmt: skip
+    said = []
+    silver.holdout_silver(tree, leaf_map, templates, None, **paths, environ={}, say=said.append)
+    assert said == [f"holdout: 1 manifests, {len(tree.leaves())} silver labels"]
+    assert paths["out"].exists() and paths["manifests"].exists()
+
+
+def test_a_holdout_refusal_names_no_case_leaf_or_status(tmp_path):
+    flag = "Reports unintentional weight loss of 12 pounds."
+    case = _case(f"Seen for back pain. {flag}")
+    bad = _rec(case, [_p(case, flag, "RF", "REFUTING")], {"RF": "MET"}, flags=["cancer"])
+    tree, paths = _holdout(tmp_path, bad, case)
+    with pytest.raises(SystemExit) as e:
+        silver.holdout_silver(tree, silver.load_map(MAP, tree), silver.load_templates(MAP), None,
+                              **paths, environ={})  # fmt: skip
+    msg = str(e.value)
+    assert "nothing written" in msg and "problems" in msg
+    assert not any(x in msg for x in (case.case_id, "T.", "MET", "SUPPORTING", "weight"))
+    assert not paths["out"].exists() and not paths["manifests"].exists()
+
+
+def test_the_silver_command_refuses_an_unfrozen_tree(tmp_path, monkeypatch):
+    tree = tmp_path / "tree.json"
+    tree.write_text(fx.TREE.model_copy(update={"tree_version": "v9"}).model_dump_json())
+    monkeypatch.setattr("sys.argv", ["silver", "--tree", str(tree), "--concept-map",
+                                     str(MANIFESTS_DIR / "concept_map.v1.json")])  # fmt: skip
+    with pytest.raises(SystemExit, match="isn't frozen"):
+        silver.main()
+
+
+# --- silver reads every bank's order wording the same way (D-034; Track A's review) ------------
+
+
+FLAG_QUOTE = {
+    "cancer": "History of cancer.",
+    "infection": "Recent bacterial infection.",
+    "weight_loss_night": "Unexplained weight loss.",
+    "neuro_deficit": "Leg weakness.",
+    "cauda_equina": "Cauda equina syndrome.",
+    "trauma_osteoporosis": "Fell at home.",
+}
+
+
+def test_silver_reads_bank_a_and_bank_b_orders_alike():
+    # The train audit sees bank A only, so silver must not depend on which bank wrote the
+    # order: the same case in a tuning and a scored partition gives the same leaf plans
+    # (statuses, roles, items), and together the orders use every unformatted wording.
+    from dataclasses import replace
+    from datetime import date
+
+    from policylens.data.notes import order
+    from tests.data.test_notes import _case as notes_case
+    from tests.data.test_order import _record as order_record
+
+    tree = CriteriaTree.model_validate_json(
+        (REPO_ROOT / "data" / "criteria" / "criteria_tree.v1.json").read_text(encoding="utf-8")
+    )
+    m = json.loads((MANIFESTS_DIR / "concept_map.v1.json").read_text(encoding="utf-8"))
+    leaf_map, templates = silver.load_map(m, tree), silver.load_templates(m)
+    _, base = notes_case()
+    facts = [replace(base, red_flags=[f], prior_mri=None) for f in
+             ("cancer", "infection", "weight_loss_night", "neuro_deficit", "cauda_equina",
+              "trauma_osteoporosis")]  # fmt: skip
+    facts += [replace(base, red_flags=[], treatment=t, radicular=r, prior_mri=p)
+              for t in ("surgery", "injection", "none") for r in (True, False)
+              for p in (None, date(2024, 10, 19))]  # fmt: skip
+    seen = {"A": "", "B": ""}
+    for i in range(60):
+        cid = f"lbp-{i:010x}"
+        for f in facts:
+            for variant in ("signed", "NM-ORD-01", "NM-ORD-02"):
+                rf = "MET" if f.red_flags else "NOT_MET"
+                tx = "MET" if f.treatment != "none" else "NOT_MET"
+                plans = {}
+                for partition in ("validation", "dev-test"):
+                    o = order.build(cid, partition, f, tx_status=tx, variant=variant,
+                                    notes_text="", record_docs=order_record(
+                                        f.prior_mri is not None, cid), rf_status=rf)  # fmt: skip
+                    seen[order.bank(partition)] += o.doc.text
+                    flag = [
+                        {
+                            "concept": "RF",
+                            "item": "P1",
+                            "role": "SUPPORTING",
+                            "injection": "NONE",
+                            "template_id": None,
+                            "document_id": "n",
+                            "start_char": 0,
+                            "end_char": 1,
+                            "quote": FLAG_QUOTE[x],
+                        }
+                        for x in f.red_flags
+                    ]  # what the generator plants for a flag
+                    rec = {"case_id": cid, "planted": [vars(s) for s in o.spans] + flag,
+                           "status": {"RF": rf, "CONS": "MET", "TX": tx, "EXAM": "MET",
+                                      "ORD": "MET" if variant == "signed" else "NOT_MET",
+                                      **o.status},
+                           "facts": {"red_flags": f.red_flags, "care_bucket": "w6_12"}}  # fmt: skip
+                    plans[partition] = {
+                        cid_: (
+                            lp.status,
+                            lp.doubtful,
+                            sorted((p["concept"], p["role"], p["item"]) for p in lp.planted),
+                        )
+                        for cid_, lp in silver.plans(rec, leaf_map, templates).items()
+                    }
+                assert plans["validation"] == plans["dev-test"], (cid, f.red_flags, variant)
+    for slot, words in order.WORDINGS.items():
+        for w in words:
+            if "{" not in w:
+                bank = "A" if w in order.BANKS[slot]["A"] else "B"
+                assert w in seen[bank], (slot, w)

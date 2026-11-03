@@ -1,0 +1,107 @@
+{
+  "version": 1,
+  "round": "2a",
+  "base": "labeling_batches.v1.json",
+  "rubric": [
+    "D-040",
+    "D-044"
+  ],
+  "leaves": [
+    "C2.conservative_mgmt",
+    "C10.treatment_change",
+    "C15.aggressive_treatment"
+  ],
+  "rule": "relabel = round 1's shared and each annotator's validation singles, on `leaves` only",
+  "annotators": [
+    "deva",
+    "teja",
+    "ishan"
+  ],
+  "unblinded": [
+    "ishan"
+  ],
+  "unblinded_why": "D-033",
+  "relabel": [
+    "lbp-b681d564bd",
+    "lbp-bf9000d905",
+    "lbp-5a740d22bd",
+    "lbp-cabe4f7385",
+    "lbp-996dc2c292",
+    "lbp-f6cdabf669",
+    "lbp-ba55d02368",
+    "lbp-a5f8f967e4",
+    "lbp-45f9019bd4",
+    "lbp-7ad5742e79",
+    "lbp-ff25d3e08e",
+    "lbp-1e82d731bb",
+    "lbp-6b415f881e",
+    "lbp-0798becf04",
+    "lbp-66a4a6c496",
+    "lbp-8332717c5f",
+    "lbp-94b3182591",
+    "lbp-4904889cad",
+    "lbp-5a92bbedb2",
+    "lbp-b8cd93819c",
+    "lbp-ed0ec9c07f",
+    "lbp-0452d84adb",
+    "lbp-b65d50d066",
+    "lbp-7cdf459567",
+    "lbp-99f606c9b5",
+    "lbp-1f3e329386",
+    "lbp-bb23011255",
+    "lbp-4b3432ccf0",
+    "lbp-16f82f895c",
+    "lbp-95482b5f48"
+  ],
+  "fresh": [],
+  "full": [],
+  "shared": [
+    "lbp-b681d564bd",
+    "lbp-bf9000d905",
+    "lbp-5a740d22bd",
+    "lbp-cabe4f7385",
+    "lbp-996dc2c292",
+    "lbp-f6cdabf669",
+    "lbp-ba55d02368",
+    "lbp-a5f8f967e4",
+    "lbp-45f9019bd4",
+    "lbp-7ad5742e79",
+    "lbp-ff25d3e08e",
+    "lbp-1e82d731bb",
+    "lbp-6b415f881e",
+    "lbp-0798becf04",
+    "lbp-66a4a6c496",
+    "lbp-8332717c5f",
+    "lbp-94b3182591",
+    "lbp-4904889cad",
+    "lbp-5a92bbedb2",
+    "lbp-b8cd93819c",
+    "lbp-ed0ec9c07f",
+    "lbp-0452d84adb",
+    "lbp-b65d50d066",
+    "lbp-7cdf459567",
+    "lbp-99f606c9b5",
+    "lbp-1f3e329386",
+    "lbp-bb23011255",
+    "lbp-4b3432ccf0",
+    "lbp-16f82f895c",
+    "lbp-95482b5f48"
+  ],
+  "single": {
+    "deva": [
+      "lbp-7be1bb236d",
+      "lbp-75151de3bc",
+      "lbp-a9d6460e4f",
+      "lbp-9f8682c9c1",
+      "lbp-5f0b8a9faf"
+    ],
+    "teja": [
+      "lbp-3ea9664cf4",
+      "lbp-a8e8ac7168",
+      "lbp-ba0fa6d4d8",
+      "lbp-cf063e157c",
+      "lbp-fc95a09131"
+    ],
+    "ishan": []
+  }
+}

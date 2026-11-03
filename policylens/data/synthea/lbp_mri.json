@@ -1,0 +1,1805 @@
+{
+ "name": "lbp_mri",
+ "gmf_version": 2,
+ "remarks": [
+  "PolicyLens LBP episode (B6.1); built by build_modules.py, do not edit by hand."
+ ],
+ "states": {
+  "Initial": {
+   "type": "Initial",
+   "direct_transition": "Wait_History"
+  },
+  "Wait_History": {
+   "type": "Guard",
+   "allow": {
+    "condition_type": "Date",
+    "operator": ">=",
+    "date": {
+     "year": 2023,
+     "month": 4,
+     "day": 23,
+     "hour": 0,
+     "minute": 0,
+     "second": 0,
+     "millisecond": 0
+    }
+   },
+   "direct_transition": "Choose_Branch"
+  },
+  "Choose_Branch": {
+   "type": "Simple",
+   "distributed_transition": [
+    {
+     "distribution": 0.2,
+     "transition": "Branch_Red_Flag"
+    },
+    {
+     "distribution": 0.8,
+     "transition": "Branch_Uncomplicated"
+    }
+   ]
+  },
+  "Branch_Red_Flag": {
+   "type": "SetAttribute",
+   "attribute": "lbp_branch",
+   "value": "red_flag",
+   "direct_transition": "Choose_Red_Flag"
+  },
+  "Branch_Uncomplicated": {
+   "type": "SetAttribute",
+   "attribute": "lbp_branch",
+   "value": "uncomplicated",
+   "direct_transition": "Choose_Prior_MRI"
+  },
+  "Choose_Red_Flag": {
+   "type": "Simple",
+   "distributed_transition": [
+    {
+     "distribution": 0.3,
+     "transition": "Red_Flag_cancer"
+    },
+    {
+     "distribution": 0.25,
+     "transition": "Red_Flag_neuro_deficit"
+    },
+    {
+     "distribution": 0.15,
+     "transition": "Red_Flag_cauda_equina"
+    },
+    {
+     "distribution": 0.1,
+     "transition": "Red_Flag_infection"
+    },
+    {
+     "distribution": 0.1,
+     "transition": "Red_Flag_trauma_osteoporosis"
+    },
+    {
+     "distribution": 0.1,
+     "transition": "Red_Flag_weight_loss_night"
+    }
+   ]
+  },
+  "Red_Flag_cancer": {
+   "type": "SetAttribute",
+   "attribute": "lbp_red_flag",
+   "value": "cancer",
+   "direct_transition": "Choose_Prior_MRI"
+  },
+  "Red_Flag_neuro_deficit": {
+   "type": "SetAttribute",
+   "attribute": "lbp_red_flag",
+   "value": "neuro_deficit",
+   "direct_transition": "Choose_Prior_MRI"
+  },
+  "Red_Flag_cauda_equina": {
+   "type": "SetAttribute",
+   "attribute": "lbp_red_flag",
+   "value": "cauda_equina",
+   "direct_transition": "Choose_Prior_MRI"
+  },
+  "Red_Flag_infection": {
+   "type": "SetAttribute",
+   "attribute": "lbp_red_flag",
+   "value": "infection",
+   "direct_transition": "Choose_Prior_MRI"
+  },
+  "Red_Flag_trauma_osteoporosis": {
+   "type": "SetAttribute",
+   "attribute": "lbp_red_flag",
+   "value": "trauma_osteoporosis",
+   "direct_transition": "Choose_Prior_MRI"
+  },
+  "Red_Flag_weight_loss_night": {
+   "type": "SetAttribute",
+   "attribute": "lbp_red_flag",
+   "value": "weight_loss_night",
+   "direct_transition": "Choose_Prior_MRI"
+  },
+  "Choose_Prior_MRI": {
+   "type": "Simple",
+   "distributed_transition": [
+    {
+     "distribution": 0.1,
+     "transition": "Wait_Prior_MRI"
+    },
+    {
+     "distribution": 0.9,
+     "transition": "History_Delay"
+    }
+   ]
+  },
+  "Wait_Prior_MRI": {
+   "type": "Guard",
+   "allow": {
+    "condition_type": "Date",
+    "operator": ">=",
+    "date": {
+     "year": 2023,
+     "month": 10,
+     "day": 23,
+     "hour": 0,
+     "minute": 0,
+     "second": 0,
+     "millisecond": 0
+    }
+   },
+   "direct_transition": "Prior_MRI_Delay"
+  },
+  "Prior_MRI_Delay": {
+   "type": "Delay",
+   "range": {
+    "low": 0,
+    "high": 18,
+    "unit": "months"
+   },
+   "direct_transition": "Prior_MRI_Encounter"
+  },
+  "Prior_MRI_Encounter": {
+   "type": "Encounter",
+   "encounter_class": "ambulatory",
+   "telemedicine_possibility": "none",
+   "codes": [
+    {
+     "system": "SNOMED-CT",
+     "code": "185345009",
+     "display": "Encounter for symptom"
+    }
+   ],
+   "direct_transition": "Prior_MRI"
+  },
+  "Prior_MRI": {
+   "type": "Procedure",
+   "codes": [
+    {
+     "system": "SNOMED-CT",
+     "code": "241648005",
+     "display": "MRI of lumbar spine"
+    }
+   ],
+   "direct_transition": "Prior_MRI_End"
+  },
+  "Prior_MRI_End": {
+   "type": "EncounterEnd",
+   "direct_transition": "History_Delay"
+  },
+  "History_Delay": {
+   "type": "Delay",
+   "range": {
+    "low": 0,
+    "high": 4,
+    "unit": "months"
+   },
+   "direct_transition": "Route_History"
+  },
+  "Route_History": {
+   "type": "Simple",
+   "conditional_transition": [
+    {
+     "condition": {
+      "condition_type": "Attribute",
+      "attribute": "lbp_red_flag",
+      "operator": "==",
+      "value": "cancer"
+     },
+     "transition": "Cancer_Encounter"
+    },
+    {
+     "condition": {
+      "condition_type": "Attribute",
+      "attribute": "lbp_red_flag",
+      "operator": "==",
+      "value": "trauma_osteoporosis"
+     },
+     "transition": "Osteo_Encounter"
+    },
+    {
+     "transition": "Wait_Onset"
+    }
+   ]
+  },
+  "Cancer_Encounter": {
+   "type": "Encounter",
+   "encounter_class": "ambulatory",
+   "telemedicine_possibility": "none",
+   "codes": [
+    {
+     "system": "SNOMED-CT",
+     "code": "185345009",
+     "display": "Encounter for symptom"
+    }
+   ],
+   "direct_transition": "Cancer_History"
+  },
+  "Cancer_History": {
+   "type": "ConditionOnset",
+   "target_encounter": "Cancer_Encounter",
+   "codes": [
+    {
+     "system": "SNOMED-CT",
+     "code": "266987004",
+     "display": "H/O: malignant neoplasm"
+    }
+   ],
+   "direct_transition": "History_End"
+  },
+  "Osteo_Encounter": {
+   "type": "Encounter",
+   "encounter_class": "ambulatory",
+   "telemedicine_possibility": "none",
+   "codes": [
+    {
+     "system": "SNOMED-CT",
+     "code": "185345009",
+     "display": "Encounter for symptom"
+    }
+   ],
+   "direct_transition": "Osteoporosis"
+  },
+  "Osteoporosis": {
+   "type": "ConditionOnset",
+   "target_encounter": "Osteo_Encounter",
+   "codes": [
+    {
+     "system": "SNOMED-CT",
+     "code": "64859006",
+     "display": "Osteoporosis"
+    }
+   ],
+   "direct_transition": "History_End"
+  },
+  "History_End": {
+   "type": "EncounterEnd",
+   "direct_transition": "Wait_Onset"
+  },
+  "Wait_Onset": {
+   "type": "Guard",
+   "allow": {
+    "condition_type": "Date",
+    "operator": ">=",
+    "date": {
+     "year": 2025,
+     "month": 10,
+     "day": 23,
+     "hour": 0,
+     "minute": 0,
+     "second": 0,
+     "millisecond": 0
+    }
+   },
+   "direct_transition": "Onset_Spread"
+  },
+  "Onset_Spread": {
+   "type": "Delay",
+   "range": {
+    "low": 0,
+    "high": 7,
+    "unit": "months"
+   },
+   "direct_transition": "Onset_Encounter"
+  },
+  "Onset_Encounter": {
+   "type": "Encounter",
+   "encounter_class": "ambulatory",
+   "telemedicine_possibility": "none",
+   "codes": [
+    {
+     "system": "SNOMED-CT",
+     "code": "185345009",
+     "display": "Encounter for symptom"
+    }
+   ],
+   "direct_transition": "Choose_Radicular"
+  },
+  "Choose_Radicular": {
+   "type": "Simple",
+   "distributed_transition": [
+    {
+     "distribution": 0.6,
+     "transition": "Sciatica"
+    },
+    {
+     "distribution": 0.4,
+     "transition": "Low_Back_Pain"
+    }
+   ]
+  },
+  "Sciatica": {
+   "type": "ConditionOnset",
+   "target_encounter": "Onset_Encounter",
+   "codes": [
+    {
+     "system": "SNOMED-CT",
+     "code": "23056005",
+     "display": "Sciatica"
+    }
+   ],
+   "direct_transition": "Onset_Pain",
+   "assign_to_attribute": "lbp_condition"
+  },
+  "Low_Back_Pain": {
+   "type": "ConditionOnset",
+   "target_encounter": "Onset_Encounter",
+   "codes": [
+    {
+     "system": "SNOMED-CT",
+     "code": "279039007",
+     "display": "Low back pain"
+    }
+   ],
+   "direct_transition": "Onset_Pain",
+   "assign_to_attribute": "lbp_condition"
+  },
+  "Onset_Pain": {
+   "type": "Observation",
+   "category": "survey",
+   "unit": "{score}",
+   "codes": [
+    {
+     "system": "LOINC",
+     "code": "72514-3",
+     "display": "Pain severity - 0-10 verbal numeric rating [Score] - Reported"
+    }
+   ],
+   "direct_transition": "Route_Presenting",
+   "exact": {
+    "quantity": 7
+   }
+  },
+  "Route_Presenting": {
+   "type": "Simple",
+   "conditional_transition": [
+    {
+     "condition": {
+      "condition_type": "Attribute",
+      "attribute": "lbp_branch",
+      "operator": "==",
+      "value": "uncomplicated"
+     },
+     "transition": "Onset_End"
+    },
+    {
+     "condition": {
+      "condition_type": "Attribute",
+      "attribute": "lbp_red_flag",
+      "operator": "==",
+      "value": "neuro_deficit"
+     },
+     "transition": "RF_Leg_Weakness"
+    },
+    {
+     "condition": {
+      "condition_type": "Attribute",
+      "attribute": "lbp_red_flag",
+      "operator": "==",
+      "value": "cauda_equina"
+     },
+     "transition": "RF_Saddle"
+    },
+    {
+     "condition": {
+      "condition_type": "Attribute",
+      "attribute": "lbp_red_flag",
+      "operator": "==",
+      "value": "infection"
+     },
+     "transition": "RF_Infection"
+    },
+    {
+     "condition": {
+      "condition_type": "Attribute",
+      "attribute": "lbp_red_flag",
+      "operator": "==",
+      "value": "trauma_osteoporosis"
+     },
+     "transition": "RF_Fall"
+    },
+    {
+     "condition": {
+      "condition_type": "Attribute",
+      "attribute": "lbp_red_flag",
+      "operator": "==",
+      "value": "weight_loss_night"
+     },
+     "transition": "RF_Weight"
+    },
+    {
+     "transition": "RF_Maybe_NSAID"
+    }
+   ]
+  },
+  "RF_Leg_Weakness": {
+   "type": "ConditionOnset",
+   "target_encounter": "Onset_Encounter",
+   "codes": [
+    {
+     "system": "SNOMED-CT",
+     "code": "1137412000",
+     "display": "Weakness of muscle of lower limb"
+    }
+   ],
+   "direct_transition": "RF_Maybe_NSAID"
+  },
+  "RF_Saddle": {
+   "type": "ConditionOnset",
+   "target_encounter": "Onset_Encounter",
+   "codes": [
+    {
+     "system": "SNOMED-CT",
+     "code": "449813001",
+     "display": "Numbness of saddle area"
+    }
+   ],
+   "direct_transition": "RF_Retention"
+  },
+  "RF_Retention": {
+   "type": "ConditionOnset",
+   "target_encounter": "Onset_Encounter",
+   "codes": [
+    {
+     "system": "SNOMED-CT",
+     "code": "267064002",
+     "display": "Retention of urine"
+    }
+   ],
+   "direct_transition": "RF_Maybe_NSAID"
+  },
+  "RF_Infection": {
+   "type": "Simple",
+   "distributed_transition": [
+    {
+     "distribution": 0.4,
+     "transition": "RF_Fever"
+    },
+    {
+     "distribution": 0.3,
+     "transition": "RF_IV_Drugs"
+    },
+    {
+     "distribution": 0.3,
+     "transition": "RF_Immuno"
+    }
+   ]
+  },
+  "RF_Fever": {
+   "type": "ConditionOnset",
+   "target_encounter": "Onset_Encounter",
+   "codes": [
+    {
+     "system": "SNOMED-CT",
+     "code": "386661006",
+     "display": "Fever"
+    }
+   ],
+   "direct_transition": "RF_Maybe_NSAID"
+  },
+  "RF_IV_Drugs": {
+   "type": "ConditionOnset",
+   "target_encounter": "Onset_Encounter",
+   "codes": [
+    {
+     "system": "SNOMED-CT",
+     "code": "228388006",
+     "display": "Intravenous drug user"
+    }
+   ],
+   "direct_transition": "RF_Maybe_NSAID"
+  },
+  "RF_Immuno": {
+   "type": "ConditionOnset",
+   "target_encounter": "Onset_Encounter",
+   "codes": [
+    {
+     "system": "SNOMED-CT",
+     "code": "38013005",
+     "display": "Immunosuppression"
+    }
+   ],
+   "direct_transition": "RF_Maybe_NSAID"
+  },
+  "RF_Fall": {
+   "type": "ConditionOnset",
+   "target_encounter": "Onset_Encounter",
+   "codes": [
+    {
+     "system": "SNOMED-CT",
+     "code": "1912002",
+     "display": "Fall"
+    }
+   ],
+   "direct_transition": "RF_Maybe_NSAID"
+  },
+  "RF_Weight": {
+   "type": "Simple",
+   "distributed_transition": [
+    {
+     "distribution": 0.5,
+     "transition": "RF_Weight_Loss"
+    },
+    {
+     "distribution": 0.5,
+     "transition": "RF_Night_Pain"
+    }
+   ]
+  },
+  "RF_Weight_Loss": {
+   "type": "ConditionOnset",
+   "target_encounter": "Onset_Encounter",
+   "codes": [
+    {
+     "system": "SNOMED-CT",
+     "code": "422868009",
+     "display": "Unexplained weight loss"
+    }
+   ],
+   "direct_transition": "RF_Maybe_NSAID"
+  },
+  "RF_Night_Pain": {
+   "type": "ConditionOnset",
+   "target_encounter": "Onset_Encounter",
+   "codes": [
+    {
+     "system": "SNOMED-CT",
+     "code": "36163009",
+     "display": "Night pain"
+    }
+   ],
+   "direct_transition": "RF_Maybe_NSAID"
+  },
+  "RF_Maybe_NSAID": {
+   "type": "Simple",
+   "distributed_transition": [
+    {
+     "distribution": 0.4,
+     "transition": "Choose_RF_NSAID"
+    },
+    {
+     "distribution": 0.6,
+     "transition": "Onset_End"
+    }
+   ]
+  },
+  "Choose_RF_NSAID": {
+   "type": "Simple",
+   "distributed_transition": [
+    {
+     "distribution": 0.4,
+     "transition": "RF_NSAID_0"
+    },
+    {
+     "distribution": 0.35,
+     "transition": "RF_NSAID_1"
+    },
+    {
+     "distribution": 0.25,
+     "transition": "RF_NSAID_2"
+    }
+   ]
+  },
+  "RF_NSAID_0": {
+   "type": "MedicationOrder",
+   "codes": [
+    {
+     "system": "RxNorm",
+     "code": "197806",
+     "display": "ibuprofen 600 MG Oral Tablet"
+    }
+   ],
+   "assign_to_attribute": "lbp_nsaid",
+   "direct_transition": "Onset_End",
+   "prescription": {
+    "dosage": {
+     "amount": 1,
+     "frequency": 2,
+     "period": 1,
+     "unit": "days"
+    }
+   },
+   "reason": "lbp_condition"
+  },
+  "RF_NSAID_1": {
+   "type": "MedicationOrder",
+   "codes": [
+    {
+     "system": "RxNorm",
+     "code": "198014",
+     "display": "naproxen 500 MG Oral Tablet"
+    }
+   ],
+   "assign_to_attribute": "lbp_nsaid",
+   "direct_transition": "Onset_End",
+   "prescription": {
+    "dosage": {
+     "amount": 1,
+     "frequency": 2,
+     "period": 1,
+     "unit": "days"
+    }
+   },
+   "reason": "lbp_condition"
+  },
+  "RF_NSAID_2": {
+   "type": "MedicationOrder",
+   "codes": [
+    {
+     "system": "RxNorm",
+     "code": "311486",
+     "display": "meloxicam 7.5 MG Oral Tablet"
+    }
+   ],
+   "assign_to_attribute": "lbp_nsaid",
+   "direct_transition": "Onset_End",
+   "prescription": {
+    "dosage": {
+     "amount": 1,
+     "frequency": 2,
+     "period": 1,
+     "unit": "days"
+    }
+   },
+   "reason": "lbp_condition"
+  },
+  "Onset_End": {
+   "type": "EncounterEnd",
+   "direct_transition": "Route_Branch"
+  },
+  "Route_Branch": {
+   "type": "Simple",
+   "conditional_transition": [
+    {
+     "condition": {
+      "condition_type": "Attribute",
+      "attribute": "lbp_branch",
+      "operator": "==",
+      "value": "red_flag"
+     },
+     "transition": "Red_Flag_Order_Delay"
+    },
+    {
+     "transition": "Care_Delay"
+    }
+   ]
+  },
+  "Red_Flag_Order_Delay": {
+   "type": "Delay",
+   "range": {
+    "low": 0,
+    "high": 14,
+    "unit": "days"
+   },
+   "direct_transition": "Order_Encounter"
+  },
+  "Care_Delay": {
+   "type": "Delay",
+   "range": {
+    "low": 0,
+    "high": 14,
+    "unit": "days"
+   },
+   "direct_transition": "Choose_Care"
+  },
+  "Choose_Care": {
+   "type": "Simple",
+   "distributed_transition": [
+    {
+     "distribution": 0.1,
+     "transition": "Care_none"
+    },
+    {
+     "distribution": 0.25,
+     "transition": "Care_under_4"
+    },
+    {
+     "distribution": 0.25,
+     "transition": "Care_w4_6"
+    },
+    {
+     "distribution": 0.4,
+     "transition": "Care_w6_12"
+    }
+   ]
+  },
+  "Care_none": {
+   "type": "Simple",
+   "distributed_transition": [
+    {
+     "distribution": 0.4,
+     "transition": "Referral_Only_Encounter"
+    },
+    {
+     "distribution": 0.6,
+     "transition": "Follow_Up_Delay"
+    }
+   ]
+  },
+  "Referral_Only_Encounter": {
+   "type": "Encounter",
+   "encounter_class": "ambulatory",
+   "telemedicine_possibility": "none",
+   "codes": [
+    {
+     "system": "SNOMED-CT",
+     "code": "185345009",
+     "display": "Encounter for symptom"
+    }
+   ],
+   "direct_transition": "Referral_Only",
+   "reason": "lbp_condition"
+  },
+  "Referral_Only": {
+   "type": "Procedure",
+   "codes": [
+    {
+     "system": "SNOMED-CT",
+     "code": "308447003",
+     "display": "Referral to physiotherapist"
+    }
+   ],
+   "direct_transition": "Referral_Only_End",
+   "reason": "lbp_condition"
+  },
+  "Referral_Only_End": {
+   "type": "EncounterEnd",
+   "direct_transition": "Follow_Up_Delay"
+  },
+  "Care_under_4": {
+   "type": "SetAttribute",
+   "attribute": "lbp_care_bucket",
+   "value": "under_4",
+   "direct_transition": "Target_under_4"
+  },
+  "Target_under_4": {
+   "type": "Simple",
+   "distributed_transition": [
+    {
+     "distribution": 0.333333,
+     "transition": "Target_under_4_2"
+    },
+    {
+     "distribution": 0.333333,
+     "transition": "Target_under_4_4"
+    },
+    {
+     "distribution": 0.333334,
+     "transition": "Target_under_4_6"
+    }
+   ]
+  },
+  "Target_under_4_2": {
+   "type": "SetAttribute",
+   "attribute": "lbp_pt_target",
+   "value": 2,
+   "direct_transition": "Choose_Response"
+  },
+  "Target_under_4_4": {
+   "type": "SetAttribute",
+   "attribute": "lbp_pt_target",
+   "value": 4,
+   "direct_transition": "Choose_Response"
+  },
+  "Target_under_4_6": {
+   "type": "SetAttribute",
+   "attribute": "lbp_pt_target",
+   "value": 6,
+   "direct_transition": "Choose_Response"
+  },
+  "Care_w4_6": {
+   "type": "SetAttribute",
+   "attribute": "lbp_care_bucket",
+   "value": "w4_6",
+   "direct_transition": "Target_w4_6"
+  },
+  "Target_w4_6": {
+   "type": "Simple",
+   "distributed_transition": [
+    {
+     "distribution": 0.333333,
+     "transition": "Target_w4_6_9"
+    },
+    {
+     "distribution": 0.333333,
+     "transition": "Target_w4_6_11"
+    },
+    {
+     "distribution": 0.333334,
+     "transition": "Target_w4_6_13"
+    }
+   ]
+  },
+  "Target_w4_6_9": {
+   "type": "SetAttribute",
+   "attribute": "lbp_pt_target",
+   "value": 9,
+   "direct_transition": "Choose_Response"
+  },
+  "Target_w4_6_11": {
+   "type": "SetAttribute",
+   "attribute": "lbp_pt_target",
+   "value": 11,
+   "direct_transition": "Choose_Response"
+  },
+  "Target_w4_6_13": {
+   "type": "SetAttribute",
+   "attribute": "lbp_pt_target",
+   "value": 13,
+   "direct_transition": "Choose_Response"
+  },
+  "Care_w6_12": {
+   "type": "SetAttribute",
+   "attribute": "lbp_care_bucket",
+   "value": "w6_12",
+   "direct_transition": "Target_w6_12"
+  },
+  "Target_w6_12": {
+   "type": "Simple",
+   "distributed_transition": [
+    {
+     "distribution": 0.333333,
+     "transition": "Target_w6_12_15"
+    },
+    {
+     "distribution": 0.333333,
+     "transition": "Target_w6_12_19"
+    },
+    {
+     "distribution": 0.333334,
+     "transition": "Target_w6_12_24"
+    }
+   ]
+  },
+  "Target_w6_12_15": {
+   "type": "SetAttribute",
+   "attribute": "lbp_pt_target",
+   "value": 15,
+   "direct_transition": "Choose_Response"
+  },
+  "Target_w6_12_19": {
+   "type": "SetAttribute",
+   "attribute": "lbp_pt_target",
+   "value": 19,
+   "direct_transition": "Choose_Response"
+  },
+  "Target_w6_12_24": {
+   "type": "SetAttribute",
+   "attribute": "lbp_pt_target",
+   "value": 24,
+   "direct_transition": "Choose_Response"
+  },
+  "Choose_Response": {
+   "type": "Simple",
+   "distributed_transition": [
+    {
+     "distribution": 0.75,
+     "transition": "Response_no_response"
+    },
+    {
+     "distribution": 0.15,
+     "transition": "Response_partial"
+    },
+    {
+     "distribution": 0.1,
+     "transition": "Response_resolved_recurred"
+    }
+   ]
+  },
+  "Response_no_response": {
+   "type": "SetAttribute",
+   "attribute": "lbp_response",
+   "value": "no_response",
+   "direct_transition": "Choose_Order_Timing"
+  },
+  "Response_partial": {
+   "type": "SetAttribute",
+   "attribute": "lbp_response",
+   "value": "partial",
+   "direct_transition": "Choose_Order_Timing"
+  },
+  "Response_resolved_recurred": {
+   "type": "SetAttribute",
+   "attribute": "lbp_response",
+   "value": "resolved_recurred",
+   "direct_transition": "Choose_Order_Timing"
+  },
+  "Choose_Order_Timing": {
+   "type": "Simple",
+   "conditional_transition": [
+    {
+     "condition": {
+      "condition_type": "Attribute",
+      "attribute": "lbp_care_bucket",
+      "operator": "==",
+      "value": "under_4"
+     },
+     "transition": "Under_4_Timing"
+    },
+    {
+     "transition": "Care_Start_Encounter"
+    }
+   ]
+  },
+  "Under_4_Timing": {
+   "type": "Simple",
+   "distributed_transition": [
+    {
+     "distribution": 0.2,
+     "transition": "Order_After_1"
+    },
+    {
+     "distribution": 0.2,
+     "transition": "Order_After_2"
+    },
+    {
+     "distribution": 0.6,
+     "transition": "Care_Start_Encounter"
+    }
+   ]
+  },
+  "Order_After_1": {
+   "type": "SetAttribute",
+   "attribute": "lbp_order_after_visit",
+   "value": 1,
+   "direct_transition": "Care_Start_Encounter"
+  },
+  "Order_After_2": {
+   "type": "SetAttribute",
+   "attribute": "lbp_order_after_visit",
+   "value": 2,
+   "direct_transition": "Care_Start_Encounter"
+  },
+  "Care_Start_Encounter": {
+   "type": "Encounter",
+   "encounter_class": "ambulatory",
+   "telemedicine_possibility": "none",
+   "codes": [
+    {
+     "system": "SNOMED-CT",
+     "code": "185345009",
+     "display": "Encounter for symptom"
+    }
+   ],
+   "direct_transition": "PT_Referral",
+   "reason": "lbp_condition"
+  },
+  "PT_Referral": {
+   "type": "Procedure",
+   "codes": [
+    {
+     "system": "SNOMED-CT",
+     "code": "308447003",
+     "display": "Referral to physiotherapist"
+    }
+   ],
+   "direct_transition": "PT_Care_Plan",
+   "reason": "lbp_condition"
+  },
+  "PT_Care_Plan": {
+   "type": "CarePlanStart",
+   "codes": [
+    {
+     "system": "SNOMED-CT",
+     "code": "773513001",
+     "display": "Physiotherapy care plan"
+    }
+   ],
+   "activities": [
+    {
+     "system": "SNOMED-CT",
+     "code": "91251008",
+     "display": "Physical therapy procedure"
+    },
+    {
+     "system": "SNOMED-CT",
+     "code": "229075007",
+     "display": "Home exercise program"
+    }
+   ],
+   "assign_to_attribute": "lbp_pt_plan",
+   "direct_transition": "Choose_NSAID",
+   "reason": "lbp_condition"
+  },
+  "Choose_NSAID": {
+   "type": "Simple",
+   "distributed_transition": [
+    {
+     "distribution": 0.4,
+     "transition": "NSAID_0"
+    },
+    {
+     "distribution": 0.35,
+     "transition": "NSAID_1"
+    },
+    {
+     "distribution": 0.25,
+     "transition": "NSAID_2"
+    }
+   ]
+  },
+  "NSAID_0": {
+   "type": "MedicationOrder",
+   "codes": [
+    {
+     "system": "RxNorm",
+     "code": "197806",
+     "display": "ibuprofen 600 MG Oral Tablet"
+    }
+   ],
+   "assign_to_attribute": "lbp_nsaid",
+   "direct_transition": "Care_Start_End",
+   "prescription": {
+    "dosage": {
+     "amount": 1,
+     "frequency": 2,
+     "period": 1,
+     "unit": "days"
+    }
+   },
+   "reason": "lbp_condition"
+  },
+  "NSAID_1": {
+   "type": "MedicationOrder",
+   "codes": [
+    {
+     "system": "RxNorm",
+     "code": "198014",
+     "display": "naproxen 500 MG Oral Tablet"
+    }
+   ],
+   "assign_to_attribute": "lbp_nsaid",
+   "direct_transition": "Care_Start_End",
+   "prescription": {
+    "dosage": {
+     "amount": 1,
+     "frequency": 2,
+     "period": 1,
+     "unit": "days"
+    }
+   },
+   "reason": "lbp_condition"
+  },
+  "NSAID_2": {
+   "type": "MedicationOrder",
+   "codes": [
+    {
+     "system": "RxNorm",
+     "code": "311486",
+     "display": "meloxicam 7.5 MG Oral Tablet"
+    }
+   ],
+   "assign_to_attribute": "lbp_nsaid",
+   "direct_transition": "Care_Start_End",
+   "prescription": {
+    "dosage": {
+     "amount": 1,
+     "frequency": 2,
+     "period": 1,
+     "unit": "days"
+    }
+   },
+   "reason": "lbp_condition"
+  },
+  "Care_Start_End": {
+   "type": "EncounterEnd",
+   "direct_transition": "First_Gap"
+  },
+  "First_Gap": {
+   "type": "SetAttribute",
+   "attribute": "lbp_next_gap",
+   "value": 3,
+   "direct_transition": "PT_Visit_Encounter"
+  },
+  "PT_Visit_Encounter": {
+   "type": "Encounter",
+   "encounter_class": "ambulatory",
+   "telemedicine_possibility": "none",
+   "codes": [
+    {
+     "system": "SNOMED-CT",
+     "code": "185389009",
+     "display": "Follow-up visit"
+    }
+   ],
+   "direct_transition": "PT_Visit",
+   "reason": "lbp_condition"
+  },
+  "PT_Visit": {
+   "type": "Procedure",
+   "codes": [
+    {
+     "system": "SNOMED-CT",
+     "code": "91251008",
+     "display": "Physical therapy procedure"
+    }
+   ],
+   "direct_transition": "Count_Visit",
+   "reason": "lbp_condition"
+  },
+  "Count_Visit": {
+   "type": "Counter",
+   "attribute": "lbp_pt_visits",
+   "action": "increment",
+   "direct_transition": "Mid_Course"
+  },
+  "Mid_Course": {
+   "type": "Simple",
+   "conditional_transition": [
+    {
+     "condition": {
+      "condition_type": "And",
+      "conditions": [
+       {
+        "condition_type": "Attribute",
+        "attribute": "lbp_pt_visits",
+        "operator": "==",
+        "value": 2
+       },
+       {
+        "condition_type": "Attribute",
+        "attribute": "lbp_response",
+        "operator": "==",
+        "value": "resolved_recurred"
+       }
+      ]
+     },
+     "transition": "Mid_Pain"
+    },
+    {
+     "transition": "PT_Visit_End"
+    }
+   ]
+  },
+  "Mid_Pain": {
+   "type": "Observation",
+   "category": "survey",
+   "unit": "{score}",
+   "codes": [
+    {
+     "system": "LOINC",
+     "code": "72514-3",
+     "display": "Pain severity - 0-10 verbal numeric rating [Score] - Reported"
+    }
+   ],
+   "direct_transition": "PT_Visit_End",
+   "range": {
+    "low": 1,
+    "high": 2
+   }
+  },
+  "PT_Visit_End": {
+   "type": "EncounterEnd",
+   "direct_transition": "After_Visit"
+  },
+  "After_Visit": {
+   "type": "Simple",
+   "conditional_transition": [
+    {
+     "condition": {
+      "condition_type": "And",
+      "conditions": [
+       {
+        "condition_type": "Attribute",
+        "attribute": "lbp_order_after_visit",
+        "operator": "==",
+        "value": 1
+       },
+       {
+        "condition_type": "Attribute",
+        "attribute": "lbp_pt_visits",
+        "operator": "==",
+        "value": 1
+       }
+      ]
+     },
+     "transition": "Order_During_Care"
+    },
+    {
+     "condition": {
+      "condition_type": "And",
+      "conditions": [
+       {
+        "condition_type": "Attribute",
+        "attribute": "lbp_order_after_visit",
+        "operator": "==",
+        "value": 2
+       },
+       {
+        "condition_type": "Attribute",
+        "attribute": "lbp_pt_visits",
+        "operator": "==",
+        "value": 2
+       }
+      ]
+     },
+     "transition": "Order_During_Care"
+    },
+    {
+     "condition": {
+      "condition_type": "And",
+      "conditions": [
+       {
+        "condition_type": "Attribute",
+        "attribute": "lbp_pt_target",
+        "operator": "==",
+        "value": 2
+       },
+       {
+        "condition_type": "Attribute",
+        "attribute": "lbp_pt_visits",
+        "operator": "==",
+        "value": 2
+       }
+      ]
+     },
+     "transition": "Care_Complete"
+    },
+    {
+     "condition": {
+      "condition_type": "And",
+      "conditions": [
+       {
+        "condition_type": "Attribute",
+        "attribute": "lbp_pt_target",
+        "operator": "==",
+        "value": 4
+       },
+       {
+        "condition_type": "Attribute",
+        "attribute": "lbp_pt_visits",
+        "operator": "==",
+        "value": 4
+       }
+      ]
+     },
+     "transition": "Care_Complete"
+    },
+    {
+     "condition": {
+      "condition_type": "And",
+      "conditions": [
+       {
+        "condition_type": "Attribute",
+        "attribute": "lbp_pt_target",
+        "operator": "==",
+        "value": 6
+       },
+       {
+        "condition_type": "Attribute",
+        "attribute": "lbp_pt_visits",
+        "operator": "==",
+        "value": 6
+       }
+      ]
+     },
+     "transition": "Care_Complete"
+    },
+    {
+     "condition": {
+      "condition_type": "And",
+      "conditions": [
+       {
+        "condition_type": "Attribute",
+        "attribute": "lbp_pt_target",
+        "operator": "==",
+        "value": 9
+       },
+       {
+        "condition_type": "Attribute",
+        "attribute": "lbp_pt_visits",
+        "operator": "==",
+        "value": 9
+       }
+      ]
+     },
+     "transition": "Care_Complete"
+    },
+    {
+     "condition": {
+      "condition_type": "And",
+      "conditions": [
+       {
+        "condition_type": "Attribute",
+        "attribute": "lbp_pt_target",
+        "operator": "==",
+        "value": 11
+       },
+       {
+        "condition_type": "Attribute",
+        "attribute": "lbp_pt_visits",
+        "operator": "==",
+        "value": 11
+       }
+      ]
+     },
+     "transition": "Care_Complete"
+    },
+    {
+     "condition": {
+      "condition_type": "And",
+      "conditions": [
+       {
+        "condition_type": "Attribute",
+        "attribute": "lbp_pt_target",
+        "operator": "==",
+        "value": 13
+       },
+       {
+        "condition_type": "Attribute",
+        "attribute": "lbp_pt_visits",
+        "operator": "==",
+        "value": 13
+       }
+      ]
+     },
+     "transition": "Care_Complete"
+    },
+    {
+     "condition": {
+      "condition_type": "And",
+      "conditions": [
+       {
+        "condition_type": "Attribute",
+        "attribute": "lbp_pt_target",
+        "operator": "==",
+        "value": 15
+       },
+       {
+        "condition_type": "Attribute",
+        "attribute": "lbp_pt_visits",
+        "operator": "==",
+        "value": 15
+       }
+      ]
+     },
+     "transition": "Care_Complete"
+    },
+    {
+     "condition": {
+      "condition_type": "And",
+      "conditions": [
+       {
+        "condition_type": "Attribute",
+        "attribute": "lbp_pt_target",
+        "operator": "==",
+        "value": 19
+       },
+       {
+        "condition_type": "Attribute",
+        "attribute": "lbp_pt_visits",
+        "operator": "==",
+        "value": 19
+       }
+      ]
+     },
+     "transition": "Care_Complete"
+    },
+    {
+     "condition": {
+      "condition_type": "And",
+      "conditions": [
+       {
+        "condition_type": "Attribute",
+        "attribute": "lbp_pt_target",
+        "operator": "==",
+        "value": 24
+       },
+       {
+        "condition_type": "Attribute",
+        "attribute": "lbp_pt_visits",
+        "operator": "==",
+        "value": 24
+       }
+      ]
+     },
+     "transition": "Care_Complete"
+    },
+    {
+     "transition": "Next_Gap"
+    }
+   ]
+  },
+  "Next_Gap": {
+   "type": "Simple",
+   "conditional_transition": [
+    {
+     "condition": {
+      "condition_type": "Attribute",
+      "attribute": "lbp_next_gap",
+      "operator": "==",
+      "value": 3
+     },
+     "transition": "Gap_3"
+    },
+    {
+     "transition": "Gap_4"
+    }
+   ]
+  },
+  "Gap_3": {
+   "type": "Delay",
+   "exact": {
+    "quantity": 3,
+    "unit": "days"
+   },
+   "direct_transition": "Set_Gap_4"
+  },
+  "Set_Gap_4": {
+   "type": "SetAttribute",
+   "attribute": "lbp_next_gap",
+   "value": 4,
+   "direct_transition": "PT_Visit_Encounter"
+  },
+  "Gap_4": {
+   "type": "Delay",
+   "exact": {
+    "quantity": 4,
+    "unit": "days"
+   },
+   "direct_transition": "Set_Gap_3"
+  },
+  "Set_Gap_3": {
+   "type": "SetAttribute",
+   "attribute": "lbp_next_gap",
+   "value": 3,
+   "direct_transition": "PT_Visit_Encounter"
+  },
+  "Care_Complete": {
+   "type": "Encounter",
+   "encounter_class": "ambulatory",
+   "telemedicine_possibility": "none",
+   "codes": [
+    {
+     "system": "SNOMED-CT",
+     "code": "185389009",
+     "display": "Follow-up visit"
+    }
+   ],
+   "direct_transition": "End_PT_Plan",
+   "reason": "lbp_condition"
+  },
+  "End_PT_Plan": {
+   "type": "CarePlanEnd",
+   "referenced_by_attribute": "lbp_pt_plan",
+   "direct_transition": "End_NSAID"
+  },
+  "End_NSAID": {
+   "type": "MedicationEnd",
+   "referenced_by_attribute": "lbp_nsaid",
+   "direct_transition": "Care_Complete_End"
+  },
+  "Care_Complete_End": {
+   "type": "EncounterEnd",
+   "direct_transition": "Follow_Up_Delay"
+  },
+  "Order_During_Care": {
+   "type": "SetAttribute",
+   "attribute": "lbp_same_day_order",
+   "value": true,
+   "direct_transition": "Follow_Up_Encounter"
+  },
+  "Follow_Up_Delay": {
+   "type": "Delay",
+   "range": {
+    "low": 0,
+    "high": 3,
+    "unit": "weeks"
+   },
+   "direct_transition": "Follow_Up_Encounter"
+  },
+  "Follow_Up_Encounter": {
+   "type": "Encounter",
+   "encounter_class": "ambulatory",
+   "telemedicine_possibility": "none",
+   "codes": [
+    {
+     "system": "SNOMED-CT",
+     "code": "185389009",
+     "display": "Follow-up visit"
+    }
+   ],
+   "direct_transition": "Follow_Up_Pain",
+   "reason": "lbp_condition"
+  },
+  "Follow_Up_Pain": {
+   "type": "Simple",
+   "conditional_transition": [
+    {
+     "condition": {
+      "condition_type": "Attribute",
+      "attribute": "lbp_response",
+      "operator": "is nil"
+     },
+     "transition": "Choose_Treatment"
+    },
+    {
+     "condition": {
+      "condition_type": "Attribute",
+      "attribute": "lbp_response",
+      "operator": "==",
+      "value": "no_response"
+     },
+     "transition": "Pain_no_response"
+    },
+    {
+     "condition": {
+      "condition_type": "Attribute",
+      "attribute": "lbp_response",
+      "operator": "==",
+      "value": "partial"
+     },
+     "transition": "Pain_partial"
+    },
+    {
+     "condition": {
+      "condition_type": "Attribute",
+      "attribute": "lbp_response",
+      "operator": "==",
+      "value": "resolved_recurred"
+     },
+     "transition": "Pain_resolved_recurred"
+    }
+   ]
+  },
+  "Pain_no_response": {
+   "type": "Simple",
+   "distributed_transition": [
+    {
+     "distribution": 0.5,
+     "transition": "Pain_no_response_6"
+    },
+    {
+     "distribution": 0.5,
+     "transition": "Pain_no_response_7"
+    }
+   ]
+  },
+  "Pain_no_response_6": {
+   "type": "Observation",
+   "category": "survey",
+   "unit": "{score}",
+   "codes": [
+    {
+     "system": "LOINC",
+     "code": "72514-3",
+     "display": "Pain severity - 0-10 verbal numeric rating [Score] - Reported"
+    }
+   ],
+   "direct_transition": "Choose_Treatment",
+   "exact": {
+    "quantity": 6
+   }
+  },
+  "Pain_no_response_7": {
+   "type": "Observation",
+   "category": "survey",
+   "unit": "{score}",
+   "codes": [
+    {
+     "system": "LOINC",
+     "code": "72514-3",
+     "display": "Pain severity - 0-10 verbal numeric rating [Score] - Reported"
+    }
+   ],
+   "direct_transition": "Choose_Treatment",
+   "exact": {
+    "quantity": 7
+   }
+  },
+  "Pain_partial": {
+   "type": "Simple",
+   "distributed_transition": [
+    {
+     "distribution": 0.5,
+     "transition": "Pain_partial_3"
+    },
+    {
+     "distribution": 0.5,
+     "transition": "Pain_partial_4"
+    }
+   ]
+  },
+  "Pain_partial_3": {
+   "type": "Observation",
+   "category": "survey",
+   "unit": "{score}",
+   "codes": [
+    {
+     "system": "LOINC",
+     "code": "72514-3",
+     "display": "Pain severity - 0-10 verbal numeric rating [Score] - Reported"
+    }
+   ],
+   "direct_transition": "Choose_Treatment",
+   "exact": {
+    "quantity": 3
+   }
+  },
+  "Pain_partial_4": {
+   "type": "Observation",
+   "category": "survey",
+   "unit": "{score}",
+   "codes": [
+    {
+     "system": "LOINC",
+     "code": "72514-3",
+     "display": "Pain severity - 0-10 verbal numeric rating [Score] - Reported"
+    }
+   ],
+   "direct_transition": "Choose_Treatment",
+   "exact": {
+    "quantity": 4
+   }
+  },
+  "Pain_resolved_recurred": {
+   "type": "Simple",
+   "distributed_transition": [
+    {
+     "distribution": 0.5,
+     "transition": "Pain_resolved_recurred_6"
+    },
+    {
+     "distribution": 0.5,
+     "transition": "Pain_resolved_recurred_7"
+    }
+   ]
+  },
+  "Pain_resolved_recurred_6": {
+   "type": "Observation",
+   "category": "survey",
+   "unit": "{score}",
+   "codes": [
+    {
+     "system": "LOINC",
+     "code": "72514-3",
+     "display": "Pain severity - 0-10 verbal numeric rating [Score] - Reported"
+    }
+   ],
+   "direct_transition": "Choose_Treatment",
+   "exact": {
+    "quantity": 6
+   }
+  },
+  "Pain_resolved_recurred_7": {
+   "type": "Observation",
+   "category": "survey",
+   "unit": "{score}",
+   "codes": [
+    {
+     "system": "LOINC",
+     "code": "72514-3",
+     "display": "Pain severity - 0-10 verbal numeric rating [Score] - Reported"
+    }
+   ],
+   "direct_transition": "Choose_Treatment",
+   "exact": {
+    "quantity": 7
+   }
+  },
+  "Choose_Treatment": {
+   "type": "Simple",
+   "distributed_transition": [
+    {
+     "distribution": 0.3,
+     "transition": "Treatment_surgery"
+    },
+    {
+     "distribution": 0.4,
+     "transition": "Treatment_injection"
+    },
+    {
+     "distribution": 0.3,
+     "transition": "Treatment_none"
+    }
+   ]
+  },
+  "Treatment_surgery": {
+   "type": "Procedure",
+   "codes": [
+    {
+     "system": "SNOMED-CT",
+     "code": "763251001",
+     "display": "Referral to spinal surgeon"
+    }
+   ],
+   "direct_transition": "Same_Day_Order",
+   "reason": "lbp_condition"
+  },
+  "Treatment_injection": {
+   "type": "Procedure",
+   "codes": [
+    {
+     "system": "SNOMED-CT",
+     "code": "183868005",
+     "display": "Referral to back pain clinic"
+    }
+   ],
+   "direct_transition": "Same_Day_Order",
+   "reason": "lbp_condition"
+  },
+  "Treatment_none": {
+   "type": "Simple",
+   "direct_transition": "Same_Day_Order"
+  },
+  "Same_Day_Order": {
+   "type": "Simple",
+   "conditional_transition": [
+    {
+     "condition": {
+      "condition_type": "Attribute",
+      "attribute": "lbp_same_day_order",
+      "operator": "==",
+      "value": true
+     },
+     "transition": "MRI_Order"
+    },
+    {
+     "transition": "Follow_Up_End"
+    }
+   ]
+  },
+  "Follow_Up_End": {
+   "type": "EncounterEnd",
+   "direct_transition": "Order_Delay"
+  },
+  "Order_Delay": {
+   "type": "Delay",
+   "range": {
+    "low": 0,
+    "high": 7,
+    "unit": "days"
+   },
+   "direct_transition": "Order_Encounter"
+  },
+  "Order_Encounter": {
+   "type": "Encounter",
+   "encounter_class": "ambulatory",
+   "telemedicine_possibility": "none",
+   "codes": [
+    {
+     "system": "SNOMED-CT",
+     "code": "185345009",
+     "display": "Encounter for symptom"
+    }
+   ],
+   "direct_transition": "MRI_Order",
+   "reason": "lbp_condition"
+  },
+  "MRI_Order": {
+   "type": "Procedure",
+   "codes": [
+    {
+     "system": "SNOMED-CT",
+     "code": "183832000",
+     "display": "Referral for magnetic resonance imaging"
+    }
+   ],
+   "direct_transition": "Order_End",
+   "reason": "lbp_condition"
+  },
+  "Order_End": {
+   "type": "EncounterEnd",
+   "direct_transition": "Terminal"
+  },
+  "Terminal": {
+   "type": "Terminal"
+  }
+ }
+}

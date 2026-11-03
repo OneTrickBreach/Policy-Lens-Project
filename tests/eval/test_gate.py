@@ -156,3 +156,14 @@ def test_the_committed_suite_is_twenty_fixed_gold_validation_cases():
     gold = sorted(r["case_id"] for r in rows if r["pool"] == "gold")
     assert list(s.case_ids) == gold[::2]
     assert s.cases_file.name == "validation.jsonl" and s.unblinded == ("ishan",)
+
+
+def test_before_the_settle_the_gate_takes_one_label_each_by_a_fixed_rule():
+    [label] = [g for g in fx.gold() if g.criterion_id == fx.RED][:1]
+    a = label.model_copy(update={"annotator": "aa", "status": "MET"})
+    b = label.model_copy(update={"annotator": "bb", "status": "NOT_MET"})
+    assert gate.one_label_each([b, a]) == [a]  # by name, whatever the file order
+    assert gate.one_label_each([a, b], unblinded=("aa",)) == [b]  # a blind annotator first
+    settled = label.model_copy(update={"annotator": "zz", "adjudicated": True,
+                                       "adjudicator": "team"})  # fmt: skip
+    assert gate.one_label_each([a, b, settled], unblinded=("aa",)) == [settled]

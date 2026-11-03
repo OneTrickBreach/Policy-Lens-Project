@@ -69,7 +69,28 @@ def inputs(suite: Suite) -> tuple[CriteriaTree, list[PARequest], list[GoldLabel]
     labels = [g for g in _rows(suite.labels_file, GoldLabel) if g.case_id in keep]
     if unlabeled := sorted(keep - {g.case_id for g in labels}):
         raise ValueError(f"suite cases with no gold labels: {unlabeled[:3]}")
-    return tree, cases, labels, flags
+    return tree, cases, one_label_each(labels, suite.unblinded), flags
+
+
+def one_label_each(labels: list[GoldLabel], unblinded=()) -> list[GoldLabel]:
+    """One label per (case, criterion), even where annotators disagree and nobody has
+    adjudicated yet: the adjudicated label, else a blind annotator's before an unblinded
+    one's (D-033), then by name and date, as eval/derive.py breaks ties.
+
+    For regression checks only (this gate, and C9.3 before the settle), which need a fixed
+    reference rather than the right one. A reported number never uses it: derive.resolve
+    refuses an unadjudicated disagreement. After the settle, every disagreement here has an
+    adjudicated label, so this picks what resolve picks."""
+    groups: dict[tuple[str, str], list[GoldLabel]] = {}
+    for g in labels:
+        groups.setdefault((g.case_id, g.criterion_id), []).append(g)
+    return [
+        min(
+            group,
+            key=lambda g: (not g.adjudicated, g.annotator in unblinded, g.annotator, g.labeled_on),
+        )  # fmt: skip
+        for _, group in sorted(groups.items())
+    ]
 
 
 def labels_sha256(labels: list[GoldLabel]) -> str:

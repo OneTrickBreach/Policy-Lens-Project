@@ -23,7 +23,7 @@ r.text, r.cached, r.model_served, r.usage
   - A 429 because a free model's shared upstream pool is busy gives up after 2 retries.
   - A 429 for the daily free-model allowance raises `DailyLimitError` at once.
   - Any other 4xx raises `LLMError` at once, quoting the upstream provider's own message.
-- **Truncation.** A completion cut off at the token limit (`finish_reason: "length"`) raises `TruncatedError`, carrying the partial text, and is never cached; retrying would cut it off again. A `content_filter` stop raises `LLMError`.
+- **Truncation.** A completion cut off at the token limit (`finish_reason: "length"`) raises `TruncatedError`, carrying the partial text; the client doesn't retry it, since the same request would be cut off again. It is cached as truncated (D-046, Nov 3): a cache hit raises `TruncatedError` again, with the same partial text and `cached` set, so a rerun takes the same retry path the first run took (extraction's one retry with a new seed), offline too. Before Nov 3 it wasn't cached, so a replay re-sent it. A `content_filter` stop raises `LLMError`.
 - **Rate.** At most 20 requests a minute per process, the free-tier limit.
 - **Money (D-023).** A model ID without `:free` spends the team's shared credit. On a cache miss, a paid request is sent only if all of these hold:
   - the caller passes `allow_paid=True`;

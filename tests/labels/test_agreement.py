@@ -165,3 +165,23 @@ def test_read_labels_refuses_guarded_paths_whatever_their_name(tmp_path, monkeyp
     ok = tmp_path / "dev.jsonl"
     ok.write_text("")
     assert ag.read_labels(ok) == []
+
+
+def test_a_round_part_scores_its_cases_on_the_rounds_leaves_only():
+    # round 2: kappa on the fresh cases, or the relabeled ones, on the round's leaves; the
+    # relabeled cases' other leaves keep round-1 labels and mustn't count
+    plan = {"leaves": [fx.CONSERVATIVE], "relabel": ["c0", "c1"], "fresh": ["c2", "c3"],
+            "shared": ["c0", "c1", "c2", "c3"], "single": {}}  # fmt: skip
+    labels = (_table(fx.CONSERVATIVE, ["MET", "NOT_MET", "MET", "NOT_MET"],
+                     ["MET", "NOT_MET", "MET", "MET"])
+              + _table(fx.RED, ["MET", "MET", "MET", "MET"], ["NOT_MET"] * 4))  # fmt: skip
+    fresh, only = ag.plan_part(labels, plan, "fresh")
+    assert {x.case_id for x in fresh} == {"c2", "c3"} and only == [fx.CONSERVATIVE]
+    assert {x.criterion_id for x in fresh} == {fx.CONSERVATIVE}
+    report = ag.kappa_report(fresh, fx.TREE, only=only)
+    assert list(report) == [fx.CONSERVATIVE] and report[fx.CONSERVATIVE]["units"] == 2
+    relabel, _ = ag.plan_part(labels, plan, "relabel")
+    assert ag.kappa_report(relabel, fx.TREE, only=only)[fx.CONSERVATIVE]["mean_kappa"] == 1.0
+    for bad in ("shared", "single", "leaves", "nowhere"):
+        with pytest.raises(SystemExit, match="relabel or fresh"):
+            ag.plan_part(labels, plan, bad)

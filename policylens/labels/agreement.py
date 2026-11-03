@@ -3,6 +3,7 @@ to settle, and the span differences to reconcile (B7.2; docs/specs/labels-agreem
 
     uv run python -m policylens.labels.agreement --labels data/gold/dev.jsonl \
         --unblinded <handle>   # D-033: Track C's labeler saw the validation manifests
+        [--plan <round plan.json> --part relabel|fresh]   # one part of a relabel round
 
 It reads people's labels only (silver annotators are skipped) and never changes one.
 """
@@ -49,11 +50,14 @@ def cohen_kappa(a: Sequence[str], b: Sequence[str]) -> tuple[float, float | None
 
 
 def kappa_report(labels: Sequence[GoldLabel], tree: CriteriaTree | None = None,
-                 unblinded: Collection[str] = ()) -> dict:  # fmt: skip
-    """Per criterion, each pair's kappa. A pair with an `unblinded` annotator (D-033) is
-    marked, and `blind_mean_kappa` leaves it out."""
+                 unblinded: Collection[str] = (),
+                 only: Collection[str] | None = None) -> dict:  # fmt: skip
+    """Per criterion (or per criterion in `only`), each pair's kappa. A pair with an
+    `unblinded` annotator (D-033) is marked, and `blind_mean_kappa` leaves it out."""
     by_unit = units(labels)
     crits = sorted({c for _, c in by_unit} | ({n.id for n in tree.leaves()} if tree else set()))
+    if only is not None:
+        crits = [c for c in crits if c in only]
     out = {}
     for crit in crits:
         mine = {case: v for (case, c), v in by_unit.items() if c == crit and len(v) >= 2}
@@ -139,6 +143,16 @@ def read_labels(path: Path) -> list[GoldLabel]:
             for x in path.read_text(encoding="utf-8").splitlines() if x]  # fmt: skip
 
 
+def plan_part(labels: Sequence[GoldLabel], plan: dict, part: str) -> tuple[list, list | None]:
+    """(labels, leaves) of one part of a relabel round's plan: its cases, and the round's
+    leaves only, so other leaves' round-1 labels on the same cases don't count."""
+    if part not in ("relabel", "fresh") or not isinstance(plan.get(part), list):
+        raise SystemExit(f"--part {part!r}: use one of the round plan's parts, relabel or fresh")
+    keep, leaves = set(plan[part]), plan.get("leaves")
+    return ([x for x in labels if x.case_id in keep
+             and (leaves is None or x.criterion_id in leaves)], leaves)  # fmt: skip
+
+
 def summary(report: dict) -> str:
     unblinded = report.get("unblinded", [])
     extra = " blind mean kappa |" if unblinded else ""
@@ -173,14 +187,21 @@ def main() -> None:
         metavar="HANDLE",
         help="an annotator who saw the validation manifests (D-033); repeatable",
     )
+    ap.add_argument("--plan", type=Path, help="a relabel round's plan, with --part")
+    ap.add_argument("--part", help="relabel or fresh: score that part's cases on its leaves")
     a = ap.parse_args()
-    labels = read_labels(a.labels)
+    if bool(a.plan) != bool(a.part):
+        raise SystemExit("--plan and --part go together")
+    labels, only = read_labels(a.labels), None
+    if a.plan:
+        labels, only = plan_part(labels, json.loads(a.plan.read_text(encoding="utf-8")), a.part)
     tree = (CriteriaTree.model_validate_json(a.tree.read_text(encoding="utf-8"))
             if a.tree else None)  # fmt: skip
-    report = {"threshold": THRESHOLD, "kappa": kappa_report(labels, tree, a.unblinded),
+    report = {"threshold": THRESHOLD, "kappa": kappa_report(labels, tree, a.unblinded, only),
               "settle": to_settle(labels, a.unblinded),
               **({"unblinded": sorted(a.unblinded), "unblinded_why": "D-033"}
-                 if a.unblinded else {})}  # fmt: skip
+                 if a.unblinded else {}),
+              **({"plan": a.plan.name, "part": a.part} if a.plan else {})}  # fmt: skip
     print(summary(report))
     if a.out:
         a.out.parent.mkdir(parents=True, exist_ok=True)

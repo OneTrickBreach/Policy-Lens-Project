@@ -65,6 +65,40 @@ The shared 30 are labeled independently, so nobody sees another person's labels 
 
 **Singles handed in later** go the same way: re-seal, post the new hash, share, collect again. Collect still checks the shared cases in every file, and merging replaces only that annotator's labels.
 
+## Round 2: relabel C2, C10 and C15 under D-040
+
+Round 1 left C2, C10 and C15 below κ 0.70 on the shared 30. The team settled the readings in one call (Track A's D-040), so round 2 relabels those three leaves under the fix.
+
+**The plan: `data/splits/labeling_batches.v1.round2.json`** (committed), written by `plan-round2` from round 1's plan. It holds case IDs and handles only.
+- **`relabel`:** round 1's 30 shared cases. Everyone relabels the three leaves.
+- **`single`:** each annotator's 10 singles, as in round 1. Each relabels their own, so `dev.jsonl` doesn't keep round-1 readings of the three leaves on 30 cases.
+- **`fresh`:** the next 15 gold cases by slot order that round 1 didn't use. All three label the three leaves on them. Nobody has discussed them, so their κ measures D-040 itself. The call went through the 28 disputed cases with everyone's quotes, so round-2 κ on `relabel` shows only that the team now reads D-040 alike.
+  - Round 1 used all 40 validation gold cases, so the fresh ones are dev-test (`fresh_partitions`). Nobody saw dev-test's manifests, so all three pairs are blind there.
+- **`shared`** is `relabel` plus `fresh`: everyone labels both. **`leaves`** are the three leaves, and **`rubric`** is `D-040`.
+
+**What changes from round 1:**
+- **Sheets hold the round's leaves only,** each once, blank. Your round-1 labels aren't shown, so they can't anchor you: don't open your round-1 sealed file while you relabel.
+- **Export refuses until `rubric`'s decision is merged** (`docs/decisions/D-040-*.md`), since round 2 labels under it. The guide mirrors D-040 before anyone exports.
+- **Its own paths:** sheets in `.cache/labeling/round2/<you>/`, sealed files in `.cache/labeling/sealed/round2/`, shared files in `data/gold/labels/round2/<you>.jsonl`. Round 1's files stay committed and unchanged, so round-1 κ can always be rerun.
+- **Collect** checks each file the same way, complete on all 45 shared cases. Then:
+  - relabel and single labels merge into `data/gold/dev.jsonl`, each replacing that unit's round-1 label;
+  - fresh labels go to `data/gold/fresh.round2.jsonl`. They cover three leaves only, and every case in `dev.jsonl` is labeled on every leaf.
+
+```bash
+# the Track B owner, once:
+uv run python -m policylens.labels.batches plan-round2
+# each annotator, once D-040 is merged and the guide mirrors it:
+uv run python -m policylens.labels.batches export --round 2 --tree data/criteria/criteria_tree.v1.json --annotator <you>
+uv run python -m policylens.labels.batches seal --round 2 --annotator <you> --tree data/criteria/criteria_tree.v1.json
+# post the hash; once all three are posted, push data/gold/labels/round2/<you>.jsonl on labels/<you>
+# the Track B owner:
+uv run python -m policylens.labels.batches collect --round 2 --tree data/criteria/criteria_tree.v1.json --expect deva=<sha> teja=<sha> ishan=<sha>
+uv run python -m policylens.labels.agreement --labels data/gold/fresh.round2.jsonl --tree data/criteria/criteria_tree.v1.json --plan data/splits/labeling_batches.v1.round2.json --part fresh --unblinded ishan
+uv run python -m policylens.labels.agreement --labels data/gold/dev.jsonl --tree data/criteria/criteria_tree.v1.json --plan data/splits/labeling_batches.v1.round2.json --part relabel --unblinded ishan
+```
+
+**What gets reported for the three leaves:** round-1 κ, as the agreement before the fix; κ on `fresh`, as the agreement under D-040; κ on `relabel`, with the caveat above. On the fresh cases `--unblinded ishan` stars nothing, since they're dev-test.
+
 ## Status
 
 - **Per annotator:** assigned, started and complete cases. A case is complete when every leaf has that annotator's label.
@@ -84,4 +118,11 @@ On fixture cases and generation records in `tmp_path`:
 - an unblinded annotator gets dev-test singles only, still 10 each, and the shared set is unchanged;
 - an unknown unblinded handle, or one that leaves too few blind annotators, is refused;
 - too few cases, bad handles and an existing plan are each refused;
-- status counts complete shared and single cases correctly, and ignores silver labels.
+- status counts complete shared and single cases correctly, and ignores silver labels;
+- **round 2:**
+  - its plan relabels round 1's shared and singles and adds fresh cases round 1 never used, and too few fresh cases are refused;
+  - its paths are its own, and round 1 keeps its paths;
+  - its leaves must be tree leaves;
+  - export refuses until its rubric decision is merged, and writes the round's leaves only;
+  - seal and collect cover the round's leaves on all 45 shared cases, and a sheet with another leaf is refused;
+  - a relabel replaces the round-1 label in `dev.jsonl`, other leaves keep theirs, and fresh labels stay out of it.

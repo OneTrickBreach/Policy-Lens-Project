@@ -7,6 +7,8 @@ toward 60 (B7.3; docs/specs/labels-batches.md).
     uv run python -m policylens.labels.batches seal --annotator <h> --tree <tree.json>
     uv run python -m policylens.labels.batches collect --tree <tree.json> --expect <h>=<sha256> ...
 
+Round 2 (the D-040 relabel) adds `plan-round2`, and `--round 2` on export, seal and collect.
+
 Sealing keeps the shared cases independent: each person imports their own sheets into a sealed
 file and posts only its SHA-256. Files are exchanged, and collected into data/gold/dev.jsonl,
 only once all three hashes are posted, and collect refuses a file whose hash doesn't match.
@@ -39,6 +41,16 @@ HANDLE = re.compile(r"^[a-z0-9-]{1,12}$")
 EXPORT_DIR = config.CACHE_DIR / "labeling"
 SEALED_DIR = EXPORT_DIR / "sealed"  # git-ignored, like the sheets
 LABELS_DIR = config.GOLD_DIR / "labels"  # each person's sealed file, committed after collect
+# Round 2 relabels the leaves round 1 left below kappa 0.70, under the rubric fix that settles
+# them, and adds fresh cases on those leaves only, for a kappa no team discussion has seen.
+ROUND2_PLAN = config.DATA_DIR / "splits" / "labeling_batches.v1.round2.json"
+ROUND2_LEAVES = ("C2.conservative_mgmt", "C10.treatment_change", "C15.aggressive_treatment")
+ROUND2_RUBRIC = "D-040"
+FRESH = 15
+# The fresh cases have only the round's leaves labeled, so their labels stay out of dev.jsonl,
+# whose cases are labeled on every leaf.
+FRESH_LABELS = config.GOLD_DIR / "fresh.round2.jsonl"
+DECISIONS_DIR = config.REPO_ROOT / "docs" / "decisions"
 
 
 class BatchError(ValueError):
@@ -115,12 +127,79 @@ def write_plan(plan: dict, path: Path = PLAN, replace: bool = False) -> Path:
     return path
 
 
+def make_round2(base: Mapping, order: Sequence[tuple[str, str]],
+                leaves: Sequence[str] = ROUND2_LEAVES, fresh: int = FRESH,
+                rubric: str = ROUND2_RUBRIC) -> dict:  # fmt: skip
+    """The relabel round: everyone relabels `leaves` on the shared cases and on their own
+    singles, and all three label `leaves` on `fresh` gold cases nobody has labeled, the next
+    ones in `order` (gold_order's) after round 1's."""
+    used = set(base["shared"]) | {c for cs in base["single"].values() for c in cs}
+    new = [(p, c) for p, c in order if c not in used][:fresh]
+    if len(new) < fresh:
+        raise BatchError(f"{len(new)} unlabeled gold cases; round 2 needs {fresh} fresh ones")
+    return {
+        "version": 1,
+        "round": 2,
+        "base": PLAN.name,
+        "rubric": rubric,
+        "leaves": list(leaves),
+        "rule": f"relabel = round 1's shared, each annotator's singles as in round 1; fresh = the "
+        f"next {fresh} gold cases by slot order that round 1 didn't use; only `leaves` are "
+        "labeled",
+        "annotators": list(base["annotators"]),
+        "unblinded": list(base["unblinded"]),
+        "unblinded_why": base.get("unblinded_why"),
+        "relabel": list(base["shared"]),
+        "fresh": [c for _, c in new],
+        "fresh_partitions": sorted({p for p, _ in new}),
+        "shared": list(base["shared"]) + [c for _, c in new],  # everyone labels both
+        "single": {h: list(cs) for h, cs in base["single"].items()},
+    }
+
+
+def round_of(plan: Mapping) -> int:
+    return plan.get("round", 1)
+
+
+def round_dirs(plan: Mapping) -> tuple[Path, Path, Path]:
+    """(sheets, sealed files, committed labels) for the plan's round; round 1 keeps its paths."""
+    n = round_of(plan)
+    if n == 1:
+        return EXPORT_DIR / "round1", SEALED_DIR, LABELS_DIR
+    return EXPORT_DIR / f"round{n}", SEALED_DIR / f"round{n}", LABELS_DIR / f"round{n}"
+
+
+def plan_leaves(plan: Mapping, tree: CriteriaTree) -> list[str]:
+    """The leaves the round labels, in tree order: every leaf, or the plan's `leaves`."""
+    ids = [lf.id for lf in tree.leaves()]
+    if "leaves" not in plan:
+        return ids
+    if bad := sorted(set(plan["leaves"]) - set(ids)):
+        raise BatchError(f"the plan's leaves {bad} aren't in tree {tree.tree_version}")
+    return [x for x in ids if x in plan["leaves"]]
+
+
+def require_rubric(plan: Mapping, decisions: Path | None = None) -> None:
+    """A relabel round labels under its rubric fix, so its sheets go out only once that
+    decision is merged."""
+    decisions = DECISIONS_DIR if decisions is None else decisions
+    if (d := plan.get("rubric")) and not list(decisions.glob(f"{d}-*.md")):
+        raise BatchError(f"{d} isn't merged yet: round {round_of(plan)} labels under it")
+
+
+def split_fresh(plan: Mapping, labels: Sequence[GoldLabel]) -> tuple[list, list]:
+    """(labels for dev.jsonl, labels of the fresh cases)."""
+    fresh = set(plan.get("fresh", ()))
+    return ([x for x in labels if x.case_id not in fresh],
+            [x for x in labels if x.case_id in fresh])  # fmt: skip
+
+
 def assigned(plan: Mapping, handle: str) -> list[str]:
     return list(plan["shared"]) + list(plan["single"][handle])
 
 
 def status(plan: Mapping, labels: Sequence[GoldLabel], tree: CriteriaTree) -> dict:
-    leaves = {n.id for n in tree.leaves()}
+    leaves = set(plan_leaves(plan, tree))
     done: dict[tuple[str, str], set[str]] = {}
     for x in human(labels):
         done.setdefault((x.annotator, x.case_id), set()).add(x.criterion_id)
@@ -159,7 +238,9 @@ def seal(plan: Mapping, handle: str, sheet_dir: Path, cases: Sequence[PARequest]
         if not any(r.get("status", "").strip() for r in csv.DictReader(io.StringIO(text))):
             continue
         try:
-            labels += sheets.import_sheet(text, cases, tree, handle, on, sheets.red_flags_for(tree))
+            flags = sheets.red_flags_for(tree)
+            labels += sheets.import_sheet(text, cases, tree, handle, on, flags,
+                                          plan_leaves(plan, tree))  # fmt: skip
         except sheets.SheetError as e:
             problems += [f"{path.name}: {x}" for x in e.problems]
     if problems:
@@ -180,7 +261,7 @@ def sha256(text: str) -> str:
 def progress(plan: Mapping, labels: Sequence[GoldLabel], tree: CriteriaTree,
              handle: str) -> tuple[int, int]:  # fmt: skip
     """(shared cases complete, single cases complete) for one annotator."""
-    leaves = {lf.id for lf in tree.leaves()}
+    leaves = set(plan_leaves(plan, tree))
     done: dict[str, set[str]] = {}
     for x in labels:
         if x.annotator == handle:
@@ -245,9 +326,12 @@ def main() -> None:
         help="annotators who saw validation's plan (D-033): no validation singles",
     )
     p.add_argument("--replace", action="store_true")
+    p2 = sub.add_parser("plan-round2", help="the D-040 relabel round, from round 1's plan")
+    p2.add_argument("--fresh", type=int, default=FRESH)
+    p2.add_argument("--replace", action="store_true")
     e = sub.add_parser("export")
     e.add_argument("--tree", type=Path, required=True)
-    e.add_argument("--out", type=Path, default=EXPORT_DIR / "round1")
+    e.add_argument("--out", type=Path, help="default: .cache/labeling/round<n>")
     e.add_argument("--annotator", help="export only this annotator's cases (each person runs "
                    "the export on their own machine)")  # fmt: skip
     s = sub.add_parser("status")
@@ -256,7 +340,7 @@ def main() -> None:
     se = sub.add_parser("seal")
     se.add_argument("--annotator", required=True)
     se.add_argument("--tree", type=Path, required=True)
-    se.add_argument("--sheets", type=Path, help="default: .cache/labeling/round1/<annotator>")
+    se.add_argument("--sheets", type=Path, help="default: .cache/labeling/round<n>/<annotator>")
     se.add_argument("--labeled-on", type=date.fromisoformat, default=date.today())
     co = sub.add_parser("collect")
     co.add_argument("--tree", type=Path, required=True)
@@ -265,9 +349,11 @@ def main() -> None:
         "--labels",
         type=Path,
         nargs="+",
-        help="default: data/gold/labels/<handle>.jsonl for each annotator",
+        help="default: data/gold/labels[/round<n>]/<handle>.jsonl for each annotator",
     )
     co.add_argument("--out", type=Path, default=config.GOLD_DEV)
+    for x in (e, se, co):
+        x.add_argument("--round", type=int, choices=(1, 2), default=1)
     a = ap.parse_args()
     try:
         if a.cmd == "plan":
@@ -275,26 +361,42 @@ def main() -> None:
             order = gold_order(splits.load(), records, cases)
             print(write_plan(make_plan(order, a.annotators, a.unblinded), replace=a.replace))
             return
-        plan = json.loads(PLAN.read_text(encoding="utf-8"))
+        if a.cmd == "plan-round2":
+            records, cases = _dev_inputs()
+            order = gold_order(splits.load(), records, cases)
+            base = json.loads(PLAN.read_text(encoding="utf-8"))
+            plan2 = make_round2(base, order, fresh=a.fresh)
+            print(write_plan(plan2, ROUND2_PLAN, replace=a.replace))
+            n_single = sum(map(len, plan2["single"].values()))
+            print(f"relabel {len(plan2['relabel'])} shared and {n_single} singles; "
+                  f"{len(plan2['fresh'])} fresh from {plan2['fresh_partitions']}")  # fmt: skip
+            return
+        plan = json.loads((ROUND2_PLAN if getattr(a, "round", 1) == 2 else PLAN).read_text(
+            encoding="utf-8"))  # fmt: skip
+        sheet_dir, sealed_dir, labels_dir = round_dirs(plan)
         tree = CriteriaTree.model_validate_json(a.tree.read_text(encoding="utf-8"))
         try:
             sheets.require_frozen(tree)  # D-032, before any sheet, seal or collect
         except ValueError as e:
             raise BatchError(str(e)) from None
         if a.cmd == "export":
+            require_rubric(plan)
+            only = plan_leaves(plan, tree) if "leaves" in plan else None
+            out_dir = a.out or sheet_dir
             _, cases = _dev_inputs()
             by_id = {c.case_id: c for c in cases}
             if a.annotator and a.annotator not in plan["annotators"]:
                 raise BatchError(f"{a.annotator} is not an annotator in the plan")
             for h in [a.annotator] if a.annotator else plan["annotators"]:
-                paths = sheets.export([by_id[c] for c in assigned(plan, h)], tree, a.out / h)
-                print(f"{h}: {len(paths) // 2} cases in {a.out / h}")
+                paths = sheets.export([by_id[c] for c in assigned(plan, h)], tree, out_dir / h,
+                                      only)  # fmt: skip
+                print(f"{h}: {len(paths) // 2} cases in {out_dir / h}")
         elif a.cmd == "seal":
             _, cases = _dev_inputs()
-            labels = seal(plan, a.annotator, a.sheets or EXPORT_DIR / "round1" / a.annotator,
-                          cases, tree, a.labeled_on)  # fmt: skip
+            labels = seal(plan, a.annotator, a.sheets or sheet_dir / a.annotator, cases, tree,
+                          a.labeled_on)  # fmt: skip
             text = sealed_text(labels)
-            out = SEALED_DIR / f"{a.annotator}.jsonl"
+            out = sealed_dir / f"{a.annotator}.jsonl"
             out.parent.mkdir(parents=True, exist_ok=True)
             out.write_text(text, encoding="utf-8", newline="\n")
             shared, single = progress(plan, labels, tree, a.annotator)
@@ -306,12 +408,16 @@ def main() -> None:
             print("Post only this hash. Share the file once all three hashes are posted.")
         elif a.cmd == "collect":
             expect = dict(x.split("=", 1) for x in a.expect)
-            paths = a.labels or [LABELS_DIR / f"{h}.jsonl" for h in plan["annotators"]]
+            paths = a.labels or [labels_dir / f"{h}.jsonl" for h in plan["annotators"]]
             texts = {p.name: p.read_text(encoding="utf-8") for p in paths}
             labels = collect(plan, texts, tree, expect)
-            sheets.merge(a.out, labels)
-            print(f"{len(labels)} labels from {len(texts)} sealed files merged into {a.out}; "
-                  f"hashes match")  # fmt: skip
+            dev, fresh = split_fresh(plan, labels)
+            sheets.merge(a.out, dev)  # a relabel replaces the unit's earlier label
+            if fresh:
+                sheets.merge(FRESH_LABELS, fresh)
+            print(f"{len(labels)} labels from {len(texts)} sealed files: {len(dev)} merged into "
+                  f"{a.out}" + (f", {len(fresh)} fresh into {FRESH_LABELS}" if fresh else "")
+                  + "; hashes match")  # fmt: skip
         else:
             labels = read_labels(a.labels) if a.labels.exists() else []
             r = status(plan, labels, tree)

@@ -269,3 +269,18 @@ def test_a_judgment_the_rubric_prescribes_needs_no_note(monkeypatch):
     monkeypatch.setattr(sheets, "RUBRIC_JUDGMENT", (fx.RED,))  # the fixture's red-flag leaf
     text = nj_rows(fx.RED, [weak]).replace("conflicting records", "")
     assert any(x.status == "NEEDS_JUDGMENT" for x in _import(text))
+
+
+def test_a_relabel_rounds_sheet_holds_its_leaves_each_once_and_no_other():
+    case = fx.cases()[0]
+    only = [fx.CONSERVATIVE]
+    rows = list(csv.DictReader(io.StringIO(sheets.blank_sheet(case, fx.TREE, only))))
+    assert [r["criterion_id"] for r in rows] == only
+    mine = [x for x in fx.gold() if x.case_id == case.case_id]
+    text = _filled([x for x in mine if x.criterion_id in only])
+    got = sheets.import_sheet(text, fx.cases(), fx.TREE, "dp", ON, only=only)
+    assert {x.criterion_id for x in got} == set(only)
+    with pytest.raises(sheets.SheetError, match="isn't labeled in this round"):
+        sheets.import_sheet(_filled(mine), fx.cases(), fx.TREE, "dp", ON, only=only)
+    with pytest.raises(sheets.SheetError, match="no label for"):  # a full round still needs all
+        sheets.import_sheet(text, fx.cases(), fx.TREE, "dp", ON)

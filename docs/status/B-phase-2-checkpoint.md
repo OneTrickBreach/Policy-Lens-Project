@@ -184,6 +184,11 @@ The sheets are exported once tree v1 is frozen, because labels name tree v1's le
 
 **Track A's review, part 2** (silver rules and the concept map against rubric v1) comes after Track A seals, and may change silver labels. Until it merges, before the Nov 10 freeze, silver-scored numbers are provisional.
 
+## Round-1 agreement and round 2 (Nov 2)
+
+- **Round 1:** 1,200 gold labels from three sealed files. On the shared 30, C10, C15 and C2 fall below κ 0.70 (blind means 0.112, 0.444 and 0.662); 28 status disagreements.
+- **Settled** in one call as D-040 (Track A). **Round 2** relabels those three leaves on the shared 30 and on everyone's singles, and labels them on 15 fresh dev-test gold cases for a κ the call didn't see (`docs/specs/labels-batches.md`, "Round 2"). Its export waits for D-040 to merge.
+
 ## Order of the remaining Phase 2 steps
 
 1. **Done:**

@@ -56,23 +56,27 @@ def chart_markdown(case: PARequest) -> str:
     return "".join(parts)
 
 
-def blank_sheet(case: PARequest, tree: CriteriaTree) -> str:
+def blank_sheet(case: PARequest, tree: CriteriaTree, only: Collection[str] | None = None) -> str:
+    """One row per leaf, or per leaf in `only` (a relabel round's leaves)."""
     buf = io.StringIO()
     w = csv.writer(buf, lineterminator="\n")
     w.writerow(COLUMNS)
     for leaf in tree.leaves():
+        if only is not None and leaf.id not in only:
+            continue
         w.writerow([case.case_id, leaf.id, leaf.claim, leaf.text, "", "", "", "", "", "", ""])
     return buf.getvalue()
 
 
-def export(cases: Sequence[PARequest], tree: CriteriaTree, out: Path) -> list[Path]:
+def export(cases: Sequence[PARequest], tree: CriteriaTree, out: Path,
+           only: Collection[str] | None = None) -> list[Path]:  # fmt: skip
     if bad := [c.case_id for c in cases if c.split != "dev"]:  # refuse before touching disk
         raise SheetError([f"{cid}: holdout cases are never exported from here" for cid in bad])
     out.mkdir(parents=True, exist_ok=True)
     paths = []
     for c in cases:
         for name, text in ((f"{c.case_id}.md", chart_markdown(c)),
-                           (f"{c.case_id}.csv", blank_sheet(c, tree))):  # fmt: skip
+                           (f"{c.case_id}.csv", blank_sheet(c, tree, only))):  # fmt: skip
             p = out / name
             p.write_text(text, encoding="utf-8", newline="\n")
             paths.append(p)
@@ -140,13 +144,15 @@ def _status_rules(status: str, spans: list[LabeledSpan], red_flag: bool = False)
 
 
 def import_sheet(text: str, cases: Sequence[PARequest], tree: CriteriaTree, annotator: str,
-                 labeled_on: date, red_flags: Collection[str] = ()) -> list[GoldLabel]:  # fmt: skip
+                 labeled_on: date, red_flags: Collection[str] = (),
+                 only: Collection[str] | None = None) -> list[GoldLabel]:  # fmt: skip
     """The sheet's labels, or SheetError listing every problem with its row number. `red_flags`
-    is the tree's red-flag leaves (`red_flags_for`)."""
+    is the tree's red-flag leaves (`red_flags_for`). With `only` (a relabel round's leaves),
+    the sheet holds those leaves, each once, and no other."""
     if not annotator or len(annotator) > 16 or " " in annotator:
         raise SheetError([f"annotator {annotator!r}: use a short team handle, not a name"])
     by_case = {c.case_id: c for c in cases}
-    leaves = {leaf.id: leaf for leaf in tree.leaves()}
+    leaves = {leaf.id: leaf for leaf in tree.leaves() if only is None or leaf.id in only}
     rows = list(csv.DictReader(io.StringIO(text.removeprefix("\ufeff"))))
     problems: list[str] = []
     groups: dict[tuple[str, str], list[tuple[int, dict]]] = defaultdict(list)
@@ -168,7 +174,10 @@ def import_sheet(text: str, cases: Sequence[PARequest], tree: CriteriaTree, anno
         seen_cases.add(cid)
         leaf = leaves.get(crit)
         if leaf is None:
-            problems.append(f"{where0}: {crit!r} is not a leaf of tree {tree.tree_version}")
+            if only is not None and crit in {lf.id for lf in tree.leaves()}:
+                problems.append(f"{where0}: {crit} isn't labeled in this round")
+            else:
+                problems.append(f"{where0}: {crit!r} is not a leaf of tree {tree.tree_version}")
             continue
         statuses = {r.get("status", "").strip() for _, r in group}
         if len(statuses) != 1:

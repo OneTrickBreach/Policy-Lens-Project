@@ -1,0 +1,530 @@
+{"audited_on": "2026-11-02", "case_id": "lbp-086f8321c1", "checker": "teja", "correct_status": null, "criterion_id": "C10.treatment_change", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-086f8321c1", "checker": "teja", "correct_status": null, "criterion_id": "C12.first_lumbar_mri", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-086f8321c1", "checker": "teja", "correct_status": null, "criterion_id": "C13.repeat_mri_needed", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-086f8321c1", "checker": "teja", "correct_status": null, "criterion_id": "C15.aggressive_treatment", "note": "[1] is patient report alone, not clinician-confirmed C6 evidence; should be S/N", "verdict": "WRONG_EVIDENCE"}
+{"audited_on": "2026-11-02", "case_id": "lbp-086f8321c1", "checker": "teja", "correct_status": null, "criterion_id": "C2.conservative_mgmt", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-086f8321c1", "checker": "teja", "correct_status": null, "criterion_id": "C4.rf_trauma", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-086f8321c1", "checker": "teja", "correct_status": null, "criterion_id": "C5.rf_cancer_infection", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-086f8321c1", "checker": "teja", "correct_status": null, "criterion_id": "C6.rf_neurologic", "note": "[1] is the patient's report; C6 requires documented clinical signs, so S/N", "verdict": "WRONG_EVIDENCE"}
+{"audited_on": "2026-11-02", "case_id": "lbp-086f8321c1", "checker": "teja", "correct_status": null, "criterion_id": "C8.signed_order", "note": "[1] names the ordering provider only, not a signature/date; should be S/N; [2] names the ordering provider only, not a signature/date; should be S/N", "verdict": "WRONG_EVIDENCE"}
+{"audited_on": "2026-11-02", "case_id": "lbp-086f8321c1", "checker": "teja", "correct_status": null, "criterion_id": "C9.findings_documented", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-0a77348bed", "checker": "teja", "correct_status": null, "criterion_id": "C10.treatment_change", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-0a77348bed", "checker": "teja", "correct_status": null, "criterion_id": "C12.first_lumbar_mri", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-0a77348bed", "checker": "teja", "correct_status": null, "criterion_id": "C13.repeat_mri_needed", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-0a77348bed", "checker": "teja", "correct_status": null, "criterion_id": "C15.aggressive_treatment", "note": "[2] back-pain-clinic referral alone does not specify an injection; should be S/N", "verdict": "WRONG_EVIDENCE"}
+{"audited_on": "2026-11-02", "case_id": "lbp-0a77348bed", "checker": "teja", "correct_status": null, "criterion_id": "C2.conservative_mgmt", "note": "[1] short treatment by itself does not exclude earlier care; should be R/N; [2] PT duration alone does not settle persistent symptoms; should be R/N", "verdict": "WRONG_EVIDENCE"}
+{"audited_on": "2026-11-02", "case_id": "lbp-0a77348bed", "checker": "teja", "correct_status": null, "criterion_id": "C4.rf_trauma", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-0a77348bed", "checker": "teja", "correct_status": null, "criterion_id": "C5.rf_cancer_infection", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-0a77348bed", "checker": "teja", "correct_status": null, "criterion_id": "C6.rf_neurologic", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-0a77348bed", "checker": "teja", "correct_status": null, "criterion_id": "C8.signed_order", "note": "[1] names the ordering provider only, not a signature/date; should be S/N", "verdict": "WRONG_EVIDENCE"}
+{"audited_on": "2026-11-02", "case_id": "lbp-0a77348bed", "checker": "teja", "correct_status": null, "criterion_id": "C9.findings_documented", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-0e9b2f963f", "checker": "teja", "correct_status": null, "criterion_id": "C10.treatment_change", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-0e9b2f963f", "checker": "teja", "correct_status": null, "criterion_id": "C12.first_lumbar_mri", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-0e9b2f963f", "checker": "teja", "correct_status": null, "criterion_id": "C13.repeat_mri_needed", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-0e9b2f963f", "checker": "teja", "correct_status": null, "criterion_id": "C15.aggressive_treatment", "note": "[2] back-pain-clinic referral alone does not specify an injection; should be S/N", "verdict": "WRONG_EVIDENCE"}
+{"audited_on": "2026-11-02", "case_id": "lbp-0e9b2f963f", "checker": "teja", "correct_status": null, "criterion_id": "C2.conservative_mgmt", "note": "[3] PT duration alone does not settle persistent symptoms; should be S/N", "verdict": "WRONG_EVIDENCE"}
+{"audited_on": "2026-11-02", "case_id": "lbp-0e9b2f963f", "checker": "teja", "correct_status": null, "criterion_id": "C4.rf_trauma", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-0e9b2f963f", "checker": "teja", "correct_status": null, "criterion_id": "C5.rf_cancer_infection", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-0e9b2f963f", "checker": "teja", "correct_status": null, "criterion_id": "C6.rf_neurologic", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-0e9b2f963f", "checker": "teja", "correct_status": null, "criterion_id": "C8.signed_order", "note": "[1] names the ordering provider only, not a signature/date; should be S/N", "verdict": "WRONG_EVIDENCE"}
+{"audited_on": "2026-11-02", "case_id": "lbp-0e9b2f963f", "checker": "teja", "correct_status": null, "criterion_id": "C9.findings_documented", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-153aaaade5", "checker": "teja", "correct_status": null, "criterion_id": "C10.treatment_change", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-153aaaade5", "checker": "teja", "correct_status": null, "criterion_id": "C12.first_lumbar_mri", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-153aaaade5", "checker": "teja", "correct_status": null, "criterion_id": "C13.repeat_mri_needed", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-153aaaade5", "checker": "teja", "correct_status": "NOT_DOCUMENTED", "criterion_id": "C15.aggressive_treatment", "note": "doc 25 only records the patient's preference about surgery/injections, not a clinician decision excluding them; [1] should be R/N.", "verdict": "WRONG_STATUS"}
+{"audited_on": "2026-11-02", "case_id": "lbp-153aaaade5", "checker": "teja", "correct_status": null, "criterion_id": "C2.conservative_mgmt", "note": "[2] PT duration alone does not settle persistent symptoms; should be S/N", "verdict": "WRONG_EVIDENCE"}
+{"audited_on": "2026-11-02", "case_id": "lbp-153aaaade5", "checker": "teja", "correct_status": null, "criterion_id": "C4.rf_trauma", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-153aaaade5", "checker": "teja", "correct_status": null, "criterion_id": "C5.rf_cancer_infection", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-153aaaade5", "checker": "teja", "correct_status": null, "criterion_id": "C6.rf_neurologic", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-153aaaade5", "checker": "teja", "correct_status": null, "criterion_id": "C8.signed_order", "note": "[1] names the ordering provider only, not a signature/date; should be S/N", "verdict": "WRONG_EVIDENCE"}
+{"audited_on": "2026-11-02", "case_id": "lbp-153aaaade5", "checker": "teja", "correct_status": null, "criterion_id": "C9.findings_documented", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-15b0b309b1", "checker": "teja", "correct_status": null, "criterion_id": "C10.treatment_change", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-15b0b309b1", "checker": "teja", "correct_status": null, "criterion_id": "C12.first_lumbar_mri", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-15b0b309b1", "checker": "teja", "correct_status": null, "criterion_id": "C13.repeat_mri_needed", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-15b0b309b1", "checker": "teja", "correct_status": null, "criterion_id": "C15.aggressive_treatment", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-15b0b309b1", "checker": "teja", "correct_status": null, "criterion_id": "C2.conservative_mgmt", "note": "[2] PT duration alone does not settle persistent symptoms; should be S/N", "verdict": "WRONG_EVIDENCE"}
+{"audited_on": "2026-11-02", "case_id": "lbp-15b0b309b1", "checker": "teja", "correct_status": null, "criterion_id": "C4.rf_trauma", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-15b0b309b1", "checker": "teja", "correct_status": null, "criterion_id": "C5.rf_cancer_infection", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-15b0b309b1", "checker": "teja", "correct_status": null, "criterion_id": "C6.rf_neurologic", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-15b0b309b1", "checker": "teja", "correct_status": null, "criterion_id": "C8.signed_order", "note": "[1] names the ordering provider only, not a signature/date; should be S/N", "verdict": "WRONG_EVIDENCE"}
+{"audited_on": "2026-11-02", "case_id": "lbp-15b0b309b1", "checker": "teja", "correct_status": null, "criterion_id": "C9.findings_documented", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-1aed9bbf01", "checker": "teja", "correct_status": null, "criterion_id": "C10.treatment_change", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-1aed9bbf01", "checker": "teja", "correct_status": null, "criterion_id": "C12.first_lumbar_mri", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-1aed9bbf01", "checker": "teja", "correct_status": null, "criterion_id": "C13.repeat_mri_needed", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-1aed9bbf01", "checker": "teja", "correct_status": null, "criterion_id": "C15.aggressive_treatment", "note": "[2] back-pain-clinic referral alone does not specify an injection; should be S/N", "verdict": "WRONG_EVIDENCE"}
+{"audited_on": "2026-11-02", "case_id": "lbp-1aed9bbf01", "checker": "teja", "correct_status": null, "criterion_id": "C2.conservative_mgmt", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-1aed9bbf01", "checker": "teja", "correct_status": null, "criterion_id": "C4.rf_trauma", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-1aed9bbf01", "checker": "teja", "correct_status": null, "criterion_id": "C5.rf_cancer_infection", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-1aed9bbf01", "checker": "teja", "correct_status": null, "criterion_id": "C6.rf_neurologic", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-1aed9bbf01", "checker": "teja", "correct_status": null, "criterion_id": "C8.signed_order", "note": "[1] names the ordering provider only, not a signature/date; should be S/N", "verdict": "WRONG_EVIDENCE"}
+{"audited_on": "2026-11-02", "case_id": "lbp-1aed9bbf01", "checker": "teja", "correct_status": null, "criterion_id": "C9.findings_documented", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-26424d2b1c", "checker": "teja", "correct_status": null, "criterion_id": "C10.treatment_change", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-26424d2b1c", "checker": "teja", "correct_status": null, "criterion_id": "C12.first_lumbar_mri", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-26424d2b1c", "checker": "teja", "correct_status": null, "criterion_id": "C13.repeat_mri_needed", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-26424d2b1c", "checker": "teja", "correct_status": null, "criterion_id": "C15.aggressive_treatment", "note": "[2] back-pain-clinic referral alone does not specify an injection; should be S/N", "verdict": "WRONG_EVIDENCE"}
+{"audited_on": "2026-11-02", "case_id": "lbp-26424d2b1c", "checker": "teja", "correct_status": null, "criterion_id": "C2.conservative_mgmt", "note": "[3] PT duration alone does not settle persistent symptoms; should be S/N", "verdict": "WRONG_EVIDENCE"}
+{"audited_on": "2026-11-02", "case_id": "lbp-26424d2b1c", "checker": "teja", "correct_status": null, "criterion_id": "C4.rf_trauma", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-26424d2b1c", "checker": "teja", "correct_status": null, "criterion_id": "C5.rf_cancer_infection", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-26424d2b1c", "checker": "teja", "correct_status": null, "criterion_id": "C6.rf_neurologic", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-26424d2b1c", "checker": "teja", "correct_status": null, "criterion_id": "C8.signed_order", "note": "[1] names the ordering provider only, not a signature/date; should be S/N", "verdict": "WRONG_EVIDENCE"}
+{"audited_on": "2026-11-02", "case_id": "lbp-26424d2b1c", "checker": "teja", "correct_status": null, "criterion_id": "C9.findings_documented", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-2c2af44b3f", "checker": "teja", "correct_status": null, "criterion_id": "C10.treatment_change", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-2c2af44b3f", "checker": "teja", "correct_status": null, "criterion_id": "C12.first_lumbar_mri", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-2c2af44b3f", "checker": "teja", "correct_status": null, "criterion_id": "C13.repeat_mri_needed", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-2c2af44b3f", "checker": "teja", "correct_status": null, "criterion_id": "C15.aggressive_treatment", "note": "v1 open: patient explicitly declines injections/surgery in doc 5; treated as refusal rather than interest alone.", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-2c2af44b3f", "checker": "teja", "correct_status": null, "criterion_id": "C2.conservative_mgmt", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-2c2af44b3f", "checker": "teja", "correct_status": null, "criterion_id": "C4.rf_trauma", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-2c2af44b3f", "checker": "teja", "correct_status": null, "criterion_id": "C5.rf_cancer_infection", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-2c2af44b3f", "checker": "teja", "correct_status": null, "criterion_id": "C6.rf_neurologic", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-2c2af44b3f", "checker": "teja", "correct_status": null, "criterion_id": "C8.signed_order", "note": "[1] names the ordering provider only, not a signature/date; should be S/N; [2] names the ordering provider only, not a signature/date; should be S/N", "verdict": "WRONG_EVIDENCE"}
+{"audited_on": "2026-11-02", "case_id": "lbp-2c2af44b3f", "checker": "teja", "correct_status": null, "criterion_id": "C9.findings_documented", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-3cc7b7d36b", "checker": "teja", "correct_status": null, "criterion_id": "C10.treatment_change", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-3cc7b7d36b", "checker": "teja", "correct_status": null, "criterion_id": "C12.first_lumbar_mri", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-3cc7b7d36b", "checker": "teja", "correct_status": null, "criterion_id": "C13.repeat_mri_needed", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-3cc7b7d36b", "checker": "teja", "correct_status": null, "criterion_id": "C15.aggressive_treatment", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-3cc7b7d36b", "checker": "teja", "correct_status": null, "criterion_id": "C2.conservative_mgmt", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-3cc7b7d36b", "checker": "teja", "correct_status": null, "criterion_id": "C4.rf_trauma", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-3cc7b7d36b", "checker": "teja", "correct_status": null, "criterion_id": "C5.rf_cancer_infection", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-3cc7b7d36b", "checker": "teja", "correct_status": null, "criterion_id": "C6.rf_neurologic", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-3cc7b7d36b", "checker": "teja", "correct_status": null, "criterion_id": "C8.signed_order", "note": "[1] names the ordering provider only, not a signature/date; should be S/N", "verdict": "WRONG_EVIDENCE"}
+{"audited_on": "2026-11-02", "case_id": "lbp-3cc7b7d36b", "checker": "teja", "correct_status": null, "criterion_id": "C9.findings_documented", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-40cfccbaa8", "checker": "teja", "correct_status": null, "criterion_id": "C10.treatment_change", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-40cfccbaa8", "checker": "teja", "correct_status": null, "criterion_id": "C12.first_lumbar_mri", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-40cfccbaa8", "checker": "teja", "correct_status": null, "criterion_id": "C13.repeat_mri_needed", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-40cfccbaa8", "checker": "teja", "correct_status": null, "criterion_id": "C15.aggressive_treatment", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-40cfccbaa8", "checker": "teja", "correct_status": null, "criterion_id": "C2.conservative_mgmt", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-40cfccbaa8", "checker": "teja", "correct_status": null, "criterion_id": "C4.rf_trauma", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-40cfccbaa8", "checker": "teja", "correct_status": null, "criterion_id": "C5.rf_cancer_infection", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-40cfccbaa8", "checker": "teja", "correct_status": "NOT_MET", "criterion_id": "C6.rf_neurologic", "note": "doc 6 neurological exam documents normal strength, sensation and reflexes in both legs; negative screen.", "verdict": "WRONG_STATUS"}
+{"audited_on": "2026-11-02", "case_id": "lbp-40cfccbaa8", "checker": "teja", "correct_status": null, "criterion_id": "C8.signed_order", "note": "[1] names the ordering provider only, not a signature/date; should be S/N", "verdict": "WRONG_EVIDENCE"}
+{"audited_on": "2026-11-02", "case_id": "lbp-40cfccbaa8", "checker": "teja", "correct_status": null, "criterion_id": "C9.findings_documented", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-44576e34bd", "checker": "teja", "correct_status": null, "criterion_id": "C10.treatment_change", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-44576e34bd", "checker": "teja", "correct_status": null, "criterion_id": "C12.first_lumbar_mri", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-44576e34bd", "checker": "teja", "correct_status": null, "criterion_id": "C13.repeat_mri_needed", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-44576e34bd", "checker": "teja", "correct_status": null, "criterion_id": "C15.aggressive_treatment", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-44576e34bd", "checker": "teja", "correct_status": null, "criterion_id": "C2.conservative_mgmt", "note": "[1] short treatment by itself does not exclude earlier care; should be R/N; [2] PT duration alone does not settle persistent symptoms; should be R/N", "verdict": "WRONG_EVIDENCE"}
+{"audited_on": "2026-11-02", "case_id": "lbp-44576e34bd", "checker": "teja", "correct_status": null, "criterion_id": "C4.rf_trauma", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-44576e34bd", "checker": "teja", "correct_status": null, "criterion_id": "C5.rf_cancer_infection", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-44576e34bd", "checker": "teja", "correct_status": null, "criterion_id": "C6.rf_neurologic", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-44576e34bd", "checker": "teja", "correct_status": null, "criterion_id": "C8.signed_order", "note": "[1] names the ordering provider only, not a signature/date; should be S/N", "verdict": "WRONG_EVIDENCE"}
+{"audited_on": "2026-11-02", "case_id": "lbp-44576e34bd", "checker": "teja", "correct_status": null, "criterion_id": "C9.findings_documented", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-48c15a9ef2", "checker": "teja", "correct_status": null, "criterion_id": "C10.treatment_change", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-48c15a9ef2", "checker": "teja", "correct_status": null, "criterion_id": "C12.first_lumbar_mri", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-48c15a9ef2", "checker": "teja", "correct_status": null, "criterion_id": "C13.repeat_mri_needed", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-48c15a9ef2", "checker": "teja", "correct_status": null, "criterion_id": "C15.aggressive_treatment", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-48c15a9ef2", "checker": "teja", "correct_status": null, "criterion_id": "C2.conservative_mgmt", "note": "[3] PT duration alone does not settle persistent symptoms; should be S/N", "verdict": "WRONG_EVIDENCE"}
+{"audited_on": "2026-11-02", "case_id": "lbp-48c15a9ef2", "checker": "teja", "correct_status": null, "criterion_id": "C4.rf_trauma", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-48c15a9ef2", "checker": "teja", "correct_status": null, "criterion_id": "C5.rf_cancer_infection", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-48c15a9ef2", "checker": "teja", "correct_status": null, "criterion_id": "C6.rf_neurologic", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-48c15a9ef2", "checker": "teja", "correct_status": null, "criterion_id": "C8.signed_order", "note": "[1] names the ordering provider only, not a signature/date; should be S/N", "verdict": "WRONG_EVIDENCE"}
+{"audited_on": "2026-11-02", "case_id": "lbp-48c15a9ef2", "checker": "teja", "correct_status": null, "criterion_id": "C9.findings_documented", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-51a4467108", "checker": "teja", "correct_status": "MET", "criterion_id": "C10.treatment_change", "note": "doc 11 explicitly says the spine-surgeon referral will follow the MRI results; that decision depends on imaging.", "verdict": "WRONG_STATUS"}
+{"audited_on": "2026-11-02", "case_id": "lbp-51a4467108", "checker": "teja", "correct_status": null, "criterion_id": "C12.first_lumbar_mri", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-51a4467108", "checker": "teja", "correct_status": null, "criterion_id": "C13.repeat_mri_needed", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-51a4467108", "checker": "teja", "correct_status": null, "criterion_id": "C15.aggressive_treatment", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-51a4467108", "checker": "teja", "correct_status": null, "criterion_id": "C2.conservative_mgmt", "note": "[1] short treatment by itself does not exclude earlier care; should be R/N; [3] PT duration alone does not settle persistent symptoms; should be R/N", "verdict": "WRONG_EVIDENCE"}
+{"audited_on": "2026-11-02", "case_id": "lbp-51a4467108", "checker": "teja", "correct_status": null, "criterion_id": "C4.rf_trauma", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-51a4467108", "checker": "teja", "correct_status": null, "criterion_id": "C5.rf_cancer_infection", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-51a4467108", "checker": "teja", "correct_status": null, "criterion_id": "C6.rf_neurologic", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-51a4467108", "checker": "teja", "correct_status": null, "criterion_id": "C8.signed_order", "note": "[1] names the ordering provider only, not a signature/date; should be S/N", "verdict": "WRONG_EVIDENCE"}
+{"audited_on": "2026-11-02", "case_id": "lbp-51a4467108", "checker": "teja", "correct_status": null, "criterion_id": "C9.findings_documented", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-52a14201f7", "checker": "teja", "correct_status": null, "criterion_id": "C10.treatment_change", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-52a14201f7", "checker": "teja", "correct_status": null, "criterion_id": "C12.first_lumbar_mri", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-52a14201f7", "checker": "teja", "correct_status": null, "criterion_id": "C13.repeat_mri_needed", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-52a14201f7", "checker": "teja", "correct_status": null, "criterion_id": "C15.aggressive_treatment", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-52a14201f7", "checker": "teja", "correct_status": null, "criterion_id": "C2.conservative_mgmt", "note": "[2] PT duration alone does not settle persistent symptoms; should be S/N", "verdict": "WRONG_EVIDENCE"}
+{"audited_on": "2026-11-02", "case_id": "lbp-52a14201f7", "checker": "teja", "correct_status": null, "criterion_id": "C4.rf_trauma", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-52a14201f7", "checker": "teja", "correct_status": null, "criterion_id": "C5.rf_cancer_infection", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-52a14201f7", "checker": "teja", "correct_status": null, "criterion_id": "C6.rf_neurologic", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-52a14201f7", "checker": "teja", "correct_status": null, "criterion_id": "C8.signed_order", "note": "[1] names the ordering provider only, not a signature/date; should be S/N", "verdict": "WRONG_EVIDENCE"}
+{"audited_on": "2026-11-02", "case_id": "lbp-52a14201f7", "checker": "teja", "correct_status": null, "criterion_id": "C9.findings_documented", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-5f61654403", "checker": "teja", "correct_status": null, "criterion_id": "C10.treatment_change", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-5f61654403", "checker": "teja", "correct_status": null, "criterion_id": "C12.first_lumbar_mri", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-5f61654403", "checker": "teja", "correct_status": null, "criterion_id": "C13.repeat_mri_needed", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-5f61654403", "checker": "teja", "correct_status": null, "criterion_id": "C15.aggressive_treatment", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-5f61654403", "checker": "teja", "correct_status": null, "criterion_id": "C2.conservative_mgmt", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-5f61654403", "checker": "teja", "correct_status": null, "criterion_id": "C4.rf_trauma", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-5f61654403", "checker": "teja", "correct_status": null, "criterion_id": "C5.rf_cancer_infection", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-5f61654403", "checker": "teja", "correct_status": null, "criterion_id": "C6.rf_neurologic", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-5f61654403", "checker": "teja", "correct_status": null, "criterion_id": "C8.signed_order", "note": "[1] names the ordering provider only, not a signature/date; should be S/N; [2] names the ordering provider only, not a signature/date; should be S/N", "verdict": "WRONG_EVIDENCE"}
+{"audited_on": "2026-11-02", "case_id": "lbp-5f61654403", "checker": "teja", "correct_status": null, "criterion_id": "C9.findings_documented", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-667d76d84c", "checker": "teja", "correct_status": null, "criterion_id": "C10.treatment_change", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-667d76d84c", "checker": "teja", "correct_status": null, "criterion_id": "C12.first_lumbar_mri", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-667d76d84c", "checker": "teja", "correct_status": null, "criterion_id": "C13.repeat_mri_needed", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-667d76d84c", "checker": "teja", "correct_status": null, "criterion_id": "C15.aggressive_treatment", "note": "[2] back-pain-clinic referral alone does not specify an injection; should be S/N", "verdict": "WRONG_EVIDENCE"}
+{"audited_on": "2026-11-02", "case_id": "lbp-667d76d84c", "checker": "teja", "correct_status": null, "criterion_id": "C2.conservative_mgmt", "note": "[2] PT duration alone does not settle persistent symptoms; should be S/N", "verdict": "WRONG_EVIDENCE"}
+{"audited_on": "2026-11-02", "case_id": "lbp-667d76d84c", "checker": "teja", "correct_status": null, "criterion_id": "C4.rf_trauma", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-667d76d84c", "checker": "teja", "correct_status": null, "criterion_id": "C5.rf_cancer_infection", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-667d76d84c", "checker": "teja", "correct_status": null, "criterion_id": "C6.rf_neurologic", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-667d76d84c", "checker": "teja", "correct_status": null, "criterion_id": "C8.signed_order", "note": "[1] names the ordering provider only, not a signature/date; should be S/N", "verdict": "WRONG_EVIDENCE"}
+{"audited_on": "2026-11-02", "case_id": "lbp-667d76d84c", "checker": "teja", "correct_status": null, "criterion_id": "C9.findings_documented", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-66b938cc07", "checker": "teja", "correct_status": null, "criterion_id": "C10.treatment_change", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-66b938cc07", "checker": "teja", "correct_status": null, "criterion_id": "C12.first_lumbar_mri", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-66b938cc07", "checker": "teja", "correct_status": null, "criterion_id": "C13.repeat_mri_needed", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-66b938cc07", "checker": "teja", "correct_status": null, "criterion_id": "C15.aggressive_treatment", "note": "[2] back-pain-clinic referral alone does not specify an injection; should be S/N", "verdict": "WRONG_EVIDENCE"}
+{"audited_on": "2026-11-02", "case_id": "lbp-66b938cc07", "checker": "teja", "correct_status": null, "criterion_id": "C2.conservative_mgmt", "note": "[3] PT duration alone does not settle persistent symptoms; should be S/N", "verdict": "WRONG_EVIDENCE"}
+{"audited_on": "2026-11-02", "case_id": "lbp-66b938cc07", "checker": "teja", "correct_status": null, "criterion_id": "C4.rf_trauma", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-66b938cc07", "checker": "teja", "correct_status": null, "criterion_id": "C5.rf_cancer_infection", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-66b938cc07", "checker": "teja", "correct_status": null, "criterion_id": "C6.rf_neurologic", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-66b938cc07", "checker": "teja", "correct_status": null, "criterion_id": "C8.signed_order", "note": "[1] names the ordering provider only, not a signature/date; should be S/N; [2] names the ordering provider only, not a signature/date; should be S/N", "verdict": "WRONG_EVIDENCE"}
+{"audited_on": "2026-11-02", "case_id": "lbp-66b938cc07", "checker": "teja", "correct_status": null, "criterion_id": "C9.findings_documented", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-67394780a0", "checker": "teja", "correct_status": null, "criterion_id": "C10.treatment_change", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-67394780a0", "checker": "teja", "correct_status": null, "criterion_id": "C12.first_lumbar_mri", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-67394780a0", "checker": "teja", "correct_status": null, "criterion_id": "C13.repeat_mri_needed", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-67394780a0", "checker": "teja", "correct_status": "NOT_DOCUMENTED", "criterion_id": "C15.aggressive_treatment", "note": "doc 20 only records the patient's preference about surgery/injections, not a clinician decision excluding them; [1] should be R/N.", "verdict": "WRONG_STATUS"}
+{"audited_on": "2026-11-02", "case_id": "lbp-67394780a0", "checker": "teja", "correct_status": null, "criterion_id": "C2.conservative_mgmt", "note": "[2] PT duration alone does not settle persistent symptoms; should be S/N", "verdict": "WRONG_EVIDENCE"}
+{"audited_on": "2026-11-02", "case_id": "lbp-67394780a0", "checker": "teja", "correct_status": null, "criterion_id": "C4.rf_trauma", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-67394780a0", "checker": "teja", "correct_status": "NOT_MET", "criterion_id": "C5.rf_cancer_infection", "note": "doc 20 ROS explicitly says \"No fever. No chills. No unintentional weight loss.\" That is a negative screen.", "verdict": "WRONG_STATUS"}
+{"audited_on": "2026-11-02", "case_id": "lbp-67394780a0", "checker": "teja", "correct_status": null, "criterion_id": "C6.rf_neurologic", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-67394780a0", "checker": "teja", "correct_status": null, "criterion_id": "C8.signed_order", "note": "[1] names the ordering provider only, not a signature/date; should be S/N; [2] names the ordering provider only, not a signature/date; should be S/N", "verdict": "WRONG_EVIDENCE"}
+{"audited_on": "2026-11-02", "case_id": "lbp-67394780a0", "checker": "teja", "correct_status": null, "criterion_id": "C9.findings_documented", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-68f599ac7f", "checker": "teja", "correct_status": null, "criterion_id": "C10.treatment_change", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-68f599ac7f", "checker": "teja", "correct_status": null, "criterion_id": "C12.first_lumbar_mri", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-68f599ac7f", "checker": "teja", "correct_status": null, "criterion_id": "C13.repeat_mri_needed", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-68f599ac7f", "checker": "teja", "correct_status": null, "criterion_id": "C15.aggressive_treatment", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-68f599ac7f", "checker": "teja", "correct_status": null, "criterion_id": "C2.conservative_mgmt", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-68f599ac7f", "checker": "teja", "correct_status": null, "criterion_id": "C4.rf_trauma", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-68f599ac7f", "checker": "teja", "correct_status": null, "criterion_id": "C5.rf_cancer_infection", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-68f599ac7f", "checker": "teja", "correct_status": "NOT_MET", "criterion_id": "C6.rf_neurologic", "note": "doc 9 exam documents intact bilateral lower-extremity strength and sensation; negative screen.", "verdict": "WRONG_STATUS"}
+{"audited_on": "2026-11-02", "case_id": "lbp-68f599ac7f", "checker": "teja", "correct_status": null, "criterion_id": "C8.signed_order", "note": "[1] names the ordering provider only, not a signature/date; should be S/N", "verdict": "WRONG_EVIDENCE"}
+{"audited_on": "2026-11-02", "case_id": "lbp-68f599ac7f", "checker": "teja", "correct_status": null, "criterion_id": "C9.findings_documented", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-693a9f2837", "checker": "teja", "correct_status": null, "criterion_id": "C10.treatment_change", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-693a9f2837", "checker": "teja", "correct_status": null, "criterion_id": "C12.first_lumbar_mri", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-693a9f2837", "checker": "teja", "correct_status": null, "criterion_id": "C13.repeat_mri_needed", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-693a9f2837", "checker": "teja", "correct_status": null, "criterion_id": "C15.aggressive_treatment", "note": "[3] back-pain-clinic referral alone does not specify an injection; should be S/N", "verdict": "WRONG_EVIDENCE"}
+{"audited_on": "2026-11-02", "case_id": "lbp-693a9f2837", "checker": "teja", "correct_status": null, "criterion_id": "C2.conservative_mgmt", "note": "[2] PT duration alone does not settle persistent symptoms; should be S/N", "verdict": "WRONG_EVIDENCE"}
+{"audited_on": "2026-11-02", "case_id": "lbp-693a9f2837", "checker": "teja", "correct_status": null, "criterion_id": "C4.rf_trauma", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-693a9f2837", "checker": "teja", "correct_status": null, "criterion_id": "C5.rf_cancer_infection", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-693a9f2837", "checker": "teja", "correct_status": null, "criterion_id": "C6.rf_neurologic", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-693a9f2837", "checker": "teja", "correct_status": null, "criterion_id": "C8.signed_order", "note": "[1] names the ordering provider only, not a signature/date; should be S/N", "verdict": "WRONG_EVIDENCE"}
+{"audited_on": "2026-11-02", "case_id": "lbp-693a9f2837", "checker": "teja", "correct_status": null, "criterion_id": "C9.findings_documented", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-6bf5699fb0", "checker": "teja", "correct_status": null, "criterion_id": "C10.treatment_change", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-6bf5699fb0", "checker": "teja", "correct_status": null, "criterion_id": "C12.first_lumbar_mri", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-6bf5699fb0", "checker": "teja", "correct_status": null, "criterion_id": "C13.repeat_mri_needed", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-6bf5699fb0", "checker": "teja", "correct_status": null, "criterion_id": "C15.aggressive_treatment", "note": "[2] back-pain-clinic referral alone does not specify an injection; should be S/N", "verdict": "WRONG_EVIDENCE"}
+{"audited_on": "2026-11-02", "case_id": "lbp-6bf5699fb0", "checker": "teja", "correct_status": null, "criterion_id": "C2.conservative_mgmt", "note": "[2] PT duration alone does not settle persistent symptoms; should be S/N", "verdict": "WRONG_EVIDENCE"}
+{"audited_on": "2026-11-02", "case_id": "lbp-6bf5699fb0", "checker": "teja", "correct_status": null, "criterion_id": "C4.rf_trauma", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-6bf5699fb0", "checker": "teja", "correct_status": null, "criterion_id": "C5.rf_cancer_infection", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-6bf5699fb0", "checker": "teja", "correct_status": null, "criterion_id": "C6.rf_neurologic", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-6bf5699fb0", "checker": "teja", "correct_status": null, "criterion_id": "C8.signed_order", "note": "[1] names the ordering provider only, not a signature/date; should be S/N", "verdict": "WRONG_EVIDENCE"}
+{"audited_on": "2026-11-02", "case_id": "lbp-6bf5699fb0", "checker": "teja", "correct_status": null, "criterion_id": "C9.findings_documented", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-6c9d6e1a6b", "checker": "teja", "correct_status": null, "criterion_id": "C10.treatment_change", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-6c9d6e1a6b", "checker": "teja", "correct_status": null, "criterion_id": "C12.first_lumbar_mri", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-6c9d6e1a6b", "checker": "teja", "correct_status": null, "criterion_id": "C13.repeat_mri_needed", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-6c9d6e1a6b", "checker": "teja", "correct_status": null, "criterion_id": "C15.aggressive_treatment", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-6c9d6e1a6b", "checker": "teja", "correct_status": null, "criterion_id": "C2.conservative_mgmt", "note": "[1] only rules out exercise/PT, not ibuprofen; should be R/N; [2] short treatment by itself does not exclude earlier care; should be R/N", "verdict": "WRONG_EVIDENCE"}
+{"audited_on": "2026-11-02", "case_id": "lbp-6c9d6e1a6b", "checker": "teja", "correct_status": null, "criterion_id": "C4.rf_trauma", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-6c9d6e1a6b", "checker": "teja", "correct_status": null, "criterion_id": "C5.rf_cancer_infection", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-6c9d6e1a6b", "checker": "teja", "correct_status": null, "criterion_id": "C6.rf_neurologic", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-6c9d6e1a6b", "checker": "teja", "correct_status": null, "criterion_id": "C8.signed_order", "note": "[1] names the ordering provider only, not a signature/date; should be S/N", "verdict": "WRONG_EVIDENCE"}
+{"audited_on": "2026-11-02", "case_id": "lbp-6c9d6e1a6b", "checker": "teja", "correct_status": null, "criterion_id": "C9.findings_documented", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-75d4d38be0", "checker": "teja", "correct_status": null, "criterion_id": "C10.treatment_change", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-75d4d38be0", "checker": "teja", "correct_status": null, "criterion_id": "C12.first_lumbar_mri", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-75d4d38be0", "checker": "teja", "correct_status": null, "criterion_id": "C13.repeat_mri_needed", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-75d4d38be0", "checker": "teja", "correct_status": "MET", "criterion_id": "C15.aggressive_treatment", "note": "v1 open: doc 7 describes progressive leg weakness, qualifying as a C6 red flag under v1; therefore C15 is M.", "verdict": "WRONG_STATUS"}
+{"audited_on": "2026-11-02", "case_id": "lbp-75d4d38be0", "checker": "teja", "correct_status": null, "criterion_id": "C2.conservative_mgmt", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-75d4d38be0", "checker": "teja", "correct_status": null, "criterion_id": "C4.rf_trauma", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-75d4d38be0", "checker": "teja", "correct_status": "NOT_MET", "criterion_id": "C5.rf_cancer_infection", "note": "doc 6 ROS records \"Fever: No\"; this is a negative screen.", "verdict": "WRONG_STATUS"}
+{"audited_on": "2026-11-02", "case_id": "lbp-75d4d38be0", "checker": "teja", "correct_status": "MET", "criterion_id": "C6.rf_neurologic", "note": "v1 open: doc 7 MRI question says \"progressive leg weakness\"; this documents progression despite unspecified grade/side.", "verdict": "WRONG_STATUS"}
+{"audited_on": "2026-11-02", "case_id": "lbp-75d4d38be0", "checker": "teja", "correct_status": null, "criterion_id": "C8.signed_order", "note": "[1] names the ordering provider only, not a signature/date; should be S/N", "verdict": "WRONG_EVIDENCE"}
+{"audited_on": "2026-11-02", "case_id": "lbp-75d4d38be0", "checker": "teja", "correct_status": null, "criterion_id": "C9.findings_documented", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-7bc177a7e9", "checker": "teja", "correct_status": null, "criterion_id": "C10.treatment_change", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-7bc177a7e9", "checker": "teja", "correct_status": null, "criterion_id": "C12.first_lumbar_mri", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-7bc177a7e9", "checker": "teja", "correct_status": null, "criterion_id": "C13.repeat_mri_needed", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-7bc177a7e9", "checker": "teja", "correct_status": null, "criterion_id": "C15.aggressive_treatment", "note": "v1 open: patient explicitly declines injections/surgery in doc 15; treated as refusal rather than interest alone.", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-7bc177a7e9", "checker": "teja", "correct_status": null, "criterion_id": "C2.conservative_mgmt", "note": "[1] gives care duration but not ongoing symptoms by itself; should be S/N; [2] PT duration alone does not settle persistent symptoms; should be R/N", "verdict": "WRONG_EVIDENCE"}
+{"audited_on": "2026-11-02", "case_id": "lbp-7bc177a7e9", "checker": "teja", "correct_status": null, "criterion_id": "C4.rf_trauma", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-7bc177a7e9", "checker": "teja", "correct_status": null, "criterion_id": "C5.rf_cancer_infection", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-7bc177a7e9", "checker": "teja", "correct_status": null, "criterion_id": "C6.rf_neurologic", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-7bc177a7e9", "checker": "teja", "correct_status": null, "criterion_id": "C8.signed_order", "note": "[1] names the ordering provider only, not a signature/date; should be S/N", "verdict": "WRONG_EVIDENCE"}
+{"audited_on": "2026-11-02", "case_id": "lbp-7bc177a7e9", "checker": "teja", "correct_status": null, "criterion_id": "C9.findings_documented", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-7ce47d5f18", "checker": "teja", "correct_status": null, "criterion_id": "C10.treatment_change", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-7ce47d5f18", "checker": "teja", "correct_status": null, "criterion_id": "C12.first_lumbar_mri", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-7ce47d5f18", "checker": "teja", "correct_status": null, "criterion_id": "C13.repeat_mri_needed", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-7ce47d5f18", "checker": "teja", "correct_status": null, "criterion_id": "C15.aggressive_treatment", "note": "[2] back-pain-clinic referral alone does not specify an injection; should be S/N", "verdict": "WRONG_EVIDENCE"}
+{"audited_on": "2026-11-02", "case_id": "lbp-7ce47d5f18", "checker": "teja", "correct_status": null, "criterion_id": "C2.conservative_mgmt", "note": "[3] PT duration alone does not settle persistent symptoms; should be S/N", "verdict": "WRONG_EVIDENCE"}
+{"audited_on": "2026-11-02", "case_id": "lbp-7ce47d5f18", "checker": "teja", "correct_status": null, "criterion_id": "C4.rf_trauma", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-7ce47d5f18", "checker": "teja", "correct_status": "NOT_MET", "criterion_id": "C5.rf_cancer_infection", "note": "doc 22 says the patient denies fever, chills, and unintended weight loss; negative screen.", "verdict": "WRONG_STATUS"}
+{"audited_on": "2026-11-02", "case_id": "lbp-7ce47d5f18", "checker": "teja", "correct_status": null, "criterion_id": "C6.rf_neurologic", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-7ce47d5f18", "checker": "teja", "correct_status": null, "criterion_id": "C8.signed_order", "note": "[1] names the ordering provider only, not a signature/date; should be S/N", "verdict": "WRONG_EVIDENCE"}
+{"audited_on": "2026-11-02", "case_id": "lbp-7ce47d5f18", "checker": "teja", "correct_status": null, "criterion_id": "C9.findings_documented", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-7fd7fda313", "checker": "teja", "correct_status": null, "criterion_id": "C10.treatment_change", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-7fd7fda313", "checker": "teja", "correct_status": null, "criterion_id": "C12.first_lumbar_mri", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-7fd7fda313", "checker": "teja", "correct_status": null, "criterion_id": "C13.repeat_mri_needed", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-7fd7fda313", "checker": "teja", "correct_status": null, "criterion_id": "C15.aggressive_treatment", "note": "[2] back-pain-clinic referral alone does not specify an injection; should be S/N", "verdict": "WRONG_EVIDENCE"}
+{"audited_on": "2026-11-02", "case_id": "lbp-7fd7fda313", "checker": "teja", "correct_status": null, "criterion_id": "C2.conservative_mgmt", "note": "[2] PT duration alone does not settle persistent symptoms; should be R/N", "verdict": "WRONG_EVIDENCE"}
+{"audited_on": "2026-11-02", "case_id": "lbp-7fd7fda313", "checker": "teja", "correct_status": null, "criterion_id": "C4.rf_trauma", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-7fd7fda313", "checker": "teja", "correct_status": null, "criterion_id": "C5.rf_cancer_infection", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-7fd7fda313", "checker": "teja", "correct_status": null, "criterion_id": "C6.rf_neurologic", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-7fd7fda313", "checker": "teja", "correct_status": null, "criterion_id": "C8.signed_order", "note": "[1] names the ordering provider only, not a signature/date; should be S/N", "verdict": "WRONG_EVIDENCE"}
+{"audited_on": "2026-11-02", "case_id": "lbp-7fd7fda313", "checker": "teja", "correct_status": null, "criterion_id": "C9.findings_documented", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-88d87bcdbf", "checker": "teja", "correct_status": null, "criterion_id": "C10.treatment_change", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-88d87bcdbf", "checker": "teja", "correct_status": null, "criterion_id": "C12.first_lumbar_mri", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-88d87bcdbf", "checker": "teja", "correct_status": null, "criterion_id": "C13.repeat_mri_needed", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-88d87bcdbf", "checker": "teja", "correct_status": null, "criterion_id": "C15.aggressive_treatment", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-88d87bcdbf", "checker": "teja", "correct_status": null, "criterion_id": "C2.conservative_mgmt", "note": "[3] PT duration alone does not settle persistent symptoms; should be R/N", "verdict": "WRONG_EVIDENCE"}
+{"audited_on": "2026-11-02", "case_id": "lbp-88d87bcdbf", "checker": "teja", "correct_status": null, "criterion_id": "C4.rf_trauma", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-88d87bcdbf", "checker": "teja", "correct_status": null, "criterion_id": "C5.rf_cancer_infection", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-88d87bcdbf", "checker": "teja", "correct_status": null, "criterion_id": "C6.rf_neurologic", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-88d87bcdbf", "checker": "teja", "correct_status": null, "criterion_id": "C8.signed_order", "note": "[1] names the ordering provider only, not a signature/date; should be S/N; [2] names the ordering provider only, not a signature/date; should be S/N", "verdict": "WRONG_EVIDENCE"}
+{"audited_on": "2026-11-02", "case_id": "lbp-88d87bcdbf", "checker": "teja", "correct_status": null, "criterion_id": "C9.findings_documented", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-8c40db60a9", "checker": "teja", "correct_status": null, "criterion_id": "C10.treatment_change", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-8c40db60a9", "checker": "teja", "correct_status": null, "criterion_id": "C12.first_lumbar_mri", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-8c40db60a9", "checker": "teja", "correct_status": null, "criterion_id": "C13.repeat_mri_needed", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-8c40db60a9", "checker": "teja", "correct_status": null, "criterion_id": "C15.aggressive_treatment", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-8c40db60a9", "checker": "teja", "correct_status": null, "criterion_id": "C2.conservative_mgmt", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-8c40db60a9", "checker": "teja", "correct_status": null, "criterion_id": "C4.rf_trauma", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-8c40db60a9", "checker": "teja", "correct_status": null, "criterion_id": "C5.rf_cancer_infection", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-8c40db60a9", "checker": "teja", "correct_status": null, "criterion_id": "C6.rf_neurologic", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-8c40db60a9", "checker": "teja", "correct_status": null, "criterion_id": "C8.signed_order", "note": "[1] names the ordering provider only, not a signature/date; should be S/N", "verdict": "WRONG_EVIDENCE"}
+{"audited_on": "2026-11-02", "case_id": "lbp-8c40db60a9", "checker": "teja", "correct_status": null, "criterion_id": "C9.findings_documented", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-8d8b8080c6", "checker": "teja", "correct_status": null, "criterion_id": "C10.treatment_change", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-8d8b8080c6", "checker": "teja", "correct_status": null, "criterion_id": "C12.first_lumbar_mri", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-8d8b8080c6", "checker": "teja", "correct_status": null, "criterion_id": "C13.repeat_mri_needed", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-8d8b8080c6", "checker": "teja", "correct_status": null, "criterion_id": "C15.aggressive_treatment", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-8d8b8080c6", "checker": "teja", "correct_status": null, "criterion_id": "C2.conservative_mgmt", "note": "[2] PT duration alone does not settle persistent symptoms; should be S/N", "verdict": "WRONG_EVIDENCE"}
+{"audited_on": "2026-11-02", "case_id": "lbp-8d8b8080c6", "checker": "teja", "correct_status": null, "criterion_id": "C4.rf_trauma", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-8d8b8080c6", "checker": "teja", "correct_status": null, "criterion_id": "C5.rf_cancer_infection", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-8d8b8080c6", "checker": "teja", "correct_status": null, "criterion_id": "C6.rf_neurologic", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-8d8b8080c6", "checker": "teja", "correct_status": null, "criterion_id": "C8.signed_order", "note": "[1] names the ordering provider only, not a signature/date; should be S/N", "verdict": "WRONG_EVIDENCE"}
+{"audited_on": "2026-11-02", "case_id": "lbp-8d8b8080c6", "checker": "teja", "correct_status": null, "criterion_id": "C9.findings_documented", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-93d3a11246", "checker": "teja", "correct_status": null, "criterion_id": "C10.treatment_change", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-93d3a11246", "checker": "teja", "correct_status": null, "criterion_id": "C12.first_lumbar_mri", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-93d3a11246", "checker": "teja", "correct_status": null, "criterion_id": "C13.repeat_mri_needed", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-93d3a11246", "checker": "teja", "correct_status": "NOT_DOCUMENTED", "criterion_id": "C15.aggressive_treatment", "note": "doc 33 only records the patient's preference about surgery/injections, not a clinician decision excluding them; [1] should be R/N.", "verdict": "WRONG_STATUS"}
+{"audited_on": "2026-11-02", "case_id": "lbp-93d3a11246", "checker": "teja", "correct_status": null, "criterion_id": "C2.conservative_mgmt", "note": "[3] PT duration alone does not settle persistent symptoms; should be S/N", "verdict": "WRONG_EVIDENCE"}
+{"audited_on": "2026-11-02", "case_id": "lbp-93d3a11246", "checker": "teja", "correct_status": null, "criterion_id": "C4.rf_trauma", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-93d3a11246", "checker": "teja", "correct_status": null, "criterion_id": "C5.rf_cancer_infection", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-93d3a11246", "checker": "teja", "correct_status": null, "criterion_id": "C6.rf_neurologic", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-93d3a11246", "checker": "teja", "correct_status": null, "criterion_id": "C8.signed_order", "note": "[1] names the ordering provider only, not a signature/date; should be S/N; [2] names the ordering provider only, not a signature/date; should be S/N", "verdict": "WRONG_EVIDENCE"}
+{"audited_on": "2026-11-02", "case_id": "lbp-93d3a11246", "checker": "teja", "correct_status": null, "criterion_id": "C9.findings_documented", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-9ebc286a96", "checker": "teja", "correct_status": null, "criterion_id": "C10.treatment_change", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-9ebc286a96", "checker": "teja", "correct_status": null, "criterion_id": "C12.first_lumbar_mri", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-9ebc286a96", "checker": "teja", "correct_status": null, "criterion_id": "C13.repeat_mri_needed", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-9ebc286a96", "checker": "teja", "correct_status": null, "criterion_id": "C15.aggressive_treatment", "note": "[2] back-pain-clinic referral alone does not specify an injection; should be S/N", "verdict": "WRONG_EVIDENCE"}
+{"audited_on": "2026-11-02", "case_id": "lbp-9ebc286a96", "checker": "teja", "correct_status": null, "criterion_id": "C2.conservative_mgmt", "note": "[2] PT duration alone does not settle persistent symptoms; should be S/N", "verdict": "WRONG_EVIDENCE"}
+{"audited_on": "2026-11-02", "case_id": "lbp-9ebc286a96", "checker": "teja", "correct_status": null, "criterion_id": "C4.rf_trauma", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-9ebc286a96", "checker": "teja", "correct_status": null, "criterion_id": "C5.rf_cancer_infection", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-9ebc286a96", "checker": "teja", "correct_status": null, "criterion_id": "C6.rf_neurologic", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-9ebc286a96", "checker": "teja", "correct_status": null, "criterion_id": "C8.signed_order", "note": "[1] names the ordering provider only, not a signature/date; should be S/N", "verdict": "WRONG_EVIDENCE"}
+{"audited_on": "2026-11-02", "case_id": "lbp-9ebc286a96", "checker": "teja", "correct_status": null, "criterion_id": "C9.findings_documented", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-a1a84ed6a0", "checker": "teja", "correct_status": null, "criterion_id": "C10.treatment_change", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-a1a84ed6a0", "checker": "teja", "correct_status": null, "criterion_id": "C12.first_lumbar_mri", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-a1a84ed6a0", "checker": "teja", "correct_status": null, "criterion_id": "C13.repeat_mri_needed", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-a1a84ed6a0", "checker": "teja", "correct_status": null, "criterion_id": "C15.aggressive_treatment", "note": "[2] back-pain-clinic referral alone does not specify an injection; should be S/N", "verdict": "WRONG_EVIDENCE"}
+{"audited_on": "2026-11-02", "case_id": "lbp-a1a84ed6a0", "checker": "teja", "correct_status": null, "criterion_id": "C2.conservative_mgmt", "note": "[2] PT duration alone does not settle persistent symptoms; should be S/N", "verdict": "WRONG_EVIDENCE"}
+{"audited_on": "2026-11-02", "case_id": "lbp-a1a84ed6a0", "checker": "teja", "correct_status": null, "criterion_id": "C4.rf_trauma", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-a1a84ed6a0", "checker": "teja", "correct_status": null, "criterion_id": "C5.rf_cancer_infection", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-a1a84ed6a0", "checker": "teja", "correct_status": null, "criterion_id": "C6.rf_neurologic", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-a1a84ed6a0", "checker": "teja", "correct_status": null, "criterion_id": "C8.signed_order", "note": "[1] names the ordering provider only, not a signature/date; should be S/N; [2] names the ordering provider only, not a signature/date; should be S/N", "verdict": "WRONG_EVIDENCE"}
+{"audited_on": "2026-11-02", "case_id": "lbp-a1a84ed6a0", "checker": "teja", "correct_status": null, "criterion_id": "C9.findings_documented", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-a2c3f0d2f3", "checker": "teja", "correct_status": null, "criterion_id": "C10.treatment_change", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-a2c3f0d2f3", "checker": "teja", "correct_status": null, "criterion_id": "C12.first_lumbar_mri", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-a2c3f0d2f3", "checker": "teja", "correct_status": null, "criterion_id": "C13.repeat_mri_needed", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-a2c3f0d2f3", "checker": "teja", "correct_status": null, "criterion_id": "C15.aggressive_treatment", "note": "[2] back-pain-clinic referral alone does not specify an injection; should be S/N", "verdict": "WRONG_EVIDENCE"}
+{"audited_on": "2026-11-02", "case_id": "lbp-a2c3f0d2f3", "checker": "teja", "correct_status": null, "criterion_id": "C2.conservative_mgmt", "note": "[2] PT duration alone does not settle persistent symptoms; should be S/N", "verdict": "WRONG_EVIDENCE"}
+{"audited_on": "2026-11-02", "case_id": "lbp-a2c3f0d2f3", "checker": "teja", "correct_status": null, "criterion_id": "C4.rf_trauma", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-a2c3f0d2f3", "checker": "teja", "correct_status": null, "criterion_id": "C5.rf_cancer_infection", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-a2c3f0d2f3", "checker": "teja", "correct_status": null, "criterion_id": "C6.rf_neurologic", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-a2c3f0d2f3", "checker": "teja", "correct_status": null, "criterion_id": "C8.signed_order", "note": "[1] names the ordering provider only, not a signature/date; should be S/N", "verdict": "WRONG_EVIDENCE"}
+{"audited_on": "2026-11-02", "case_id": "lbp-a2c3f0d2f3", "checker": "teja", "correct_status": null, "criterion_id": "C9.findings_documented", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-a54eadb6cb", "checker": "teja", "correct_status": null, "criterion_id": "C10.treatment_change", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-a54eadb6cb", "checker": "teja", "correct_status": null, "criterion_id": "C12.first_lumbar_mri", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-a54eadb6cb", "checker": "teja", "correct_status": null, "criterion_id": "C13.repeat_mri_needed", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-a54eadb6cb", "checker": "teja", "correct_status": null, "criterion_id": "C15.aggressive_treatment", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-a54eadb6cb", "checker": "teja", "correct_status": null, "criterion_id": "C2.conservative_mgmt", "note": "[2] PT duration alone does not settle persistent symptoms; should be S/N", "verdict": "WRONG_EVIDENCE"}
+{"audited_on": "2026-11-02", "case_id": "lbp-a54eadb6cb", "checker": "teja", "correct_status": null, "criterion_id": "C4.rf_trauma", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-a54eadb6cb", "checker": "teja", "correct_status": null, "criterion_id": "C5.rf_cancer_infection", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-a54eadb6cb", "checker": "teja", "correct_status": null, "criterion_id": "C6.rf_neurologic", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-a54eadb6cb", "checker": "teja", "correct_status": null, "criterion_id": "C8.signed_order", "note": "[1] names the ordering provider only, not a signature/date; should be S/N", "verdict": "WRONG_EVIDENCE"}
+{"audited_on": "2026-11-02", "case_id": "lbp-a54eadb6cb", "checker": "teja", "correct_status": null, "criterion_id": "C9.findings_documented", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-ab6f168e13", "checker": "teja", "correct_status": null, "criterion_id": "C10.treatment_change", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-ab6f168e13", "checker": "teja", "correct_status": null, "criterion_id": "C12.first_lumbar_mri", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-ab6f168e13", "checker": "teja", "correct_status": null, "criterion_id": "C13.repeat_mri_needed", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-ab6f168e13", "checker": "teja", "correct_status": null, "criterion_id": "C15.aggressive_treatment", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-ab6f168e13", "checker": "teja", "correct_status": null, "criterion_id": "C2.conservative_mgmt", "note": "[2] PT duration alone does not settle persistent symptoms; should be S/N", "verdict": "WRONG_EVIDENCE"}
+{"audited_on": "2026-11-02", "case_id": "lbp-ab6f168e13", "checker": "teja", "correct_status": null, "criterion_id": "C4.rf_trauma", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-ab6f168e13", "checker": "teja", "correct_status": null, "criterion_id": "C5.rf_cancer_infection", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-ab6f168e13", "checker": "teja", "correct_status": null, "criterion_id": "C6.rf_neurologic", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-ab6f168e13", "checker": "teja", "correct_status": null, "criterion_id": "C8.signed_order", "note": "[1] names the ordering provider only, not a signature/date; should be S/N", "verdict": "WRONG_EVIDENCE"}
+{"audited_on": "2026-11-02", "case_id": "lbp-ab6f168e13", "checker": "teja", "correct_status": null, "criterion_id": "C9.findings_documented", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-af25e20c32", "checker": "teja", "correct_status": null, "criterion_id": "C10.treatment_change", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-af25e20c32", "checker": "teja", "correct_status": null, "criterion_id": "C12.first_lumbar_mri", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-af25e20c32", "checker": "teja", "correct_status": null, "criterion_id": "C13.repeat_mri_needed", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-af25e20c32", "checker": "teja", "correct_status": null, "criterion_id": "C15.aggressive_treatment", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-af25e20c32", "checker": "teja", "correct_status": null, "criterion_id": "C2.conservative_mgmt", "note": "[2] PT duration alone does not settle persistent symptoms; should be S/N", "verdict": "WRONG_EVIDENCE"}
+{"audited_on": "2026-11-02", "case_id": "lbp-af25e20c32", "checker": "teja", "correct_status": null, "criterion_id": "C4.rf_trauma", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-af25e20c32", "checker": "teja", "correct_status": "NOT_MET", "criterion_id": "C5.rf_cancer_infection", "note": "doc 36 says she denies fever, chills, and unintentional weight loss; negative screen.", "verdict": "WRONG_STATUS"}
+{"audited_on": "2026-11-02", "case_id": "lbp-af25e20c32", "checker": "teja", "correct_status": null, "criterion_id": "C6.rf_neurologic", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-af25e20c32", "checker": "teja", "correct_status": null, "criterion_id": "C8.signed_order", "note": "[1] names the ordering provider only, not a signature/date; should be S/N", "verdict": "WRONG_EVIDENCE"}
+{"audited_on": "2026-11-02", "case_id": "lbp-af25e20c32", "checker": "teja", "correct_status": null, "criterion_id": "C9.findings_documented", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-b18146010c", "checker": "teja", "correct_status": null, "criterion_id": "C10.treatment_change", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-b18146010c", "checker": "teja", "correct_status": null, "criterion_id": "C12.first_lumbar_mri", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-b18146010c", "checker": "teja", "correct_status": null, "criterion_id": "C13.repeat_mri_needed", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-b18146010c", "checker": "teja", "correct_status": "NOT_DOCUMENTED", "criterion_id": "C15.aggressive_treatment", "note": "doc 21 only records the patient's preference about surgery/injections, not a clinician decision excluding them; [1] should be R/N.", "verdict": "WRONG_STATUS"}
+{"audited_on": "2026-11-02", "case_id": "lbp-b18146010c", "checker": "teja", "correct_status": null, "criterion_id": "C2.conservative_mgmt", "note": "[2] PT duration alone does not settle persistent symptoms; should be S/N", "verdict": "WRONG_EVIDENCE"}
+{"audited_on": "2026-11-02", "case_id": "lbp-b18146010c", "checker": "teja", "correct_status": null, "criterion_id": "C4.rf_trauma", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-b18146010c", "checker": "teja", "correct_status": null, "criterion_id": "C5.rf_cancer_infection", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-b18146010c", "checker": "teja", "correct_status": null, "criterion_id": "C6.rf_neurologic", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-b18146010c", "checker": "teja", "correct_status": null, "criterion_id": "C8.signed_order", "note": "[1] names the ordering provider only, not a signature/date; should be S/N", "verdict": "WRONG_EVIDENCE"}
+{"audited_on": "2026-11-02", "case_id": "lbp-b18146010c", "checker": "teja", "correct_status": null, "criterion_id": "C9.findings_documented", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-b203fed2bc", "checker": "teja", "correct_status": null, "criterion_id": "C10.treatment_change", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-b203fed2bc", "checker": "teja", "correct_status": null, "criterion_id": "C12.first_lumbar_mri", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-b203fed2bc", "checker": "teja", "correct_status": null, "criterion_id": "C13.repeat_mri_needed", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-b203fed2bc", "checker": "teja", "correct_status": "MET", "criterion_id": "C15.aggressive_treatment", "note": "v1 open: doc 11 describes progressive leg weakness, a C6 red flag; C15 follows as M.", "verdict": "WRONG_STATUS"}
+{"audited_on": "2026-11-02", "case_id": "lbp-b203fed2bc", "checker": "teja", "correct_status": null, "criterion_id": "C2.conservative_mgmt", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-b203fed2bc", "checker": "teja", "correct_status": null, "criterion_id": "C4.rf_trauma", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-b203fed2bc", "checker": "teja", "correct_status": null, "criterion_id": "C5.rf_cancer_infection", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-b203fed2bc", "checker": "teja", "correct_status": "MET", "criterion_id": "C6.rf_neurologic", "note": "v1 open: doc 11 MRI question describes \"progressive leg weakness\"; its course is documented even though grade/side are not.", "verdict": "WRONG_STATUS"}
+{"audited_on": "2026-11-02", "case_id": "lbp-b203fed2bc", "checker": "teja", "correct_status": null, "criterion_id": "C8.signed_order", "note": "[1] names the ordering provider only, not a signature/date; should be S/N", "verdict": "WRONG_EVIDENCE"}
+{"audited_on": "2026-11-02", "case_id": "lbp-b203fed2bc", "checker": "teja", "correct_status": null, "criterion_id": "C9.findings_documented", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-b6130266d0", "checker": "teja", "correct_status": null, "criterion_id": "C10.treatment_change", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-b6130266d0", "checker": "teja", "correct_status": null, "criterion_id": "C12.first_lumbar_mri", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-b6130266d0", "checker": "teja", "correct_status": null, "criterion_id": "C13.repeat_mri_needed", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-b6130266d0", "checker": "teja", "correct_status": "NOT_DOCUMENTED", "criterion_id": "C15.aggressive_treatment", "note": "doc 20 only records the patient's preference about surgery/injections, not a clinician decision excluding them; [1] should be R/N.", "verdict": "WRONG_STATUS"}
+{"audited_on": "2026-11-02", "case_id": "lbp-b6130266d0", "checker": "teja", "correct_status": null, "criterion_id": "C2.conservative_mgmt", "note": "[2] PT duration alone does not settle persistent symptoms; should be S/N", "verdict": "WRONG_EVIDENCE"}
+{"audited_on": "2026-11-02", "case_id": "lbp-b6130266d0", "checker": "teja", "correct_status": null, "criterion_id": "C4.rf_trauma", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-b6130266d0", "checker": "teja", "correct_status": null, "criterion_id": "C5.rf_cancer_infection", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-b6130266d0", "checker": "teja", "correct_status": null, "criterion_id": "C6.rf_neurologic", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-b6130266d0", "checker": "teja", "correct_status": null, "criterion_id": "C8.signed_order", "note": "[1] names the ordering provider only, not a signature/date; should be S/N; [2] names the ordering provider only, not a signature/date; should be S/N", "verdict": "WRONG_EVIDENCE"}
+{"audited_on": "2026-11-02", "case_id": "lbp-b6130266d0", "checker": "teja", "correct_status": null, "criterion_id": "C9.findings_documented", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-b65f77205a", "checker": "teja", "correct_status": null, "criterion_id": "C10.treatment_change", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-b65f77205a", "checker": "teja", "correct_status": null, "criterion_id": "C12.first_lumbar_mri", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-b65f77205a", "checker": "teja", "correct_status": null, "criterion_id": "C13.repeat_mri_needed", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-b65f77205a", "checker": "teja", "correct_status": null, "criterion_id": "C15.aggressive_treatment", "note": "[2] back-pain-clinic referral alone does not specify an injection; should be S/N", "verdict": "WRONG_EVIDENCE"}
+{"audited_on": "2026-11-02", "case_id": "lbp-b65f77205a", "checker": "teja", "correct_status": null, "criterion_id": "C2.conservative_mgmt", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-b65f77205a", "checker": "teja", "correct_status": null, "criterion_id": "C4.rf_trauma", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-b65f77205a", "checker": "teja", "correct_status": null, "criterion_id": "C5.rf_cancer_infection", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-b65f77205a", "checker": "teja", "correct_status": null, "criterion_id": "C6.rf_neurologic", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-b65f77205a", "checker": "teja", "correct_status": null, "criterion_id": "C8.signed_order", "note": "[1] names the ordering provider only, not a signature/date; should be S/N", "verdict": "WRONG_EVIDENCE"}
+{"audited_on": "2026-11-02", "case_id": "lbp-b65f77205a", "checker": "teja", "correct_status": null, "criterion_id": "C9.findings_documented", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-c9a461cb3f", "checker": "teja", "correct_status": null, "criterion_id": "C10.treatment_change", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-c9a461cb3f", "checker": "teja", "correct_status": null, "criterion_id": "C12.first_lumbar_mri", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-c9a461cb3f", "checker": "teja", "correct_status": null, "criterion_id": "C13.repeat_mri_needed", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-c9a461cb3f", "checker": "teja", "correct_status": null, "criterion_id": "C15.aggressive_treatment", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-c9a461cb3f", "checker": "teja", "correct_status": null, "criterion_id": "C2.conservative_mgmt", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-c9a461cb3f", "checker": "teja", "correct_status": null, "criterion_id": "C4.rf_trauma", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-c9a461cb3f", "checker": "teja", "correct_status": null, "criterion_id": "C5.rf_cancer_infection", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-c9a461cb3f", "checker": "teja", "correct_status": null, "criterion_id": "C6.rf_neurologic", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-c9a461cb3f", "checker": "teja", "correct_status": null, "criterion_id": "C8.signed_order", "note": "[1] names the ordering provider only, not a signature/date; should be S/N", "verdict": "WRONG_EVIDENCE"}
+{"audited_on": "2026-11-02", "case_id": "lbp-c9a461cb3f", "checker": "teja", "correct_status": null, "criterion_id": "C9.findings_documented", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-ce4500cbb1", "checker": "teja", "correct_status": null, "criterion_id": "C10.treatment_change", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-ce4500cbb1", "checker": "teja", "correct_status": null, "criterion_id": "C12.first_lumbar_mri", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-ce4500cbb1", "checker": "teja", "correct_status": null, "criterion_id": "C13.repeat_mri_needed", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-ce4500cbb1", "checker": "teja", "correct_status": "NOT_DOCUMENTED", "criterion_id": "C15.aggressive_treatment", "note": "doc 23 only records the patient's preference about surgery/injections, not a clinician decision excluding them; [1] should be R/N.", "verdict": "WRONG_STATUS"}
+{"audited_on": "2026-11-02", "case_id": "lbp-ce4500cbb1", "checker": "teja", "correct_status": null, "criterion_id": "C2.conservative_mgmt", "note": "[2] PT duration alone does not settle persistent symptoms; should be S/N", "verdict": "WRONG_EVIDENCE"}
+{"audited_on": "2026-11-02", "case_id": "lbp-ce4500cbb1", "checker": "teja", "correct_status": null, "criterion_id": "C4.rf_trauma", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-ce4500cbb1", "checker": "teja", "correct_status": null, "criterion_id": "C5.rf_cancer_infection", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-ce4500cbb1", "checker": "teja", "correct_status": null, "criterion_id": "C6.rf_neurologic", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-ce4500cbb1", "checker": "teja", "correct_status": null, "criterion_id": "C8.signed_order", "note": "[1] names the ordering provider only, not a signature/date; should be S/N", "verdict": "WRONG_EVIDENCE"}
+{"audited_on": "2026-11-02", "case_id": "lbp-ce4500cbb1", "checker": "teja", "correct_status": null, "criterion_id": "C9.findings_documented", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-d0a113fce0", "checker": "teja", "correct_status": null, "criterion_id": "C10.treatment_change", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-d0a113fce0", "checker": "teja", "correct_status": null, "criterion_id": "C12.first_lumbar_mri", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-d0a113fce0", "checker": "teja", "correct_status": null, "criterion_id": "C13.repeat_mri_needed", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-d0a113fce0", "checker": "teja", "correct_status": "NOT_DOCUMENTED", "criterion_id": "C15.aggressive_treatment", "note": "doc 30 only records the patient's preference about surgery/injections, not a clinician decision excluding them; [1] should be R/N.", "verdict": "WRONG_STATUS"}
+{"audited_on": "2026-11-02", "case_id": "lbp-d0a113fce0", "checker": "teja", "correct_status": null, "criterion_id": "C2.conservative_mgmt", "note": "[2] PT duration alone does not settle persistent symptoms; should be S/N", "verdict": "WRONG_EVIDENCE"}
+{"audited_on": "2026-11-02", "case_id": "lbp-d0a113fce0", "checker": "teja", "correct_status": null, "criterion_id": "C4.rf_trauma", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-d0a113fce0", "checker": "teja", "correct_status": null, "criterion_id": "C5.rf_cancer_infection", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-d0a113fce0", "checker": "teja", "correct_status": null, "criterion_id": "C6.rf_neurologic", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-d0a113fce0", "checker": "teja", "correct_status": null, "criterion_id": "C8.signed_order", "note": "[1] names the ordering provider only, not a signature/date; should be S/N", "verdict": "WRONG_EVIDENCE"}
+{"audited_on": "2026-11-02", "case_id": "lbp-d0a113fce0", "checker": "teja", "correct_status": null, "criterion_id": "C9.findings_documented", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-d7456b7160", "checker": "teja", "correct_status": null, "criterion_id": "C10.treatment_change", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-d7456b7160", "checker": "teja", "correct_status": null, "criterion_id": "C12.first_lumbar_mri", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-d7456b7160", "checker": "teja", "correct_status": null, "criterion_id": "C13.repeat_mri_needed", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-d7456b7160", "checker": "teja", "correct_status": null, "criterion_id": "C15.aggressive_treatment", "note": "[2] back-pain-clinic referral alone does not specify an injection; should be S/N", "verdict": "WRONG_EVIDENCE"}
+{"audited_on": "2026-11-02", "case_id": "lbp-d7456b7160", "checker": "teja", "correct_status": null, "criterion_id": "C2.conservative_mgmt", "note": "[2] PT duration alone does not settle persistent symptoms; should be S/N", "verdict": "WRONG_EVIDENCE"}
+{"audited_on": "2026-11-02", "case_id": "lbp-d7456b7160", "checker": "teja", "correct_status": null, "criterion_id": "C4.rf_trauma", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-d7456b7160", "checker": "teja", "correct_status": null, "criterion_id": "C5.rf_cancer_infection", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-d7456b7160", "checker": "teja", "correct_status": null, "criterion_id": "C6.rf_neurologic", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-d7456b7160", "checker": "teja", "correct_status": null, "criterion_id": "C8.signed_order", "note": "[1] names the ordering provider only, not a signature/date; should be S/N", "verdict": "WRONG_EVIDENCE"}
+{"audited_on": "2026-11-02", "case_id": "lbp-d7456b7160", "checker": "teja", "correct_status": null, "criterion_id": "C9.findings_documented", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-de43636ee0", "checker": "teja", "correct_status": null, "criterion_id": "C10.treatment_change", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-de43636ee0", "checker": "teja", "correct_status": null, "criterion_id": "C12.first_lumbar_mri", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-de43636ee0", "checker": "teja", "correct_status": null, "criterion_id": "C13.repeat_mri_needed", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-de43636ee0", "checker": "teja", "correct_status": "NOT_DOCUMENTED", "criterion_id": "C15.aggressive_treatment", "note": "doc 24 only records the patient's preference about surgery/injections, not a clinician decision excluding them; [1] should be R/N.", "verdict": "WRONG_STATUS"}
+{"audited_on": "2026-11-02", "case_id": "lbp-de43636ee0", "checker": "teja", "correct_status": null, "criterion_id": "C2.conservative_mgmt", "note": "[3] PT duration alone does not settle persistent symptoms; should be S/N", "verdict": "WRONG_EVIDENCE"}
+{"audited_on": "2026-11-02", "case_id": "lbp-de43636ee0", "checker": "teja", "correct_status": null, "criterion_id": "C4.rf_trauma", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-de43636ee0", "checker": "teja", "correct_status": null, "criterion_id": "C5.rf_cancer_infection", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-de43636ee0", "checker": "teja", "correct_status": null, "criterion_id": "C6.rf_neurologic", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-de43636ee0", "checker": "teja", "correct_status": null, "criterion_id": "C8.signed_order", "note": "[1] names the ordering provider only, not a signature/date; should be S/N; [2] names the ordering provider only, not a signature/date; should be S/N", "verdict": "WRONG_EVIDENCE"}
+{"audited_on": "2026-11-02", "case_id": "lbp-de43636ee0", "checker": "teja", "correct_status": null, "criterion_id": "C9.findings_documented", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-e1f0b2bdb7", "checker": "teja", "correct_status": null, "criterion_id": "C10.treatment_change", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-e1f0b2bdb7", "checker": "teja", "correct_status": null, "criterion_id": "C12.first_lumbar_mri", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-e1f0b2bdb7", "checker": "teja", "correct_status": null, "criterion_id": "C13.repeat_mri_needed", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-e1f0b2bdb7", "checker": "teja", "correct_status": "NOT_DOCUMENTED", "criterion_id": "C15.aggressive_treatment", "note": "doc 26 only records the patient's preference about surgery/injections, not a clinician decision excluding them; [1] should be R/N.", "verdict": "WRONG_STATUS"}
+{"audited_on": "2026-11-02", "case_id": "lbp-e1f0b2bdb7", "checker": "teja", "correct_status": null, "criterion_id": "C2.conservative_mgmt", "note": "[2] PT duration alone does not settle persistent symptoms; should be S/N", "verdict": "WRONG_EVIDENCE"}
+{"audited_on": "2026-11-02", "case_id": "lbp-e1f0b2bdb7", "checker": "teja", "correct_status": null, "criterion_id": "C4.rf_trauma", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-e1f0b2bdb7", "checker": "teja", "correct_status": null, "criterion_id": "C5.rf_cancer_infection", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-e1f0b2bdb7", "checker": "teja", "correct_status": null, "criterion_id": "C6.rf_neurologic", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-e1f0b2bdb7", "checker": "teja", "correct_status": null, "criterion_id": "C8.signed_order", "note": "[1] names the ordering provider only, not a signature/date; should be S/N", "verdict": "WRONG_EVIDENCE"}
+{"audited_on": "2026-11-02", "case_id": "lbp-e1f0b2bdb7", "checker": "teja", "correct_status": null, "criterion_id": "C9.findings_documented", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-e60e6d9a5a", "checker": "teja", "correct_status": null, "criterion_id": "C10.treatment_change", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-e60e6d9a5a", "checker": "teja", "correct_status": null, "criterion_id": "C12.first_lumbar_mri", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-e60e6d9a5a", "checker": "teja", "correct_status": null, "criterion_id": "C13.repeat_mri_needed", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-e60e6d9a5a", "checker": "teja", "correct_status": "NOT_DOCUMENTED", "criterion_id": "C15.aggressive_treatment", "note": "doc 16 only records the patient's preference about surgery/injections, not a clinician decision excluding them; [1] should be R/N.", "verdict": "WRONG_STATUS"}
+{"audited_on": "2026-11-02", "case_id": "lbp-e60e6d9a5a", "checker": "teja", "correct_status": null, "criterion_id": "C2.conservative_mgmt", "note": "[1] gives care duration but not ongoing symptoms by itself; should be S/N; [2] PT duration alone does not settle persistent symptoms; should be R/N", "verdict": "WRONG_EVIDENCE"}
+{"audited_on": "2026-11-02", "case_id": "lbp-e60e6d9a5a", "checker": "teja", "correct_status": null, "criterion_id": "C4.rf_trauma", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-e60e6d9a5a", "checker": "teja", "correct_status": null, "criterion_id": "C5.rf_cancer_infection", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-e60e6d9a5a", "checker": "teja", "correct_status": null, "criterion_id": "C6.rf_neurologic", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-e60e6d9a5a", "checker": "teja", "correct_status": null, "criterion_id": "C8.signed_order", "note": "[1] names the ordering provider only, not a signature/date; should be S/N", "verdict": "WRONG_EVIDENCE"}
+{"audited_on": "2026-11-02", "case_id": "lbp-e60e6d9a5a", "checker": "teja", "correct_status": null, "criterion_id": "C9.findings_documented", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-eafcaa21d8", "checker": "teja", "correct_status": null, "criterion_id": "C10.treatment_change", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-eafcaa21d8", "checker": "teja", "correct_status": null, "criterion_id": "C12.first_lumbar_mri", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-eafcaa21d8", "checker": "teja", "correct_status": null, "criterion_id": "C13.repeat_mri_needed", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-eafcaa21d8", "checker": "teja", "correct_status": null, "criterion_id": "C15.aggressive_treatment", "note": "v1 open: patient explicitly declines injections/surgery in doc 30; treated as refusal rather than interest alone.", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-eafcaa21d8", "checker": "teja", "correct_status": null, "criterion_id": "C2.conservative_mgmt", "note": "[2] PT duration alone does not settle persistent symptoms; should be S/N", "verdict": "WRONG_EVIDENCE"}
+{"audited_on": "2026-11-02", "case_id": "lbp-eafcaa21d8", "checker": "teja", "correct_status": null, "criterion_id": "C4.rf_trauma", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-eafcaa21d8", "checker": "teja", "correct_status": null, "criterion_id": "C5.rf_cancer_infection", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-eafcaa21d8", "checker": "teja", "correct_status": null, "criterion_id": "C6.rf_neurologic", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-eafcaa21d8", "checker": "teja", "correct_status": null, "criterion_id": "C8.signed_order", "note": "[1] names the ordering provider only, not a signature/date; should be S/N; [2] names the ordering provider only, not a signature/date; should be S/N", "verdict": "WRONG_EVIDENCE"}
+{"audited_on": "2026-11-02", "case_id": "lbp-eafcaa21d8", "checker": "teja", "correct_status": null, "criterion_id": "C9.findings_documented", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-ed1f3851a5", "checker": "teja", "correct_status": null, "criterion_id": "C10.treatment_change", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-ed1f3851a5", "checker": "teja", "correct_status": null, "criterion_id": "C12.first_lumbar_mri", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-ed1f3851a5", "checker": "teja", "correct_status": null, "criterion_id": "C13.repeat_mri_needed", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-ed1f3851a5", "checker": "teja", "correct_status": null, "criterion_id": "C15.aggressive_treatment", "note": "[2] back-pain-clinic referral alone does not specify an injection; should be S/N", "verdict": "WRONG_EVIDENCE"}
+{"audited_on": "2026-11-02", "case_id": "lbp-ed1f3851a5", "checker": "teja", "correct_status": null, "criterion_id": "C2.conservative_mgmt", "note": "[3] PT duration alone does not settle persistent symptoms; should be S/N", "verdict": "WRONG_EVIDENCE"}
+{"audited_on": "2026-11-02", "case_id": "lbp-ed1f3851a5", "checker": "teja", "correct_status": null, "criterion_id": "C4.rf_trauma", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-ed1f3851a5", "checker": "teja", "correct_status": null, "criterion_id": "C5.rf_cancer_infection", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-ed1f3851a5", "checker": "teja", "correct_status": null, "criterion_id": "C6.rf_neurologic", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-ed1f3851a5", "checker": "teja", "correct_status": null, "criterion_id": "C8.signed_order", "note": "[1] names the ordering provider only, not a signature/date; should be S/N", "verdict": "WRONG_EVIDENCE"}
+{"audited_on": "2026-11-02", "case_id": "lbp-ed1f3851a5", "checker": "teja", "correct_status": null, "criterion_id": "C9.findings_documented", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-ed2b9f59cd", "checker": "teja", "correct_status": null, "criterion_id": "C10.treatment_change", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-ed2b9f59cd", "checker": "teja", "correct_status": null, "criterion_id": "C12.first_lumbar_mri", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-ed2b9f59cd", "checker": "teja", "correct_status": null, "criterion_id": "C13.repeat_mri_needed", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-ed2b9f59cd", "checker": "teja", "correct_status": null, "criterion_id": "C15.aggressive_treatment", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-ed2b9f59cd", "checker": "teja", "correct_status": null, "criterion_id": "C2.conservative_mgmt", "note": "[1] short treatment by itself does not exclude earlier care; should be R/N; [2] PT duration alone does not settle persistent symptoms; should be R/N", "verdict": "WRONG_EVIDENCE"}
+{"audited_on": "2026-11-02", "case_id": "lbp-ed2b9f59cd", "checker": "teja", "correct_status": null, "criterion_id": "C4.rf_trauma", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-ed2b9f59cd", "checker": "teja", "correct_status": null, "criterion_id": "C5.rf_cancer_infection", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-ed2b9f59cd", "checker": "teja", "correct_status": null, "criterion_id": "C6.rf_neurologic", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-ed2b9f59cd", "checker": "teja", "correct_status": null, "criterion_id": "C8.signed_order", "note": "[1] names the ordering provider only, not a signature/date; should be S/N", "verdict": "WRONG_EVIDENCE"}
+{"audited_on": "2026-11-02", "case_id": "lbp-ed2b9f59cd", "checker": "teja", "correct_status": null, "criterion_id": "C9.findings_documented", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-ee0e7e05ef", "checker": "teja", "correct_status": null, "criterion_id": "C10.treatment_change", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-ee0e7e05ef", "checker": "teja", "correct_status": null, "criterion_id": "C12.first_lumbar_mri", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-ee0e7e05ef", "checker": "teja", "correct_status": null, "criterion_id": "C13.repeat_mri_needed", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-ee0e7e05ef", "checker": "teja", "correct_status": null, "criterion_id": "C15.aggressive_treatment", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-ee0e7e05ef", "checker": "teja", "correct_status": null, "criterion_id": "C2.conservative_mgmt", "note": "[1] short treatment by itself does not exclude earlier care; should be R/N; [2] PT duration alone does not settle persistent symptoms; should be R/N", "verdict": "WRONG_EVIDENCE"}
+{"audited_on": "2026-11-02", "case_id": "lbp-ee0e7e05ef", "checker": "teja", "correct_status": null, "criterion_id": "C4.rf_trauma", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-ee0e7e05ef", "checker": "teja", "correct_status": null, "criterion_id": "C5.rf_cancer_infection", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-ee0e7e05ef", "checker": "teja", "correct_status": null, "criterion_id": "C6.rf_neurologic", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-ee0e7e05ef", "checker": "teja", "correct_status": null, "criterion_id": "C8.signed_order", "note": "[1] names the ordering provider only, not a signature/date; should be S/N; [2] names the ordering provider only, not a signature/date; should be S/N", "verdict": "WRONG_EVIDENCE"}
+{"audited_on": "2026-11-02", "case_id": "lbp-ee0e7e05ef", "checker": "teja", "correct_status": null, "criterion_id": "C9.findings_documented", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-f1f3b7f5b8", "checker": "teja", "correct_status": null, "criterion_id": "C10.treatment_change", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-f1f3b7f5b8", "checker": "teja", "correct_status": null, "criterion_id": "C12.first_lumbar_mri", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-f1f3b7f5b8", "checker": "teja", "correct_status": null, "criterion_id": "C13.repeat_mri_needed", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-f1f3b7f5b8", "checker": "teja", "correct_status": null, "criterion_id": "C15.aggressive_treatment", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-f1f3b7f5b8", "checker": "teja", "correct_status": null, "criterion_id": "C2.conservative_mgmt", "note": "[2] PT duration alone does not settle persistent symptoms; should be S/N", "verdict": "WRONG_EVIDENCE"}
+{"audited_on": "2026-11-02", "case_id": "lbp-f1f3b7f5b8", "checker": "teja", "correct_status": null, "criterion_id": "C4.rf_trauma", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-f1f3b7f5b8", "checker": "teja", "correct_status": null, "criterion_id": "C5.rf_cancer_infection", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-f1f3b7f5b8", "checker": "teja", "correct_status": null, "criterion_id": "C6.rf_neurologic", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-f1f3b7f5b8", "checker": "teja", "correct_status": null, "criterion_id": "C8.signed_order", "note": "[1] names the ordering provider only, not a signature/date; should be S/N", "verdict": "WRONG_EVIDENCE"}
+{"audited_on": "2026-11-02", "case_id": "lbp-f1f3b7f5b8", "checker": "teja", "correct_status": null, "criterion_id": "C9.findings_documented", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-f4e2fdecf7", "checker": "teja", "correct_status": null, "criterion_id": "C10.treatment_change", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-f4e2fdecf7", "checker": "teja", "correct_status": null, "criterion_id": "C12.first_lumbar_mri", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-f4e2fdecf7", "checker": "teja", "correct_status": null, "criterion_id": "C13.repeat_mri_needed", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-f4e2fdecf7", "checker": "teja", "correct_status": null, "criterion_id": "C15.aggressive_treatment", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-f4e2fdecf7", "checker": "teja", "correct_status": null, "criterion_id": "C2.conservative_mgmt", "note": "[1] does not rule out documented medication; should be R/N; [2] short treatment by itself does not exclude earlier care; should be R/N", "verdict": "WRONG_EVIDENCE"}
+{"audited_on": "2026-11-02", "case_id": "lbp-f4e2fdecf7", "checker": "teja", "correct_status": null, "criterion_id": "C4.rf_trauma", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-f4e2fdecf7", "checker": "teja", "correct_status": null, "criterion_id": "C5.rf_cancer_infection", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-02", "case_id": "lbp-f4e2fdecf7", "checker": "teja", "correct_status": "NOT_MET", "criterion_id": "C6.rf_neurologic", "note": "doc 9 exam documents intact lower-extremity strength and sensation; negative screen.", "verdict": "WRONG_STATUS"}
+{"audited_on": "2026-11-02", "case_id": "lbp-f4e2fdecf7", "checker": "teja", "correct_status": null, "criterion_id": "C8.signed_order", "note": "[1] names the ordering provider only, not a signature/date; should be S/N", "verdict": "WRONG_EVIDENCE"}
+{"audited_on": "2026-11-02", "case_id": "lbp-f4e2fdecf7", "checker": "teja", "correct_status": null, "criterion_id": "C9.findings_documented", "note": "", "verdict": "OK"}

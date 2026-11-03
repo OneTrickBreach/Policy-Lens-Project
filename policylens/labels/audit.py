@@ -502,7 +502,8 @@ def report(plan: Mapping, verdicts: Sequence[Mapping], settled: Sequence[Mapping
     by_label = _rate(len(wrong), len(final))
     complete = [x["case_id"] for x in plan["cases"]
                 if all((x["case_id"], crit) in final for crit in leaves)]  # fmt: skip
-    by_case = _rate(len({u[0] for u in wrong}), len(complete))
+    # over complete cases only: a case with a unit still to settle isn't counted either way
+    by_case = _rate(len({u[0] for u in wrong} & set(complete)), len(complete))
 
     def outcome(statuses: Mapping[str, str]) -> str:
         return decide.status_outcome(tree, dict(statuses), red_flags=red_flags)[0]

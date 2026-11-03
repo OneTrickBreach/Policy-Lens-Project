@@ -317,6 +317,11 @@ def test_the_report_waits_for_missing_verdicts_and_unsettled_units():
     assert r["line"].startswith("INCOMPLETE: 1 verdicts missing")
     text = au.summary(_report(plan, verdicts, silver, settled))
     assert "PASS" in text and "outcome changed: 0 of 80" in text and "generator: OK" in text
+    # an agreed error in a case that still has a unit to settle: the case rate counts complete
+    # cases only, on both sides of the fraction
+    plan, verdicts, silver = _big(errors=1, disagree=3)
+    r = _report(plan, verdicts, silver)
+    assert r["case_error_rate"] == {**r["case_error_rate"], "errors": 0, "n": 78}  # c00, c01 open
 
 
 def test_the_module_reads_dev_silver_only():

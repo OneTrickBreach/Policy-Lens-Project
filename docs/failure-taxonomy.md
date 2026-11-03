@@ -49,3 +49,81 @@ These come from the plan and literature. Each one becomes an entry once we obser
 - Response: fixed in the pipeline by D-039 (accepted Nov 2). The reranker now orders fusion's top 5 instead of cutting fusion's top 20 (`hybrid_reordered`), so C6's recall@5 is back to 0.94. On the pipeline, silver spans recalled on silver validation went from 0.40 to 0.49. Still open:
   - C4, at 0.52 at k=5 and 0.73 at k=7;
   - the reranker's preference for short records, which still sets the order the extractor reads.
+
+Entries F-002 to F-008 were found on Nov 1–2 by Track C. Their examples come from train cases in the pipeline's five-case run (`evals/results/2026-11-01-pipeline-v1-train5-extract-v2`). Their frequencies are counts on the 40 silver validation cases (`evals/results/2026-11-02-pipeline-v1-validation-silver-reordered`), so no validation text is quoted here.
+
+### F-002: Stage 2 doesn't accept terse record lines
+- Found: 2026-11-01, Track C, train and silver validation
+- Stage: stage 2
+- Example: case lbp-0627d55c4a, criterion C8.signed_order, span "Ordering physician signature: 2026-04-22."
+  - Silver reads C8 `MET` on this line.
+  - The zero-shot DeBERTa-v3-large gives it P(entailment) 0.00 against "The MRI order is signed and dated by the physician who ordered it."
+- Effect: false hold. C8 sits under C7 on every path, so the case can't approve; it escalates.
+- Frequency: 141 leaves silver reads `MET` come out `NEEDS_JUDGMENT` with every verified span unaccepted: C8 40, C15 28, C10 27, C9 21, C12 16, C6 4, C2 4, C5 1. Support precision on silver there is 108/171 = 0.63 (C9.1's metric).
+- Response: open, and the main reason the pipeline approves nothing yet.
+  - C10.3 fine-tunes a verifier on silver-train pairs.
+  - Card F2 (C11.1) compares the verifiers.
+  - C9.3 decides, on gold, whether stage 2 may gate approval at all.
+
+### F-003: A denial list doesn't refute the claim for stage 2
+- Found: 2026-11-01, Track C, train and silver validation
+- Stage: stage 2
+- Example: case lbp-086f8321c1, criterion C2.conservative_mgmt, span "Patient denies the use of home stretches, pharmacological agents, or professional physical therapy for this episode." (cited `REFUTES`).
+  - Silver reads C2 `NOT_MET` with this span `ENTAILED`.
+  - Stage 2 gives it P(contradiction) 0.01, so it's `NOT_ENTAILED`.
+- Effect: other. The leaf reads `NEEDS_JUDGMENT` instead of `NOT_MET`. On this path both escalate, but the nurse is shown a refutation nothing accepted.
+- Frequency: 30 leaves silver reads `NOT_MET` come out `NEEDS_JUDGMENT` with every verified span unaccepted.
+- Response: open: C10.3's training pairs include denials (card F2's planted negations).
+
+### F-004: An irrelevant citation turns "not documented" into "needs judgment"
+- Found: 2026-11-02, Track C, train and silver validation
+- Stage: aggregation, from span extraction
+- Example: case lbp-0627d55c4a, criterion C4.rf_trauma, span "Patient: 72-year-old male." (cited `SUPPORTS`).
+  - Stage 2 rejects it, rightly (P 0.00).
+  - Aggregation v0 reads a verified span that stage 2 didn't accept as `NEEDS_JUDGMENT` (`decide/aggregate.py`). So C4 is `NEEDS_JUDGMENT` where silver reads `NOT_DOCUMENTED`.
+  - On a red flag that is §5 rule 3: the case escalates.
+- Effect: false hold. A case that should approve on the other path, or go to a records request, goes to a nurse because of a citation nobody accepted.
+- Frequency: 44 leaves silver reads `NOT_DOCUMENTED` come out `NEEDS_JUDGMENT` this way: C4 18, C5 8, C12 7, C9 5, C6 4, C15 2. Thirty are red flags, each enough to escalate its case. All 40 cases escalated in that run.
+- Response: open. C10.1 decides how §5 and §7.3 read a verified span stage 2 didn't accept (the question `decide/aggregate.py` has carried since C5.4).
+  - v0 chose `NEEDS_JUDGMENT` so that a real near-miss, such as a contradicted span, goes to a nurse rather than to a records request (D-002).
+  - This entry is that choice's cost: an off-topic citation does the same.
+
+### F-005: Extraction answers stop before their closing brackets
+- Found: 2026-11-01, Track C, train and silver validation
+- Stage: span extraction
+- Example: case lbp-086f8321c1, one of its three samples. The answer stops with "Expecting ',' delimiter" at character 1,483, so it has no usable span.
+- Effect: other. A lost sample lowers self-consistency, and a case that loses every sample escalates on every leaf (the pipeline never reads an unreadable answer as silence, D-002).
+- Frequency: 34 of 160 calls on Nov 1, before the retry. 21 of the 30 unreadable answers stopped right after a complete item. With one retry, 11 of 120 samples stayed unreadable in the reordered run.
+- Response: one retry with a new seed (2ea5edb). Brackets are never patched on: an answer that stopped early may have lost an item. The free extraction endpoint takes no `response_format` or structured outputs (checked Nov 2), so the JSON is only asked for in the prompt. Still open.
+
+### F-006: An onset date can't be read against the request date
+- Found: 2026-11-02, Track C (after Track A's rubric call), train and silver validation
+- Stage: span extraction and stage 2
+- Example: case lbp-086f8321c1, criterion C2.conservative_mgmt, span "Condition: Sciatica (SNOMED 23056005).\nOnset: 2025-12-13."
+  - The request is dated 2025-12-24, 11 days later, so silver reads C2 `NOT_MET` (rubric v1, Q9).
+  - The extractor, which didn't know the request date, cited the denial line of F-003 and never the onset.
+- Effect: other, with a false-approval risk. Here C2 reads `NEEDS_JUDGMENT` instead of `NOT_MET`. Beside a support for four weeks of care, it would read `MET`.
+- Frequency: silver cites an onset for C2 in 48 of 120 train cases and 14 of 40 validation cases. The extract-v2 pipeline cited none on the validation cases.
+- Response: fixed by D-042 (Nov 2).
+  - Code reads a cited episode onset under four weeks before the request as refuting C2. Checked on train, it reads all 48 of silver's onset citations as recent and fires on no other train case.
+  - `extract-v3` gives the model the request date.
+
+### F-007: The trauma red flag (C4) is never cited
+- Found: 2026-11-01, Track C, train and silver validation
+- Stage: span extraction, with retrieval
+- Example: case lbp-0a77348bed, criterion C4.rf_trauma.
+  - Silver's span is "Screen for serious spinal pathology: negative." (`REFUTES`: rubric v1 reads a screen as refuting the red flags it covers).
+  - The extractor cited "Patient: 77-year-old male." instead, which stage 2 rejected. So C4 reads `NEEDS_JUDGMENT` and the case escalates (F-004).
+- Effect: false hold
+- Frequency: 0 of C4's 19 silver spans recalled. Retrieval puts 0.52 of them in front of the extractor at k=5 (F-001). Of the 44 items the model wrote with no quote and no stance, 18 were on C4.
+- Response: open. The model doesn't treat a whole-screen line as about trauma: a prompt change or C10.3's verifier, together with F-004.
+
+### F-008: Stage 2 accepts an off-topic denial as a red-flag refutation
+- Found: 2026-11-02, Track C, train and silver validation
+- Stage: stage 2
+- Example: case lbp-0e37166f25, criterion C5.rf_cancer_infection, span "Patient denies the use of analgesics, physical therapy, or home stretching routines for this episode." (cited `REFUTES`).
+  - Stage 2 accepted it, with P(contradiction) 0.83.
+  - Silver reads C5 `NOT_DOCUMENTED`: the line says nothing about cancer or infection.
+- Effect: misread citation. A reviewer is shown a refutation of the cancer and infection red flag that doesn't refute it, and C5 reads `NOT_MET` instead of `NOT_DOCUMENTED`.
+- Frequency: 41 accepted spans have no silver span of their stance on their criterion: C13 14 (a judgment leaf, so they change nothing), C5 7, C9 7, C6 6, C2 5 and C4 1, all refutations, and C10 1 support. Refuting-citation precision on silver is 66/117 = 0.56 (C9.1's metric).
+- Response: open. C9.3 measures stage 2 against gold support labels before holdout read #1. If disagreement exceeds 10%, stage 2 becomes advisory: it can force an escalation, never an approval.

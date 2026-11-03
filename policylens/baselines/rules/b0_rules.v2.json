@@ -5,6 +5,7 @@
    "supports": [
     "\\bphysical therapy\\b",
     "\\bphysiotherapy\\b",
+    "\\b(?:weeks?|course) of therapy\\b",
     "\\bPT for (?:low back pain|back pain|sciatica|lumbar)[^\\n]*",
     "\\bhome exercise",
     "\\brehabilitative exercises?\\b",

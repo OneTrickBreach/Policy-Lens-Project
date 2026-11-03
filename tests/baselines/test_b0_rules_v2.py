@@ -58,6 +58,8 @@ def test_only_c2_and_c10_changed_from_v1():
          "pain.", "MET"),
         ("He completed eight weeks of physical therapy; the pain eased briefly, then returned.",
          "MET"),
+        ("He has completed 6 weeks of therapy with some improvement, though pain persists.",
+         "MET"),
         # A care line alone, or a completed course alone, no longer settles C2.
         ("PT for sciatica: 12 sessions, Mar 1 to Apr 12, 2026, 6 weeks", "NOT_DOCUMENTED"),
         ("Patient completed six weeks of physical therapy.", "NOT_DOCUMENTED"),

@@ -94,7 +94,10 @@ No AI and no retrieval. For each leaf, a **rule**:
 
     Track A's PR #8 review, part 2, brings silver to D-040. B0 is then rescored, with no rule change.
   - The C9.1 metrics there: escalation precision 11/15 = 0.73, red-flag false holds 2/5, refuting-citation precision 145/190 = 0.76.
-- **Next:** Track A reviews v2 as card F3's baseline row, after D-040 and PR #8's part 2. B0 is scored on dev-test only after that.
+- **On silver after Track A's part 2** (`2026-11-03-b0-v2-validation-silver-part2`, labels from `track-b` 90c223c), 35 of 40 outcomes agree with silver, and there are no false approvals.
+  - Every C10 leaf now agrees, and all but 2 on C2: silver now reads them as B0 v2 does.
+  - What's left is B0's known misses on the red flags and C15.
+- **Next:** Track A reviews v2 as card F3's baseline row, now that part 2 is in. B0 is scored on dev-test only after that.
 
 **What B0 is expected to get wrong.** This is the point of a floor:
 - "PT for 6 weeks, stopped after one session" is `MET`;

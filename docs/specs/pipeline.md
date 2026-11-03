@@ -51,6 +51,10 @@ The structural components (D-005) are measured on the leaves of the path the dec
 
 v0 sets `confidence` to the weakest of them and applies **no threshold**: rule 5 and the operating point come from the risk–coverage curve on dev (C10.2).
 
+## Stage 2 is advisory (pipeline-v3, D-047)
+
+C9.3 found stage 2 disagrees with gold support labels on 43% of spans, past its 10% line. So `Pipeline(stage2="advisory")` is the default: a case that would auto-approve escalates instead, with every status, citation and verdict unchanged, and the provenance records `stage2_mode`. Stage 2's rejections still escalate. `stage2="gate"` restores approval once a verifier passes C9.3.
+
 ## Not yet
 
 - **The Inkling judge** (C8.3's second verifier, `verify/judge.py`, D-041): built, but for card F2's comparison only (C11.1), so the pipeline doesn't call it.

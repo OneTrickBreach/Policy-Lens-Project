@@ -1,0 +1,324 @@
+{
+ "rules_version": "f1-rules-v1",
+ "text": "full",
+ "leaves": [
+  {
+   "id": "C1.rule_1",
+   "start": 1799,
+   "end": 1875,
+   "type": "objective",
+   "claim": "The patient's record shows the policy's condition: \"Such units must be operated within the parameters specified by the approval.\"",
+   "group": null
+  },
+  {
+   "id": "C2.rule_2",
+   "start": 1876,
+   "end": 2124,
+   "type": "objective",
+   "claim": "The patient's record shows the policy's condition: \"Contrast is indicated for studying the central nervous system for metastatic disease, inflammatory disease, recurrent tumor versus scar, differentiation of microvascular from macrovascular infarction, and selected cases of complex vascular disease.\"",
+   "group": null
+  },
+  {
+   "id": "C3.rule_3",
+   "start": 2125,
+   "end": 2326,
+   "type": "objective",
+   "claim": "The patient's record shows the policy's condition: \"Within the study of the spine, contrast also is indicated to differentiate recurrent disc versus scar or granulation tissue, spinal cord neoplasm, any case of myelopathy, and inflammatory cord disease.\"",
+   "group": null
+  },
+  {
+   "id": "C4.rule_4",
+   "start": 2487,
+   "end": 2683,
+   "type": "objective",
+   "claim": "The patient's record shows the policy's condition: \"Lumbar MRI may be indicated for a patient with a “red-flag” condition , such as a suspected tumor, infection, herniated intervertebral disc with nerve compression, or a major neurological problem.\"",
+   "group": null
+  },
+  {
+   "id": "C5.rule_5",
+   "start": 6436,
+   "end": 7092,
+   "type": "judgment",
+   "claim": "The patient's record shows the policy's condition: \"Medicare will not pay twice for service that is required only once to diagnose or treat an illness or injury. Typically, this A/B MAC will pay for only one PC. This A/B MAC may pay for a second PC when the additional physician's expertise is necessary and reasonable to diagnose or treat the patient, such as to clarify a questionable finding. The physician performing the initial PC must have a valid reason to require another physician's expertise, such as to interpret a confusing MRI. The second physician's knowledge and expertise must be significantly greater than that of the first reader, and it must contribute substantially to the interpretation.\"",
+   "group": null
+  },
+  {
+   "id": "C6.rule_6",
+   "start": 7686,
+   "end": 8069,
+   "type": "objective",
+   "claim": "The patient's record shows the policy's condition: \"Each payable interpretation must include a complete, written report similar to one that is prepared by a specialist in the field. The content of the written report must address the relevant clinical issues, available comparative data, and test findings. The format of the report must be separately identifiable. It may be included under a separate heading within the clinical record.\"",
+   "group": 5
+  },
+  {
+   "id": "C7.rule_7",
+   "start": 8070,
+   "end": 8110,
+   "type": "objective",
+   "claim": "The patient's record shows the policy's condition: \"Multi-position MRI (reclining, standing)\"",
+   "group": 5
+  },
+  {
+   "id": "C8.rule_8",
+   "start": 8634,
+   "end": 8745,
+   "type": "objective",
+   "claim": "The patient's record shows the policy's condition: \"An attending/treating physician’s order is required for each test. The order must be properly signed and dated.\"",
+   "group": null
+  },
+  {
+   "id": "C9.rule_9",
+   "start": 8987,
+   "end": 9178,
+   "type": "objective",
+   "claim": "The patient's record shows the policy's condition: \"The clinical findings and relevant prior treatment that support the need for the MRI must be documented in the MRI report or clinical record and made available to the contractor upon request.\"",
+   "group": null
+  },
+  {
+   "id": "C10.rule_10",
+   "start": 9179,
+   "end": 9313,
+   "type": "objective",
+   "claim": "The patient's record shows the policy's condition: \"The medical record of the referring physician must support a contemplated diagnosis or treatment change derived from the MRI findings.\"",
+   "group": null
+  },
+  {
+   "id": "C11.rule_11",
+   "start": 10068,
+   "end": 10147,
+   "type": "objective",
+   "claim": "The patient's record shows the policy's condition: \"Normally only one lumbar MRI is sufficient to diagnose the patient's condition.\"",
+   "group": 6
+  },
+  {
+   "id": "C12.rule_12",
+   "start": 10157,
+   "end": 10340,
+   "type": "judgment",
+   "claim": "The patient's record shows the policy's condition: \"a second lumbar MRI, for the same patient, may be allowed providing the documentation indicates that comparative test results were needed to make a more definitive treatment decision.\"",
+   "group": 6
+  }
+ ],
+ "problems": [],
+ "tree": {
+  "tree_version": "v0",
+  "policy_id": "LCD L34220",
+  "policy_version": "40",
+  "retrieved_on": "2026-10-29",
+  "policy_document_id": "policy:L34220-v40:f1e697369cd1",
+  "root": {
+   "id": "C0.root",
+   "text": "Magnetic Resonance Imaging (MRI) is a noninvasive method of imaging body structures based on the distribution of fixed water and other hydrogen-rich molecules in the human body. MRI uses a powerful magnet to align hydrogen atoms within the patient's soft tissues. As the nuclei return from excitation to equilibrium, the MRI receiver coil receives radio frequency wave signals that are transformed by the computer into diagnostic images. MRI produces cross sectional and 3-D images of soft tissues. Because bone contains little water (hydrogen nuclei), bone is relatively invisible to MRI. Blood is also relatively invisible because the hydrogen nuclei are moving in the blood stream.",
+   "policy_source": {
+    "document_id": "policy:L34220-v40:f1e697369cd1",
+    "start_char": 0,
+    "end_char": 684,
+    "quote": "Magnetic Resonance Imaging (MRI) is a noninvasive method of imaging body structures based on the distribution of fixed water and other hydrogen-rich molecules in the human body. MRI uses a powerful magnet to align hydrogen atoms within the patient's soft tissues. As the nuclei return from excitation to equilibrium, the MRI receiver coil receives radio frequency wave signals that are transformed by the computer into diagnostic images. MRI produces cross sectional and 3-D images of soft tissues. Because bone contains little water (hydrogen nuclei), bone is relatively invisible to MRI. Blood is also relatively invisible because the hydrogen nuclei are moving in the blood stream."
+   },
+   "operator": "AND",
+   "type": null,
+   "claim": null,
+   "children": [
+    {
+     "id": "C1.rule_1",
+     "text": "Such units must be operated within the parameters specified by the approval.",
+     "policy_source": {
+      "document_id": "policy:L34220-v40:f1e697369cd1",
+      "start_char": 1799,
+      "end_char": 1875,
+      "quote": "Such units must be operated within the parameters specified by the approval."
+     },
+     "operator": "LEAF",
+     "type": "objective",
+     "claim": "The patient's record shows the policy's condition: \"Such units must be operated within the parameters specified by the approval.\"",
+     "children": []
+    },
+    {
+     "id": "C2.rule_2",
+     "text": "Contrast is indicated for studying the central nervous system for metastatic disease, inflammatory disease, recurrent tumor versus scar, differentiation of microvascular from macrovascular infarction, and selected cases of complex vascular disease.",
+     "policy_source": {
+      "document_id": "policy:L34220-v40:f1e697369cd1",
+      "start_char": 1876,
+      "end_char": 2124,
+      "quote": "Contrast is indicated for studying the central nervous system for metastatic disease, inflammatory disease, recurrent tumor versus scar, differentiation of microvascular from macrovascular infarction, and selected cases of complex vascular disease."
+     },
+     "operator": "LEAF",
+     "type": "objective",
+     "claim": "The patient's record shows the policy's condition: \"Contrast is indicated for studying the central nervous system for metastatic disease, inflammatory disease, recurrent tumor versus scar, differentiation of microvascular from macrovascular infarction, and selected cases of complex vascular disease.\"",
+     "children": []
+    },
+    {
+     "id": "C3.rule_3",
+     "text": "Within the study of the spine, contrast also is indicated to differentiate recurrent disc versus scar or granulation tissue, spinal cord neoplasm, any case of myelopathy, and inflammatory cord disease.",
+     "policy_source": {
+      "document_id": "policy:L34220-v40:f1e697369cd1",
+      "start_char": 2125,
+      "end_char": 2326,
+      "quote": "Within the study of the spine, contrast also is indicated to differentiate recurrent disc versus scar or granulation tissue, spinal cord neoplasm, any case of myelopathy, and inflammatory cord disease."
+     },
+     "operator": "LEAF",
+     "type": "objective",
+     "claim": "The patient's record shows the policy's condition: \"Within the study of the spine, contrast also is indicated to differentiate recurrent disc versus scar or granulation tissue, spinal cord neoplasm, any case of myelopathy, and inflammatory cord disease.\"",
+     "children": []
+    },
+    {
+     "id": "C4.rule_4",
+     "text": "Lumbar MRI may be indicated for a patient with a “red-flag” condition , such as a suspected tumor, infection, herniated intervertebral disc with nerve compression, or a major neurological problem.",
+     "policy_source": {
+      "document_id": "policy:L34220-v40:f1e697369cd1",
+      "start_char": 2487,
+      "end_char": 2683,
+      "quote": "Lumbar MRI may be indicated for a patient with a “red-flag” condition , such as a suspected tumor, infection, herniated intervertebral disc with nerve compression, or a major neurological problem."
+     },
+     "operator": "LEAF",
+     "type": "objective",
+     "claim": "The patient's record shows the policy's condition: \"Lumbar MRI may be indicated for a patient with a “red-flag” condition , such as a suspected tumor, infection, herniated intervertebral disc with nerve compression, or a major neurological problem.\"",
+     "children": []
+    },
+    {
+     "id": "C5.rule_5",
+     "text": "Medicare will not pay twice for service that is required only once to diagnose or treat an illness or injury. Typically, this A/B MAC will pay for only one PC. This A/B MAC may pay for a second PC when the additional physician's expertise is necessary and reasonable to diagnose or treat the patient, such as to clarify a questionable finding. The physician performing the initial PC must have a valid reason to require another physician's expertise, such as to interpret a confusing MRI. The second physician's knowledge and expertise must be significantly greater than that of the first reader, and it must contribute substantially to the interpretation.",
+     "policy_source": {
+      "document_id": "policy:L34220-v40:f1e697369cd1",
+      "start_char": 6436,
+      "end_char": 7092,
+      "quote": "Medicare will not pay twice for service that is required only once to diagnose or treat an illness or injury. Typically, this A/B MAC will pay for only one PC. This A/B MAC may pay for a second PC when the additional physician's expertise is necessary and reasonable to diagnose or treat the patient, such as to clarify a questionable finding. The physician performing the initial PC must have a valid reason to require another physician's expertise, such as to interpret a confusing MRI. The second physician's knowledge and expertise must be significantly greater than that of the first reader, and it must contribute substantially to the interpretation."
+     },
+     "operator": "LEAF",
+     "type": "judgment",
+     "claim": "The patient's record shows the policy's condition: \"Medicare will not pay twice for service that is required only once to diagnose or treat an illness or injury. Typically, this A/B MAC will pay for only one PC. This A/B MAC may pay for a second PC when the additional physician's expertise is necessary and reasonable to diagnose or treat the patient, such as to clarify a questionable finding. The physician performing the initial PC must have a valid reason to require another physician's expertise, such as to interpret a confusing MRI. The second physician's knowledge and expertise must be significantly greater than that of the first reader, and it must contribute substantially to the interpretation.\"",
+     "children": []
+    },
+    {
+     "id": "C17.alternatives_5",
+     "text": "Each payable interpretation must include a complete, written report similar to one that is prepared by a specialist in the field. The content of the written report must address the relevant clinical issues, available comparative data, and test findings. The format of the report must be separately identifiable. It may be included under a separate heading within the clinical record.\nMulti-position MRI (reclining, standing)",
+     "policy_source": {
+      "document_id": "policy:L34220-v40:f1e697369cd1",
+      "start_char": 7686,
+      "end_char": 8110,
+      "quote": "Each payable interpretation must include a complete, written report similar to one that is prepared by a specialist in the field. The content of the written report must address the relevant clinical issues, available comparative data, and test findings. The format of the report must be separately identifiable. It may be included under a separate heading within the clinical record.\nMulti-position MRI (reclining, standing)"
+     },
+     "operator": "OR",
+     "type": null,
+     "claim": null,
+     "children": [
+      {
+       "id": "C6.rule_6",
+       "text": "Each payable interpretation must include a complete, written report similar to one that is prepared by a specialist in the field. The content of the written report must address the relevant clinical issues, available comparative data, and test findings. The format of the report must be separately identifiable. It may be included under a separate heading within the clinical record.",
+       "policy_source": {
+        "document_id": "policy:L34220-v40:f1e697369cd1",
+        "start_char": 7686,
+        "end_char": 8069,
+        "quote": "Each payable interpretation must include a complete, written report similar to one that is prepared by a specialist in the field. The content of the written report must address the relevant clinical issues, available comparative data, and test findings. The format of the report must be separately identifiable. It may be included under a separate heading within the clinical record."
+       },
+       "operator": "LEAF",
+       "type": "objective",
+       "claim": "The patient's record shows the policy's condition: \"Each payable interpretation must include a complete, written report similar to one that is prepared by a specialist in the field. The content of the written report must address the relevant clinical issues, available comparative data, and test findings. The format of the report must be separately identifiable. It may be included under a separate heading within the clinical record.\"",
+       "children": []
+      },
+      {
+       "id": "C7.rule_7",
+       "text": "Multi-position MRI (reclining, standing)",
+       "policy_source": {
+        "document_id": "policy:L34220-v40:f1e697369cd1",
+        "start_char": 8070,
+        "end_char": 8110,
+        "quote": "Multi-position MRI (reclining, standing)"
+       },
+       "operator": "LEAF",
+       "type": "objective",
+       "claim": "The patient's record shows the policy's condition: \"Multi-position MRI (reclining, standing)\"",
+       "children": []
+      }
+     ]
+    },
+    {
+     "id": "C8.rule_8",
+     "text": "An attending/treating physician’s order is required for each test. The order must be properly signed and dated.",
+     "policy_source": {
+      "document_id": "policy:L34220-v40:f1e697369cd1",
+      "start_char": 8634,
+      "end_char": 8745,
+      "quote": "An attending/treating physician’s order is required for each test. The order must be properly signed and dated."
+     },
+     "operator": "LEAF",
+     "type": "objective",
+     "claim": "The patient's record shows the policy's condition: \"An attending/treating physician’s order is required for each test. The order must be properly signed and dated.\"",
+     "children": []
+    },
+    {
+     "id": "C9.rule_9",
+     "text": "The clinical findings and relevant prior treatment that support the need for the MRI must be documented in the MRI report or clinical record and made available to the contractor upon request.",
+     "policy_source": {
+      "document_id": "policy:L34220-v40:f1e697369cd1",
+      "start_char": 8987,
+      "end_char": 9178,
+      "quote": "The clinical findings and relevant prior treatment that support the need for the MRI must be documented in the MRI report or clinical record and made available to the contractor upon request."
+     },
+     "operator": "LEAF",
+     "type": "objective",
+     "claim": "The patient's record shows the policy's condition: \"The clinical findings and relevant prior treatment that support the need for the MRI must be documented in the MRI report or clinical record and made available to the contractor upon request.\"",
+     "children": []
+    },
+    {
+     "id": "C10.rule_10",
+     "text": "The medical record of the referring physician must support a contemplated diagnosis or treatment change derived from the MRI findings.",
+     "policy_source": {
+      "document_id": "policy:L34220-v40:f1e697369cd1",
+      "start_char": 9179,
+      "end_char": 9313,
+      "quote": "The medical record of the referring physician must support a contemplated diagnosis or treatment change derived from the MRI findings."
+     },
+     "operator": "LEAF",
+     "type": "objective",
+     "claim": "The patient's record shows the policy's condition: \"The medical record of the referring physician must support a contemplated diagnosis or treatment change derived from the MRI findings.\"",
+     "children": []
+    },
+    {
+     "id": "C18.alternatives_6",
+     "text": "Normally only one lumbar MRI is sufficient to diagnose the patient's condition. However, a second lumbar MRI, for the same patient, may be allowed providing the documentation indicates that comparative test results were needed to make a more definitive treatment decision.",
+     "policy_source": {
+      "document_id": "policy:L34220-v40:f1e697369cd1",
+      "start_char": 10068,
+      "end_char": 10340,
+      "quote": "Normally only one lumbar MRI is sufficient to diagnose the patient's condition. However, a second lumbar MRI, for the same patient, may be allowed providing the documentation indicates that comparative test results were needed to make a more definitive treatment decision."
+     },
+     "operator": "OR",
+     "type": null,
+     "claim": null,
+     "children": [
+      {
+       "id": "C11.rule_11",
+       "text": "Normally only one lumbar MRI is sufficient to diagnose the patient's condition.",
+       "policy_source": {
+        "document_id": "policy:L34220-v40:f1e697369cd1",
+        "start_char": 10068,
+        "end_char": 10147,
+        "quote": "Normally only one lumbar MRI is sufficient to diagnose the patient's condition."
+       },
+       "operator": "LEAF",
+       "type": "objective",
+       "claim": "The patient's record shows the policy's condition: \"Normally only one lumbar MRI is sufficient to diagnose the patient's condition.\"",
+       "children": []
+      },
+      {
+       "id": "C12.rule_12",
+       "text": "a second lumbar MRI, for the same patient, may be allowed providing the documentation indicates that comparative test results were needed to make a more definitive treatment decision.",
+       "policy_source": {
+        "document_id": "policy:L34220-v40:f1e697369cd1",
+        "start_char": 10157,
+        "end_char": 10340,
+        "quote": "a second lumbar MRI, for the same patient, may be allowed providing the documentation indicates that comparative test results were needed to make a more definitive treatment decision."
+       },
+       "operator": "LEAF",
+       "type": "judgment",
+       "claim": "The patient's record shows the policy's condition: \"a second lumbar MRI, for the same patient, may be allowed providing the documentation indicates that comparative test results were needed to make a more definitive treatment decision.\"",
+       "children": []
+      }
+     ]
+    }
+   ]
+  },
+  "signoffs": []
+ }
+}

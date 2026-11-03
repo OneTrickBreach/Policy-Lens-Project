@@ -96,6 +96,13 @@ def onset_dates(span: SourceSpan, doc: Document) -> list[tuple[date, date]]:
     return found
 
 
+def record_start(doc: Document, start: int) -> int:
+    """Where a citation of the coded onset line at `start` should begin: at the rendered
+    record's "Condition:" line, so the quote names whose onset it is. Any other start stays."""
+    m = _CONDITION.search(doc.text, 0, start)
+    return m.start() if m and doc.text.startswith("Onset: ", start) else start
+
+
 def too_recent(span: SourceSpan, doc: Document, requested_on: date) -> bool:
     """True when the span holds an episode onset whose every possible day is under four
     weeks before the request. An onset after the request date settles nothing."""

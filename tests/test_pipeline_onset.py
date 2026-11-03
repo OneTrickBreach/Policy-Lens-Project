@@ -12,8 +12,9 @@ def test_a_recent_onset_line_is_cited_against_each_temporal_leaf_and_passes_stag
     base = fx.cases()[0]
     case = base.model_copy(update={"documents": [*base.documents, recent, old]})
     [c] = onset_citations(case, fx.TREE)
-    assert (c.criterion_id, c.stance, c.quote) == (fx.CONSERVATIVE, "REFUTES",
-                                                    "Onset: 2026-09-20.")  # fmt: skip
+    # The whole record, as silver quotes it, so the quote names whose onset it is.
+    record = "Condition: Low back pain (SNOMED 279039007).\nOnset: 2026-09-20."
+    assert (c.criterion_id, c.stance, c.quote) == (fx.CONSERVATIVE, "REFUTES", record)
     assert c.document_id == recent.document_id
     docs = {d.document_id: d for d in case.documents}
     assert verify_candidate(c, docs, set()).span_verified  # verbatim at its offsets

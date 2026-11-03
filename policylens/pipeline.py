@@ -50,7 +50,7 @@ from policylens.schemas import (
 from policylens.verify.nli import NLIScorer
 from policylens.verify.span import verify_candidate
 from policylens.verify.support import STAGE2_VERSION, verify_support
-from policylens.verify.temporal import too_recent
+from policylens.verify.temporal import record_start, too_recent
 
 PIPELINE_VERSION = "pipeline-v2"
 
@@ -69,6 +69,7 @@ def onset_citations(case: PARequest, tree: CriteriaTree) -> list[EvidenceCandida
     for d in case.documents if temporal else []:
         for s, e in units(d.text, len(d.text) + 1):
             if too_recent(d.span(s, e), d, case.requested_on):
+                s = record_start(d, s)  # "Condition: Sciatica ..." with its "Onset:" line
                 out += [EvidenceCandidate(criterion_id=leaf, document_id=d.document_id,
                                           quote=d.text[s:e], start_char=s, end_char=e,
                                           stance="REFUTES") for leaf in temporal]  # fmt: skip

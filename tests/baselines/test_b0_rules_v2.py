@@ -101,6 +101,9 @@ def test_c2_reads_an_episode_onset_under_four_weeks_before_the_request(onset, ex
         # Track A's Nov 2 correction (D-044): the cause of a red-flag finding the question names.
         ("Question for radiology: Assess the cause of new motor weakness in the leg.", "MET"),
         ("MRI requested to evaluate the cause of progressive neurological deficits.", "MET"),
+        ("Clinical question: Assess the cause of new saddle numbness.", "MET"),
+        # Rubric v1 counts only saddle or perineal numbness as a red-flag finding.
+        ("Clinical question: Assess the cause of numbness in the left foot.", "NOT_DOCUMENTED"),
         # Characterizing a known diagnosis, or naming none, says nothing.
         ("Clinical question: Characterize degenerative disc disease of the lumbar spine.",
          "NOT_DOCUMENTED"),

@@ -38,6 +38,7 @@ Every non-obvious choice gets a short record: context, decision, alternatives, c
 | [D-042](D-042-dev-test-gold-labeled-before-the-row-freeze.md) | Round 1 labeled 20 dev-test gold cases before the row freeze: disclosed, leak-checked at the freeze, and no more dev-test labeling until then | Proposed |
 | [D-043](D-043-onset-date-check-on-temporal-leaves.md) | Code, not the NLI model, reads a dated onset against the request date on temporal leaves; extraction gets the request date | Accepted, with Track A's three asks built |
 | [D-044](D-044-c10-cause-of-a-red-flag-finding.md) | C10 counts a clinical question asking the cause of a red-flag finding it names; the presenting complaint alone stays not documented | Accepted |
+| [D-045](D-045-five-percent-bound-reported-not-certified.md) | The 5% false-approval bound is reported, not certified, on the 200-case silver holdout: at about 23% approvable, 200 cases can't reach the 73 approvals it needs; C2's one-quote rule is an F3 limitation. One record, with Track B's same-night record folded in | Accepted |
 
 ## Adding a record
 

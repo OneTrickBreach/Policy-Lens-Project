@@ -134,6 +134,43 @@ git commit -m "B8.1 Teja's sealed audit verdicts" && git push origin audit/teja
 - **Output.** It is written to `data/audit/silver_audit_report.json`, and a summary is printed.
 - **If the generator line fails.** The error types say what to fix. A silver rule is fixed first ("When it runs").
 
+## The re-audit after the Nov 3 silver update
+
+The Nov 3 update (Track A's part 2, the audit's C8 finding, D-040; `docs/specs/silver-labels.md`) changed silver labels the round-1 audit had judged. The re-audit checks them again, on the same 80 cases, with the same pair on each.
+
+**The plan: `data/splits/silver_audit.v1.reaudit.json`** (committed), from `reaudit-plan`.
+- **Each case's `leaves`:** every leaf whose silver status or evidence the update changed, plus every C2, C10 and C15 label (`REAUDIT_ALWAYS`). The update's effect on C2, C10 and C15 was judged under rules that changed, so all of them are re-checked, not only the changed ones.
+- **The scope comes from a diff,** of silver dev before the update (`silver_before`, commit `31ef2b1`, the update's parent) and after it (`silver_after`, the SHA-256 of `silver_dev.jsonl`).
+- **332 labels:** C2 80, C10 80, C15 80, C8 80 (the ordering-provider line), C6 11 and C4 1. Checks per checker: deva 225, teja 218, ishan 221.
+
+**What changes from round 1:**
+- **Each sheet holds the case's re-audited leaves only,** with silver's new status and evidence, and blank verdict columns. Round 1's verdicts aren't shown.
+- **Export opens once you've sealed your round-2a gold labels:** `--seal-hash` is the hash you posted for round 2a, checked against your sealed file in `.cache/labeling/sealed/round2a/`.
+- **Its own paths:**
+  - sheets in `.cache/audit/reaudit/<you>/`;
+  - sealed files in `.cache/audit/sealed/reaudit/`;
+  - shared files in `data/audit/reaudit/verdicts/<you>.jsonl`;
+  - verdicts in `data/audit/silver_reaudit.jsonl`, settled units in `data/audit/silver_reaudit_settled.jsonl`.
+
+  Round 1's files stay as they are.
+- **Seal, post the hash, collect:** as in round 1. The pair settles its disagreements with `settle --round reaudit` and `import-settled --round reaudit`.
+- **The report** (`report --round reaudit`) scores round 1's verdicts with the re-audit's in place of every unit the re-audit covers, against the updated silver. It writes `data/audit/silver_audit_report.reaudit.json`. Round 1's settled units on those units are replaced too.
+
+```bash
+# each checker, on their own machine, on track-b:
+uv run python -m policylens.labels.audit export --round reaudit --tree data/criteria/criteria_tree.v1.json --checker <you> --seal-hash <your posted round-2a hash>
+# ... fill the sheets in .cache/audit/reaudit/<you>/ ...
+uv run python -m policylens.labels.audit seal --round reaudit --checker <you> --tree data/criteria/criteria_tree.v1.json
+# post the printed sha256; once all three are posted:
+mkdir -p data/audit/reaudit/verdicts && cp .cache/audit/sealed/reaudit/<you>.jsonl data/audit/reaudit/verdicts/<you>.jsonl
+git switch -c audit/<you>-reaudit && git add data/audit/reaudit/verdicts/<you>.jsonl
+git commit -m "B8.1 <you>'s sealed re-audit verdicts" && git push origin audit/<you>-reaudit
+# the Track B owner:
+uv run python -m policylens.labels.audit collect --round reaudit --tree data/criteria/criteria_tree.v1.json --expect deva=<sha> teja=<sha> ishan=<sha>
+uv run python -m policylens.labels.audit settle --round reaudit --tree data/criteria/criteria_tree.v1.json
+uv run python -m policylens.labels.audit report --round reaudit --tree data/criteria/criteria_tree.v1.json
+```
+
 ## Tests
 
 On fixture cases and `tmp_path` only:
@@ -144,6 +181,7 @@ On fixture cases and `tmp_path` only:
 - `seal` imports started sheets only, with a stable hash, and refuses a bad sheet (naming it) and an unknown checker;
 - `collect` needs all three files, each one checker's, matching its posted hash and complete;
 - there is no unsealed `import` command;
+- **the re-audit:** its plan covers every changed label (status or evidence) plus the named leaves, with round 1's pairs; its sheets hold those leaves, and import needs exactly them and refuses another; its paths are its own and round 1 keeps its paths; its verdicts replace round 1's on its units only;
 - merging is keyed, sorted and idempotent;
 - disputed units are listed and settled, and only disputed units with a note are accepted;
 - **the headline:** 0 of 80 changed outcomes pass (4.6%) and one fails, and errors that change no outcome leave it passing;

@@ -144,11 +144,15 @@ def read_labels(path: Path) -> list[GoldLabel]:
 
 
 def plan_part(labels: Sequence[GoldLabel], plan: dict, part: str) -> tuple[list, list | None]:
-    """(labels, leaves) of one part of a relabel round's plan: its cases, and the round's
-    leaves only, so other leaves' round-1 labels on the same cases don't count."""
+    """(labels, leaves) of one part of a relabel round's plan: its cases, on the round's leaves
+    only, so other leaves' round-1 labels on the same cases don't count; or on every leaf
+    (leaves None) when the part's cases are all labeled in full (round 2b's fresh cases)."""
     if part not in ("relabel", "fresh") or not isinstance(plan.get(part), list):
         raise SystemExit(f"--part {part!r}: use one of the round plan's parts, relabel or fresh")
-    keep, leaves = set(plan[part]), plan.get("leaves")
+    if not plan[part]:
+        raise SystemExit(f"--part {part}: round {plan.get('round')} has no {part} cases")
+    keep = set(plan[part])
+    leaves = None if keep <= set(plan.get("full", ())) else plan.get("leaves")
     return ([x for x in labels if x.case_id in keep
              and (leaves is None or x.criterion_id in leaves)], leaves)  # fmt: skip
 

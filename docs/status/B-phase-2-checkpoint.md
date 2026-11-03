@@ -187,7 +187,10 @@ The sheets are exported once tree v1 is frozen, because labels name tree v1's le
 ## Round-1 agreement and round 2 (Nov 2)
 
 - **Round 1:** 1,200 gold labels from three sealed files. On the shared 30, C10, C15 and C2 fall below κ 0.70 (blind means 0.112, 0.444 and 0.662); 28 status disagreements.
-- **Settled** in one call as D-040 (Track A). **Round 2** relabels those three leaves on the shared 30 and on everyone's singles, and labels them on 15 fresh dev-test gold cases for a κ the call didn't see (`docs/specs/labels-batches.md`, "Round 2"). Its export waits for D-040 to merge.
+- **Settled** in one call as D-040 (Track A). **Round 2** relabels those three leaves in two parts (`docs/specs/labels-batches.md`, "Round 2"):
+  - **2a**, once D-040 merges: the shared 30 and the validation singles;
+  - **2b**, after the row freeze: the dev-test singles, and the 20 unused dev-test gold cases labeled in full, 15 by all three for a κ the call didn't see.
+- **Dev-test labeled before the freeze (D-042).** Round 1's 20 dev-test singles broke the cards' "By people" rule. It is disclosed in the datasheet. Each row's frozen files are leak-checked against those charts (`docs/specs/dev-test-exposure.md`; clean on Nov 2), and Week 9 reports exposed and unexposed cases apart.
 
 ## Order of the remaining Phase 2 steps
 

@@ -185,3 +185,16 @@ def test_a_round_part_scores_its_cases_on_the_rounds_leaves_only():
     for bad in ("shared", "single", "leaves", "nowhere"):
         with pytest.raises(SystemExit, match="relabel or fresh"):
             ag.plan_part(labels, plan, bad)
+
+
+def test_a_part_labeled_in_full_is_scored_on_every_leaf_and_an_empty_part_is_refused():
+    # round 2b's fresh cases are labeled in full, so their kappa covers every leaf
+    plan = {"round": "2b", "leaves": [fx.CONSERVATIVE], "fresh": ["c0", "c1"], "relabel": [],
+            "full": ["c0", "c1"]}  # fmt: skip
+    labels = _table(fx.CONSERVATIVE, ["MET", "NOT_MET"], ["MET", "NOT_MET"]) + _table(
+        fx.RED, ["MET", "NOT_MET"], ["MET", "MET"]
+    )
+    fresh, only = ag.plan_part(labels, plan, "fresh")
+    assert only is None and len(fresh) == len(labels)
+    with pytest.raises(SystemExit, match="has no relabel cases"):
+        ag.plan_part(labels, plan, "relabel")

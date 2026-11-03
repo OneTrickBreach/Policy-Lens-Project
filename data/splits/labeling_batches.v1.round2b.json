@@ -1,0 +1,115 @@
+{
+  "version": 1,
+  "round": "2b",
+  "base": "labeling_batches.v1.json",
+  "rubric": "D-040",
+  "leaves": [
+    "C2.conservative_mgmt",
+    "C10.treatment_change",
+    "C15.aggressive_treatment"
+  ],
+  "rule": "relabel = each annotator's dev-test singles, on `leaves` only; full = the gold cases round 1 didn't use, on every leaf: the first 15 by slot order shared, the rest dealt round-robin",
+  "annotators": [
+    "deva",
+    "teja",
+    "ishan"
+  ],
+  "unblinded": [
+    "ishan"
+  ],
+  "unblinded_why": "D-033",
+  "opens_after": "row freeze (D-042)",
+  "relabel": [],
+  "fresh": [
+    "lbp-0d4de045da",
+    "lbp-074d3037b7",
+    "lbp-7f1cb43c89",
+    "lbp-76e0b3cdc0",
+    "lbp-b41cf773a7",
+    "lbp-c4d299f37d",
+    "lbp-b20a423970",
+    "lbp-2c57b8259a",
+    "lbp-324e357750",
+    "lbp-f3393966b9",
+    "lbp-000915a69a",
+    "lbp-cdd6bc073c",
+    "lbp-37684294fe",
+    "lbp-091ee7665e",
+    "lbp-aaf743a156"
+  ],
+  "full": [
+    "lbp-0d4de045da",
+    "lbp-074d3037b7",
+    "lbp-7f1cb43c89",
+    "lbp-76e0b3cdc0",
+    "lbp-b41cf773a7",
+    "lbp-c4d299f37d",
+    "lbp-b20a423970",
+    "lbp-2c57b8259a",
+    "lbp-324e357750",
+    "lbp-f3393966b9",
+    "lbp-000915a69a",
+    "lbp-cdd6bc073c",
+    "lbp-37684294fe",
+    "lbp-091ee7665e",
+    "lbp-aaf743a156",
+    "lbp-5a49e056dd",
+    "lbp-eafe2d4c39",
+    "lbp-557c02e712",
+    "lbp-420d73b9bc",
+    "lbp-f7140d6bbf"
+  ],
+  "full_partitions": [
+    "dev-test"
+  ],
+  "shared": [
+    "lbp-0d4de045da",
+    "lbp-074d3037b7",
+    "lbp-7f1cb43c89",
+    "lbp-76e0b3cdc0",
+    "lbp-b41cf773a7",
+    "lbp-c4d299f37d",
+    "lbp-b20a423970",
+    "lbp-2c57b8259a",
+    "lbp-324e357750",
+    "lbp-f3393966b9",
+    "lbp-000915a69a",
+    "lbp-cdd6bc073c",
+    "lbp-37684294fe",
+    "lbp-091ee7665e",
+    "lbp-aaf743a156"
+  ],
+  "single": {
+    "deva": [
+      "lbp-79f295eec2",
+      "lbp-9ceac969df",
+      "lbp-e1d0dc6496",
+      "lbp-07b53c5fd0",
+      "lbp-a6aef275b4",
+      "lbp-5a49e056dd",
+      "lbp-420d73b9bc"
+    ],
+    "teja": [
+      "lbp-7a627c4632",
+      "lbp-e1f76ef8b9",
+      "lbp-0265bd2aae",
+      "lbp-1d507c5499",
+      "lbp-9de1779f92",
+      "lbp-eafe2d4c39",
+      "lbp-f7140d6bbf"
+    ],
+    "ishan": [
+      "lbp-b4b9c1f01b",
+      "lbp-71a216450a",
+      "lbp-56f8f30d30",
+      "lbp-d91212579d",
+      "lbp-0a5a72d4e6",
+      "lbp-d6b2e6faaf",
+      "lbp-b049179607",
+      "lbp-64ac7af962",
+      "lbp-bb1acbf55e",
+      "lbp-822eda7533",
+      "lbp-557c02e712"
+    ]
+  }
+}

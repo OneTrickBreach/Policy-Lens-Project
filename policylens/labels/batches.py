@@ -7,7 +7,8 @@ toward 60 (B7.3; docs/specs/labels-batches.md).
     uv run python -m policylens.labels.batches seal --annotator <h> --tree <tree.json>
     uv run python -m policylens.labels.batches collect --tree <tree.json> --expect <h>=<sha256> ...
 
-Round 2 (the D-040 relabel) adds `plan-round2`, and `--round 2` on export, seal and collect.
+Round 2 (the D-040 relabel) adds `plan-round2`, and `--round 2a` or `--round 2b` on export,
+seal and collect.
 
 Sealing keeps the shared cases independent: each person imports their own sheets into a sealed
 file and posts only its SHA-256. Files are exchanged, and collected into data/gold/dev.jsonl,
@@ -42,15 +43,21 @@ EXPORT_DIR = config.CACHE_DIR / "labeling"
 SEALED_DIR = EXPORT_DIR / "sealed"  # git-ignored, like the sheets
 LABELS_DIR = config.GOLD_DIR / "labels"  # each person's sealed file, committed after collect
 # Round 2 relabels the leaves round 1 left below kappa 0.70, under the rubric fix that settles
-# them, and adds fresh cases on those leaves only, for a kappa no team discussion has seen.
-ROUND2_PLAN = config.DATA_DIR / "splits" / "labeling_batches.v1.round2.json"
+# them (D-040). It comes in two parts, because dev-test is labeled only after every row owner
+# freezes their rows (experiment cards, "By people"; D-042):
+# - 2a, now: the shared 30 and the validation singles, on those leaves;
+# - 2b, after the row freeze: the dev-test singles on those leaves, and the 20 gold cases
+#   round 1 didn't use, labeled in full, 15 of them by all three for a kappa no discussion saw.
+ROUND_PLANS = {  # round 1's is PLAN
+    "2a": config.DATA_DIR / "splits" / "labeling_batches.v1.round2a.json",
+    "2b": config.DATA_DIR / "splits" / "labeling_batches.v1.round2b.json",
+}
 ROUND2_LEAVES = ("C2.conservative_mgmt", "C10.treatment_change", "C15.aggressive_treatment")
 ROUND2_RUBRIC = "D-040"
-FRESH = 15
-# The fresh cases have only the round's leaves labeled, so their labels stay out of dev.jsonl,
-# whose cases are labeled on every leaf.
-FRESH_LABELS = config.GOLD_DIR / "fresh.round2.jsonl"
+FRESH_SHARED = 15
 DECISIONS_DIR = config.REPO_ROOT / "docs" / "decisions"
+# Where the row freeze is recorded is Track C's to say; until it is wired in, 2b stays shut.
+ROW_FREEZE: Path | None = None
 
 
 class BatchError(ValueError):
@@ -127,71 +134,95 @@ def write_plan(plan: dict, path: Path = PLAN, replace: bool = False) -> Path:
     return path
 
 
-def make_round2(base: Mapping, order: Sequence[tuple[str, str]],
-                leaves: Sequence[str] = ROUND2_LEAVES, fresh: int = FRESH,
-                rubric: str = ROUND2_RUBRIC) -> dict:  # fmt: skip
-    """The relabel round: everyone relabels `leaves` on the shared cases and on their own
-    singles, and all three label `leaves` on `fresh` gold cases nobody has labeled, the next
-    ones in `order` (gold_order's) after round 1's."""
-    used = set(base["shared"]) | {c for cs in base["single"].values() for c in cs}
-    new = [(p, c) for p, c in order if c not in used][:fresh]
-    if len(new) < fresh:
-        raise BatchError(f"{len(new)} unlabeled gold cases; round 2 needs {fresh} fresh ones")
+def _relabel_round(base: Mapping, name: str, rule: str, leaves: Sequence[str],
+                   rubric: str) -> dict:  # fmt: skip
     return {
         "version": 1,
-        "round": 2,
+        "round": name,
         "base": PLAN.name,
         "rubric": rubric,
         "leaves": list(leaves),
-        "rule": f"relabel = round 1's shared, each annotator's singles as in round 1; fresh = the "
-        f"next {fresh} gold cases by slot order that round 1 didn't use; only `leaves` are "
-        "labeled",
+        "rule": rule,
         "annotators": list(base["annotators"]),
         "unblinded": list(base["unblinded"]),
         "unblinded_why": base.get("unblinded_why"),
-        "relabel": list(base["shared"]),
-        "fresh": [c for _, c in new],
-        "fresh_partitions": sorted({p for p, _ in new}),
-        "shared": list(base["shared"]) + [c for _, c in new],  # everyone labels both
-        "single": {h: list(cs) for h, cs in base["single"].items()},
     }
 
 
-def round_of(plan: Mapping) -> int:
-    return plan.get("round", 1)
+def make_round2a(base: Mapping, order: Sequence[tuple[str, str]],
+                 leaves: Sequence[str] = ROUND2_LEAVES,
+                 rubric: str = ROUND2_RUBRIC) -> dict:  # fmt: skip
+    """Round 2a: everyone relabels `leaves` on round 1's shared cases, and each annotator on
+    their own validation singles. `order` is gold_order's, for the partitions."""
+    part = {c: p for p, c in order}
+    plan = _relabel_round(base, "2a", "relabel = round 1's shared and each annotator's "
+                          "validation singles, on `leaves` only", leaves, rubric)  # fmt: skip
+    return {**plan, "relabel": list(base["shared"]), "fresh": [], "full": [],
+            "shared": list(base["shared"]),
+            "single": {h: [c for c in cs if part[c] == "validation"]
+                       for h, cs in base["single"].items()}}  # fmt: skip
+
+
+def make_round2b(base: Mapping, order: Sequence[tuple[str, str]],
+                 leaves: Sequence[str] = ROUND2_LEAVES, shared: int = FRESH_SHARED,
+                 rubric: str = ROUND2_RUBRIC) -> dict:  # fmt: skip
+    """Round 2b, after the row freeze: each annotator relabels `leaves` on their own dev-test
+    singles, and the gold cases round 1 didn't use are labeled in full, the first `shared` of
+    them (by slot order) by all three, the rest dealt round-robin."""
+    part = {c: p for p, c in order}
+    used = set(base["shared"]) | {c for cs in base["single"].values() for c in cs}
+    new = [c for _, c in order if c not in used]
+    if len(new) < shared:
+        raise BatchError(f"{len(new)} unlabeled gold cases; round 2b shares {shared}")
+    hs = list(base["annotators"])
+    single = {h: [c for c in base["single"][h] if part[c] != "validation"] for h in hs}
+    for i, c in enumerate(new[shared:]):
+        single[hs[i % len(hs)]].append(c)
+    plan = _relabel_round(base, "2b", f"relabel = each annotator's dev-test singles, on `leaves` "
+                          f"only; full = the gold cases round 1 didn't use, on every leaf: the "
+                          f"first {shared} by slot order shared, the rest dealt round-robin",
+                          leaves, rubric)  # fmt: skip
+    return {**plan, "opens_after": "row freeze (D-042)", "relabel": [],
+            "fresh": new[:shared], "full": new,
+            "full_partitions": sorted({part[c] for c in new}),
+            "shared": new[:shared], "single": single}  # fmt: skip
+
+
+def round_of(plan: Mapping) -> str:
+    return str(plan.get("round", 1))
 
 
 def round_dirs(plan: Mapping) -> tuple[Path, Path, Path]:
     """(sheets, sealed files, committed labels) for the plan's round; round 1 keeps its paths."""
     n = round_of(plan)
-    if n == 1:
+    if n == "1":
         return EXPORT_DIR / "round1", SEALED_DIR, LABELS_DIR
     return EXPORT_DIR / f"round{n}", SEALED_DIR / f"round{n}", LABELS_DIR / f"round{n}"
 
 
-def plan_leaves(plan: Mapping, tree: CriteriaTree) -> list[str]:
-    """The leaves the round labels, in tree order: every leaf, or the plan's `leaves`."""
+def case_leaves(plan: Mapping, tree: CriteriaTree, case_id: str) -> list[str]:
+    """The leaves the round labels on this case, in tree order: every leaf in round 1 and on a
+    relabel round's `full` cases, the round's `leaves` otherwise."""
     ids = [lf.id for lf in tree.leaves()]
-    if "leaves" not in plan:
+    if "leaves" not in plan or case_id in plan.get("full", ()):
         return ids
     if bad := sorted(set(plan["leaves"]) - set(ids)):
         raise BatchError(f"the plan's leaves {bad} aren't in tree {tree.tree_version}")
     return [x for x in ids if x in plan["leaves"]]
 
 
-def require_rubric(plan: Mapping, decisions: Path | None = None) -> None:
+def require_open(plan: Mapping, decisions: Path | None = None,
+                 freeze: Path | None = None) -> None:  # fmt: skip
     """A relabel round labels under its rubric fix, so its sheets go out only once that
-    decision is merged."""
+    decision is merged. A round that opens after the row freeze (2b) goes out only once the
+    freeze is recorded."""
     decisions = DECISIONS_DIR if decisions is None else decisions
     if (d := plan.get("rubric")) and not list(decisions.glob(f"{d}-*.md")):
         raise BatchError(f"{d} isn't merged yet: round {round_of(plan)} labels under it")
-
-
-def split_fresh(plan: Mapping, labels: Sequence[GoldLabel]) -> tuple[list, list]:
-    """(labels for dev.jsonl, labels of the fresh cases)."""
-    fresh = set(plan.get("fresh", ()))
-    return ([x for x in labels if x.case_id not in fresh],
-            [x for x in labels if x.case_id in fresh])  # fmt: skip
+    freeze = ROW_FREEZE if freeze is None else freeze
+    if plan.get("opens_after") and (freeze is None or not freeze.exists()):
+        raise BatchError(f"round {round_of(plan)} labels dev-test, so it opens only after the "
+                         f"row freeze, and no freeze record is wired in yet (D-042)")  # fmt: skip
 
 
 def assigned(plan: Mapping, handle: str) -> list[str]:
@@ -199,13 +230,12 @@ def assigned(plan: Mapping, handle: str) -> list[str]:
 
 
 def status(plan: Mapping, labels: Sequence[GoldLabel], tree: CriteriaTree) -> dict:
-    leaves = set(plan_leaves(plan, tree))
     done: dict[tuple[str, str], set[str]] = {}
     for x in human(labels):
         done.setdefault((x.annotator, x.case_id), set()).add(x.criterion_id)
 
     def complete(h, c):
-        return leaves <= done.get((h, c), set())
+        return set(case_leaves(plan, tree, c)) <= done.get((h, c), set())
 
     per = {}
     for h in plan["annotators"]:
@@ -240,7 +270,7 @@ def seal(plan: Mapping, handle: str, sheet_dir: Path, cases: Sequence[PARequest]
         try:
             flags = sheets.red_flags_for(tree)
             labels += sheets.import_sheet(text, cases, tree, handle, on, flags,
-                                          plan_leaves(plan, tree))  # fmt: skip
+                                          case_leaves(plan, tree, cid))  # fmt: skip
         except sheets.SheetError as e:
             problems += [f"{path.name}: {x}" for x in e.problems]
     if problems:
@@ -261,12 +291,11 @@ def sha256(text: str) -> str:
 def progress(plan: Mapping, labels: Sequence[GoldLabel], tree: CriteriaTree,
              handle: str) -> tuple[int, int]:  # fmt: skip
     """(shared cases complete, single cases complete) for one annotator."""
-    leaves = set(plan_leaves(plan, tree))
     done: dict[str, set[str]] = {}
     for x in labels:
         if x.annotator == handle:
             done.setdefault(x.case_id, set()).add(x.criterion_id)
-    complete = {c for c, crits in done.items() if leaves <= crits}
+    complete = {c for c, crits in done.items() if set(case_leaves(plan, tree, c)) <= crits}
     return len(complete & set(plan["shared"])), len(complete & set(plan["single"][handle]))
 
 
@@ -326,8 +355,7 @@ def main() -> None:
         help="annotators who saw validation's plan (D-033): no validation singles",
     )
     p.add_argument("--replace", action="store_true")
-    p2 = sub.add_parser("plan-round2", help="the D-040 relabel round, from round 1's plan")
-    p2.add_argument("--fresh", type=int, default=FRESH)
+    p2 = sub.add_parser("plan-round2", help="rounds 2a and 2b (D-040, D-042), from round 1's")
     p2.add_argument("--replace", action="store_true")
     e = sub.add_parser("export")
     e.add_argument("--tree", type=Path, required=True)
@@ -353,7 +381,7 @@ def main() -> None:
     )
     co.add_argument("--out", type=Path, default=config.GOLD_DEV)
     for x in (e, se, co):
-        x.add_argument("--round", type=int, choices=(1, 2), default=1)
+        x.add_argument("--round", choices=("1", *ROUND_PLANS), default="1")
     a = ap.parse_args()
     try:
         if a.cmd == "plan":
@@ -365,14 +393,15 @@ def main() -> None:
             records, cases = _dev_inputs()
             order = gold_order(splits.load(), records, cases)
             base = json.loads(PLAN.read_text(encoding="utf-8"))
-            plan2 = make_round2(base, order, fresh=a.fresh)
-            print(write_plan(plan2, ROUND2_PLAN, replace=a.replace))
-            n_single = sum(map(len, plan2["single"].values()))
-            print(f"relabel {len(plan2['relabel'])} shared and {n_single} singles; "
-                  f"{len(plan2['fresh'])} fresh from {plan2['fresh_partitions']}")  # fmt: skip
+            for name, make in (("2a", make_round2a), ("2b", make_round2b)):
+                r2 = make(base, order)
+                print(write_plan(r2, ROUND_PLANS[name], replace=a.replace))
+                print(f"  {name}: {len(r2['shared'])} shared, singles "
+                      f"{ {h: len(cs) for h, cs in r2['single'].items()} }, "
+                      f"{len(r2['full'])} labeled in full")  # fmt: skip
             return
-        plan = json.loads((ROUND2_PLAN if getattr(a, "round", 1) == 2 else PLAN).read_text(
-            encoding="utf-8"))  # fmt: skip
+        rnd = getattr(a, "round", "1")
+        plan = json.loads((PLAN if rnd == "1" else ROUND_PLANS[rnd]).read_text(encoding="utf-8"))
         sheet_dir, sealed_dir, labels_dir = round_dirs(plan)
         tree = CriteriaTree.model_validate_json(a.tree.read_text(encoding="utf-8"))
         try:
@@ -380,17 +409,16 @@ def main() -> None:
         except ValueError as e:
             raise BatchError(str(e)) from None
         if a.cmd == "export":
-            require_rubric(plan)
-            only = plan_leaves(plan, tree) if "leaves" in plan else None
+            require_open(plan)
             out_dir = a.out or sheet_dir
             _, cases = _dev_inputs()
             by_id = {c.case_id: c for c in cases}
             if a.annotator and a.annotator not in plan["annotators"]:
                 raise BatchError(f"{a.annotator} is not an annotator in the plan")
             for h in [a.annotator] if a.annotator else plan["annotators"]:
-                paths = sheets.export([by_id[c] for c in assigned(plan, h)], tree, out_dir / h,
-                                      only)  # fmt: skip
-                print(f"{h}: {len(paths) // 2} cases in {out_dir / h}")
+                for c in assigned(plan, h):
+                    sheets.export([by_id[c]], tree, out_dir / h, case_leaves(plan, tree, c))
+                print(f"{h}: {len(assigned(plan, h))} cases in {out_dir / h}")
         elif a.cmd == "seal":
             _, cases = _dev_inputs()
             labels = seal(plan, a.annotator, a.sheets or sheet_dir / a.annotator, cases, tree,
@@ -411,13 +439,9 @@ def main() -> None:
             paths = a.labels or [labels_dir / f"{h}.jsonl" for h in plan["annotators"]]
             texts = {p.name: p.read_text(encoding="utf-8") for p in paths}
             labels = collect(plan, texts, tree, expect)
-            dev, fresh = split_fresh(plan, labels)
-            sheets.merge(a.out, dev)  # a relabel replaces the unit's earlier label
-            if fresh:
-                sheets.merge(FRESH_LABELS, fresh)
-            print(f"{len(labels)} labels from {len(texts)} sealed files: {len(dev)} merged into "
-                  f"{a.out}" + (f", {len(fresh)} fresh into {FRESH_LABELS}" if fresh else "")
-                  + "; hashes match")  # fmt: skip
+            sheets.merge(a.out, labels)  # a relabel replaces the unit's earlier label
+            print(f"{len(labels)} labels from {len(texts)} sealed files merged into {a.out}; "
+                  f"hashes match")  # fmt: skip
         else:
             labels = read_labels(a.labels) if a.labels.exists() else []
             r = status(plan, labels, tree)

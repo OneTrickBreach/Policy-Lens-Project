@@ -6,7 +6,10 @@
 uv run python -m policylens.labels.agreement --labels data/gold/dev.jsonl [--tree <tree.json>] [--out <report.json>]
 ```
 
-**One part of a relabel round** (`--plan <round plan> --part relabel|fresh`): κ over that part's cases only, on the round's leaves only, so the other leaves' round-1 labels on the same cases don't count (`docs/specs/labels-batches.md`, "Round 2").
+**One part of a relabel round** (`--plan <round plan> --part relabel|fresh`): κ over that part's cases only (`docs/specs/labels-batches.md`, "Round 2").
+- **On the round's leaves only,** so the other leaves' round-1 labels on the same cases don't count.
+- **On every leaf** when the part's cases are all labeled in full, as 2b's fresh cases are.
+- **A part with no cases is refused,** such as 2a's `fresh`.
 
 ## Cohen's κ, pairwise, per criterion
 
@@ -47,7 +50,7 @@ The run omits the flag only if D-033 is superseded.
 ## Tests
 
 - κ equals a hand computation on a small table.
-- A relabel round's part scores its own cases on the round's leaves only, and only `relabel` or `fresh` is accepted as a part.
+- A relabel round's part scores its own cases on the round's leaves only, or on every leaf when they are labeled in full. Only `relabel` or `fresh` is accepted as a part, and an empty part is refused.
 - p_e = 1 gives an undefined κ, never 1.0; perfect agreement with varied statuses gives 1.0.
 - `NOT_MET` against `NOT_DOCUMENTED` counts as a disagreement.
 - Silver annotators are ignored.

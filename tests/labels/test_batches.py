@@ -264,67 +264,102 @@ def test_the_batch_commands_refuse_an_unfrozen_tree(tmp_path, monkeypatch):
             b.main()
 
 
-# --- round 2: relabel the low-kappa leaves, plus fresh cases on them only ---------------------
+# --- round 2: 2a relabels validation now; 2b labels dev-test after the row freeze -------------
 
 ROUND2 = (fx.CONSERVATIVE,)  # the fixture tree's stand-in for C2, C10 and C15
+ALL = [lf.id for lf in fx.TREE.leaves()]
 
 
-def _round2(fresh=15, unblinded=("tc",)):
+def _rounds(unblinded=("tc",)):
     a, r, c = _world()
     order = b.gold_order(a, r, c)
     base = b.make_plan(order, HANDLES, unblinded=list(unblinded))
-    return base, b.make_round2(base, order, leaves=ROUND2, fresh=fresh), c
+    return (base, b.make_round2a(base, order, leaves=ROUND2),
+            b.make_round2b(base, order, leaves=ROUND2), c)  # fmt: skip
 
 
-def test_round2_relabels_round1_and_adds_fresh_cases_round1_never_used():
-    base, plan, _ = _round2()
+def _part(c):
+    return "validation" if c.startswith("lbp-val") else "dev-test"
+
+
+def test_round2a_relabels_the_shared_and_the_validation_singles_only():
+    base, r2a, _, _ = _rounds()
+    assert r2a["round"] == "2a" and r2a["rubric"] == "D-040" and r2a["leaves"] == list(ROUND2)
+    assert r2a["shared"] == r2a["relabel"] == base["shared"] and r2a["full"] == []
+    assert r2a["single"] == {h: [x for x in base["single"][h] if _part(x) == "validation"]
+                             for h in HANDLES}  # fmt: skip
+    assert [len(r2a["single"][h]) for h in HANDLES] == [5, 5, 0]  # tc saw validation (D-033)
+    assert "opens_after" not in r2a
+
+
+def test_round2b_relabels_dev_test_singles_and_labels_the_unused_gold_in_full():
+    base, r2a, r2b, _ = _rounds()
     used = set(base["shared"]) | {x for cs in base["single"].values() for x in cs}
-    assert plan["round"] == 2 and plan["rubric"] == "D-040" and plan["leaves"] == list(ROUND2)
-    assert plan["relabel"] == base["shared"] and plan["single"] == base["single"]
-    assert len(plan["fresh"]) == 15 and not set(plan["fresh"]) & used
-    assert plan["shared"] == base["shared"] + plan["fresh"]  # all three label the fresh ones
-    assert plan["fresh_partitions"] == ["dev-test"]  # round 1 used all 40 validation gold
-    assert plan["unblinded"] == ["tc"]
-    assert b.assigned(plan, "ta") == plan["shared"] + base["single"]["ta"]
+    assert r2b["round"] == "2b" and r2b["opens_after"]
+    assert len(r2b["full"]) == 20 and not set(r2b["full"]) & used
+    assert r2b["full_partitions"] == ["dev-test"]  # round 1 used all 40 validation gold
+    assert r2b["shared"] == r2b["fresh"] == r2b["full"][:15]  # all three label 15 in full
+    rest = [x for h in HANDLES for x in r2b["single"][h] if x in r2b["full"]]
+    assert sorted(rest) == sorted(r2b["full"][15:])
+    for h in HANDLES:  # dev-test singles relabeled by their own annotator
+        assert [x for x in r2b["single"][h] if x in used] == [
+            x for x in base["single"][h] if _part(x) == "dev-test"]  # fmt: skip
+    # between them, 2a and 2b relabel every round-1 unit once
+    relabeled = set(r2a["shared"]) | {x for p in (r2a, r2b) for cs in p["single"].values()
+                                      for x in cs if x in used}  # fmt: skip
+    assert relabeled == used
 
 
-def test_round2_refuses_too_few_fresh_cases():
-    with pytest.raises(b.BatchError, match="needs 21 fresh"):
-        _round2(fresh=21)
+def test_round2b_refuses_too_few_unused_cases():
+    a, r, c = _world()
+    order = b.gold_order(a, r, c)
+    with pytest.raises(b.BatchError, match="shares 21"):
+        b.make_round2b(b.make_plan(order, HANDLES), order, shared=21)
 
 
-def test_round2_paths_are_its_own_and_round1_keeps_its_paths():
-    base, plan, _ = _round2()
+def test_each_round_has_its_paths_and_round1_keeps_its_own():
+    base, r2a, r2b, _ = _rounds()
     assert b.round_dirs(base) == (b.EXPORT_DIR / "round1", b.SEALED_DIR, b.LABELS_DIR)
-    assert b.round_dirs(plan) == (b.EXPORT_DIR / "round2", b.SEALED_DIR / "round2",
-                                  b.LABELS_DIR / "round2")  # fmt: skip
+    assert b.round_dirs(r2a) == (b.EXPORT_DIR / "round2a", b.SEALED_DIR / "round2a",
+                                 b.LABELS_DIR / "round2a")  # fmt: skip
+    assert b.round_dirs(r2b)[1] == b.SEALED_DIR / "round2b"
 
 
-def test_round2_leaves_must_be_tree_leaves():
-    base, plan, _ = _round2()
-    assert b.plan_leaves(base, fx.TREE) == [lf.id for lf in fx.TREE.leaves()]
-    assert b.plan_leaves(plan, fx.TREE) == list(ROUND2)
+def test_a_cases_leaves_are_the_rounds_unless_it_is_labeled_in_full():
+    base, r2a, r2b, _ = _rounds()
+    assert b.case_leaves(base, fx.TREE, base["shared"][0]) == ALL
+    assert b.case_leaves(r2a, fx.TREE, r2a["shared"][0]) == list(ROUND2)
+    assert b.case_leaves(r2b, fx.TREE, r2b["full"][0]) == ALL
+    dt_single = next(x for x in r2b["single"]["ta"] if x not in r2b["full"])
+    assert b.case_leaves(r2b, fx.TREE, dt_single) == list(ROUND2)
     with pytest.raises(b.BatchError, match="aren't in tree"):
-        b.plan_leaves({**plan, "leaves": ["C99.nothing"]}, fx.TREE)
+        b.case_leaves({**r2a, "leaves": ["C99.nothing"]}, fx.TREE, r2a["shared"][0])
 
 
-def test_round2_sheets_go_out_only_once_its_rubric_decision_is_merged(tmp_path):
-    _, plan, _ = _round2()
+def test_2a_opens_once_d040_is_merged_and_2b_only_after_the_row_freeze(tmp_path):
+    _, r2a, r2b, _ = _rounds()
     with pytest.raises(b.BatchError, match="D-040 isn't merged"):
-        b.require_rubric(plan, tmp_path)
+        b.require_open(r2a, tmp_path)
     (tmp_path / "D-040-round-1-steward-calls.md").write_text("# D-040\n")
-    b.require_rubric(plan, tmp_path)
-    b.require_rubric({"shared": []}, tmp_path / "nowhere")  # round 1 names no rubric
+    b.require_open(r2a, tmp_path)
+    b.require_open({"shared": []}, tmp_path / "nowhere")  # round 1 names no rubric
+    with pytest.raises(b.BatchError, match="row freeze"):
+        b.require_open(r2b, tmp_path)  # no freeze record wired in
+    with pytest.raises(b.BatchError, match="row freeze"):
+        b.require_open(r2b, tmp_path, tmp_path / "freeze.json")  # wired, not there yet
+    (tmp_path / "freeze.json").write_text("{}")
+    b.require_open(r2b, tmp_path, tmp_path / "freeze.json")
 
 
-def _fill_round2(tmp_path, plan, cases, handle, cids=None):
-    d = tmp_path / "r2" / handle
-    sheets.export([c for c in cases if c.case_id in set(b.assigned(plan, handle))], fx.TREE, d,
-                  plan["leaves"])  # fmt: skip
+def _fill_round(tmp_path, plan, cases, handle, cids=None):
+    d = tmp_path / f"r{plan['round']}" / handle
+    for cid in b.assigned(plan, handle):
+        sheets.export([x for x in cases if x.case_id == cid], fx.TREE, d,
+                      b.case_leaves(plan, fx.TREE, cid))  # fmt: skip
     for cid in cids if cids is not None else b.assigned(plan, handle):
         p = d / f"{cid}.csv"
         rows = list(csv.DictReader(io.StringIO(p.read_text())))
-        assert [r["criterion_id"] for r in rows] == list(ROUND2)  # the round's leaves only
+        assert [r["criterion_id"] for r in rows] == b.case_leaves(plan, fx.TREE, cid)
         for r in rows:
             r["status"] = "NOT_DOCUMENTED"
         buf = io.StringIO()
@@ -335,64 +370,86 @@ def _fill_round2(tmp_path, plan, cases, handle, cids=None):
     return d
 
 
-def test_round2_seal_and_collect_cover_its_leaves_and_keep_fresh_labels_apart(tmp_path):
-    _, plan, c = _round2()
-    texts = {}
-    for h in HANDLES:
-        d = _fill_round2(tmp_path, plan, c, h, plan["shared"])
-        texts[f"{h}.jsonl"] = b.sealed_text(b.seal(plan, h, d, c, fx.TREE, date(2026, 11, 4)))
+def _seal_round(tmp_path, plan, cases, h, cids=None):
+    d = _fill_round(tmp_path, plan, cases, h, cids)
+    return b.sealed_text(b.seal(plan, h, d, cases, fx.TREE, date(2026, 11, 4)))
+
+
+def test_round2a_seal_and_collect_cover_its_leaves_on_the_shared_30(tmp_path):
+    _, r2a, _, c = _rounds()
+    texts = {f"{h}.jsonl": _seal_round(tmp_path, r2a, c, h) for h in HANDLES}
     expect = {h: b.sha256(texts[f"{h}.jsonl"]) for h in HANDLES}
-    labels = b.collect(plan, texts, fx.TREE, expect)
-    assert len(labels) == 3 * 45 * len(ROUND2) and {x.criterion_id for x in labels} == set(ROUND2)
-    assert b.progress(plan, labels, fx.TREE, "ta") == (45, 0)
-    dev, fresh = b.split_fresh(plan, labels)
-    assert {x.case_id for x in fresh} == set(plan["fresh"])
-    assert {x.case_id for x in dev} == set(plan["relabel"])
-    short = b.sealed_text(b.seal(plan, "tc", _fill_round2(tmp_path / "s", plan, c, "tc",
-                                                          plan["relabel"]), c, fx.TREE,
-                                 date(2026, 11, 4)))  # fmt: skip
-    with pytest.raises(b.BatchError, match="tc has 30 of 45 shared"):
-        b.collect(plan, {**texts, "tc.jsonl": short}, fx.TREE, {**expect, "tc": b.sha256(short)})
+    labels = b.collect(r2a, texts, fx.TREE, expect)
+    assert len(labels) == (3 * 30 + 5 + 5) * len(ROUND2)
+    assert {x.criterion_id for x in labels} == set(ROUND2)
+    assert b.progress(r2a, labels, fx.TREE, "ta") == (30, 5)
+    short = _seal_round(tmp_path / "s", r2a, c, "tc", r2a["shared"][:29])
+    with pytest.raises(b.BatchError, match="tc has 29 of 30 shared"):
+        b.collect(r2a, {**texts, "tc.jsonl": short}, fx.TREE, {**expect, "tc": b.sha256(short)})
 
 
-def test_round2_refuses_a_sheet_with_a_leaf_outside_the_round(tmp_path):
-    _, plan, c = _round2()
-    cid = plan["shared"][0]
-    d = _fill(tmp_path, plan, c, "ta", [cid])  # a full round-1 style sheet
+def test_round2b_seals_full_cases_on_every_leaf_and_relabels_on_the_rounds(tmp_path):
+    _, _, r2b, c = _rounds()
+    texts = {f"{h}.jsonl": _seal_round(tmp_path, r2b, c, h) for h in HANDLES}
+    expect = {h: b.sha256(texts[f"{h}.jsonl"]) for h in HANDLES}
+    labels = b.collect(r2b, texts, fx.TREE, expect)
+    full = [x for x in labels if x.case_id in r2b["full"]]
+    assert len(full) == (3 * 15 + 5) * len(ALL)
+    assert {x.criterion_id for x in labels if x.case_id not in r2b["full"]} == set(ROUND2)
+    n_single = len(r2b["single"]["tc"])
+    assert b.progress(r2b, labels, fx.TREE, "tc") == (15, n_single)
+
+
+def test_a_sheet_with_a_leaf_outside_the_round_is_refused(tmp_path):
+    _, r2a, _, c = _rounds()
+    cid = r2a["shared"][0]
+    d = _fill(tmp_path, r2a, c, "ta", [cid])  # a full round-1 style sheet
     with pytest.raises(b.BatchError, match="isn't labeled in this round"):
-        b.seal(plan, "ta", d, c, fx.TREE, date(2026, 11, 4))
+        b.seal(r2a, "ta", d, c, fx.TREE, date(2026, 11, 4))
 
 
-def test_a_relabel_replaces_the_round1_label_and_fresh_labels_stay_out_of_dev(tmp_path):
-    _, plan, _ = _round2()
+def test_a_relabel_replaces_the_round1_label_and_keeps_the_other_leaves(tmp_path):
+    _, r2a, _, _ = _rounds()
     dev = tmp_path / "dev.jsonl"
-    cid = plan["relabel"][0]
+    cid = r2a["relabel"][0]
     sheets.merge(dev, _labels("ta", [cid]))  # round 1: every leaf, labeled Nov 1
-    new = [x.model_copy(update={"status": "NOT_MET", "labeled_on": date(2026, 11, 4)})
-           for x in _labels("ta", [cid], leaves=ROUND2)]  # fmt: skip
-    fresh = _labels("ta", plan["fresh"][:1], leaves=ROUND2)
-    keep, apart = b.split_fresh(plan, new + fresh)
-    sheets.merge(dev, keep)
+    sheets.merge(dev, [x.model_copy(update={"status": "NOT_MET", "labeled_on": date(2026, 11, 4)})
+                       for x in _labels("ta", [cid], leaves=ROUND2)])  # fmt: skip
     got = {x["criterion_id"]: x["status"] for x in map(json.loads, dev.read_text().splitlines())}
     assert got[fx.CONSERVATIVE] == "NOT_MET" and got[fx.RED] == "NOT_DOCUMENTED"
-    assert apart == fresh and plan["fresh"][0] not in dev.read_text()
+    assert len(got) == len(ALL)
 
 
-def test_round2_export_writes_only_the_rounds_leaves(tmp_path, monkeypatch):
-    _, plan, c = _round2()
+def test_round2_export_writes_each_cases_leaves(tmp_path, monkeypatch):
+    _, r2a, r2b, c = _rounds()
     _, r, _ = _world()
-    monkeypatch.setattr(b, "ROUND2_PLAN", b.write_plan(plan, tmp_path / "plan2.json"))
+    plans = {"2a": b.write_plan(r2a, tmp_path / "p2a.json"),
+             "2b": b.write_plan(r2b, tmp_path / "p2b.json")}  # fmt: skip
+    monkeypatch.setattr(b, "ROUND_PLANS", plans)
     monkeypatch.setattr(b, "_dev_inputs", lambda: (r, c))
     monkeypatch.setattr(b, "DECISIONS_DIR", tmp_path)
     tree = tmp_path / "tree.json"
     tree.write_text(fx.TREE.model_dump_json())
-    argv = ["batches", "export", "--round", "2", "--tree", str(tree), "--out",
-            str(tmp_path / "out"), "--annotator", "tb"]  # fmt: skip
-    monkeypatch.setattr("sys.argv", argv)
-    with pytest.raises(SystemExit, match="D-040 isn't merged"):
+
+    def run(rnd):
+        argv = ["batches", "export", "--round", rnd, "--tree", str(tree), "--out",
+                str(tmp_path / rnd), "--annotator", "tb"]  # fmt: skip
+        monkeypatch.setattr("sys.argv", argv)
         b.main()
+
+    with pytest.raises(SystemExit, match="D-040 isn't merged"):
+        run("2a")
     (tmp_path / "D-040-x.md").write_text("# D-040\n")
-    b.main()
-    sheet = next((tmp_path / "out" / "tb").glob("*.csv")).read_text()
-    assert [r["criterion_id"] for r in csv.DictReader(io.StringIO(sheet))] == list(ROUND2)
-    assert len(list((tmp_path / "out" / "tb").glob("*.csv"))) == 45 + 10
+    run("2a")
+    out = tmp_path / "2a" / "tb"
+    assert len(list(out.glob("*.csv"))) == 30 + 5
+    sheet = (out / f"{r2a['shared'][0]}.csv").read_text()
+    assert [x["criterion_id"] for x in csv.DictReader(io.StringIO(sheet))] == list(ROUND2)
+    with pytest.raises(SystemExit, match="row freeze"):
+        run("2b")
+    monkeypatch.setattr(b, "ROW_FREEZE", tmp_path / "freeze.json")
+    (tmp_path / "freeze.json").write_text("{}")
+    run("2b")
+    out = tmp_path / "2b" / "tb"
+    full = (out / f"{r2b['full'][0]}.csv").read_text()
+    assert [x["criterion_id"] for x in csv.DictReader(io.StringIO(full))] == ALL

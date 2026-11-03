@@ -98,14 +98,18 @@ def test_c2_reads_an_episode_onset_under_four_weeks_before_the_request(onset, ex
         ("Question for radiology: Exclude metastatic disease of the spine.", "MET"),
         ("MRI requested to assess for a disc herniation causing radiculopathy.", "MET"),
         ("MRI requested to plan surgery: findings will guide the spine surgery referral.", "MET"),
+        # Track A's Nov 2 correction (D-044): the cause of a red-flag finding the question names.
+        ("Question for radiology: Assess the cause of new motor weakness in the leg.", "MET"),
+        ("MRI requested to evaluate the cause of progressive neurological deficits.", "MET"),
         # Characterizing a known diagnosis, or naming none, says nothing.
         ("Clinical question: Characterize degenerative disc disease of the lumbar spine.",
          "NOT_DOCUMENTED"),
         ("Question for radiology: Assess the extent of degenerative disc disease.",
          "NOT_DOCUMENTED"),
         ("MRI requested to assess the extent of degenerative disc disease.", "NOT_DOCUMENTED"),
-        ("Question for radiology: Assess the cause of new motor weakness in the leg.",
-         "NOT_DOCUMENTED"),
+        # The presenting complaint alone stays NOT_DOCUMENTED.
+        ("Clinical question: Assess the cause of the low back pain.", "NOT_DOCUMENTED"),
+        ("Clinical question: Evaluate low back pain.", "NOT_DOCUMENTED"),
         ("MRI requested today for further evaluation.", "NOT_DOCUMENTED"),
     ],
 )  # fmt: skip

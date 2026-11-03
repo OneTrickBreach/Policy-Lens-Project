@@ -20,6 +20,8 @@ from pydantic import ValidationError
 from policylens import config
 from policylens.data import cases as case_io
 from policylens.data import splits
+from policylens.data.notes import order as order_notes
+from policylens.data.notes.templates import CATALOG
 from policylens.schemas import (
     CriteriaTree,
     Criterion,
@@ -54,7 +56,8 @@ class SilverError(ValueError):
 # --- the concept map ------------------------------------------------------------------------
 
 RULES = (None, "red_flag_group", "stated_deficit", "red_flag_purpose", "none",
-         "red_flag_screen", "conservative_trial", "presumed_purpose")  # fmt: skip
+         "red_flag_screen", "conservative_trial", "presumed_purpose", "clinical_question",
+         "signed_order")  # fmt: skip
 RED_FLAG_RULES = ("red_flag_group", "red_flag_screen")
 # Tree v0 used Track A's proposed answers (Oct 30): red_flag_group, red_flag_purpose. Tree v1
 # uses rubric v1 (D-035; labeling guide §6): red_flag_screen, conservative_trial and
@@ -82,6 +85,29 @@ SETTLE_WORDS = {
     "neurologic": GROUP_WORDS["neurologic"] + r"|cauda|equina",
 }
 NEURO_FLAGS = {"neuro_deficit", "cauda_equina"}  # C9: a deficit the record codes as a finding
+# C4 (rubric v1 rule 1, Q7, Q17): minor trauma settles it only in a quote that also shows the
+# bone risk; major trauma settles it alone. A trauma quote with neither is doubtful.
+BONE_RISK = re.compile(
+    r"osteopor|osteopen|steroid|prednis|glucocorticoid|fragility|bone "
+    r"(density|loss)|\bdexa\b|\bdxa\b",
+    re.I,
+)
+MAJOR_TRAUMA = re.compile(
+    r"collision|motor vehicle|car accident|from (a )?height|ladder|"
+    r"high[- ](energy|speed)|\b\d+ (feet|meters)\b",
+    re.I,
+)
+# C6 (Q18): an exam naming normal strength, sensation or reflexes is a screen of the leaf.
+NORMAL_EXAM = re.compile(
+    r"(normal|intact|5/5|symmetric)[^.\n]*(strength|sensation|reflex)|"
+    r"(strength|sensation|reflexes?)[^.\n]*(normal|intact|5/5|symmetric)",
+    re.I,
+)
+# A near-miss template's gold treatment (taxonomy): R refutes its leaf, N is a near-miss.
+TEMPLATE_GOLD = {t.id: t.gold for t in CATALOG}
+# C8: a signature with no date is NOT_DOCUMENTED, "the order shows no signature or date and
+# nothing says why" (rubric v1, C8; Oct 31); a pending signature (NM-ORD-01) is NOT_MET.
+UNDATED_SIGNATURE = ("NM-ORD-02",)
 
 
 @dataclass(frozen=True)
@@ -180,17 +206,33 @@ def _red_flag_screen(record: Mapping, cid: str, r: Rule, templates: Mapping[str,
     words = re.compile(GROUP_WORDS[r.group], re.I)
     settles = re.compile(SETTLE_WORDS[r.group], re.I)
     mine = flags & set(r.red_flags)
-    planted, unsettled = [], []
-    for p in _of(record, "RF"):
+    planted, unsettled, trauma = [], [], []
+    spans = _of(record, "RF")
+    if r.group == "neurologic":  # Q18: a normal exam screens C6, though EXAM planted it
+        spans += [dict(p, role="REFUTING", item="EXAM-screen") for p in _of(record, "EXAM")
+                  if NORMAL_EXAM.search(p["quote"])]  # fmt: skip
+    for p in spans:
         t = p["template_id"]
+        own = False
         if p["injection"] == "NEAR_MISS" and t and t.startswith("NM-RF-"):
             if t not in templates:
                 raise SilverError([f"{record['case_id']}: template {t} has no leaf in the map"])
-            if templates[t] == cid:
+            if templates[t] != cid:
+                continue
+            if TEMPLATE_GOLD.get(t) != "R":  # N: a near-miss, never settling its leaf
                 planted.append(_with(p, "NEAR_MISS"))
-            continue
+                continue
+            own = True  # R: the template refutes its leaf, as a screen of it (taxonomy)
         if p["role"] == "SUPPORTING" and mine:
-            if (p["item"] == "RF-exam" or p["injection"] == "CONTRADICTION"
+            if r.group == "trauma" and p["injection"] != "CONTRADICTION":
+                if settles.search(p["quote"]) and (BONE_RISK.search(p["quote"])
+                                                   or MAJOR_TRAUMA.search(p["quote"])):  # fmt: skip
+                    planted.append(p)
+                elif settles.search(p["quote"]):
+                    trauma.append(p)  # minor trauma alone: doubtful unless a quote settles it
+                elif flags <= set(r.red_flags) or words.search(p["quote"]):
+                    unsettled.append(dict(p, stance="SUPPORTS"))  # a bone risk alone
+            elif (p["item"] == "RF-exam" or p["injection"] == "CONTRADICTION"
                     or settles.search(p["quote"])):  # fmt: skip
                 planted.append(p)
             elif flags <= set(r.red_flags) or words.search(p["quote"]):
@@ -198,7 +240,8 @@ def _red_flag_screen(record: Mapping, cid: str, r: Rule, templates: Mapping[str,
                 unsettled.append(dict(p, stance="SUPPORTS"))
         elif p["role"] == "REFUTING":
             screen = (
-                p["item"] == "RF-screen"
+                own
+                or p["item"] == "RF-screen"
                 or WHOLE_GROUP.search(p["quote"])
                 or words.search(p["quote"])
             )
@@ -209,6 +252,10 @@ def _red_flag_screen(record: Mapping, cid: str, r: Rule, templates: Mapping[str,
                 unsettled.append(dict(p, support="ENTAILED"))
             elif screen:
                 planted.append(p)
+    if mine and trauma and not any(p["role"] == "SUPPORTING" for p in planted):
+        # Q7: minor trauma with the bone risk in no settling quote goes to the nurse (D-021)
+        return LeafPlan("MET", trauma, unsettled, doubtful=True)
+    unsettled += [dict(p, stance="SUPPORTS") for p in trauma]
     if mine and not any(p["role"] == "SUPPORTING" for p in planted):
         raise SilverError([f"{record['case_id']} {cid}: a flag of the leaf, but no quote "
                            f"settles it"])  # fmt: skip
@@ -237,32 +284,77 @@ def _conservative_trial(record: Mapping) -> LeafPlan:
     if st == "NOT_MET" and record["facts"]["care_bucket"] == "under_4":
         return LeafPlan("NOT_DOCUMENTED", [p for p in spans if p["role"] != "REFUTING"],
                         [p for p in spans if p["role"] == "REFUTING"])  # fmt: skip
+    if st == "MET":
+        # D-040 (Q2, Q17): MET needs one quote with the care and the persisting symptoms. A
+        # rendered record line (a care plan, a medication course) shows the care only.
+        record_lines = [p for p in spans if p["role"] == "SUPPORTING"
+                        and p["document_id"].startswith("fhir_resource")]  # fmt: skip
+        rest = [p for p in spans if p not in record_lines]
+        loose = [dict(p, stance="SUPPORTS") for p in record_lines]
+        if not any(p["role"] == "SUPPORTING" for p in rest):
+            return LeafPlan("NOT_DOCUMENTED", rest, loose)
+        return LeafPlan("MET", rest, loose)
     return LeafPlan(st, spans)
 
 
-def _presumed_purpose(record: Mapping, r: Rule) -> LeafPlan:
+def _presumed_purpose(record: Mapping, r: Rule, settled: Sequence[Mapping] = ()) -> LeafPlan:
     """Rubric v1's C15 (Q15): without a red flag the MRI is presumed to evaluate disc disease,
     and nothing is cited for that half, so C15 turns on TX. A documented red-flag condition is
     another purpose: MET, citing it. A doubtful flag (`doubtful`, a coded weakness alone) isn't
     a documented condition: unless TX settles C15, it is doubtful too, so NEEDS_JUDGMENT and
-    the case goes to the nurse (D-021)."""
+    the case goes to the nurse (D-021). `settled` holds the spans that settle a red-flag leaf
+    (plans), and only those are cited for the condition."""
     tx = _of(record, "TX")
     flags = set(record["facts"]["red_flags"])
     if flags and not _clash(tx):
-        rf = [p for p in _of(record, "RF") if p["role"] == "SUPPORTING"]
         near = [p for p in tx if p["role"] == "NEAR_MISS"]
-        if flags <= set(r.doubtful):
-            exam = [p for p in rf if p["item"] == "RF-exam"]
-            if exam:
-                return LeafPlan("MET", exam + near)
-            if record["status"]["TX"] == "MET":
-                return LeafPlan("MET", tx)
-            return LeafPlan("MET", rf + near, doubtful=True)
-        return LeafPlan("MET", rf + near)
+        if settled:
+            return LeafPlan("MET", [dict(p) for p in settled] + near)
+        if record["status"]["TX"] == "MET":
+            return LeafPlan("MET", tx)
+        rf = [p for p in _of(record, "RF") if p["role"] == "SUPPORTING"]
+        return LeafPlan("MET", rf + near, doubtful=True)
     return LeafPlan(record["status"]["TX"], tx)
 
 
-def leaf_plan(record: Mapping, cid: str, r: Rule, templates: Mapping[str, str]) -> LeafPlan:
+def _clinical_question(record: Mapping) -> LeafPlan:
+    """C10 (D-040, D-044): a clinical question naming a suspected diagnosis, a red-flag finding's
+    cause, or a treatment decision is MET. One that only characterizes an established
+    diagnosis is NOT_DOCUMENTED, and its quote SUPPORTS/NOT_ENTAILED."""
+    spans, st = _of(record, "PURPOSE"), record["status"]["PURPOSE"]
+    est = [
+        p
+        for p in spans
+        if p["role"] == "SUPPORTING"
+        and any(
+            w.rstrip(".").lower() in p["quote"].lower() for w in order_notes.ESTABLISHED_QUESTIONS
+        )
+    ]
+    if st == "MET" and est:
+        return LeafPlan("NOT_DOCUMENTED", [p for p in spans if p not in est],
+                        [dict(p, stance="SUPPORTS") for p in est])  # fmt: skip
+    return LeafPlan(st, spans)
+
+
+def _signed_order(record: Mapping) -> LeafPlan:
+    """C8: the signature line settles it. The ordering-provider line shows who ordered, not a
+    signature or date: SUPPORTS/NOT_ENTAILED. A signature with no date is NOT_DOCUMENTED,
+    REFUTES/NOT_ENTAILED (rubric v1, C8)."""
+    spans, st = _of(record, "ORD"), record["status"]["ORD"]
+    by = [p for p in spans if p["item"] == "ORD-by" and p["role"] == "SUPPORTING"]
+    undated = [p for p in spans if p["template_id"] in UNDATED_SIGNATURE]
+    rest = [p for p in spans if p not in by and p not in undated]
+    loose = [dict(p, stance="SUPPORTS") for p in by] + [dict(p, stance="REFUTES")
+                                                        for p in undated]  # fmt: skip
+    if undated:
+        return LeafPlan("NOT_DOCUMENTED", [p for p in rest if p["role"] == "NEAR_MISS"], loose)
+    if st == "MET" and not any(p["role"] == "SUPPORTING" for p in rest):
+        return LeafPlan("NOT_DOCUMENTED", rest, loose)
+    return LeafPlan(st, rest, loose)
+
+
+def leaf_plan(record: Mapping, cid: str, r: Rule, templates: Mapping[str, str],
+              settled: Sequence[Mapping] = ()) -> LeafPlan:  # fmt: skip
     status = record["status"]
     flags = set(record["facts"]["red_flags"])
     if r.rule == "red_flag_screen":
@@ -270,7 +362,11 @@ def leaf_plan(record: Mapping, cid: str, r: Rule, templates: Mapping[str, str]) 
     if r.rule == "conservative_trial":
         return _conservative_trial(record)
     if r.rule == "presumed_purpose":
-        return _presumed_purpose(record, r)
+        return _presumed_purpose(record, r, settled)
+    if r.rule == "clinical_question":
+        return _clinical_question(record)
+    if r.rule == "signed_order":
+        return _signed_order(record)
     if r.rule is None:
         return LeafPlan(status[r.concept], _of(record, r.concept))
     if r.rule == "none":
@@ -336,7 +432,20 @@ def _span(p: Mapping) -> SourceSpan:
 
 def plans(record: Mapping, leaf_map: Mapping[str, Rule],
           templates: Mapping[str, str] = {}) -> dict[str, LeafPlan]:  # noqa: B006  # fmt: skip
-    return {cid: leaf_plan(record, cid, leaf_map[cid], templates) for cid in sorted(leaf_map)}
+    """Red-flag leaves first: C15's presumption cites the spans that settle them (rubric v1)."""
+    flag_leaves = [cid for cid in sorted(leaf_map) if leaf_map[cid].rule in RED_FLAG_RULES]
+    out = {cid: leaf_plan(record, cid, leaf_map[cid], templates) for cid in flag_leaves}
+    settled = [p for cid in flag_leaves if out[cid].status == "MET" and not out[cid].doubtful
+               for p in out[cid].planted if p["role"] == "SUPPORTING"]  # fmt: skip
+    seen, uniq = set(), []
+    for p in settled:
+        if (k := (p["document_id"], p["start_char"], p["end_char"])) not in seen:
+            seen.add(k)
+            uniq.append(p)
+    for cid in sorted(leaf_map):
+        if cid not in out:
+            out[cid] = leaf_plan(record, cid, leaf_map[cid], templates, uniq)
+    return dict(sorted(out.items()))
 
 
 def manifest(record: Mapping, leaf_map: Mapping[str, Rule],

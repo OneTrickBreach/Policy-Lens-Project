@@ -189,6 +189,13 @@ def deal(slot: str, wordings: tuple[str, ...]) -> dict[str, tuple[str, ...]]:
 
 
 BANKS = {slot: deal(slot, w) for slot, w in WORDINGS.items()}
+# Clinical questions that only characterize a diagnosis already established: C10 reads them
+# NOT_DOCUMENTED (D-040; labels/silver.py). The deal puts both in bank A only.
+ESTABLISHED_QUESTIONS = tuple(
+    w
+    for w in WORDINGS["question:degenerative"]
+    if w.startswith(("characterize", "assess the extent"))
+)
 
 # The layout: a fielded form (one line per field) or one prose paragraph, with the fields in one
 # of LINE_ORDERS. The header comes first and the signature last, as on a real order.

@@ -192,6 +192,13 @@ The sheets are exported once tree v1 is frozen, because labels name tree v1's le
   - **2b**, after the row freeze: the dev-test singles, and the 20 unused dev-test gold cases labeled in full, 15 by all three for a κ the call didn't see.
 - **Dev-test labeled before the freeze (D-042).** Round 1's 20 dev-test singles broke the cards' "By people" rule. It is disclosed in the datasheet. Each row's frozen files are leak-checked against those charts (`docs/specs/dev-test-exposure.md`; clean on Nov 2), and Week 9 reports exposed and unexposed cases apart.
 
+## Silver update after Track A's part 2 (Nov 3)
+
+- **One update** (`docs/specs/silver-labels.md`, "Nov 3 update"): Track A's part-2 items 1 to 7, the audit's C8 finding (the ordering-provider line), and D-040's C2 and C10.
+- **Silver dev:** 62 status changes and 282 evidence-only changes. The outcome mix goes from 61/70/69 to 46/70/84; all 15 changed outcomes are approvals that become records requests, from C2.
+- **Holdout silver** is regenerated and re-hashed by a person (D-031): items 1, 4, 5 and 7 and the C8 fix apply to it.
+- **The re-audit** covers every label the update changed on the 80 audit cases, plus every C2, C10 and C15 label: 332 labels on all 80 cases.
+
 ## Order of the remaining Phase 2 steps
 
 1. **Done:**

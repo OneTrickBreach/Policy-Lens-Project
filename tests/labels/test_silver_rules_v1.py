@@ -28,7 +28,8 @@ def _tree():
                    claim=None, children=[_leaf(c) for c in GROUPS])  # fmt: skip
     root = Criterion(id="T.root", text=SRC.quote, policy_source=SRC, operator="AND", type=None,
                      claim=None, children=[rf, _leaf("T.cons", CriterionType.TEMPORAL),
-                                           _leaf("T.aggressive"),
+                                           _leaf("T.aggressive"), _leaf("T.order"),
+                                           _leaf("T.question"),
                                            _leaf("T.repeat", CriterionType.JUDGMENT)])  # fmt: skip
     return CriteriaTree.model_validate(
         fx.TREE.model_copy(update={"root": root, "signoffs": []}).model_dump()
@@ -43,8 +44,10 @@ MAP = {
         "T.cons": {"concept": "CONS", "rule": "conservative_trial"},
         "T.aggressive": {"concept": "TX", "rule": "presumed_purpose"},
         "T.repeat": {"concept": "IMG", "rule": "none"},
+        "T.order": {"concept": "ORD", "rule": "signed_order"},
+        "T.question": {"concept": "PURPOSE", "rule": "clinical_question"},
     },
-    "templates": {"NM-RF-02": "T.trauma", "NM-RF-03": "T.neuro"},
+    "templates": {"NM-RF-02": "T.trauma", "NM-RF-03": "T.neuro", "NM-RF-05": "T.neuro"},
 }  # fmt: skip
 MAP["leaves"]["T.neuro"]["doubtful"] = ["neuro_deficit"]
 
@@ -57,7 +60,8 @@ def _labels(case, rec):
 
 
 def _rec(case, planted, status, flags=(), care="w6_12"):
-    r = _record(case, planted, {"CONS": "NOT_DOCUMENTED", **status}, flags)
+    r = _record(case, planted, {"CONS": "NOT_DOCUMENTED", "ORD": "NOT_DOCUMENTED",
+                                "PURPOSE": "NOT_DOCUMENTED", **status}, flags)  # fmt: skip
     r["facts"]["care_bucket"] = care
     return r
 
@@ -140,15 +144,28 @@ def test_a_cauda_equina_sign_is_never_doubtful():
     assert labels["T.neuro"].status == "MET"
 
 
-def test_a_bone_risk_alone_doesnt_settle_c4_but_the_fall_does():
+def test_minor_trauma_settles_c4_only_with_the_bone_risk_in_the_same_quote():
+    # Teja's part 2, item 2 (rubric v1 rule 1, Q7, Q17): a fall and a separate bone-risk line
+    # don't add up, so C4 is NEEDS_JUDGMENT and both quotes NOT_ENTAILED; a fall in an
+    # osteoporotic patient, in one quote, settles it; major trauma settles it alone
     fall, risk = "Fell on the ice last week.", "Condition: Osteoporosis (SNOMED 64859006)."
     case = _case(f"Seen for back pain. {fall}", record_lines=[risk])
     rec = _rec(case, [_p(case, fall, "RF", "SUPPORTING"), _p(case, risk, "RF", "SUPPORTING")],
                {"RF": "MET"}, flags=["trauma_osteoporosis"])  # fmt: skip
     _, labels = _labels(case, rec)
-    assert labels["T.trauma"].status == "MET"
-    assert _ev(labels["T.trauma"]) == sorted([(fall, "SUPPORTS", "ENTAILED"),
+    assert labels["T.trauma"].status == "NEEDS_JUDGMENT"
+    assert _ev(labels["T.trauma"]) == sorted([(fall, "SUPPORTS", "NOT_ENTAILED"),
                                               (risk, "SUPPORTS", "NOT_ENTAILED")])  # fmt: skip
+    for one in (
+        "Fell on the ice last week despite known osteoporosis.",
+        "Back pain since a motor vehicle collision on Monday.",
+    ):
+        case = _case(f"Seen for back pain. {one}")
+        rec = _rec(case, [_p(case, one, "RF", "SUPPORTING")], {"RF": "MET"},
+                   flags=["trauma_osteoporosis"])  # fmt: skip
+        _, labels = _labels(case, rec)
+        assert labels["T.trauma"].status == "MET"
+        assert _ev(labels["T.trauma"]) == [(one, "SUPPORTS", "ENTAILED")]
 
 
 def test_a_doubtful_flag_doesnt_settle_c15_unless_treatment_does():
@@ -224,9 +241,10 @@ def test_a_treatment_plan_is_met_and_the_clinical_question_isnt_cited():
     q = "Clinical question: Guide surgical planning."
     case = _case(f"Seen for back pain. {quote}", order=q)
     rec = _rec(case, [_p(case, quote, "TX", "SUPPORTING"), _p(case, q, "PURPOSE", "SUPPORTING")],
-               {"TX": "MET"})  # fmt: skip
+               {"TX": "MET", "PURPOSE": "MET"})  # fmt: skip
     _, labels = _labels(case, rec)
     assert _ev(labels["T.aggressive"]) == [(quote, "SUPPORTS", "ENTAILED")]
+    assert labels["T.question"].status == "MET"  # a treatment decision waits on the MRI (C10)
 
 
 def test_a_red_flag_is_another_purpose_citing_the_flag():
@@ -341,7 +359,9 @@ FLAG_QUOTE = {
 def test_silver_reads_bank_a_and_bank_b_orders_alike():
     # The train audit sees bank A only, so silver must not depend on which bank wrote the
     # order: the same case in a tuning and a scored partition gives the same leaf plans
-    # (statuses, roles, items), and together the orders use every unformatted wording.
+    # (statuses, roles, items), and together the orders use every unformatted wording. The
+    # one exception is D-040's C10: only bank A deals a question characterizing an
+    # established diagnosis, so there validation's C10 is NOT_DOCUMENTED (datasheet).
     from dataclasses import replace
     from datetime import date
 
@@ -362,18 +382,20 @@ def test_silver_reads_bank_a_and_bank_b_orders_alike():
               for t in ("surgery", "injection", "none") for r in (True, False)
               for p in (None, date(2024, 10, 19))]  # fmt: skip
     seen = {"A": "", "B": ""}
+    established = 0
     for i in range(60):
         cid = f"lbp-{i:010x}"
         for f in facts:
             for variant in ("signed", "NM-ORD-01", "NM-ORD-02"):
                 rf = "MET" if f.red_flags else "NOT_MET"
                 tx = "MET" if f.treatment != "none" else "NOT_MET"
-                plans = {}
+                plans, texts = {}, {}
                 for partition in ("validation", "dev-test"):
                     o = order.build(cid, partition, f, tx_status=tx, variant=variant,
                                     notes_text="", record_docs=order_record(
                                         f.prior_mri is not None, cid), rf_status=rf)  # fmt: skip
                     seen[order.bank(partition)] += o.doc.text
+                    texts[partition] = o.doc.text.lower()
                     flag = [
                         {
                             "concept": "RF",
@@ -401,9 +423,116 @@ def test_silver_reads_bank_a_and_bank_b_orders_alike():
                         )
                         for cid_, lp in silver.plans(rec, leaf_map, templates).items()
                     }
+                if any(w[:-1].lower() in texts["validation"]
+                       for w in order.ESTABLISHED_QUESTIONS):  # fmt: skip
+                    assert plans["validation"]["C10.treatment_change"][0] == "NOT_DOCUMENTED"
+                    established += 1
+                    assert plans["dev-test"]["C10.treatment_change"][0] == "MET"
+                    for p_ in plans.values():
+                        p_.pop("C10.treatment_change")
                 assert plans["validation"] == plans["dev-test"], (cid, f.red_flags, variant)
+    assert established  # the exception is real, and nothing else differs
     for slot, words in order.WORDINGS.items():
         for w in words:
             if "{" not in w:
                 bank = "A" if w in order.BANKS[slot]["A"] else "B"
                 assert w in seen[bank], (slot, w)
+
+
+# --- Track A's part-2 review of silver (PR #8) and D-040 --------------------------------------
+
+
+def test_an_r_near_miss_template_refutes_its_leaf_and_an_n_template_doesnt():
+    # item 1: NM-RF-05 (gold R) is a screen of C6; NM-RF-03 (gold N) stays a near-miss
+    quote = "Strength was checked and is not reduced in either leg."
+    case = _case(f"Seen for back pain. {quote}")
+    for t, status, ev in (("NM-RF-05", "NOT_MET", "REFUTES/ENTAILED"),
+                          ("NM-RF-03", "NOT_DOCUMENTED", "SUPPORTS/NOT_ENTAILED")):  # fmt: skip
+        role = "REFUTING" if t == "NM-RF-05" else "NEAR_MISS"
+        rec = _rec(case, [_p(case, quote, "RF", role, "NEAR_MISS", t)], {"RF": "NOT_MET"})
+        _, labels = _labels(case, rec)
+        assert labels["T.neuro"].status == status, t
+        assert [f"{x}/{y}" for _, x, y in _ev(labels["T.neuro"])] == [ev], t
+
+
+def test_c10_is_not_documented_on_a_question_characterizing_an_established_diagnosis():
+    # item 3, D-040; a red-flag finding's cause and a suspected diagnosis stay MET (D-044)
+    for q, status in (("Clinical question: Characterize degenerative disc disease of the lumbar "
+                       "spine.", "NOT_DOCUMENTED"),
+                      ("Clinical question: Assess the extent of degenerative disc disease.",
+                       "NOT_DOCUMENTED"),
+                      ("Clinical question: Evaluate the cause of lower limb weakness.", "MET"),
+                      ("Clinical question: Assess for disc herniation.", "MET")):  # fmt: skip
+        case = _case("Seen for back pain.", order=q)
+        rec = _rec(case, [_p(case, q, "PURPOSE", "SUPPORTING")], {"PURPOSE": "MET"})
+        _, labels = _labels(case, rec)
+        support = "ENTAILED" if status == "MET" else "NOT_ENTAILED"
+        assert labels["T.question"].status == status, q
+        assert _ev(labels["T.question"]) == [(q, "SUPPORTS", support)], q
+
+
+def test_c8_settles_on_the_signature_and_an_undated_one_is_not_documented():
+    # the audit's C8 finding: the ordering-provider line is SUPPORTS/NOT_ENTAILED; item 4: a
+    # signature with no date (NM-ORD-02) is NOT_DOCUMENTED; a pending one stays NOT_MET
+    by, signed = "Ordering physician: primary care.", "Signed and dated 2026-10-01."
+    for sig, role, t, status, sig_ev in (
+            (signed, "SUPPORTING", None, "MET", ("SUPPORTS", "ENTAILED")),
+            ("Signed (date missing).", "REFUTING", "NM-ORD-02", "NOT_DOCUMENTED",
+             ("REFUTES", "NOT_ENTAILED")),
+            ("Order entered 2026-10-01; signature pending.", "REFUTING", "NM-ORD-01", "NOT_MET",
+             ("REFUTES", "ENTAILED"))):  # fmt: skip
+        case = _case("Seen for back pain.", order=f"{by}\n{sig}")
+        p_by = dict(_p(case, by, "ORD", "SUPPORTING"), item="ORD-by")
+        p_sig = dict(_p(case, sig, "ORD", role, "NEAR_MISS" if t else "NONE", t), item="ORD-sig")
+        rec = _rec(case, [p_by, p_sig], {"ORD": "MET" if role == "SUPPORTING" else "NOT_MET"})
+        _, labels = _labels(case, rec)
+        assert labels["T.order"].status == status, t
+        assert _ev(labels["T.order"]) == sorted([(by, "SUPPORTS", "NOT_ENTAILED"),
+                                                 (sig, *sig_ev)]), t  # fmt: skip
+
+
+def test_c2_needs_care_and_persisting_symptoms_in_one_quote():
+    # item 5, D-040: the rendered care-plan line alone is SUPPORTS/NOT_ENTAILED
+    plan = "PT for low back pain: 19 sessions, Nov 4, 2025 to Jan 6, 2026, 9 weeks"
+    note = "The patient has completed 9 weeks of physical therapy without clinical improvement."
+    case = _case("Seen for back pain.", record_lines=[plan])
+    rec = _rec(case, [_p(case, plan, "CONS", "SUPPORTING")], {"CONS": "MET"})
+    _, labels = _labels(case, rec)
+    assert labels["T.cons"].status == "NOT_DOCUMENTED"
+    assert _ev(labels["T.cons"]) == [(plan, "SUPPORTS", "NOT_ENTAILED")]
+    case = _case(f"Seen for back pain. {note}", record_lines=[plan])
+    rec = _rec(case, [_p(case, plan, "CONS", "SUPPORTING"), _p(case, note, "CONS", "SUPPORTING")],
+               {"CONS": "MET"})  # fmt: skip
+    _, labels = _labels(case, rec)
+    assert labels["T.cons"].status == "MET"
+    assert _ev(labels["T.cons"]) == sorted([(plan, "SUPPORTS", "NOT_ENTAILED"),
+                                            (note, "SUPPORTS", "ENTAILED")])  # fmt: skip
+
+
+def test_c15_cites_only_the_spans_that_settle_the_flags_leaf():
+    # item 6: a fall without the bone risk doesn't settle C4, so C15 doesn't cite it, and with
+    # treatment unsettled C15 is doubtful too (item 2); a settled flag is cited alone
+    fall, risk = "Fell on the ice last week.", "Condition: Osteoporosis (SNOMED 64859006)."
+    case = _case(f"Seen for back pain. {fall}", record_lines=[risk])
+    rec = _rec(case, [_p(case, fall, "RF", "SUPPORTING"), _p(case, risk, "RF", "SUPPORTING")],
+               {"RF": "MET"}, flags=["trauma_osteoporosis"])  # fmt: skip
+    _, labels = _labels(case, rec)
+    assert labels["T.aggressive"].status == "NEEDS_JUDGMENT"
+    flag, report = "Reports unintentional weight loss of 12 pounds.", "He feels tired."
+    case = _case(f"Seen for back pain. {flag} {report}")
+    rec = _rec(case, [_p(case, flag, "RF", "SUPPORTING"), _p(case, report, "RF", "SUPPORTING")],
+               {"RF": "MET"}, flags=["cancer"])  # fmt: skip
+    _, labels = _labels(case, rec)
+    assert labels["T.aggressive"].status == "MET"
+    assert _ev(labels["T.aggressive"]) == [(flag, "SUPPORTS", "ENTAILED")]
+
+
+def test_a_normal_exam_is_a_screen_of_c6():
+    # item 7 (Q18): it refutes C6 even with no red-flag sentence beside it
+    exam = "Normal strength, sensation and reflexes in both legs."
+    case = _case(f"Seen for back pain. {exam}")
+    rec = _rec(case, [_p(case, exam, "EXAM", "SUPPORTING")], {"EXAM": "MET"})
+    _, labels = _labels(case, rec)
+    assert labels["T.neuro"].status == "NOT_MET"
+    assert _ev(labels["T.neuro"]) == [(exam, "REFUTES", "ENTAILED")]
+    assert labels["T.trauma"].status == "NOT_DOCUMENTED"  # it names no trauma item

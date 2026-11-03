@@ -15,6 +15,12 @@ threshold: rule 5 and the operating point are C10.2's.
 v2 (D-043): every reading also cites, by code, each line holding the episode's onset under
 four weeks before the request as refuting a temporal leaf, for the onset check to verify.
 v1 put those lines among the extractor's passages instead, and it still never cited them.
+
+v3 (D-047): stage 2 is advisory. C9.3 found it disagrees with gold support labels on far
+more than 10% of spans (43% on round-1 gold validation, 56% on silver), so by C9.3's rule
+its acceptance can no longer approve a case: a case that would auto-approve goes to a nurse
+instead, with every verdict shown. Its rejections still send cases to a nurse, and nothing
+else changes. `stage2="gate"` restores approval once a verifier passes C9.3 (C10.3).
 """
 
 from collections.abc import Sequence
@@ -52,7 +58,9 @@ from policylens.verify.span import verify_candidate
 from policylens.verify.support import STAGE2_VERSION, verify_support
 from policylens.verify.temporal import record_start, too_recent
 
-PIPELINE_VERSION = "pipeline-v2"
+PIPELINE_VERSION = "pipeline-v3"
+STAGE2_MODES = ("gate", "advisory")
+STAGE2_MODE = "advisory"  # D-047: C9.3's measurement, Nov 3
 
 
 def onset_citations(case: PARequest, tree: CriteriaTree) -> list[EvidenceCandidate]:
@@ -160,9 +168,13 @@ class Pipeline:
         samples: int = 3,
         mode: str = "hybrid_reordered",  # D-039
         client=None,
+        stage2: str = STAGE2_MODE,
     ):
+        if stage2 not in STAGE2_MODES:
+            raise ValueError(f"stage2 must be one of {STAGE2_MODES}, not {stage2!r}")
         self.retriever, self.nli, self.role = retriever, nli, role
         self.samples, self.mode, self.client = samples, mode, client
+        self.stage2 = stage2
 
     def decide_case(
         self,
@@ -210,6 +222,8 @@ class Pipeline:
                 rejected=[r for r in rejected if r.candidate.criterion_id == leaf.id],
             ))  # fmt: skip
         outcome, missing = decide.outcome(tree, results, red_flags=flags)
+        if self.stage2 == "advisory" and outcome == "AUTO_APPROVE":
+            outcome = "ESCALATE"  # D-047: stage 2's acceptance can't approve; a nurse does
 
         # Structural confidence (D-005), on the leaves of the path the decision rests on:
         # the satisfying path when there is one, otherwise the whole tree.
@@ -260,6 +274,7 @@ class Pipeline:
                     "extraction_sampling": f"{self.samples} samples: 0 at the model default, "
                     f"then temperature {SAMPLE_TEMPERATURE} with seeds 1-{self.samples - 1}",
                     "stage2": STAGE2_VERSION,
+                    "stage2_mode": self.stage2,
                     "pipeline": PIPELINE_VERSION,
                 },
                 created_at=created_at or datetime.now(UTC),

@@ -208,7 +208,7 @@ def test_a_cached_paid_response_replays_offline_without_allow_paid(make, tmp_pat
     assert offline.generate(MSGS, role="generator", prompt_version="v1", max_tokens=16).cached
 
 
-def test_running_out_of_tokens_is_not_retried_or_cached(make):
+def test_running_out_of_tokens_is_not_retried_and_replays_from_the_cache(make, tmp_path):
     out_of_tokens = completion(text=None)
     out_of_tokens["choices"][0]["finish_reason"] = "length"
     client, server, _ = make((200, out_of_tokens))
@@ -219,11 +219,17 @@ def test_running_out_of_tokens_is_not_retried_or_cached(make):
     cut_off = completion(text='{"evidence": [')
     cut_off["choices"][0]["finish_reason"] = "length"
     client, server, _ = make((200, cut_off))
-    for _ in range(2):
+    for cached in (False, True):
         with pytest.raises(TruncatedError) as err:
-            client.generate(MSGS, role=FREE, prompt_version="v1")
-        assert err.value.partial == '{"evidence": ['
-    assert len(server.requests) == 2  # never served from the cache
+            client.generate(MSGS, role=FREE, prompt_version="v2")
+        assert err.value.partial == '{"evidence": [' and err.value.cached is cached
+    assert len(server.requests) == 1  # D-046: the replay takes the same path, from the cache
+
+    # Offline too, so a replay that met a truncation needs no network.
+    offline = OpenRouterClient(cache=client.cache, offline=True)
+    with pytest.raises(TruncatedError) as err:
+        offline.generate(MSGS, role=FREE, prompt_version="v2")
+    assert err.value.cached and "token limit" in str(err.value)
 
 
 def test_a_content_filter_stop_fails_at_once(make):

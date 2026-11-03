@@ -1,0 +1,96 @@
+{
+ "created_at": "2026-11-03T05:28:10.405263+00:00",
+ "request": {
+  "criteria_hash": "c1bdb2801804616143473b4fe88c792ac7bb73311ff3a8e27f64446d6e1faf62",
+  "document_hashes": [
+   "00337fc43f406b386809d0a3911267d414a6e0ee0dc6ebf26a34a638880e816e",
+   "052158d50be7b0d07512942792c2bb8b9e951e634366f13702295b7a4d5aa0d9",
+   "09914440dec56216971b4005853325f3e51ae697689a718cdefd61f8daa450b2",
+   "0fdc5eb0c2599fbdb050019a0eb8d1db8a305b22029adb10733e20fde3afb32e",
+   "1be2dc9c664248a05208ec68a7fdc4bb011d672c6176483794fbacacbf62e853",
+   "1de778b1ef06a26c2192672bd4cc4e7c06bb62c459837f510088037ce7cd6654",
+   "22347e85f47885ffc158f63d30e75d914b50609399b160eb3c03cb2e648eb24d",
+   "24e591934f6755f124ff7095dba7ff84e28e76b3e6876707b178005f6a49b579",
+   "2c6724f42e40ec0c3ffa7fcbe33ba5a5bcf86062441e6176ac754dd1f053a325",
+   "397277dce1994caa3371f019d7c843c2398bfc7549ca10e288e94e3e7773a5e4",
+   "3ca2febeecd2ddebfd147ecab8e99d5c62471a40bd144e7cd76f5364ac4c3e3e",
+   "3f8af73f6f88b0def22076daad861dfa1682c7deffe5520269d139dbb2760298",
+   "469bd2ad42ef9322f78092fb2a9516a6bebfd255d63861a788a4b4948482ee17",
+   "507043c220eea507f28e1beba0363092e83cf84c16d25cb40ab3c630d4488669",
+   "546459e19b4f713d3948ecf0376aacfbbf1b314740b12d4ea491a9ef1b51a9e4",
+   "5fbfa614e4fe87c156cf8056022612ed5c8aa9b76e84f87caf16e697a086fa04",
+   "649bd84374bb609520d03f7a632a54fa29c334cd852eec0148cd1099982735b3",
+   "8c1b2dbf5b1b5057f6e60e6ea169ce229fabb28de48412260fc70c3222455123",
+   "9243d1cf7abffaa2ef6750368ae01d4b8c3368d494e7c7d286182e6b163a128c",
+   "984199790c1b1c9f0f97ca627dcb6e0f620357dbd35a6f0ff228e1b0c078b9b4",
+   "98690ff18f3ac4b74ea20b37eb6a68328f1c1c7f92aa4c8dd3f6a4f915831b95",
+   "9c2f2d8c30cfb211811d4662a7b2c435cb96bd35f4c566429eb13b24ab0a76ec",
+   "9d74650fb5c92f3e404eb5eb2d61321d3e69d6999ac313a7589313370b2e2d9b",
+   "9f9eb77ebd98a00b0f84b014555795a4d839727a02848755df75fb0c061ed5ac",
+   "a62478d950b1e8b176e5ebe7009f7e16b491a2c1c216b82d076acf68bc246c06",
+   "a86e847bdeeb5877f41557d566380eb51b011ff0ffcaff9ce42a6e8a404d3f87",
+   "aba1a2a949d9135ce8014aa11c701d0f1320adea559afb208142a198f866c65a",
+   "b0bd3ffa25c6d15aa4389ef742e27e67ea3b01954b0828554c3ccfa79f4b8df0",
+   "b94c05997fa3a2a3b34525adb65a86eb861ea3876fa78548694f4b0f54d71aa1",
+   "beb8092df4d9aaa1ec83b06c4cad321d1cfa847f95007f5d4a4c02ee04ecba4f",
+   "c4ff9fa4f83c2d05cc5f3114585b9e46612ced66c8d4e1882be590dc752b5b73",
+   "c9f86cade3534740ed47e52021ea4b61aade8fd73417557ef39205e6a8f78e3c",
+   "d1b52e03d604ea7f31cf583ed70e0ddde943f886e0c40717f6e9cd53d9bd5433",
+   "d6a591d801b046c472644b1415cc53540bd7ecce93cfe348f397f04a3d8a7a93",
+   "dc1c48bd8aa31293a075e05b96c4b224f4587412a479aed2543a203cd9e5271e",
+   "de7a84df067a7e489bafb19dbedd186ab205ff3689aec2bc2dad71ecbed606e9",
+   "ed73d37feef3580bc114d7f592af9e0e9c6daa9a41fc2e41e35a851561b7600a",
+   "f7eda7e561da34267181230e0a06deeec565c32a70d6b156b316bc115203b789",
+   "f8aeef7987d1c1b4fac9700bf76cb38de0099e2a73bd0770a8ff987f88f92578"
+  ],
+  "messages": [
+   {
+    "content": "You help a utilization-review nurse check a prior-authorization request against coverage criteria. You read passages from one patient's chart and point to the exact text that shows whether each criterion holds.\n\nRules:\n1. Quote exactly. Copy each quote character for character from a single passage: the same words, spelling, punctuation and capitals. Never paraphrase, never shorten with \"...\", never join text from two places.\n2. Quote the shortest complete sentence or phrase that shows the point.\n3. \"stance\" is \"SUPPORTS\" if the quote shows the criterion's claim is true for this patient, and \"REFUTES\" if it shows the claim is false.\n4. Silence is not refutation. If the passages say nothing about a criterion, give nothing for it. Never cite text just because it mentions the topic.\n5. Use only the passages given.\n6. Each item cites one passage. To cite the same point in two places, give two items.\n7. Read every date and duration as of the request date.\n\nAnswer with JSON only, in exactly this shape:\n{\"evidence\": [{\"criterion_id\": \"<id>\", \"passage\": \"<one passage ID, such as P3>\", \"quote\": \"<exact text>\", \"stance\": \"SUPPORTS\"}]}",
+    "role": "system"
+   },
+   {
+    "content": "Request date: 2026-05-03\n\nCriteria:\n- C2.conservative_mgmt: The patient's symptoms persisted through at least four weeks of conservative management, such as physical therapy, medication or home exercise. (policy text: \"the patient has not responded to a reasonable trial of conservative management lasting at least four weeks\")\n  Passages to check first: P1, P2, P3, P4, P5\n- C15.aggressive_treatment: Either the MRI is not being used to evaluate uncomplicated degenerative disc disease or a herniated disc, or a surgical intervention or other aggressive treatment, such as an intervertebral joint injection, is under consideration. (policy text: \"A lumbar MRI used to evaluate uncomplicated degenerative disc disease or herniated nucleus pulposus is not considered medically necessary when a surgical intervention or other aggressive treatment (e.g. intervertebral joint injection) is not under consideration.\")\n  Passages to check first: P6, P5, P7, P8, P3\n- C4.rf_trauma: The patient has had major trauma, or minor trauma while potentially osteoporotic. (policy text: \"Major trauma\nMinor trauma in a potentially osteoporotic patient\")\n  Passages to check first: P5, P9, P6, P3, P4\n- C5.rf_cancer_infection: The patient has at least one of these: a history of cancer, a suspected tumor, fever, chills, unexplained weight loss, a recent bacterial infection, IV drug abuse, immune suppression, or pain that worsens when supine or at night. (policy text: \"History of cancer\nFever\nChills\nUnexplained weight loss\nRecent bacterial infection\nIV drug abuse\nImmune suppression\nPain that worsens when supine or at night\")\n  Passages to check first: P4, P3, P6, P5, P10\n- C6.rf_neurologic: The patient has at least one of these: saddle anesthesia, recent onset of bladder dysfunction, a clinically significant or progressive neurologic deficit in the lower extremity, unexpected laxity of the anal sphincter, perianal or perineal sensory loss, clinically significant motor weakness, or other nerve root compromise. (policy text: \"Saddle anesthesia\nRecent onset of bladder dysfunction\nClinically significant or progressive neurologic deficit in the lower extremity\nUnexpected laxity of the anal sphincter\nPerianal or perineal sensory loss,\nClinically significant motor weakness, or\nOther nerve root compromise\")\n  Passages to check first: P11, P6, P5, P4, P3\n- C8.signed_order: The MRI order is signed and dated by the physician who ordered it. (policy text: \"An attending/treating physician’s order is required for each test. The order must be properly signed and dated.\")\n  Passages to check first: P6, P7, P5, P3, P12\n- C9.findings_documented: A clinician has documented an examination finding or a neurologic deficit for the patient's back condition. (policy text: \"The clinical findings and relevant prior treatment that support the need for the MRI must be documented in the MRI report or clinical record\")\n  Passages to check first: P6, P7, P5, P4, P3\n- C10.treatment_change: The referring physician's record documents a diagnosis or treatment change under consideration that depends on the MRI findings. (policy text: \"The medical record of the referring physician must support a contemplated diagnosis or treatment change derived from the MRI findings.\")\n  Passages to check first: P7, P6, P5, P3, P4\n- C12.first_lumbar_mri: The patient has not had a previous lumbar MRI. (policy text: \"Normally only one lumbar MRI is sufficient to diagnose the patient's condition.\")\n  Passages to check first: P6, P5, P3, P4, P8\n- C13.repeat_mri_needed: The documentation shows that comparing a new lumbar MRI with the previous one is needed to make a more definitive treatment decision. (policy text: \"a second lumbar MRI, for the same patient, may be allowed providing the documentation indicates that comparative test results were needed to make a more definitive treatment decision\")\n  Passages to check first: P5, P6, P3, P7, P8\n\nPassages:\n[P1]\nPatient: 76-year-old male.\n\n[P2]\nPT for low back pain: 24 sessions, Jan 20 to Apr 10, 2026, 11 weeks\nCare plan: Physiotherapy care plan (SNOMED 773513001).\nStarted: 2026-01-20.\nEnded: 2026-04-10.\nActivities: Physical therapy procedure; Home exercise program.\nReason: Low back pain.\n\n[P3]\nChief Complaint: Low back pain.\n\nHistory of Present Illness: The patient is a 76-year-old male presenting with acute low back pain that began today. He reports a pain severity of 7/10. He is retired and reports normal sleep patterns. \n\nPast Medical History: Low back pain (2023).\n\nMedications: Acetaminophen 325 MG.\n\nExam: Vitals are within normal limits. The patient is in no acute distress. \n\nAssessment and Plan: Low back pain. Plan for physical therapy and medication management.\n\n[P4]\nHistory of Present Illness: The patient returns for evaluation of chronic low back pain. He reports that his pain remains at a 7/10. He continues to be active with daily walking and household chores. He mentions a transient episode of paresthesia in his hand after sleeping on his arm, which resolved shortly after waking. \n\nPast Medical History: Low back pain (2023).\n\nMedications: Acetaminophen 325 MG, Meloxicam 7.5 MG.\n\nReview of Systems: Patient reports intermittent stiffness. He denies fever, saddle anesthesia, or changes in bowel and bladder function. \n\nExam: Vitals are stable.\n\n[P5]\nExam: Vitals are stable. Lower extremity motor strength, sensory perception, and deep tendon reflexes are intact bilaterally. \n\nAssessment and Plan: Low back pain. The patient has been using meloxicam since early this year. We will proceed with a surgical consultation, pending the results of a lumbar MRI.\n\n[P6]\nMRI order\nModality: MRI. Body part: lumbar spine. Contrast: none.\nPresenting problem: low back pain.\nRequested by the patient's primary care physician.\nQuestion for radiology: Plan surgery: findings will guide the spine surgery referral.\nWarning signs of serious spinal pathology: none.\nPrior lumbar MRI: none.\nOrdering physician signature: 2026-05-03.\n\n[P7]\nProcedure: Referral for magnetic resonance imaging (SNOMED 183832000).\nDate: 2026-05-03.\nReason: Low back pain.\n\n[P8]\nProcedure: Referral to spinal surgeon (SNOMED 763251001).\nDate: 2026-04-29.\nReason: Low back pain.\n\n[P9]\nProcedure: Physical therapy procedure (SNOMED 91251008).\nDate: 2026-03-17.\nReason: Low back pain.\n\n[P10]\nProcedure: Physical therapy procedure (SNOMED 91251008).\nDate: 2026-01-20.\nReason: Low back pain.\n\n[P11]\nCondition: Low back pain (SNOMED 279039007).\nOnset: 2026-01-10.\nStatus: active.\n\n[P12]\nMedication: acetaminophen 325 MG Oral Tablet (RxNorm 313782).\nPrescribed: 2023-05-21.\nDosage: as needed.\n",
+    "role": "user"
+   }
+  ],
+  "model": "nvidia/nemotron-3.5-lightning:free",
+  "params": {
+   "max_tokens": 8192,
+   "reasoning": {
+    "max_tokens": 3000
+   }
+  },
+  "prompt_version": "extract-v3",
+  "sample_index": 0
+ },
+ "response": {
+  "finish_reason": "stop",
+  "model": "nvidia/nemotron-3.5-lightning:free",
+  "model_served": "nvidia/nemotron-3.5-lightning:free",
+  "provider": "Nvidia",
+  "text": "{\"evidence\": [{\"criterion_id\": \"C2\", \"passage\": \"P2\", \"quote\": \"PT for low back pain: 24 sessions, Jan 20 to Apr 10, 2026, 11 weeks\", \"stance\": \"SUPPORTS\"}, {\"criterion_id\": \"C15\", \"passage\": \"P6\", \"quote\": \"Question for radiology: Plan surgery: findings will guide the spine surgery referral.\", \"stance\": \"SUPPORTS\"}, {\"criterion_id\": \"C4\", \"passage\": \"P4\", \"quote\": \"He denies fever, saddle anesthesia, or changes in bowel and bladder function.\", \"stance\": \"REFUTES\"}, {\"criterion_id\": \"C5\", \"passage\": \"P4\", \"quote\": \"He denies fever, saddle anesthesia, or changes in bowel and bladder function.\", \"stance\": \"REFUTES\"}, {\"criterion_id\": \"C6\", \"passage\": \"P4\", \"quote\": \"He denies fever, saddle anesthesia, or changes in bowel and bladder function.\", \"stance\": \"REFUTES\"}, {\"criterion_id\": \"C8\", \"passage\": \"P6\", \"quote\": \"Ordering physician signature: 2026-05-03.\", \"stance\": \"SUPPORTS\"}, {\"criterion_id\": \"C9\", \"passage\": \"P5\", \"quote\": \"Lower extremity motor strength, sensory perception, and deep tendon reflexes are intact bilaterally.\", \"stance\": \"SUPPORTS\"}, {\"criterion_id\": \"C10\", \"passage\": \"P5\", \"quote\": \"We will proceed with a surgical consultation, pending the results of a lumbar MRI.\", \"stance\": \"SUPPORTS\"}, {\"criterion_id\": \"C12\", \"passage\": \"P6\", \"quote\": \"Prior lumbar MRI: none.\", \"stance\": \"SUPPORTS\"}, {\"criterion_id\": \"C13\", \"passage\": \"P5\", \"quote\": \"We will proceed with a surgical consultation, pending the results of a lumbar MRI.\", \"stance\": \"SUPPORTS\"}",
+  "usage": {
+   "completion_tokens": 3470,
+   "completion_tokens_details": {
+    "audio_tokens": 0,
+    "image_tokens": 0,
+    "reasoning_tokens": 2999
+   },
+   "cost": 0,
+   "cost_details": {
+    "upstream_inference_completions_cost": 0,
+    "upstream_inference_cost": 0,
+    "upstream_inference_prompt_cost": 0
+   },
+   "is_byok": false,
+   "prompt_tokens": 2062,
+   "prompt_tokens_details": {
+    "audio_tokens": 0,
+    "cache_write_tokens": 0,
+    "cached_tokens": 0,
+    "video_tokens": 0
+   },
+   "total_tokens": 5532
+  }
+ }
+}

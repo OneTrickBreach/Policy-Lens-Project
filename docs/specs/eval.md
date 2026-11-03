@@ -93,6 +93,12 @@ Each pool's block also holds these, and the run holds cost and latency. Inter-an
 - **A clear red-flag case** is one where gold marks a red-flag leaf `MET` and gold's outcome is `AUTO_APPROVE` (D-021). A red flag with, say, no signed order should still be held, so holding it isn't a false hold.
 - **Cost and latency** come from the trace. Each case's line now records `seconds` (wall clock, cache hits included) and `cost_usd` (what its paid calls were charged; free calls cost $0).
 
+## The CI gate, stage 2's check, and the holdout reads (Phase 4)
+
+- **C9.2, the CI eval gate:** 20 gold validation cases replayed from recorded model outputs, failing on span validity below 1.00 or a drop of more than 0.03 in evidence recall or support precision (`docs/specs/eval-gate.md`, D-046).
+- **C9.3, stage 2 against gold support labels:** `policylens/eval/stage2.py` and `scripts/validate_stage2.py`. Stage 2's verdict on every gold span, with disagreement, false acceptance and false rejection. Over 10% makes stage 2 advisory (D-047).
+- **C9.4, the holdout reads:** `policylens/eval/holdout.py`, the only code that opens the holdout, and `scripts/holdout_read.py`, which the evaluation steward runs by hand (`docs/specs/holdout-read.md`).
+
 ## The row freeze record (`row_freeze.py`)
 
 The experiment cards' "By people" rule says each row owner freezes their row before any more dev-test gold is labeled, and before dev-test is scored (Track B's D-042). Track C, as evaluation steward, records the freeze in **`evals/row_freeze.json`**.

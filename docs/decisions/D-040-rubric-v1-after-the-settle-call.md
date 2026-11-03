@@ -1,6 +1,6 @@
 # D-040: Rubric v1 after gold round 1's settle call: C10, C15 and C2
 
-- **Status:** Proposed (Nov 2). Track C agreed in the group that day. Track B accepts it in its review of this pull request.
+- **Status:** Accepted (Nov 2). Track B and Track C agreed in the group that day.
 - **Date:** 2026-11-02
 - **Decided by:** Track A (policy steward), with Track B and Track C
 

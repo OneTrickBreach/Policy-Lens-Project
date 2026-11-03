@@ -9,6 +9,7 @@ from datetime import date
 import pytest
 
 from policylens.data.splits import Assignment
+from policylens.eval import row_freeze
 from policylens.labels import batches as b
 from policylens.labels import sheets
 from policylens.schemas import GoldLabel, PARequest
@@ -284,7 +285,8 @@ def _part(c):
 
 def test_round2a_relabels_the_shared_and_the_validation_singles_only():
     base, r2a, _, _ = _rounds()
-    assert r2a["round"] == "2a" and r2a["rubric"] == "D-040" and r2a["leaves"] == list(ROUND2)
+    assert r2a["round"] == "2a" and r2a["rubric"] == ["D-040", "D-044"]
+    assert r2a["leaves"] == list(ROUND2)
     assert r2a["shared"] == r2a["relabel"] == base["shared"] and r2a["full"] == []
     assert r2a["single"] == {h: [x for x in base["single"][h] if _part(x) == "validation"]
                              for h in HANDLES}  # fmt: skip
@@ -336,19 +338,38 @@ def test_a_cases_leaves_are_the_rounds_unless_it_is_labeled_in_full():
         b.case_leaves({**r2a, "leaves": ["C99.nothing"]}, fx.TREE, r2a["shared"][0])
 
 
+def _freeze(path, rows=None, files=None):
+    """A row freeze record with `rows` (default: every card row) frozen."""
+    rows = row_freeze.ROWS if rows is None else rows
+    path.write_text(json.dumps({"rows": {r: {"owner": row_freeze.ROWS[r], "frozen_on": "2026-11-09",
+                                             "files": files or {}} for r in rows}}))  # fmt: skip
+    return path
+
+
 def test_2a_opens_once_d040_is_merged_and_2b_only_after_the_row_freeze(tmp_path):
     _, r2a, r2b, _ = _rounds()
     with pytest.raises(b.BatchError, match="D-040 isn't merged"):
         b.require_open(r2a, tmp_path)
     (tmp_path / "D-040-round-1-steward-calls.md").write_text("# D-040\n")
+    with pytest.raises(b.BatchError, match="D-044 isn't merged"):  # every ruling, not just one
+        b.require_open(r2a, tmp_path)
+    (tmp_path / "D-044-c10-red-flag-cause.md").write_text("# D-044\n")
     b.require_open(r2a, tmp_path)
+    b.require_open({"rubric": "D-040"}, tmp_path)  # a plan naming one decision
     b.require_open({"shared": []}, tmp_path / "nowhere")  # round 1 names no rubric
-    with pytest.raises(b.BatchError, match="row freeze"):
-        b.require_open(r2b, tmp_path)  # no freeze record wired in
-    with pytest.raises(b.BatchError, match="row freeze"):
-        b.require_open(r2b, tmp_path, tmp_path / "freeze.json")  # wired, not there yet
-    (tmp_path / "freeze.json").write_text("{}")
-    b.require_open(r2b, tmp_path, tmp_path / "freeze.json")
+    freeze = tmp_path / "freeze.json"
+    with pytest.raises(b.BatchError, match="isn't complete: not frozen: F1/classical"):
+        b.require_open(r2b, tmp_path, freeze)  # no row frozen yet
+    with pytest.raises(b.BatchError, match=r"not frozen: F3/policylens$"):
+        b.require_open(
+            r2b, tmp_path, _freeze(freeze, sorted(set(row_freeze.ROWS) - {"F3/policylens"}))
+        )
+    with pytest.raises(
+        b.BatchError, match="changed since 2026-11-09"
+    ):  # a row moved after it froze
+        b.require_open(r2b, tmp_path, _freeze(freeze, files={"PLAN.md": "0" * 64}))
+    _freeze(freeze)
+    b.require_open(r2b, tmp_path, freeze)  # all 11 rows in, nothing changed
 
 
 def _fill_round(tmp_path, plan, cases, handle, cids=None):
@@ -440,6 +461,7 @@ def test_round2_export_writes_each_cases_leaves(tmp_path, monkeypatch):
     with pytest.raises(SystemExit, match="D-040 isn't merged"):
         run("2a")
     (tmp_path / "D-040-x.md").write_text("# D-040\n")
+    (tmp_path / "D-044-x.md").write_text("# D-044\n")
     run("2a")
     out = tmp_path / "2a" / "tb"
     assert len(list(out.glob("*.csv"))) == 30 + 5
@@ -447,8 +469,7 @@ def test_round2_export_writes_each_cases_leaves(tmp_path, monkeypatch):
     assert [x["criterion_id"] for x in csv.DictReader(io.StringIO(sheet))] == list(ROUND2)
     with pytest.raises(SystemExit, match="row freeze"):
         run("2b")
-    monkeypatch.setattr(b, "ROW_FREEZE", tmp_path / "freeze.json")
-    (tmp_path / "freeze.json").write_text("{}")
+    monkeypatch.setattr(b, "ROW_FREEZE", _freeze(tmp_path / "freeze.json"))
     run("2b")
     out = tmp_path / "2b" / "tb"
     full = (out / f"{r2b['full'][0]}.csv").read_text()

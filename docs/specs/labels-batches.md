@@ -74,17 +74,17 @@ Round 1 left C2, C10 and C15 below κ 0.70 on the shared 30. The team settled th
 | Plan | `labeling_batches.v1.round2a.json` | `labeling_batches.v1.round2b.json` |
 | Shared (all three) | round 1's 30, on the three leaves (`relabel`) | 15 unused dev-test gold cases, **on every leaf** (`fresh`) |
 | Singles | each person's validation singles, on the three leaves: deva 5, teja 5, ishan 0 (D-033) | each person's dev-test singles, on the three leaves; plus the other 5 unused cases on every leaf, dealt round-robin: deva 7, teja 7, ishan 11 in all |
-| Opens when | D-040's record is merged | D-040's record is merged **and** the row freeze is recorded |
+| Opens when | D-040's and D-044's records are merged | the same, **and** the row freeze record is complete |
 
 Together the two parts relabel every round-1 unit of the three leaves exactly once. 2b also labels the 20 dev-test gold cases round 1 didn't use, which brings gold to 80.
 
 **The plans** are written once by `plan-round2`, from round 1's. They hold case IDs and handles only.
-- `leaves` are the three leaves; `full` lists the cases labeled on every leaf; `rubric` is `D-040`.
+- `leaves` are the three leaves; `full` lists the cases labeled on every leaf; `rubric` is `D-040` and `D-044` (Track A's C10 reading of a clinical question asking for the cause of a red-flag finding it names).
 - 2b also has `opens_after`.
 
 **What changes from round 1:**
 - **Each case's sheet holds its own leaves:** the three leaves, or every leaf for a `full` case. Each leaf appears once, blank. Your round-1 labels aren't shown, so they can't anchor you: don't open your round-1 sealed file while you relabel.
-- **Export refuses until the round is open.** D-040's record (`docs/decisions/D-040-*.md`) must be merged, and the guide mirrors it before anyone exports. For 2b, the row freeze must also be recorded (`batches.ROW_FREEZE`). Until Track C says where the freeze is recorded, 2b stays shut.
+- **Export and collect refuse until the round is open.** Every `rubric` decision's record (`docs/decisions/D-040-*.md`, `D-044-*.md`) must be merged, and the guide mirrors them before anyone exports. For 2b, the row freeze record must also be complete: `evals/row_freeze.json` (Track C's `policylens/eval/row_freeze.py`) holds all 11 card rows, and no frozen file has changed since (`row_freeze.complete()`). Until then the export refuses, naming the rows not frozen yet and any frozen file that changed.
 - **Its own paths:**
   - sheets in `.cache/labeling/round2a/<you>/`;
   - sealed files in `.cache/labeling/sealed/round2a/`;
@@ -107,6 +107,11 @@ uv run python -m policylens.labels.agreement --labels data/gold/dev.jsonl --tree
 # after 2b's collect: kappa on the 15 fresh cases, every leaf
 uv run python -m policylens.labels.agreement --labels data/gold/dev.jsonl --tree data/criteria/criteria_tree.v1.json --plan data/splits/labeling_batches.v1.round2b.json --part fresh
 ```
+
+**A ruling that comes after someone sealed** (D-044 came after Teja sealed 2a):
+- Nobody has shared a file yet, so the round is still independent. Each person who sealed reopens their own sheets, re-reads **C10 on every sheet** under the new ruling, changes what it changes, and seals again. Each person who hasn't sealed labels under it from the start.
+- **A new seal replaces the old hash:** post the new one and say it replaces the earlier one. Collect takes the hashes passed to `--expect`, so pass each person's latest.
+- **Never** change a leaf the ruling doesn't touch while you're in there. A re-read is for the ruling only.
 
 **What gets reported for the three leaves:**
 - **round-1 κ:** the agreement before the fix;
@@ -139,7 +144,7 @@ On fixture cases and generation records in `tmp_path`:
   - too few unused cases are refused;
   - each round has its own paths, and round 1 keeps its paths;
   - a case's leaves are the round's, or every leaf for a `full` case, and a plan leaf outside the tree is refused;
-  - 2a opens once D-040 is merged, and 2b only once the row freeze is also recorded;
+  - 2a opens once D-040 and D-044 are both merged, and 2b only once the row freeze record is also complete: a missing row or a changed frozen file keeps it shut;
   - export writes each case's leaves;
   - seal and collect cover each case's leaves on the round's shared cases, and a sheet with another leaf is refused;
   - a relabel replaces the round-1 label in `dev.jsonl`, and other leaves keep theirs.

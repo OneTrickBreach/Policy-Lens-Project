@@ -53,11 +53,14 @@ ROUND_PLANS = {  # round 1's is PLAN
     "2b": config.DATA_DIR / "splits" / "labeling_batches.v1.round2b.json",
 }
 ROUND2_LEAVES = ("C2.conservative_mgmt", "C10.treatment_change", "C15.aggressive_treatment")
-ROUND2_RUBRIC = "D-040"
+# The rubric decisions round 2 labels under: D-040, and D-044's C10 reading of a question
+# asking for the cause of a red-flag finding.
+ROUND2_RUBRIC = ("D-040", "D-044")
 FRESH_SHARED = 15
 DECISIONS_DIR = config.REPO_ROOT / "docs" / "decisions"
-# Where the row freeze is recorded is Track C's to say; until it is wired in, 2b stays shut.
-ROW_FREEZE: Path | None = None
+# The row freeze record (Track C's policylens/eval/row_freeze.py): 2b opens once it is
+# complete, with every card row frozen and no frozen file changed since.
+ROW_FREEZE = config.EVALS_DIR / "row_freeze.json"
 
 
 class BatchError(ValueError):
@@ -135,12 +138,12 @@ def write_plan(plan: dict, path: Path = PLAN, replace: bool = False) -> Path:
 
 
 def _relabel_round(base: Mapping, name: str, rule: str, leaves: Sequence[str],
-                   rubric: str) -> dict:  # fmt: skip
+                   rubric: Sequence[str]) -> dict:  # fmt: skip
     return {
         "version": 1,
         "round": name,
         "base": PLAN.name,
-        "rubric": rubric,
+        "rubric": list(rubric),
         "leaves": list(leaves),
         "rule": rule,
         "annotators": list(base["annotators"]),
@@ -151,7 +154,7 @@ def _relabel_round(base: Mapping, name: str, rule: str, leaves: Sequence[str],
 
 def make_round2a(base: Mapping, order: Sequence[tuple[str, str]],
                  leaves: Sequence[str] = ROUND2_LEAVES,
-                 rubric: str = ROUND2_RUBRIC) -> dict:  # fmt: skip
+                 rubric: Sequence[str] = ROUND2_RUBRIC) -> dict:  # fmt: skip
     """Round 2a: everyone relabels `leaves` on round 1's shared cases, and each annotator on
     their own validation singles. `order` is gold_order's, for the partitions."""
     part = {c: p for p, c in order}
@@ -165,7 +168,7 @@ def make_round2a(base: Mapping, order: Sequence[tuple[str, str]],
 
 def make_round2b(base: Mapping, order: Sequence[tuple[str, str]],
                  leaves: Sequence[str] = ROUND2_LEAVES, shared: int = FRESH_SHARED,
-                 rubric: str = ROUND2_RUBRIC) -> dict:  # fmt: skip
+                 rubric: Sequence[str] = ROUND2_RUBRIC) -> dict:  # fmt: skip
     """Round 2b, after the row freeze: each annotator relabels `leaves` on their own dev-test
     singles, and the gold cases round 1 didn't use are labeled in full, the first `shared` of
     them (by slot order) by all three, the rest dealt round-robin."""
@@ -215,14 +218,23 @@ def require_open(plan: Mapping, decisions: Path | None = None,
                  freeze: Path | None = None) -> None:  # fmt: skip
     """A relabel round labels under its rubric fix, so its sheets go out only once that
     decision is merged. A round that opens after the row freeze (2b) goes out only once the
-    freeze is recorded."""
+    freeze record is complete: all 11 card rows in, and none changed since."""
     decisions = DECISIONS_DIR if decisions is None else decisions
-    if (d := plan.get("rubric")) and not list(decisions.glob(f"{d}-*.md")):
-        raise BatchError(f"{d} isn't merged yet: round {round_of(plan)} labels under it")
+    rubric = plan.get("rubric") or []
+    for d in [rubric] if isinstance(rubric, str) else rubric:
+        if not list(decisions.glob(f"{d}-*.md")):
+            raise BatchError(f"{d} isn't merged yet: round {round_of(plan)} labels under it")
+    if not plan.get("opens_after"):
+        return
+    from policylens.eval import row_freeze  # lazily: it imports the runner
+
     freeze = ROW_FREEZE if freeze is None else freeze
-    if plan.get("opens_after") and (freeze is None or not freeze.exists()):
+    if not row_freeze.complete(freeze):
+        why = [f"not frozen: {', '.join(m)}" for m in [row_freeze.missing(freeze)] if m]
+        why += row_freeze.check(freeze) if freeze.exists() else []
         raise BatchError(f"round {round_of(plan)} labels dev-test, so it opens only after the "
-                         f"row freeze, and no freeze record is wired in yet (D-042)")  # fmt: skip
+                         f"row freeze (D-042), and the record isn't complete: "
+                         + "; ".join(why))  # fmt: skip
 
 
 def assigned(plan: Mapping, handle: str) -> list[str]:
@@ -438,6 +450,7 @@ def main() -> None:
             expect = dict(x.split("=", 1) for x in a.expect)
             paths = a.labels or [labels_dir / f"{h}.jsonl" for h in plan["annotators"]]
             texts = {p.name: p.read_text(encoding="utf-8") for p in paths}
+            require_open(plan)  # nobody's labels are merged before the round's rulings are in
             labels = collect(plan, texts, tree, expect)
             sheets.merge(a.out, labels)  # a relabel replaces the unit's earlier label
             print(f"{len(labels)} labels from {len(texts)} sealed files merged into {a.out}; "

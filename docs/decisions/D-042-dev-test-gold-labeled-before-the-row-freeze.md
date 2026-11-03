@@ -2,7 +2,7 @@
 
 - **Status:** Proposed
 - **Date:** 2026-11-02
-- **Decided by:** Track B (data steward), with the team's OK on Nov 2
+- **Decided by:** Track B (data steward), with the team's OK on Nov 2. Track C agreed on Nov 3; Track A's agreement is pending.
 
 ## Context
 - **The rule.** The experiment cards (§2.2, "By people") say each row owner freezes their rules, features and prompts before labeling any dev-test case. Dev-test is opened only after every configuration is frozen (the partition table; PLAN.md §9.5).
@@ -22,7 +22,7 @@
   - **2a** relabels C2, C10 and C15 on the shared 30 and the validation singles, once D-040 merges;
   - **2b**, after the row freeze, relabels the dev-test singles on those leaves and labels the 20 unused dev-test gold cases in full, 15 of them by all three for a clean κ.
   
-  2b's export refuses until the freeze is recorded (`docs/specs/labels-batches.md`).
+  2b's export refuses until the row freeze record (`evals/row_freeze.json`, Track C's `policylens/eval/row_freeze.py`) is complete: all 11 card rows frozen, and no frozen file changed since (`docs/specs/labels-batches.md`).
 - **A leak check at the freeze** (`policylens/labels/exposure.py`, `docs/specs/dev-test-exposure.md`).
   - It finds every 5-word phrase that occurs in the 20 exposed charts and in no train or validation chart, nor in the tree, its source or the rubric.
   - It lists every place a row's frozen rules, word lists, prompts or examples hold one. It reports places only, never the phrase.
@@ -39,4 +39,4 @@
 - **Datasheet:** a disclosure row (`docs/datasheet.md`). Read #1 pre-registration notes it beside D-028 and D-033.
 - **PLAN.md §9.5** says when dev-test gold is labeled (this PR).
 - **Round 2b's κ** arrives after the freeze. If a leaf is still below 0.70 on the 15, it is reported as a limitation, not rewritten: a rubric change then would change silver, which is training data.
-- **Track C:** says where the row freeze is recorded, so `batches.ROW_FREEZE` can open 2b. Every row owner runs the leak check on their frozen files before dev-test is scored.
+- **The row freeze record** is Track C's `evals/row_freeze.json` (Nov 3), and 2b's gate reads `row_freeze.complete()`. Every row owner runs the leak check on their frozen files before dev-test is scored.

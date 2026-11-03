@@ -2,7 +2,10 @@
   "version": 1,
   "round": "2b",
   "base": "labeling_batches.v1.json",
-  "rubric": "D-040",
+  "rubric": [
+    "D-040",
+    "D-044"
+  ],
   "leaves": [
     "C2.conservative_mgmt",
     "C10.treatment_change",

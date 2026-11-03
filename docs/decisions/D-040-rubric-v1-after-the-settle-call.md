@@ -23,7 +23,7 @@
 - **C2, a care quote and a symptoms quote add up:** Q2 is Decided, and the pipeline verifies quote by quote.
 
 ## Consequences
-- **Gold labels:** each labeler relabels C2, C10 and C15 on their round-1 cases and seals again, and Track B collects again (B7.2).
+- **Gold labels:** each labeler relabels C2, C10 and C15 and seals again, and Track B collects again (B7.2). D-042 (Track B) splits this: round 2a, on the shared and validation cases, starts once this merges; round 2b, on the dev-test singles, waits for the row freeze.
 - **The labeling guide** (Track B): §6 takes this text. §5.6's Q13 and C15 lines and §5.2's partial-denial text are brought in line, and §6 wins over §5 wherever they differ.
 - **Silver and B0:** silver's rules and B0 v1's C10 and C2 rules follow these readings (Track B, Track C).
 - **The pipeline:** Track C checks a dated onset against the request date in code, under its own decision record. The verifier and the judge read the same pairs as before.

@@ -175,6 +175,8 @@
    "supports": [
     "\\b(?:Clinical question|Question to be answered|Question for radiology):\\s*(?:guide|plan|inform|evaluate for|assess for|rule out|exclude)\\b",
     "\\bMRI requested to (?:guide|plan|inform|evaluate for|assess for|rule out|exclude)\\b",
+    "\\b(?:Clinical question|Question to be answered|Question for radiology):\\s*(?:assess|evaluate|determine|identify) the cause of\\b[^.;\\n]{0,60}?\\b(?:weakness|deficits?|numbness|foot drop|retention|incontinence|saddle)\\b",
+    "\\bMRI requested to (?:assess|evaluate|determine|identify) the cause of\\b[^.;\\n]{0,60}?\\b(?:weakness|deficits?|numbness|foot drop|retention|incontinence|saddle)\\b",
     "\\bfindings will (?:decide|guide|determine)\\b"
    ]
   },

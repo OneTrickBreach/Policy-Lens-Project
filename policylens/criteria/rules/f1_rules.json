@@ -1,0 +1,44 @@
+{
+ "version": "f1-rules-v1",
+ "note": "Card F1's baseline: written from the criterion taxonomy's definitions (docs/criterion-taxonomy.md), card F1's field 3, and the validation section (Associated Information) only. Trials: docs/specs/f1-rules.md.",
+ "sentence_split": "(?<=[.;])\\s+(?=[A-Z(])",
+ "condition": [
+  "\\bmust\\b",
+  "\\bis required\\b",
+  "\\bmay be (?:allowed|covered|considered)\\b",
+  "\\b(?:is|are) (?:considered )?reasonable and necessary\\b",
+  "\\bindicated\\b",
+  "\\bonly\\b.*\\bsufficient\\b",
+  "\\bproviding\\b"
+ ],
+ "exclude": [
+  "\\bICD-10",
+  "\\bcodes?\\b",
+  "\\bclaims?\\b",
+  "\\bbill(?:ing|ed)?\\b",
+  "\\b[Pp]ayment\\b",
+  "\\benroll",
+  "\\bIDTF",
+  "\\blegible\\b",
+  "^The contractor\\b"
+ ],
+ "judgment": [
+  "\\breasonabl\\w*",
+  "\\bconsidered\\b",
+  "\\bwill affect\\b",
+  "\\bneeded to\\b",
+  "\\bnecessity\\b",
+  "\\bappropriate\\b",
+  "\\bclinically significant\\b"
+ ],
+ "temporal": [
+  "\\b\\d+\\s*(?:days?|weeks?|months?|years?)\\b",
+  "\\b(?:one|two|three|four|five|six|eight|twelve)\\s+(?:days?|weeks?|months?|years?)\\b",
+  "\\blasting\\b",
+  "\\bduration\\b"
+ ],
+ "alternative": "^However,\\s*",
+ "list_lead": ":\\s*$",
+ "claim_template": "The patient's record shows the policy's condition: \"{clause}\"",
+ "continues": "^The (\\w+)\\b"
+}

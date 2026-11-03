@@ -8,6 +8,10 @@ that must not spend requests). The API key is read from OPENROUTER_API_KEY (load
 Paid models (D-023) need allow_paid=True and a price ceiling in models.ROUTING, and each
 process stops sending paid requests once it has spent POLICYLENS_MAX_SPEND_USD. Every
 request sent is logged to the spend log (policylens.llm.spend).
+
+An answer cut off at its token limit is cached too, as truncated (D-046): replaying it
+raises TruncatedError again with the same partial text, so a rerun takes the same retry
+path the first run took, and a replay never needs the network.
 """
 
 import logging
@@ -61,11 +65,12 @@ class DailyLimitError(LLMError):
 
 
 class TruncatedError(LLMError):
-    """The model stopped at its token limit. The partial text is attached, never cached."""
+    """The model stopped at its token limit. The partial text is attached. The answer is
+    cached as truncated, and a cache hit raises this again (`cached` is then True)."""
 
-    def __init__(self, message: str, partial: str = ""):
+    def __init__(self, message: str, partial: str = "", cached: bool = False):
         super().__init__(message)
-        self.partial = partial
+        self.partial, self.cached = partial, cached
 
 
 @dataclass(frozen=True)
@@ -98,6 +103,10 @@ class RateLimiter:
                 self.sent.append(now)
                 return
             self.sleep(60 - (now - self.sent[0]) + 0.05)
+
+
+def _truncated_message(model_id: str) -> str:
+    return f"{model_id} hit its token limit; raise max_tokens or lower reasoning"
 
 
 class OpenRouterClient:
@@ -196,6 +205,9 @@ class OpenRouterClient:
             document_hashes=tuple(document_hashes),
         )
         hit = self.cache.get(key)
+        if hit is not None and isinstance(hit.get("truncated"), dict):
+            raise TruncatedError(_truncated_message(model_id), partial=hit["truncated"]
+                                 .get("partial", ""), cached=True)  # fmt: skip
         if hit is not None:
             try:
                 return LLMResponse(**hit["response"], key=key, cached=True)
@@ -225,22 +237,24 @@ class OpenRouterClient:
                     f"A paid call to {model_id} must set max_tokens: it bounds the cost."
                 )
             body["provider"] = models.ROUTING[model_id]
-        response = self._send(body, model_id, prompt_version)
+        request = {
+            "model": model_id,
+            "prompt_version": prompt_version,
+            "sample_index": sample_index,
+            "criteria_hash": criteria_hash,
+            "document_hashes": sorted(document_hashes),
+            "params": params,
+            "messages": messages,
+        }
+        try:
+            response = self._send(body, model_id, prompt_version)
+        except TruncatedError as e:
+            self.cache.put(key, {"request": request, "truncated": {"partial": e.partial},
+                                 "created_at": datetime.now(UTC).isoformat()})  # fmt: skip
+            raise
         self.cache.put(
             key,
-            {
-                "request": {
-                    "model": model_id,
-                    "prompt_version": prompt_version,
-                    "sample_index": sample_index,
-                    "criteria_hash": criteria_hash,
-                    "document_hashes": sorted(document_hashes),
-                    "params": params,
-                    "messages": messages,
-                },
-                "response": response,
-                "created_at": datetime.now(UTC).isoformat(),
-            },
+            {"request": request, "response": response, "created_at": datetime.now(UTC).isoformat()},
         )
         return LLMResponse(**response, key=key, cached=False)
 
@@ -282,10 +296,7 @@ class OpenRouterClient:
                 if kind == "ok":
                     return parsed
                 if kind == "truncated":
-                    raise TruncatedError(
-                        f"{model_id} hit its token limit; raise max_tokens or lower reasoning",
-                        partial=parsed,
-                    )
+                    raise TruncatedError(_truncated_message(model_id), partial=parsed)
                 if kind == "refused":
                     raise LLMError(f"{model_id} stopped with finish_reason {parsed!r}")
                 last = "an empty completion"

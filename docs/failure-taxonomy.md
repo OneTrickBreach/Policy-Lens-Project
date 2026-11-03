@@ -60,7 +60,7 @@ Entries F-002 to F-008 were found on Nov 1–2 by Track C. Their examples come f
   - The zero-shot DeBERTa-v3-large gives it P(entailment) 0.00 against "The MRI order is signed and dated by the physician who ordered it."
 - Effect: false hold. C8 sits under C7 on every path, so the case can't approve; it escalates.
 - Frequency: 141 leaves silver reads `MET` come out `NEEDS_JUDGMENT` with every verified span unaccepted: C8 40, C15 28, C10 27, C9 21, C12 16, C6 4, C2 4, C5 1. Support precision on silver there is 108/171 = 0.63 (C9.1's metric).
-- Response: open, and the main reason the pipeline approves nothing yet.
+- Response: open, and the main reason the pipeline approves nothing yet. C9.3 (Nov 3) measured it on every gold validation span: stage 2 rejects 247 of the 457 spans people accept (0.54), and disagrees with them on 43% of spans overall. So stage 2 is advisory until a verifier passes C9.3 (D-047); C10.3's fine-tune is the next attempt.
   - C10.3 fine-tunes a verifier on silver-train pairs.
   - Card F2 (C11.1) compares the verifiers.
   - C9.3 decides, on gold, whether stage 2 may gate approval at all.

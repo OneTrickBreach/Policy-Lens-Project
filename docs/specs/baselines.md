@@ -80,7 +80,7 @@ No AI and no retrieval. For each leaf, a **rule**:
 | Leaf | Change from v1 |
 |---|---|
 | C2 | **Call 3:** one quote must show four weeks of care and symptoms still present. A support now also needs a persisting-symptom phrase in its sentence (`persisting`: "without improvement", "persistent", "pain returned", "partial relief", …). A care line ("PT for sciatica: 12 sessions, …, 6 weeks") or a completed course alone says nothing. It also reads a course of "therapy" without "physical".<br>**Care shorter than four weeks says nothing** (`too_short: ignore`): the rubric reads it as `NOT_DOCUMENTED`, as Track A confirmed on Nov 2. So v1's "started … today" refutations go too. A denial of care still refutes.<br>**Call 4:** an episode onset under four weeks before the request refutes (`onset_refutes`, the same check as stage 2's, D-043) |
-| C10 | **Call 1:** a question line or "MRI requested to …" supports only when it names a treatment decision ("guide", "plan", "inform") or a suspected diagnosis to confirm or rule out ("evaluate for", "assess for", "rule out", "exclude").<br>**Track A's correction (D-044):** it also supports when it asks for the cause of a red-flag finding it names ("Assess the cause of new motor weakness in the leg": weakness, a deficit, foot drop, retention, incontinence, or saddle or perineal numbness). Plain "numbness" isn't a red-flag finding in rubric v1, so it doesn't count. C10 is needed on every path, so the strict reading would send a documented neuro red flag to a records request (F3).<br>Characterizing a known diagnosis ("Characterize degenerative disc disease", "Assess the extent of …"), or a question about the presenting complaint alone ("evaluate low back pain"), says nothing |
+| C10 | **Call 1:** a question line or "MRI requested to …" supports only when it names a treatment decision ("guide", "plan", "inform") or a suspected diagnosis to confirm or rule out ("evaluate for", "assess for", "rule out", "exclude").<br>**Track A's correction (D-044):** it also supports when it asks for the cause of a red-flag finding it names ("Assess the cause of new motor weakness in the leg"). D-044 counts any item of C5's or C6's claim: weakness, a deficit, foot drop, retention, incontinence, saddle or perineal sensory loss, night pain, weight loss, fever or chills. Plain "numbness", sciatica and back pain are the presenting complaint, so they don't count. C10 is needed on every path, so the strict reading would send a documented neuro red flag to a records request (F3).<br>Characterizing a known diagnosis ("Characterize degenerative disc disease", "Assess the extent of …"), or a question about the presenting complaint alone ("evaluate low back pain"), says nothing |
 | C15 | Unchanged: a patient's refusal already refutes (call 2) |
 
 - **Where the patterns come from:** the calls and the 40 silver validation cases' wordings. Train's wordings, the same templates, were also seen while surveying, so train is no longer a fully untuned check on C2 and C10.
@@ -94,7 +94,10 @@ No AI and no retrieval. For each leaf, a **rule**:
 
     Track A's PR #8 review, part 2, brings silver to D-040. B0 is then rescored, with no rule change.
   - The C9.1 metrics there: escalation precision 11/15 = 0.73, red-flag false holds 2/5, refuting-citation precision 145/190 = 0.76.
-- **Next:** Track A reviews v2 as card F3's baseline row, after D-040 and PR #8's part 2. B0 is scored on dev-test only after that.
+- **On silver after Track A's part 2** (`2026-11-03-b0-v2-validation-silver-part2`, labels from `track-b` 90c223c), 35 of 40 outcomes agree with silver, and there are no false approvals.
+  - Every C10 leaf now agrees, and all but 2 on C2: silver now reads them as B0 v2 does.
+  - What's left is B0's known misses on the red flags and C15.
+- **Next:** Track A reviews v2 as card F3's baseline row, now that part 2 is in. B0 is scored on dev-test only after that.
 
 **What B0 is expected to get wrong.** This is the point of a floor:
 - "PT for 6 weeks, stopped after one session" is `MET`;

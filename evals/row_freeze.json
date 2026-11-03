@@ -1,0 +1,12 @@
+{
+  "rows": {
+    "F1/rules": {
+      "owner": "track-c",
+      "frozen_on": "2026-11-03",
+      "files": {
+        "policylens/criteria/rules_draft.py": "a5c0f4186a54bd45275f2045a5802fe444ee74c901c5a9cb62a6e72cf455ebdb",
+        "policylens/criteria/rules/f1_rules.json": "5f6148dd444d58c7a5b1eed332f2dba472b8b84ae94689e9e84c90175906d0e9"
+      }
+    }
+  }
+}

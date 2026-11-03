@@ -37,7 +37,10 @@ Every non-obvious choice gets a short record: context, decision, alternatives, c
 | [D-041](D-041-paid-inkling-judge-comparison-only.md) | The stage-2 judge uses the paid Inkling Small endpoint, for card F2's comparison only, with a cap per run | Accepted; Track A checked all four of its conditions |
 | [D-042](D-042-dev-test-gold-labeled-before-the-row-freeze.md) | Round 1 labeled 20 dev-test gold cases before the row freeze: disclosed, leak-checked at the freeze, and no more dev-test labeling until then | Accepted |
 | [D-043](D-043-onset-date-check-on-temporal-leaves.md) | Code, not the NLI model, reads a dated onset against the request date on temporal leaves; extraction gets the request date | Accepted, with Track A's three asks built |
-| [D-045](D-045-silver-holdout-cant-certify-5-percent.md) | Keep the 200/200 holdout; pre-register that silver holdout cannot certify 5% false approvals at about 23% approvable; C2's one-quote rule is an F3 limitation | Accepted |
+| [D-044](D-044-c10-cause-of-a-red-flag-finding.md) | C10 counts a clinical question asking the cause of a red-flag finding it names; the presenting complaint alone stays not documented | Accepted |
+| [D-045](D-045-five-percent-bound-reported-not-certified.md) | The 5% false-approval bound is reported, not certified, on the 200-case silver holdout: at about 23% approvable, 200 cases can't reach the 73 approvals it needs; C2's one-quote rule is an F3 limitation. One record, with Track B's same-night record folded in | Accepted |
+| [D-046](D-046-ci-gate-replays-recorded-model-outputs.md) | The CI eval gate runs the real pipeline code on every model output recorded for 20 gold validation cases; truncated answers are cached and dense scores are float64, so the replay is exact | Accepted |
+| [D-047](D-047-stage-2-advisory-after-c9-3.md) | Stage 2 is advisory: it disagrees with gold support labels on 43% of spans (C9.3), so a case that would auto-approve goes to a nurse until a verifier passes | Accepted; Track A confirms the reading |
 
 ## Adding a record
 

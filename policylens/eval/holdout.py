@@ -1,0 +1,295 @@
+"""The guarded holdout loader and the scheduled reads (C9.4; PLAN.md §11.3, D-008, D-031).
+
+The holdouts are read twice, by the evaluation steward, at the scheduled reads. This module
+is the only code that opens them, and it opens nothing unless every one of these holds:
+
+1. **The read is named twice.** The caller passes `read-1` or `read-2`, and the person sets
+   `POLICYLENS_HOLDOUT_READ` to the same value in their own shell.
+2. **Not inside Claude Code.** The steward runs the read by hand (§11.3, step 2). Claude
+   Code's shells carry `CLAUDECODE`, so a call from one is refused. (The PreToolUse hook is
+   the first wall; this is the second.)
+3. **The read is pre-registered.** `evals/preregistration/<read>.md` exists and is no longer
+   a draft (§11.3, step 1).
+4. **The working tree is clean,** so the commit in the log is the code that ran.
+5. **Each file is the frozen one.** Its SHA-256 matches Track B's freeze record
+   (`data/splits/holdout_hashes.v1.json`, B9.3). A file the record doesn't list, or one
+   whose bytes changed, is refused.
+
+Every file opened appends one line to `evals/holdout_reads.log`: when, which read, which
+file and its hash, and the commit. The log is committed with the read's results, so a
+reviewer can see every time the holdout was opened.
+
+`run` is the read itself. Read #1 computes retrieval and citation metrics only, and writes
+the citations without any status or outcome. Read #2 computes everything.
+
+    POLICYLENS_HOLDOUT_READ=read-1 uv run python scripts/holdout_read.py read-1
+"""
+
+import hashlib
+import json
+import os
+import subprocess
+from collections.abc import Mapping
+from dataclasses import asdict
+from datetime import UTC, datetime
+from pathlib import Path
+
+from policylens import config as paths
+from policylens import decide
+from policylens.config import EVALS_DIR, REPO_ROOT
+from policylens.eval import metrics, runner
+from policylens.schemas import CriteriaTree, Decision, GoldLabel, PARequest
+
+READS = ("read-1", "read-2")
+ENV = "POLICYLENS_HOLDOUT_READ"
+CLAUDE_CODE_ENV = "CLAUDECODE"
+LOG = EVALS_DIR / "holdout_reads.log"
+HASHES = paths.DATA_DIR / "splits" / "holdout_hashes.v1.json"  # Track B's freeze record
+PREREGISTRATION_DIR = EVALS_DIR / "preregistration"
+# The files a read can open, all from config.py (never retyped).
+CASES = paths.CASES_HOLDOUT_DIR / "holdout.jsonl"
+LABELS = {"gold": paths.GOLD_HOLDOUT, "silver": paths.SILVER_HOLDOUT}
+
+
+class HoldoutRefused(PermissionError):
+    """A holdout read was refused before any holdout file was opened."""
+
+
+def _repo_path(path: Path) -> str:
+    return Path(path).resolve().relative_to(REPO_ROOT.resolve()).as_posix()
+
+
+def _git(*args: str) -> str:
+    out = subprocess.run(["git", *args], cwd=REPO_ROOT, capture_output=True, text=True,
+                         check=True)  # fmt: skip
+    return out.stdout.strip()
+
+
+def _dirty(log: Path) -> list[str]:
+    """Uncommitted changes, apart from the read log itself."""
+    lines = _git("status", "--porcelain").splitlines()
+    mine = _repo_path(log) if log.resolve().is_relative_to(REPO_ROOT.resolve()) else None
+    return [line for line in lines if line[3:].strip('"') != mine]
+
+
+def authorize(
+    read: str,
+    *,
+    environ: Mapping[str, str] = os.environ,
+    preregistration_dir: Path = PREREGISTRATION_DIR,
+) -> None:
+    """Refuse, before anything is opened, unless the read is named, run by hand outside
+    Claude Code, and pre-registered."""
+    if read not in READS:
+        raise HoldoutRefused(f"{read!r} isn't a scheduled read; the reads are {READS}")
+    if environ.get(CLAUDE_CODE_ENV):
+        raise HoldoutRefused(
+            "refused inside Claude Code: the evaluation steward runs holdout reads by hand, "
+            "in their own terminal (PLAN.md §11.3, step 2)"
+        )
+    if environ.get(ENV) != read:
+        raise HoldoutRefused(
+            f"set {ENV}={read} in your own shell to run {read}; it is {environ.get(ENV)!r}"
+        )
+    prereg = Path(preregistration_dir) / f"{read}.md"
+    if not prereg.exists():
+        raise HoldoutRefused(f"{read} isn't pre-registered: {prereg.name} isn't merged yet")
+    status = next((line for line in prereg.read_text(encoding="utf-8").splitlines()
+                   if line.lstrip("- ").startswith("**Status:**")), "")  # fmt: skip
+    if not status or "draft" in status.lower():
+        raise HoldoutRefused(
+            f"{prereg.name} is still a draft; it is merged with all three approvals first"
+        )
+
+
+def frozen_hashes(path: Path = HASHES) -> dict[str, str]:
+    """Track B's freeze record: repo path → SHA-256 of every frozen holdout file."""
+    if not Path(path).exists():
+        raise HoldoutRefused(f"no holdout freeze record at {Path(path).name} (B9.3)")
+    return json.loads(Path(path).read_text(encoding="utf-8"))["files"]
+
+
+class HoldoutRead:
+    """One authorized read. Each `open_text` checks the file against the freeze record and
+    logs it before returning its text."""
+
+    def __init__(
+        self,
+        read: str,
+        *,
+        environ: Mapping[str, str] = os.environ,
+        log: Path = LOG,
+        hashes: Path = HASHES,
+        preregistration_dir: Path = PREREGISTRATION_DIR,
+        now=lambda: datetime.now(UTC),
+    ):
+        authorize(read, environ=environ, preregistration_dir=preregistration_dir)
+        self.read, self.log, self.now = read, Path(log), now
+        self.frozen = frozen_hashes(hashes)
+        if dirty := _dirty(self.log):
+            raise HoldoutRefused(
+                f"commit or stash your changes first ({len(dirty)} uncommitted, e.g. "
+                f"{dirty[0][3:]}): the log records the commit that ran"
+            )
+        self.commit = _git("rev-parse", "HEAD")
+
+    def open_text(self, path: Path) -> str:
+        name = _repo_path(path)
+        if name not in self.frozen:
+            raise HoldoutRefused(f"{name} isn't in the holdout freeze record, so it isn't read")
+        data = Path(path).read_bytes()
+        digest = hashlib.sha256(data).hexdigest()
+        if digest != self.frozen[name]:
+            raise HoldoutRefused(f"{name} isn't the frozen file: its SHA-256 changed since B9.3")
+        entry = {"at": self.now().isoformat(), "read": self.read, "file": name,
+                 "sha256": digest, "git_sha": self.commit}  # fmt: skip
+        self.log.parent.mkdir(parents=True, exist_ok=True)
+        with self.log.open("a", encoding="utf-8", newline="\n") as f:
+            f.write(json.dumps(entry, sort_keys=True) + "\n")
+        return data.decode("utf-8")
+
+    def _jsonl(self, path: Path, model) -> list:
+        lines = self.open_text(path).splitlines()
+        return [model.model_validate_json(line) for line in lines if line.strip()]
+
+    def cases(self, path: Path = CASES) -> list[PARequest]:
+        cases = self._jsonl(path, PARequest)
+        if wrong := sorted(c.case_id for c in cases if c.split != "holdout"):
+            raise ValueError(f"cases outside the holdout split in {path.name}: {wrong[:3]}")
+        return cases
+
+    def labels(self, labels: Mapping[str, Path] = LABELS) -> dict[str, list[GoldLabel]]:
+        """Each pool's labels, for the pools the freeze record lists: gold holdout exists only
+        once Track B has labeled it (B9.1)."""
+        return {pool: self._jsonl(path, GoldLabel) for pool, path in labels.items()
+                if _repo_path(path) in self.frozen}  # fmt: skip
+
+
+class _Recording:
+    """The pipeline's retriever, keeping each case's top-k hits for retrieval recall."""
+
+    def __init__(self, inner):
+        self.inner, self.hits = inner, {}
+
+    @property
+    def name(self) -> str:
+        return self.inner.name
+
+    def retrieve(self, case, tree, mode):
+        got = self.inner.retrieve(case, tree, mode)
+        self.hits[case.case_id] = got.hits
+        return got
+
+
+def _table(proportions: Mapping) -> dict:
+    return {k: asdict(v) for k, v in proportions.items()}
+
+
+def read_1_metrics(
+    decisions: list[Decision],
+    labels: list[GoldLabel],
+    cases: list[PARequest],
+    retrieved: Mapping,
+) -> dict:
+    """Read #1's metrics for one pool (pre-registration, "What read #1 measures"): retrieval
+    and citation only. No outcome, coverage or false-approval number is computed."""
+    return {
+        "cases": len(cases),
+        "evidence_recall": _table(metrics.evidence_recall(decisions, labels, cases)),
+        "span_validity": asdict(metrics.span_validity(decisions, cases)),
+        "support_precision": asdict(metrics.support_precision(decisions, labels, cases)),
+        "refuting_citation_precision": asdict(
+            metrics.refuting_citation_precision(decisions, labels, cases)
+        ),
+        "retrieval_recall": _table(metrics.retrieval_recall(retrieved, labels, cases)),
+    }
+
+
+def citations(decision: Decision) -> dict:
+    """What read #1 shows of a decision: its citations, without statuses or the outcome."""
+    return {
+        "case_id": decision.case_id,
+        "citations": [
+            {"criterion_id": r.criterion_id, "document_id": e.span.document_id,
+             "start_char": e.span.start_char, "end_char": e.span.end_char,
+             "stance": e.stance, "span_verified": e.span_verified,
+             "support_verdict": e.support_verdict, "support_score": e.support_score,
+             "verifier": e.verifier}
+            for r in decision.criterion_results for e in r.evidence
+        ],
+    }  # fmt: skip
+
+
+def _write(path: Path, text: str) -> None:
+    path.write_text(text, encoding="utf-8", newline="\n")
+
+
+def run(
+    hr: HoldoutRead,
+    *,
+    tree: Path,
+    red_flags_file: Path,
+    out_root: Path | None = None,
+    pipeline=None,
+    client=None,
+    frozen: Path = runner.FROZEN,
+    now: datetime | None = None,
+) -> Path:
+    """Run PolicyLens on the holdout for `hr.read` and write `evals/results/<date>-<read>/`.
+
+    Read #1 writes its metrics and the citations only. Read #2 writes every metric and the
+    decisions. `pipeline` replaces the real models (tests pass fakes)."""
+    now = now or datetime.now(UTC)
+    out = Path(out_root or runner.RESULTS_DIR) / f"{now.date().isoformat()}-{hr.read}"
+    if out.exists():
+        raise FileExistsError(f"{out} exists; a read is never overwritten")
+    flags = runner.red_flags_from_file(red_flags_file, tree)
+    criteria = CriteriaTree.model_validate_json(Path(tree).read_text(encoding="utf-8"))
+    decide.check_red_flags(criteria, flags)
+    entry = runner.check_frozen(criteria, flags, frozen)
+    cases, labels = hr.cases(), hr.labels()
+    if not labels:
+        raise HoldoutRefused("the freeze record lists no holdout labels yet (B9.1, B9.3)")
+    inputs = runner.Inputs(tree=Path(tree), cases=[], red_flags=flags)
+    pipeline = pipeline or runner.default_pipeline(inputs, client)
+    pipeline.retriever = recording = _Recording(pipeline.retriever)
+    decisions, trace = runner.decide_all("pipeline", cases, criteria, inputs, client=client,
+                                         commit=hr.commit, pipeline=pipeline)  # fmt: skip
+    pools = {}
+    for pool, rows in labels.items():
+        mine = [c for c in cases if c.pool == pool]
+        ids = {c.case_id for c in mine}
+        if hr.read == "read-1":
+            theirs = [d for d in decisions if d.case_id in ids]
+            pools[pool] = read_1_metrics(theirs, rows, mine, recording.hits)
+        else:
+            pools[pool] = runner.score(pool, decisions, cases, criteria, rows, red_flags=flags)
+            pools[pool]["retrieval_recall"] = _table(
+                metrics.retrieval_recall(recording.hits, rows, mine)
+            )
+    config = {
+        "read": hr.read,
+        "system": "pipeline",
+        "created_at": now.isoformat(),
+        "git_sha": hr.commit,
+        "tree_version": criteria.tree_version,
+        "tree_sha256": decide.tree_sha256(criteria),
+        "tree_frozen_on": entry["frozen_on"] if entry else None,
+        "red_flags": sorted(flags),
+        "holdout_files": dict(sorted(hr.frozen.items())),
+        "models": decisions[0].provenance.models,
+        "prompt_versions": decisions[0].provenance.prompt_versions,
+        "cases": {p: sum(c.pool == p for c in cases) for p in sorted(labels)},
+    }
+    result = {"read": hr.read, "pools": pools}
+    if hr.read == "read-2":
+        result["cost_and_latency"] = metrics.cost_and_latency(trace)
+    out.mkdir(parents=True)
+    _write(out / "config.json", json.dumps(config, indent=2) + "\n")
+    _write(out / "metrics.json", json.dumps(result, indent=2) + "\n")
+    if hr.read == "read-1":
+        rows = (json.dumps(citations(d), sort_keys=True) for d in decisions)
+        _write(out / "citations.jsonl", "".join(r + "\n" for r in rows))
+    else:
+        _write(out / "decisions.jsonl", "".join(d.model_dump_json() + "\n" for d in decisions))
+    return out

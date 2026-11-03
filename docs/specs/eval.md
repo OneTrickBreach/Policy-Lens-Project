@@ -93,6 +93,12 @@ Each pool's block also holds these, and the run holds cost and latency. Inter-an
 - **A clear red-flag case** is one where gold marks a red-flag leaf `MET` and gold's outcome is `AUTO_APPROVE` (D-021). A red flag with, say, no signed order should still be held, so holding it isn't a false hold.
 - **Cost and latency** come from the trace. Each case's line now records `seconds` (wall clock, cache hits included) and `cost_usd` (what its paid calls were charged; free calls cost $0).
 
+## The CI gate, stage 2's check, and the holdout reads (Phase 4)
+
+- **C9.2, the CI eval gate:** 20 gold validation cases replayed from recorded model outputs, failing on span validity below 1.00 or a drop of more than 0.03 in evidence recall or support precision (`docs/specs/eval-gate.md`, D-046).
+- **C9.3, stage 2 against gold support labels:** `policylens/eval/stage2.py` and `scripts/validate_stage2.py`. Stage 2's verdict on every gold span, with disagreement, false acceptance and false rejection. Over 10% makes stage 2 advisory (D-047).
+- **C9.4, the holdout reads:** `policylens/eval/holdout.py`, the only code that opens the holdout, and `scripts/holdout_read.py`, which the evaluation steward runs by hand (`docs/specs/holdout-read.md`).
+
 ## The row freeze record (`row_freeze.py`)
 
 The experiment cards' "By people" rule says each row owner freezes their row before any more dev-test gold is labeled, and before dev-test is scored (Track B's D-042). Track C, as evaluation steward, records the freeze in **`evals/row_freeze.json`**.
@@ -124,7 +130,8 @@ uv run python -m policylens.eval.row_freeze check
 | `F2/foundation` (C) | `verify/judge.py`, `verify/support.py`, `llm/models.py` | its 12 prompt trials (C11.1) |
 | `F3/b1` (C) | `baselines/b1_naive.py`, `extract/spans.py`, `retrieval/bm25.py`, `retrieval/chunk.py`, `retrieval/hybrid.py`, `llm/models.py` | the extraction model is decided (D-017) |
 | `F3/policylens` (C) | `pipeline.py`, `retrieval/{chunk,bm25,dense,fuse,rerank,hybrid}.py`, `extract/spans.py`, `verify/{support,nli,temporal}.py`, `decide/aggregate.py`, `llm/models.py`, `local_models.py` | C10.1–C10.3 (aggregation, the operating point, the fine-tuned verifier) |
-| `F2/deep`, `F1/rules` (C) | not built yet (C10.3; the F1 rules row) | |
+| `F1/rules` (C) | `criteria/rules_draft.py`, `criteria/rules/f1_rules.json` | **frozen Nov 3**, after 2 validation trials (`docs/specs/f1-rules.md`) |
+| `F2/deep` (C) | not built yet (C10.3) | |
 
 For example, `F3/b0`, once Track A has reviewed B0 v2:
 

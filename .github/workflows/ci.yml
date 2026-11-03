@@ -33,3 +33,10 @@ jobs:
         run: uv run ruff check .
       - name: Tests
         run: uv run pytest -q -m "not slow"
+      # C9.2 (PLAN.md §11.2, D-046): the pipeline on 20 gold validation cases, every model
+      # output replayed from evals/suites/fast/. It fails on span validity below 1.00, or on
+      # evidence recall or support precision more than 0.03 below main's baseline.
+      - name: Eval gate (fast suite, replayed)
+        run: |
+          git fetch --depth=1 origin main
+          uv run python scripts/fast_gate.py check --baseline-ref FETCH_HEAD

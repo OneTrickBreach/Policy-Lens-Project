@@ -22,6 +22,7 @@ evidence = verify_support(evidence, tree, case, DebertaNLI())  # same order, wit
 | either | neutral | `NOT_ENTAILED` | as above |
 
 - **Decision rule.** Stage 2 takes the top label. The operating threshold on `support_score` is chosen on dev in C10.2, and validated against gold support labels before it gates approval (C9.3).
+- **C9.3 (Nov 3): stage 2 is advisory (D-047).** On every gold validation span (round 1, provisional), stage 2 disagrees with the person's support label on 266 of 620 spans (0.43 [0.39, 0.47]); silver gives 0.56. That is past C9.3's 10% line, so its acceptance can't approve a case: the pipeline sends a case that would auto-approve to a nurse. `scripts/validate_stage2.py` re-measures any verifier the same way.
 - **The onset-date check (`support-v1`, `verify/temporal.py`, D-043).** Code handles one case before the model sees anything:
   - **When:** the leaf is `TEMPORAL` (C2 in tree v1), and the span holds the episode's onset, every day of which is 0 to 27 days before the request date. Exactly four weeks is enough (rubric C2).
   - **What it concludes:** the claim is false. So `REFUTES` is `ENTAILED` with score 1.0, and `SUPPORTS` is `CONTRADICTED` with 0.0. The verifier is `onset-date-check@support-v1`, so the report shows a rule settled it, and those spans aren't sent to the model.

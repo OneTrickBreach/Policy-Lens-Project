@@ -28,7 +28,11 @@
   - Anything vaguer ("early this year") isn't read as a date, so the verifier reads the quote as before.
   - A date after the request date settles nothing.
 - **An older onset settles nothing alone.** Four weeks of care with symptoms still present needs its own quote (call 3), so the code says nothing about an onset of four weeks or more.
-- **Extraction (`extract-v3`)** gets the request date at the top of its prompt, plus one rule: read every date and duration as of that day. That way the model knows to cite an onset line.
+- **Extraction (`extract-v3`)** gets the request date at the top of its prompt, plus one rule: read every date and duration as of that day.
+- **Code also cites the onset (pipeline-v2, Nov 3).** The extractor never cited one on its own, even with the request date and with the record among C2's passages (`docs/failure-taxonomy.md`, F-006).
+  - So each reading gets a `REFUTES` citation, for each temporal leaf, of every record or sentence holding the episode's onset under four weeks before the request.
+  - A coded record is quoted whole, its `Condition:` line with its `Onset:` line, so the quote names the condition.
+  - Stage 1 checks it like any citation, and the check above verifies it.
 - **B0 v2** applies the same check (`onset_refutes`), so the baseline and the pipeline read the rule alike. It also reads care shorter than four weeks as saying nothing (`too_short: ignore`), per ask 1's reading of the rubric.
 
 ## Alternatives considered
@@ -46,3 +50,8 @@
   - care, medication and visit dates;
   - a date outside the cited text.
 - **Checked on train,** which it wasn't written from: across all 120 train cases, the check fires on exactly the 48 whose silver C2 label cites an onset refutation. It fires on no other case and misses none.
+- **On the 40 silver validation cases** (`2026-11-03-pipeline-v1-validation-silver-onset-cited`):
+  - it fires in exactly the 14 cases silver refutes by onset, and C2 reads `NOT_MET` in all 14;
+  - C2's silver spans recalled went from 37/79 to 51/79.
+
+  Outcomes didn't change, because other leaves still block approval (F-002, F-004).

@@ -98,15 +98,21 @@ Entries F-002 to F-008 were found on Nov 1–2 by Track C. Their examples come f
 
 ### F-006: An onset date can't be read against the request date
 - Found: 2026-11-02, Track C (after Track A's rubric call), train and silver validation
-- Stage: span extraction and stage 2
+- Stage: retrieval, span extraction and stage 2
 - Example: case lbp-086f8321c1, criterion C2.conservative_mgmt, span "Condition: Sciatica (SNOMED 23056005).\nOnset: 2025-12-13."
   - The request is dated 2025-12-24, 11 days later, so silver reads C2 `NOT_MET` (rubric v1, Q9).
   - The extractor, which didn't know the request date, cited the denial line of F-003 and never the onset.
 - Effect: other, with a false-approval risk. Here C2 reads `NEEDS_JUDGMENT` instead of `NOT_MET`. Beside a support for four weeks of care, it would read `MET`.
-- Frequency: silver cites an onset for C2 in 48 of 120 train cases and 14 of 40 validation cases. The extract-v2 pipeline cited none on the validation cases.
-- Response: fixed by D-043 (Nov 2).
-  - Code reads a cited episode onset under four weeks before the request as refuting C2. Checked on train, it reads all 48 of silver's onset citations as recent and fires on no other train case.
-  - `extract-v3` gives the model the request date.
+- Frequency: silver cites an onset for C2 in 48 of 120 train cases and 14 of 40 validation cases. On those 14 validation cases:
+  - the extract-v2 pipeline cited none;
+  - retrieval put the record in C2's top 5 in none;
+  - the extractor still cited none with the request date in its prompt (`extract-v3`), and none again with the record added to C2's passages (pipeline-v1).
+- Response: fixed by D-043 (Nov 2–3), in three parts:
+  - stage 2's onset check reads a cited episode onset under four weeks before the request as refuting C2;
+  - `extract-v3` gives the model the request date;
+  - pipeline-v2 has code cite each such record against C2, since the extractor won't.
+
+  Checked on train, the check reads all 48 of silver's onset citations as recent and fires on no other train case. On the 40 silver validation cases it fires in exactly the 14 (`2026-11-03-pipeline-v1-validation-silver-onset-cited`): C2 reads `NOT_MET` in all 14, and C2's silver spans recalled went from 37/79 to 51/79.
 
 ### F-007: The trauma red flag (C4) is never cited
 - Found: 2026-11-01, Track C, train and silver validation

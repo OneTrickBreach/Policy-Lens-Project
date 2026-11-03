@@ -31,6 +31,7 @@ evidence = verify_support(evidence, tree, case, DebertaNLI())  # same order, wit
   - **What never counts:** visit, order, imaging, PT and medication-start dates (care shorter than four weeks is `NOT_DOCUMENTED`).
   - **Vague dates:** a month and year is read as its first day, so it settles only if the whole month would. Vaguer dates aren't read, and neither is a date after the request.
   - **What it leaves alone:** an onset four or more weeks back settles nothing on its own, so it goes to the model as usual.
+  - **Where the citation comes from:** the extractor never cites an onset record, so the pipeline cites each recent one itself (`pipeline-v2`, `docs/specs/pipeline.md`). On the 40 silver validation cases the check then fires in exactly the 14 that silver refutes by onset.
 - **Context width.** `premise_for(..., neighbors=n)` adds n whole sentences or lines on either side, capped at 400 characters per sentence of width (1,200 for n = 1). The pipeline uses 0. Card F2's runs (C11.1) pass `F2_NEIGHBORS` (1), the span's sentence plus one on either side, to every candidate, the judge included.
 - **Spans that failed stage 1** stay `UNCHECKED`, with no score and no verifier.
 - **`verifier`** records the model and revision, e.g. `MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli@b3546ea6b034`.

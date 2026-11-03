@@ -4,7 +4,9 @@ Each leaf has a rule: regexes whose match supports or refutes it, and optionally
 duration. A NegEx-style check flips a support match preceded, in the same clause, by a
 negation cue ("denies radiculopathy") into a refutation. With `min_weeks`, a support match
 needs a duration stated near it in the same clause: long enough supports, too short refutes
-(NOT_MET, never NOT_DOCUMENTED: D-002), none stated says nothing. With `persisting`, a support
+(NOT_MET, never NOT_DOCUMENTED: D-002) or, with `too_short` "ignore", says nothing (rubric v1
+as Track A read it on Nov 2: care shorter than four weeks is NOT_DOCUMENTED), and none
+stated says nothing. With `persisting`, a support
 also needs one of those patterns in its sentence (symptoms still present). With
 `onset_refutes`, a line holding the episode's onset under four weeks before the request
 refutes (verify/temporal.py, D-042). The cited span is the whole sentence or line, with its
@@ -102,11 +104,14 @@ class Rule:
     on_negation: Literal["refute", "ignore"] = "refute"
     persisting: tuple[str, ...] = ()  # a support also needs one of these in its sentence
     onset_refutes: bool = False  # an episode onset under four weeks before the request refutes
+    too_short: Literal["refute", "ignore"] = "refute"  # a duration under min_weeks
     _compiled: tuple = field(init=False, repr=False, compare=False)
 
     def __post_init__(self):
         if self.on_negation not in ("refute", "ignore"):
             raise ValueError(f"on_negation must be 'refute' or 'ignore', not {self.on_negation!r}")
+        if self.too_short not in ("refute", "ignore"):
+            raise ValueError(f"too_short must be 'refute' or 'ignore', not {self.too_short!r}")
         if self.negation_window < 1:
             raise ValueError("negation_window must be at least 1")
         compiled = (_compile(self.supports), _compile(self.refutes), _compile(self.persisting))
@@ -136,6 +141,7 @@ def load_rules(path: Path) -> RuleSet:
             r.get("on_negation", "refute"),
             tuple(r.get("persisting", ())),
             r.get("onset_refutes", False),
+            r.get("too_short", "refute"),
         )
         for cid, r in data["rules"].items()
     }
@@ -189,7 +195,8 @@ def _stances(rule: Rule, sentence: str) -> set[str]:
                     found.add("SUPPORTS")
             elif (weeks := _duration_near(sentence, m.start(), m.end())) is not None:
                 if weeks < rule.min_weeks:
-                    found.add("REFUTES")
+                    if rule.too_short == "refute":
+                        found.add("REFUTES")
                 elif persists:
                     found.add("SUPPORTS")
     for pattern in refutes:

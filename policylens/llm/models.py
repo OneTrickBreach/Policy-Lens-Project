@@ -20,7 +20,8 @@ EXTRACTION = "nvidia/nemotron-3-super-120b-a12b"
 EXTRACTION_FREE_CANDIDATE = "nvidia/nemotron-3.5-super-vl:free"
 EXTRACTION_FAST = "nvidia/nemotron-3.5-lightning:free"  # fast dev loops (PLAN.md §10.2)
 # Stage-2 LLM judge, card F2's comparison runs only. Paid since 2026-11-02 (D-041): one
-# provider (DeepInfra, fp8), $0.45/M in and $1.20/M out, about $4 for F2's 2,000 calls.
+# provider (DeepInfra, fp8), $0.45/M in and $1.20/M out. Measured, F2's 2,000 calls come
+# to about $1-2, with a worst case of about $7.
 JUDGE = "thinkingmachines/inkling-small"
 # On 2026-10-28 the free endpoint refused API pipelines (403: "only available on agentic
 # harnesses").

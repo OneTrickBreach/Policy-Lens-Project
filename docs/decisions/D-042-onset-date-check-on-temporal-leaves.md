@@ -1,6 +1,8 @@
 # D-042: Code, not the NLI model, reads a dated onset against the request date on temporal leaves
 
-- **Status:** Accepted (Nov 2). Track A asked for it on Nov 2, as the rubric steward: "stage 2 will need the request date for C2, in the hypothesis or as a structural date check". Track A reviews this record.
+- **Status:** Accepted (Nov 2).
+  - Track A asked for it on Nov 2, as the rubric steward: "stage 2 will need the request date for C2, in the hypothesis or as a structural date check".
+  - Track A then agreed to the check in code, with its own record, and gave three asks so that it matches the rubric. All three are built (under Decision).
 - **Date:** 2026-11-02
 - **Decided by:** Track C
 
@@ -13,17 +15,21 @@
 ## Decision
 - **Stage 2 (`support-v1`).** On a `TEMPORAL` leaf (C2 in tree v1), a stage-1-verified span is read by code rather than the model when it meets all three conditions:
   - it holds the episode's onset date;
-  - that date is 0 to 27 days before `requested_on`;
+  - every day that date could mean is 0 to 27 days before `requested_on`;
   - the onset belongs to the episode (`verify/temporal.py`).
-- **What the code concludes.** The claim is false, so a `REFUTES` span is `ENTAILED` (score 1.0) and a `SUPPORTS` span is `CONTRADICTED` (score 0.0). The verifier is `onset-date-check@support-v1`. Every other span goes to the NLI model as before.
-- **The episode's onset only.** The date must be in the cited text. Two forms count:
-  - **Coded:** a rendered FHIR Condition whose `Condition:` line names low back pain, sciatica, lumbar or radicular pain, and the date on its `Onset:` line.
-  - **Narrative:** the episode named, then "began", "started" or "onset", and the date, in one sentence.
-  - Other conditions' onsets, care start dates and dates in other sentences never count.
+- **What the code concludes.** The claim is false, so a `REFUTES` span is `ENTAILED` (score 1.0) and a `SUPPORTS` span is `CONTRADICTED` (score 0.0). The verifier is `onset-date-check@support-v1`, so the review report shows that a rule settled the quote, as Track A asked. Every other span goes to the NLI model as before.
+- **Ask 1: onset dates only.** A date counts only when the quote gives it as when the symptoms began, and it must be in the cited text:
+  - **Coded:** a rendered FHIR Condition whose `Condition:` line names low back pain, sciatica, lumbar or radicular pain, with the date on its `Onset:` line.
+  - **Narrative:** the episode or "symptoms", then the date, in one sentence or line. Between them comes "began" or "started" right after it ("low back pain that began on …"), "onset" ("sciatica, onset …", "onset of back pain: …"), or "since" ("symptoms since …").
+  - **What never counts:** visit, order, imaging, PT and medication-start dates, other conditions' onsets, and dates in another sentence. "Back pain treated with meloxicam, started on <date>" is care, and care shorter than four weeks is `NOT_DOCUMENTED`, not `NOT_MET`.
+- **Ask 2: exactly four weeks is enough** (rubric C2). `NOT_MET` applies only under 28 days. The tests pin 27 days (refutes) and 28 (doesn't).
+- **Ask 3: vague dates.**
+  - A month and year ("since November 2025") is read as its first day, so it settles C2 only if every day of that month would.
+  - Anything vaguer ("early this year") isn't read as a date, so the verifier reads the quote as before.
+  - A date after the request date settles nothing.
 - **An older onset settles nothing alone.** Four weeks of care with symptoms still present needs its own quote (call 3), so the code says nothing about an onset of four weeks or more.
-- **An onset after the request** is read as a typo, never as recent.
 - **Extraction (`extract-v3`)** gets the request date at the top of its prompt, plus one rule: read every date and duration as of that day. That way the model knows to cite an onset line.
-- **B0 v2** applies the same check (`onset_refutes`), so the baseline and the pipeline read the rule alike.
+- **B0 v2** applies the same check (`onset_refutes`), so the baseline and the pipeline read the rule alike. It also reads care shorter than four weeks as saying nothing (`too_short: ignore`), per ask 1's reading of the rubric.
 
 ## Alternatives considered
 - **The request date in the hypothesis** ("As of 2026-10-01, …"): DeBERTa doesn't subtract dates reliably. Card F2 also needs all four candidates to see the same pairs, and a code check works the same whichever of them wins.
@@ -33,4 +39,10 @@
 - **When a coded onset disagrees with the narrative,** the result is `NEEDS_JUDGMENT`, as call 4 asks, with no extra rule. Two accepted quotes of opposite stance on one leaf aggregate to that (`decide/aggregate.py`).
 - **Card F2 compares the models** on the pairs the check leaves to them. The check is the same for every candidate.
 - **The pipeline's runs before Nov 2** used `support-v0` and `extract-v2`. Their numbers stand as recorded, and the rerun is in `docs/status/C7.3-baseline-gate.md`.
-- **The check is code, so a test pins it** (`tests/verify/test_temporal.py`): each date form, the 28-day boundary, another condition's onset, a care start, and a date outside the cited text.
+- **The check is code, so tests pin it** (`tests/verify/test_temporal.py`). They cover:
+  - each date form, and the 27- and 28-day boundary;
+  - a month that is and isn't wholly within four weeks;
+  - another condition's onset;
+  - care, medication and visit dates;
+  - a date outside the cited text.
+- **Checked on train,** which it wasn't written from: across all 120 train cases, the check fires on exactly the 48 whose silver C2 label cites an onset refutation. It fires on no other case and misses none.

@@ -29,14 +29,17 @@ def span(doc: Document, quote: str):
     return doc.span(start, start + len(quote))
 
 
+SEP20 = (date(2026, 9, 20), date(2026, 9, 20))
+
+
 @pytest.mark.parametrize(
     ("onset", "recent"),
     [
         ("2026-09-20", True),  # 11 days
         ("2026-09-04", True),  # 27 days
-        ("2026-09-03", False),  # 28 days: four weeks, so the rule doesn't refute
+        ("2026-09-03", False),  # 28 days: exactly four weeks is enough (rubric C2)
         ("2026-06-01", False),
-        ("2026-10-05", False),  # after the request: a typo, never "recent"
+        ("2026-10-05", False),  # after the request: settles nothing
     ],
 )
 def test_a_coded_episode_onset_is_read_against_the_request_date(onset, recent):
@@ -52,30 +55,49 @@ def test_another_conditions_onset_never_counts():
 def test_the_date_must_be_in_the_cited_text():
     doc = condition("Sciatica", "2026-09-20")
     assert onset_dates(span(doc, "Status: active."), doc) == []
-    assert onset_dates(span(doc, "2026-09-20"), doc) == [date(2026, 9, 20)]
+    assert onset_dates(span(doc, "2026-09-20"), doc) == [SEP20]
 
 
 @pytest.mark.parametrize(
     ("text", "quote", "found"),
     [
         ("Low back pain that began on September 20, 2026. Worse with sitting.",
-         "Low back pain that began on September 20, 2026.", [date(2026, 9, 20)]),
-        ("Sciatica started 9/20/2026 after lifting.", "Sciatica started 9/20/2026",
-         [date(2026, 9, 20)]),
+         "Low back pain that began on September 20, 2026.", [SEP20]),
+        ("Sciatica started 9/20/2026 after lifting.", "Sciatica started 9/20/2026", [SEP20]),
         ("Onset of back pain: Sept. 20th, 2026.", "Onset of back pain: Sept. 20th, 2026.",
-         [date(2026, 9, 20)]),
-        # A care start or another symptom is not the episode's onset.
+         [SEP20]),
+        ("Symptoms since 2026-09-20, worse with sitting.", "Symptoms since 2026-09-20", [SEP20]),
+        ("Sciatica, onset 9/20/2026.", "Sciatica, onset 9/20/2026.", [SEP20]),
+        # Track A, Nov 2: visit, order, PT and medication-start dates aren't onsets.
         ("Started physical therapy on 2026-09-20.", "Started physical therapy on 2026-09-20.",
          []),
+        ("Back pain treated with meloxicam, started on 2026-09-20.",
+         "Back pain treated with meloxicam, started on 2026-09-20.", []),
+        ("Seen for back pain on 2026-09-20.", "Seen for back pain on 2026-09-20.", []),
         ("Fever began on 2026-09-20.", "Fever began on 2026-09-20.", []),
         # The episode and the date in different sentences.
         ("Back pain is chronic. Labs drawn 2026-09-20.", "Labs drawn 2026-09-20.", []),
         ("Low back pain began 2026-02-30.", "Low back pain began 2026-02-30.", []),  # no such day
     ],
 )  # fmt: skip
-def test_a_narrative_onset_needs_the_episode_and_its_start_in_one_sentence(text, quote, found):
+def test_only_a_date_the_quote_gives_as_the_onset_counts(text, quote, found):
     doc = note(text)
     assert onset_dates(span(doc, quote), doc) == found
+
+
+@pytest.mark.parametrize(
+    ("text", "recent"),
+    [
+        # A month settles only if every day of it would: September 1 is 30 days back.
+        ("Low back pain since September 2026.", False),
+        ("Low back pain since October 2026.", True),  # October 1 is the request date
+        # Vaguer dates aren't read at all, so they settle nothing.
+        ("Low back pain since early this year.", False),
+    ],
+)
+def test_a_vague_onset_settles_c2_only_if_every_day_it_could_mean_would(text, recent):
+    doc = note(text)
+    assert too_recent(span(doc, text), doc, REQUESTED) is recent
 
 
 def verified(doc, quote, criterion, stance):

@@ -1,6 +1,8 @@
 # D-041: The stage-2 judge uses the paid Inkling Small endpoint, for card F2's comparison only
 
-- **Status:** Accepted (Nov 2), on the conditions both tracks set in the group that day. Track B agreed on the condition that the judge is sampled, behind the spend guard, with a record. Track A gave four conditions, each met under Decision. Track A reviews this record against them.
+- **Status:** Accepted (Nov 2), on the conditions both tracks set in the group that day.
+  - Track B agreed on the condition that the judge is sampled, behind the spend guard, with a record.
+  - Track A gave four conditions (under Decision). On Nov 2 it checked this record against them and found all four met.
 - **Date:** 2026-11-02
 - **Decided by:** Track C, with Track A and Track B
 
@@ -36,4 +38,7 @@ The judge reads all of a case's pairs in one call, for three samples. A pair's `
   - It's a plumbing check, not a result: it has no gold labels.
 - **One provider.** If DeepInfra drops the model or raises its price, calls fail rather than reroute. Every response records the provider that answered.
 - **Reasoning is nearly unused.** With a 1,000-token thinking budget, the model thought for 0–177 tokens. Whether more thinking helps is one of card F2's prompt trials.
+- **Card F2's write-up states two differences,** as Track A asked:
+  - the judge reads all of a case's pairs in one call, while DeBERTa reads each pair on its own;
+  - the judge ran at fp8, on one provider.
 - **D-017** lists this as settled, and PLAN.md §10.2 records it beside the paid generator. PLAN.md §8 keeps D-017's original "free tier for now" summary, since that section is frozen. This is the move to a paid endpoint that D-017 allowed for.

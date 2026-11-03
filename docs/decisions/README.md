@@ -26,8 +26,8 @@ Every non-obvious choice gets a short record: context, decision, alternatives, c
 | [D-035](D-035-tree-v1-frozen.md) | Criteria tree v1 is frozen (`tree_sha256` c1bdb2801804…), with its sign-offs and rubric v1 | Accepted |
 | [D-038](D-038-pin-check-guards-the-policy-text.md) | The pin check passes when only the page around the policy changes; a changed policy text still fails | Accepted |
 | [D-039](D-039-reranker-orders-fusions-passages.md) | The pipeline's reranker orders fusion's top passages instead of choosing them (C8.4) | Accepted |
-| [D-041](D-041-paid-inkling-judge-comparison-only.md) | The stage-2 judge uses the paid Inkling Small endpoint, for card F2's comparison only, with a cap per run | Accepted on conditions; Track A reviews |
-| [D-042](D-042-onset-date-check-on-temporal-leaves.md) | Code, not the NLI model, reads a dated onset against the request date on temporal leaves; extraction gets the request date | Accepted; Track A reviews |
+| [D-041](D-041-paid-inkling-judge-comparison-only.md) | The stage-2 judge uses the paid Inkling Small endpoint, for card F2's comparison only, with a cap per run | Accepted; Track A checked all four of its conditions |
+| [D-042](D-042-onset-date-check-on-temporal-leaves.md) | Code, not the NLI model, reads a dated onset against the request date on temporal leaves; extraction gets the request date | Accepted, with Track A's three asks built |
 
 ## Adding a record
 

@@ -63,9 +63,14 @@ def test_only_c2_and_c10_changed_from_v1():
         # A care line alone, or a completed course alone, no longer settles C2.
         ("PT for sciatica: 12 sessions, Mar 1 to Apr 12, 2026, 6 weeks", "NOT_DOCUMENTED"),
         ("Patient completed six weeks of physical therapy.", "NOT_DOCUMENTED"),
-        # A too-short course still refutes, with or without persisting symptoms.
-        ("PT for sciatica: 3 sessions, Mar 1 to Mar 8, 2026, 1 week", "NOT_MET"),
-        ("Two weeks of physical therapy without improvement.", "NOT_MET"),
+        # Care shorter than four weeks says nothing (Track A, Nov 2): NOT_DOCUMENTED.
+        ("PT for sciatica: 3 sessions, Mar 1 to Mar 8, 2026, 1 week", "NOT_DOCUMENTED"),
+        ("Two weeks of physical therapy without improvement.", "NOT_DOCUMENTED"),
+        ("Naproxen and physiotherapy were started today.", "NOT_DOCUMENTED"),
+        # Exactly four weeks is enough.
+        ("Four weeks of physical therapy without improvement.", "MET"),
+        # A denial of care still refutes.
+        ("He denies any physical therapy for this episode.", "NOT_MET"),
     ],
 )  # fmt: skip
 def test_c2_needs_four_weeks_of_care_and_persisting_symptoms_in_one_sentence(note, expected):

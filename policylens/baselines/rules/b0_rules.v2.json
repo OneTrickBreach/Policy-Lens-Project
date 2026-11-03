@@ -12,11 +12,8 @@
     "\\bconservative (?:management|care|treatment|therapy)\\b",
     "\\b(?:NSAIDs?|naproxen|ibuprofen|meloxicam|diclofenac|celecoxib)\\b"
    ],
-   "refutes": [
-    "\\b(?:started|initiated|began)\\b[^.;]{0,40}\\b(?:physical therapy|physiotherapy|PT|NSAIDs?|naproxen|ibuprofen|meloxicam|diclofenac|celecoxib|home exercise)\\b[^.;]{0,20}\\btoday\\b",
-    "\\b(?:physical therapy|physiotherapy|PT|NSAIDs?|naproxen|ibuprofen|meloxicam|diclofenac|celecoxib|home exercise)\\b[^.;]{0,40}\\b(?:started|initiated|began)\\b[^.;]{0,20}\\btoday\\b"
-   ],
    "min_weeks": 4,
+   "too_short": "ignore",
    "persisting": [
     "\\b(?:without|no)\\b[^.;]{0,30}\\b(?:improvement|benefit|relief|reduction|change)\\b",
     "\\bpersist(?:s|ed|ent|ing)?\\b",

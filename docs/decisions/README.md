@@ -37,6 +37,7 @@ Every non-obvious choice gets a short record: context, decision, alternatives, c
 | [D-041](D-041-paid-inkling-judge-comparison-only.md) | The stage-2 judge uses the paid Inkling Small endpoint, for card F2's comparison only, with a cap per run | Accepted; Track A checked all four of its conditions |
 | [D-042](D-042-dev-test-gold-labeled-before-the-row-freeze.md) | Round 1 labeled 20 dev-test gold cases before the row freeze: disclosed, leak-checked at the freeze, and no more dev-test labeling until then | Proposed |
 | [D-043](D-043-onset-date-check-on-temporal-leaves.md) | Code, not the NLI model, reads a dated onset against the request date on temporal leaves; extraction gets the request date | Accepted, with Track A's three asks built |
+| [D-044](D-044-c10-cause-of-a-red-flag-finding.md) | C10 counts a clinical question asking the cause of a red-flag finding it names; the presenting complaint alone stays not documented | Accepted |
 
 ## Adding a record
 

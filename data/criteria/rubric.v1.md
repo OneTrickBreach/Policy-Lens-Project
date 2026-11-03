@@ -3,6 +3,7 @@
 - **What this is.** The per-criterion rubric for tree v1, in the template of `docs/labeling-guide.md` §6, where the three of us merge it.
 - **Who agreed it.** Track A drafted it. Tracks B and C reviewed it and agreed, with the changes below (Oct 31).
 - **Changed on Nov 2** (D-040), after gold round 1's settle call: one rule each for C10, C15 and C2, and the C6 exam-line example the guide's §6 already carries. The changes are marked "(Nov 2)".
+- **Changed on Nov 3** (D-044): C10 also counts a clinical question asking the cause of a red-flag finding it names. The change is marked "(Nov 3)".
 - **How each answer is marked:**
   - **Decided:** the policy steward's call;
   - **Agreed:** proposed from the guide's defaults, or asked for by Track B or Track C, and accepted by all three tracks.
@@ -74,7 +75,11 @@
 - **C15:** the patient declining surgery and injections, or preferring to avoid them, is `NOT_MET`, as PC-07 already shows. It isn't the recorded interest of Q13.
 - **C2:**
   - Q2 holds here too: the care and the still-present symptoms must be in one quote, or one run of consecutive sentences (Q17). In separate quotes, they're `NOT_DOCUMENTED`.
-  - A dated onset, coded or written out, less than four weeks before the request date is `NOT_MET` (Q9).
+  - A dated onset, coded or written out, less than four weeks before the request date is `NOT_MET` (Q9). Exactly four weeks is enough, and an onset four weeks or more before the request settles nothing on its own. An onset that disagrees with the narrative is `NEEDS_JUDGMENT`.
+
+**Also decided (Nov 3, D-044):** a clinical question asking the cause of a red-flag finding it names is a contemplated diagnosis for C10: `MET`.
+- A red-flag finding is an item of C5's or C6's claim, such as motor weakness, a neurologic deficit, saddle or perineal sensory loss, bladder retention or incontinence, pain at night, or unexplained weight loss.
+- A question about the presenting complaint alone (back pain, sciatica, leg numbness) stays `NOT_DOCUMENTED`, as in D-040.
 
 ## Stage 2 and what a quote settles
 
@@ -226,10 +231,11 @@
 - **Claim:** The referring physician's record documents a diagnosis or treatment change under consideration that depends on the MRI findings.
 - **MET when:** the referring record names a diagnosis, or a treatment decision, that waits on the MRI.
   - That includes a clinical question naming a suspected diagnosis for the MRI to confirm or rule out. It is the LCD's contemplated diagnosis (Nov 2).
+  - So does a clinical question asking the cause of a red-flag finding it names, an item of C5's or C6's claim. C10 is needed on every path, and that finding is what the MRI is for (Nov 3).
 - **NOT_MET when:** the record says the findings won't change the plan.
 - **NOT_DOCUMENTED when:**
   - no reason for the MRI is stated;
-  - a clinical question names no diagnosis ("evaluate low back pain"), or asks only to characterize a diagnosis already established (Nov 2);
+  - a clinical question names no diagnosis and no red-flag finding ("evaluate low back pain", the cause of sciatica or of leg numbness), or asks only to characterize a diagnosis already established (Nov 2, Nov 3);
   - the plan depends on something other than the MRI;
   - only the patient's interest is recorded (Q13).
 - **NEEDS_JUDGMENT when:** there is a contradiction.
@@ -239,6 +245,8 @@
   - "If no improvement, would consider referral to spine surgery." SUPPORTS/NOT_ENTAILED: `NOT_DOCUMENTED`. That's the near-miss: the plan depends on the course.
   - "Clinical question: rule out a herniated disc at L4-5." SUPPORTS/ENTAILED: `MET` (*illustrative*, a suspected diagnosis, Nov 2). Without a red flag, C15 still decides whether such a case approves.
   - "Clinical question: characterize known lumbar spondylosis." SUPPORTS/NOT_ENTAILED: `NOT_DOCUMENTED` (*illustrative*, a diagnosis already established, Nov 2).
+  - "Reason for exam: find the cause of progressive weakness in the right leg." SUPPORTS/ENTAILED: `MET` (*illustrative*, a red-flag finding, Nov 3).
+  - "Reason for exam: find the cause of the patient's sciatica." SUPPORTS/NOT_ENTAILED: `NOT_DOCUMENTED` (*illustrative*, the presenting complaint alone, Nov 3).
 - **Authority:** LCD L34220, "The medical record of the referring physician must support a contemplated diagnosis or treatment change derived from the MRI findings."
 
 ### C12.first_lumbar_mri: first lumbar MRI   (type: OBJECTIVE)

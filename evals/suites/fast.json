@@ -1,0 +1,32 @@
+{
+ "description": "The CI fast suite (C9.2, PLAN.md section 11.2, D-046): 20 fixed gold validation cases, every other one of the 40 by case ID. Replayed from evals/suites/fast/.",
+ "case_ids": [
+  "lbp-0452d84adb",
+  "lbp-16f82f895c",
+  "lbp-1f3e329386",
+  "lbp-45f9019bd4",
+  "lbp-4b3432ccf0",
+  "lbp-5a92bbedb2",
+  "lbp-66a4a6c496",
+  "lbp-75151de3bc",
+  "lbp-7be1bb236d",
+  "lbp-8332717c5f",
+  "lbp-95482b5f48",
+  "lbp-99f606c9b5",
+  "lbp-a5f8f967e4",
+  "lbp-a9d6460e4f",
+  "lbp-b681d564bd",
+  "lbp-ba0fa6d4d8",
+  "lbp-bb23011255",
+  "lbp-cabe4f7385",
+  "lbp-ed0ec9c07f",
+  "lbp-fc95a09131"
+ ],
+ "cases_file": "data/cases/dev/validation.jsonl",
+ "labels_file": "data/gold/dev.jsonl",
+ "unblinded": [
+  "ishan"
+ ],
+ "tree": "data/criteria/criteria_tree.v1.json",
+ "red_flags_file": "data/criteria/red_flags.v1.json"
+}

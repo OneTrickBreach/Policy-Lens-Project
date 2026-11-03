@@ -161,11 +161,16 @@ class DenseIndex:
         return np.asarray(vectors, dtype=np.float32)
 
     def scores(self, query: str) -> list[float]:
-        """Cosine similarity of each chunk to the query, in chunk order."""
+        """Cosine similarity of each chunk to the query, in chunk order.
+
+        Computed in float64 and rounded to 9 places, so every machine ranks the chunks the
+        same way (D-046): float32 BLAS kernels differ in their last bits, and validation has
+        chunks whose float32 scores are one unit in the last place apart. The order is the
+        float32 order on all 80 validation cases (Nov 3)."""
         if not self.chunks or not query.strip():
             return [0.0] * len(self.chunks)
-        q = self.embedder.embed([query])[0]
-        return [float(s) for s in self.matrix @ q]
+        q = np.asarray(self.embedder.embed([query])[0], dtype=np.float64)
+        return [round(float(s), 9) for s in self.matrix.astype(np.float64) @ q]
 
     def search(self, query: str, k: int = 10) -> list[Hit]:
         """The k most similar chunks, best first; ties keep chunk order."""

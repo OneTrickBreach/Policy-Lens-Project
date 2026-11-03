@@ -28,3 +28,4 @@ data/cases/holdout/**           -diff
 *.gif      binary
 *.zip      binary
 *.parquet  binary
+*.npy      binary

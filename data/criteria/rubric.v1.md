@@ -78,7 +78,7 @@
   - A dated onset, coded or written out, less than four weeks before the request date is `NOT_MET` (Q9). Exactly four weeks is enough, and an onset four weeks or more before the request settles nothing on its own. An onset that disagrees with the narrative is `NEEDS_JUDGMENT`.
 
 **Also decided (Nov 3, D-044):** a clinical question asking the cause of a red-flag finding it names is a contemplated diagnosis for C10: `MET`.
-- A red-flag finding is an item of C5's or C6's claim, such as motor weakness, a neurologic deficit, saddle or perineal sensory loss, bladder retention or incontinence, pain at night, or unexplained weight loss.
+- A red-flag finding is an item of C5's or C6's claim, such as motor weakness, a neurologic deficit, saddle or perineal sensory loss, bladder retention or incontinence, fever or chills, pain at night, or unexplained weight loss.
 - A question about the presenting complaint alone (back pain, sciatica, leg numbness) stays `NOT_DOCUMENTED`, as in D-040.
 
 ## Stage 2 and what a quote settles

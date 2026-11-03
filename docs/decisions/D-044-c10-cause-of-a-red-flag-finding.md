@@ -11,7 +11,7 @@
 
 ## Decision
 - **A clinical question asking the cause of a red-flag finding it names** is a contemplated diagnosis: C10 `MET`.
-- **A red-flag finding** is an item of C5's or C6's claim: motor weakness, a neurologic deficit, saddle or perineal sensory loss, bladder retention or incontinence, pain at night, or unexplained weight loss.
+- **A red-flag finding** is an item of C5's or C6's claim, such as motor weakness, a neurologic deficit, saddle or perineal sensory loss, bladder retention or incontinence, fever or chills, pain at night, or unexplained weight loss.
 - **Unchanged from D-040:**
   - a question about the presenting complaint alone (back pain, sciatica, leg numbness) stays `NOT_DOCUMENTED`;
   - so does a question that only characterizes an established diagnosis.

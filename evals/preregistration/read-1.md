@@ -1,6 +1,6 @@
 # Holdout read #1: pre-registration (draft)
 
-- **Status:** Draft. Track C completes the system section before the read. The team merges it by PR with all three approving before the read (PLAN.md §11.3, step 1). Read #1 is due by Nov 10.
+- **Status:** Draft, for the team's approval. The team merges it by PR with all three approving before the read (PLAN.md §11.3, step 1); the merge changes this line to "Merged <date>, all three approving", which the holdout loader checks. Read #1 is due by Nov 10.
 - **Evaluation steward:** Track C, who runs the read by hand, outside Claude Code (§11.3, step 2).
 
 ## What read #1 measures
@@ -22,16 +22,26 @@ Retrieval and citation only (§11.3, step 3). Outcomes, coverage and the false-a
 
 ## The system read
 
-To be filled in before the read:
-- the commit SHA, with a clean tree;
-- tree v1's `tree_sha256` and `red_flags.v1.json`;
-- the extraction model and prompt version, the retrieval mode and k, the stage-2 version and the NLI model's revision, and the pipeline version.
+PolicyLens as it stands on main from `d3ca599` (Nov 3), the commit that merged C9.2 to C9.4. Its dev result is `evals/results/2026-11-03-pipeline-v1-validation-silver-advisory/`.
 
-No setting changes between this record's merge and the read.
+| Part | Setting |
+|---|---|
+| Tree | v1, `tree_sha256` c1bdb280…1faf62, frozen Nov 1 (D-032); red flags C4, C5, C6 (`red_flags.v1.json`, SHA-256 a7f4928a…593da8) |
+| Retrieval | `hybrid_reordered`, k = 5, fusion pool 20 (D-039); BAAI/bge-m3 at revision 5617a9f61b02, 1,024 tokens, bf16; BAAI/bge-reranker-v2-m3 at 953dc6f6f85a |
+| Extraction | `nvidia/nemotron-3.5-lightning:free`, prompt `extract-v3` (the request date, D-043); 3 samples: sample 0 at the model default, then temperature 0.7 with seeds 1 and 2 |
+| Stage 1 | verbatim at its offsets (D-004) |
+| Stage 2 | `support-v1`: the onset-date check on temporal leaves (D-043), then MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli at b3546ea6b034, the span's own sentence as context |
+| Pipeline | `pipeline-v3`: code cites recent onsets (D-043); stage 2 advisory (D-047) |
+
+- **The read runs at main's head on the day,** so the pre-registration's merge is in it. Its `config.json` must show exactly these versions, models and hashes. If any differs, the read stops and this record is amended first, by PR with all three approving.
+- **No setting changes** between this record's merge and the read.
 
 **Read #1 doesn't wait for the row freeze.** The freeze (experiment cards, rule 10; D-042) comes before dev-test is labeled further or scored, and three of Track C's rows freeze only after C10.1–C10.3 (Week 10). Read #1 reads the holdout with the system as it stands at this record's commit. Any later change that read #1's results influenced is noted in the report (§11.3, step 4), and the row freeze record lists it.
 
 ## How it is run
+
+- **The runbook** is `docs/specs/holdout-read.md`.
+- **Sending the holdout to the extraction model.** The read sends every holdout chart to the free extraction endpoint, as every pipeline run does. The NDA (C2) lists the holdout's places as the repository and the steward's machine, and free endpoints may keep prompts. The team records its choice here before approving: the system's own calls are part of the read, or extraction runs on a paid endpoint that keeps no prompts.
 
 - The holdout loader (`eval/holdout.py`, C9.4) opens holdout files only when `POLICYLENS_HOLDOUT_READ=read-1` is set, and appends each read to `evals/holdout_reads.log`.
 - The results are committed under `evals/results/` with their config and metrics.
@@ -47,6 +57,7 @@ Every disclosure in the datasheet (`docs/datasheet.md`, Track B) applies, and ea
 - **D-034:** code-written chart lines (the imaging order, the red-flag screen, the PT summary) use a small fixed set of phrasings. The order's lines are dealt into a tuning bank and a scoring bank; the PT summary stays canonical.
 - **C10's established-diagnosis branch (Nov 3, `docs/specs/silver-labels.md`):** both order wordings that only characterize an established diagnosis were dealt to the tuning bank (D-034). So no holdout order carries one, and read #1's C10 numbers say nothing about that branch.
 - **D-045:** after the Nov 3 silver update, silver dev approves 46 of 200 cases (23%). Read #1 doesn't measure approvals; the section below records what this means for read #2.
+- **D-047 (C9.3, measured before this read, as the contract's meeting notes require):** stage 2 disagrees with gold support labels on 43% [39%, 47%] of gold validation spans (round 1, provisional) and 56% of silver ones, so it is advisory. Read #1's support precision measures that same stage 2. Its verdicts are unchanged by the advisory mode, which only stops it approving cases.
 - **Standing:** the gold labelers know the injection template catalog exists, and all three review or build from it. The paper cases were written by the Track B owner, who also labels them, and a Track A member labels 4 of them before reading the taxonomy (the labeling guide's Section 5). The paper cases are the 10 in `docs/labeling-paper-cases.md`, outside the holdout.
 
 ## Recorded now for read #2 (D-045)

@@ -175,8 +175,8 @@
    "supports": [
     "\\b(?:Clinical question|Question to be answered|Question for radiology):\\s*(?:guide|plan|inform|evaluate for|assess for|rule out|exclude)\\b",
     "\\bMRI requested to (?:guide|plan|inform|evaluate for|assess for|rule out|exclude)\\b",
-    "\\b(?:Clinical question|Question to be answered|Question for radiology):\\s*(?:assess|evaluate|determine|identify) the cause of\\b[^.;\\n]{0,60}?\\b(?:weakness|deficits?|foot drop|retention|incontinence|saddle|perineal)\\b",
-    "\\bMRI requested to (?:assess|evaluate|determine|identify) the cause of\\b[^.;\\n]{0,60}?\\b(?:weakness|deficits?|foot drop|retention|incontinence|saddle|perineal)\\b",
+    "\\b(?:Clinical question|Question to be answered|Question for radiology|Reason for exam):\\s*(?:assess|evaluate|determine|identify|find) the cause of\\b[^.;\\n]{0,60}?\\b(?:weakness|deficits?|foot drop|retention|incontinence|saddle|perineal|night pain|pain (?:at|during) night|worse at night|weight loss|fevers?|chills)\\b",
+    "\\bMRI requested to (?:assess|evaluate|determine|identify|find) the cause of\\b[^.;\\n]{0,60}?\\b(?:weakness|deficits?|foot drop|retention|incontinence|saddle|perineal|night pain|pain (?:at|during) night|worse at night|weight loss|fevers?|chills)\\b",
     "\\bfindings will (?:decide|guide|determine)\\b"
    ]
   },

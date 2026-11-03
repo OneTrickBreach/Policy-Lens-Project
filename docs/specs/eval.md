@@ -93,6 +93,28 @@ Each pool's block also holds these, and the run holds cost and latency. Inter-an
 - **A clear red-flag case** is one where gold marks a red-flag leaf `MET` and gold's outcome is `AUTO_APPROVE` (D-021). A red flag with, say, no signed order should still be held, so holding it isn't a false hold.
 - **Cost and latency** come from the trace. Each case's line now records `seconds` (wall clock, cache hits included) and `cost_usd` (what its paid calls were charged; free calls cost $0).
 
+## The row freeze record (`row_freeze.py`)
+
+The experiment cards' "By people" rule says each row owner freezes their row before any more dev-test gold is labeled, and before dev-test is scored (Track B's D-042). Track C, as evaluation steward, records the freeze in **`evals/row_freeze.json`**.
+
+```bash
+uv run python -m policylens.eval.row_freeze add --row F2/deep --owner track-c <file> ...
+uv run python -m policylens.eval.row_freeze check
+```
+
+- **One entry per card row.** Each entry holds the row's owner (a track), the day it froze, and the SHA-256 of every file that makes the row: rules, word lists, prompts, features, settings. The rows and owners are the cards':
+
+  | Card | Rows (owner) |
+  |---|---|
+  | F1 | `rules` (C), `classical` (B), `llm_draft` (A) |
+  | F2 | `baseline` (A), `classical` (B), `deep` (C), `foundation` (C) |
+  | F3 | `b0` (A), `classical` (B), `b1` (C), `policylens` (C) |
+
+- **Owners freeze one row at a time,** each with `add`, in their own PR. Re-freezing a row replaces its entry. A row can't be frozen by another track, and a file outside the repository or in the holdout is refused.
+- **`complete()` opens round 2b:** every row is in the record, and no frozen file has changed since. Track B's `labels.batches` calls it in place of a file-exists check.
+- **`check()` runs in CI.** A frozen file that changes, or is deleted, fails the build until its owner re-freezes the row on purpose. So a row can't drift after the freeze.
+- **At the freeze, each owner also runs Track B's leak check** (`policylens/labels/exposure.py`) on the files they froze.
+
 ## Fixtures
 
 `tests/fixtures/pipeline.py` is a small synthetic world for running everything before real data exists:

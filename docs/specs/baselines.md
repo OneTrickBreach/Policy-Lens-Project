@@ -84,12 +84,13 @@ No AI and no retrieval. For each leaf, a **rule**:
 | C15 | Unchanged: a patient's refusal already refutes (call 2) |
 
 - **Where the patterns come from:** the calls and the 40 silver validation cases' wordings. Train's wordings, the same templates, were also seen while surveying, so train is no longer a fully untuned check on C2 and C10.
-- **On the 40 silver validation cases** (`2026-11-03-b0-v2-validation-silver`), 33 of 40 outcomes agree with silver (v1: 34). B0 makes 10 approvals, none of them false.
+- **On the 40 silver validation cases** (`2026-11-03-b0-v2-validation-silver-d044`, with D-044's C10 reading), 33 of 40 outcomes agree with silver (v1: 34). B0 makes 10 approvals, none of them false.
   - **v1's three C2 disagreements are gone:** a too-short course now reads `NOT_DOCUMENTED`, as silver does.
-  - **The 14 new leaf disagreements are all where silver keeps a reading the calls changed:**
+  - **The 12 new leaf disagreements are all where silver keeps a reading the calls changed:**
     - on C2, 5 cases have only a care line (silver `MET`, B0 `NOT_DOCUMENTED`);
     - on C2, in 2 more, silver's `NEEDS_JUDGMENT` sets a completed course with no word on symptoms against a too-short care line, and B0 now counts neither;
-    - on C10, 7 question lines characterize a known diagnosis or name none.
+    - on C10, 5 question lines characterize a known diagnosis or name none.
+  - **D-044's reading** turned C10 `MET` on the 2 "cause of new motor weakness" questions, as silver reads them. It changed no outcome. The run before it, `2026-11-03-b0-v2-validation-silver`, is kept as recorded.
 
     Track A's PR #8 review, part 2, brings silver to D-040. B0 is then rescored, with no rule change.
   - The C9.1 metrics there: escalation precision 11/15 = 0.73, red-flag false holds 2/5, refuting-citation precision 145/190 = 0.76.

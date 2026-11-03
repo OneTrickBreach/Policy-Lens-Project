@@ -130,7 +130,8 @@ uv run python -m policylens.eval.row_freeze check
 | `F2/foundation` (C) | `verify/judge.py`, `verify/support.py`, `llm/models.py` | its 12 prompt trials (C11.1) |
 | `F3/b1` (C) | `baselines/b1_naive.py`, `extract/spans.py`, `retrieval/bm25.py`, `retrieval/chunk.py`, `retrieval/hybrid.py`, `llm/models.py` | the extraction model is decided (D-017) |
 | `F3/policylens` (C) | `pipeline.py`, `retrieval/{chunk,bm25,dense,fuse,rerank,hybrid}.py`, `extract/spans.py`, `verify/{support,nli,temporal}.py`, `decide/aggregate.py`, `llm/models.py`, `local_models.py` | C10.1–C10.3 (aggregation, the operating point, the fine-tuned verifier) |
-| `F2/deep`, `F1/rules` (C) | not built yet (C10.3; the F1 rules row) | |
+| `F1/rules` (C) | `criteria/rules_draft.py`, `criteria/rules/f1_rules.json` | **frozen Nov 3**, after 2 validation trials (`docs/specs/f1-rules.md`) |
+| `F2/deep` (C) | not built yet (C10.3) | |
 
 For example, `F3/b0`, once Track A has reviewed B0 v2:
 

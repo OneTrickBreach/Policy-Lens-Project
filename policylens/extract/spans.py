@@ -14,6 +14,7 @@ import re
 from collections import Counter
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
+from datetime import date
 
 from policylens.llm import (
     CacheMiss,
@@ -26,7 +27,9 @@ from policylens.llm import (
 from policylens.retrieval import Chunk, Hit
 from policylens.schemas import CriteriaTree, EvidenceCandidate, PARequest
 
-PROMPT_VERSION = "extract-v2"
+# v3 (D-042) adds the request date: without it, a line like "Onset: 2025-11-29." can't be read
+# against C2's four weeks.
+PROMPT_VERSION = "extract-v3"
 MAX_TOKENS = 8192
 # Reasoning models think before they answer. Unbounded, Nemotron 3.5 Lightning ran past 8,192
 # tokens on 2 of the 7 fixture cases (Oct 29), and "low" effort still lost the contradiction
@@ -54,6 +57,7 @@ and "REFUTES" if it shows the claim is false.
 for it. Never cite text just because it mentions the topic.
 5. Use only the passages given.
 6. Each item cites one passage. To cite the same point in two places, give two items.
+7. Read every date and duration as of the request date.
 
 Answer with JSON only, in exactly this shape:
 {"evidence": [{"criterion_id": "<id>", "passage": "<one passage ID, such as P3>", \
@@ -108,10 +112,14 @@ def number_passages(retrieved: Mapping[str, Sequence[Hit]]) -> list[Passage]:
 
 
 def build_messages(
-    tree: CriteriaTree, retrieved: Mapping[str, Sequence[Hit]], passages: Sequence[Passage]
+    tree: CriteriaTree,
+    retrieved: Mapping[str, Sequence[Hit]],
+    passages: Sequence[Passage],
+    requested_on: date | None = None,
 ) -> list[dict]:
     pid_of = {p.chunk.chunk_id: p.pid for p in passages}
-    lines = ["Criteria:"]
+    lines = [] if requested_on is None else [f"Request date: {requested_on.isoformat()}", ""]
+    lines.append("Criteria:")
     for leaf in tree.leaves():
         first = [pid_of[h.chunk.chunk_id] for h in retrieved.get(leaf.id, [])]
         lines.append(f'- {leaf.id}: {leaf.claim} (policy text: "{leaf.text}")')
@@ -289,7 +297,7 @@ def extract(
     passages = number_passages(retrieved)
     if not passages:
         return Extraction([], failed=None)  # nothing retrieved: nothing to cite
-    messages = build_messages(tree, retrieved, passages)
+    messages = build_messages(tree, retrieved, passages, case.requested_on)
     call = client.generate if client is not None else generate
 
     def attempt(seed: int | None) -> tuple[Extraction, bool]:

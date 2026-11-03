@@ -13,19 +13,32 @@ against the claim the stance implies (PLAN.md §7.3):
 | either   | neutral       | NOT_ENTAILED |                    |
 
 So ENTAILED always means "the span does what its stance claims", and the score is the
-model's probability of exactly that. v0 takes the most probable label; the operating
+model's probability of exactly that. It takes the most probable label; the operating
 threshold is chosen on dev in C10.2. Stage 2 sees only the claim and the span with its
 sentence, never the retriever's or extractor's reasoning (D-009). Spans that failed stage 1
 stay UNCHECKED. The Inkling judge (judge.py, D-041) reads the same pairs, for card F2 only.
+
+v1 (D-042): on a temporal leaf, a span holding the episode's onset under four weeks before
+the request is read by code, not the model (temporal.py): the claim is false, so REFUTES is
+ENTAILED and SUPPORTS is CONTRADICTED, with a score of 1 or 0.
 """
 
 from collections.abc import Sequence
 
 from policylens.retrieval.chunk import units
-from policylens.schemas import CriteriaTree, Document, Evidence, PARequest, SourceSpan
+from policylens.schemas import (
+    CriteriaTree,
+    CriterionType,
+    Document,
+    Evidence,
+    PARequest,
+    SourceSpan,
+)
 from policylens.verify.nli import NLIScorer
+from policylens.verify.temporal import too_recent
 
-STAGE2_VERSION = "support-v0"
+STAGE2_VERSION = "support-v1"
+ONSET_CHECK = f"onset-date-check@{STAGE2_VERSION}"  # the verifier of a verdict made by code
 _VERDICT = {
     "SUPPORTS": {"entailment": "ENTAILED", "contradiction": "CONTRADICTED"},
     "REFUTES": {"contradiction": "ENTAILED", "entailment": "CONTRADICTED"},
@@ -34,19 +47,30 @@ _SCORE_LABEL = {"SUPPORTS": "entailment", "REFUTES": "contradiction"}
 
 
 MAX_PREMISE_CHARS = 400  # about 100 tokens: far inside the NLI model's 512
+# Card F2 gives every candidate the span's sentence plus one on either side: its runs (C11.1)
+# pass neighbors=F2_NEIGHBORS to every verifier. The pipeline keeps 0 until F2 chooses.
+F2_NEIGHBORS = 1
 
 
-def premise_for(span: SourceSpan, doc: Document, max_chars: int = MAX_PREMISE_CHARS) -> str:
-    """The span with its own sentences or lines, at most `max_chars` around it: enough to read
-    a fragment like "x6 weeks", and not the rest of the chart (D-009).
+def premise_for(
+    span: SourceSpan, doc: Document, max_chars: int | None = None, neighbors: int = 0
+) -> str:
+    """The span with its own sentences or lines, plus `neighbors` more on either side, at most
+    `max_chars` around it (400 per sentence of width by default): enough to read a fragment
+    like "x6 weeks", and not the rest of the chart (D-009).
 
     Lowercase shorthand ("pt c/o lbp... denies...") has no sentence breaks the splitter sees,
     so without the cap the whole note became the premise and truncation cut the span out of
     what the model read. The span itself is always kept whole."""
-    touched = [(s, e) for s, e in units(doc.text, len(doc.text) + 1)
-               if s < span.end_char and e > span.start_char]  # fmt: skip
-    lo = min([span.start_char, *(s for s, _ in touched)])
-    hi = max([span.end_char, *(e for _, e in touched)])
+    if max_chars is None:
+        max_chars = MAX_PREMISE_CHARS * (1 + 2 * neighbors)
+    us = units(doc.text, len(doc.text) + 1)
+    touched = [i for i, (s, e) in enumerate(us) if s < span.end_char and e > span.start_char]
+    if touched:
+        touched = list(range(max(0, touched[0] - neighbors),
+                             min(len(us), touched[-1] + neighbors + 1)))  # fmt: skip
+    lo = min([span.start_char, *(us[i][0] for i in touched)])
+    hi = max([span.end_char, *(us[i][1] for i in touched)])
     if hi - lo > max_chars:
         pad = max(0, (max_chars - (span.end_char - span.start_char)) // 2)
         lo, hi = max(lo, span.start_char - pad), min(hi, span.end_char + pad)
@@ -64,29 +88,48 @@ def judge(stance: str, probs: dict[str, float]) -> tuple[str, float]:
     return _VERDICT[stance].get(top, "NOT_ENTAILED"), float(probs[_SCORE_LABEL[stance]])
 
 
+def onset_verdict(stance: str) -> tuple[str, float]:
+    """(verdict, support_score) for a span the onset check read: the claim is false."""
+    return judge(stance, {"entailment": 0.0, "neutral": 0.0, "contradiction": 1.0})
+
+
 def verify_support(
-    evidence: Sequence[Evidence], tree: CriteriaTree, case: PARequest, scorer: NLIScorer
+    evidence: Sequence[Evidence],
+    tree: CriteriaTree,
+    case: PARequest,
+    scorer: NLIScorer,
+    *,
+    neighbors: int = 0,
 ) -> list[Evidence]:
     """The same evidence, in order, with a stage-2 verdict on every stage-1-verified span."""
-    claims = {leaf.id: leaf.claim for leaf in tree.leaves()}
+    leaves = {leaf.id: leaf for leaf in tree.leaves()}
     docs = {d.document_id: d for d in case.documents}
     todo = [i for i, e in enumerate(evidence) if e.span_verified]
     for i in todo:
-        if evidence[i].criterion_id not in claims:
+        if evidence[i].criterion_id not in leaves:
             raise KeyError(f"evidence for {evidence[i].criterion_id}, which isn't a leaf")
+    by_code = {
+        i for i in todo
+        if leaves[evidence[i].criterion_id].type == CriterionType.TEMPORAL
+        and too_recent(evidence[i].span, docs[evidence[i].span.document_id], case.requested_on)
+    }  # fmt: skip
+    to_model = [i for i in todo if i not in by_code]
     pairs = [
-        (premise_for(evidence[i].span, docs[evidence[i].span.document_id]),
-         claims[evidence[i].criterion_id])
-        for i in todo
+        (premise_for(evidence[i].span, docs[evidence[i].span.document_id], neighbors=neighbors),
+         leaves[evidence[i].criterion_id].claim)
+        for i in to_model
     ]  # fmt: skip
-    scored = dict(zip(todo, scorer.probs(pairs), strict=True)) if pairs else {}
+    scored = dict(zip(to_model, scorer.probs(pairs), strict=True)) if pairs else {}
     out = []
     for i, e in enumerate(evidence):
-        if i not in scored:
+        if i in by_code:
+            (verdict, score), verifier = onset_verdict(e.stance), ONSET_CHECK
+        elif i in scored:
+            (verdict, score), verifier = judge(e.stance, scored[i]), scorer.name
+        else:
             out.append(e)
             continue
-        verdict, score = judge(e.stance, scored[i])
         out.append(Evidence(criterion_id=e.criterion_id, span=e.span, stance=e.stance,
                             span_verified=True, support_verdict=verdict, support_score=score,
-                            verifier=scorer.name))  # fmt: skip
+                            verifier=verifier))  # fmt: skip
     return out

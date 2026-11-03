@@ -21,7 +21,13 @@ evidence = verify_support(evidence, tree, case, DebertaNLI())  # same order, wit
 | REFUTES | entailment | `CONTRADICTED` | P(contradiction) |
 | either | neutral | `NOT_ENTAILED` | as above |
 
-- **v0 decision rule.** v0 takes the top label. The operating threshold on `support_score` is chosen on dev in C10.2, and validated against gold support labels before it gates approval (C9.3).
+- **Decision rule.** Stage 2 takes the top label. The operating threshold on `support_score` is chosen on dev in C10.2, and validated against gold support labels before it gates approval (C9.3).
+- **The onset-date check (`support-v1`, `verify/temporal.py`, D-042).** Code handles one case before the model sees anything:
+  - **When:** the leaf is `TEMPORAL` (C2 in tree v1), and the span holds the episode's onset date 0 to 27 days before the request date.
+  - **What it concludes:** the claim is false. So `REFUTES` is `ENTAILED` with score 1.0, and `SUPPORTS` is `CONTRADICTED` with 0.0. The verifier is `onset-date-check@support-v1`, and those spans aren't sent to the model.
+  - **What counts as the episode's onset:** a rendered FHIR Condition naming low back pain, sciatica, lumbar or radicular pain, with the date on its `Onset:` line. Or a sentence naming the episode, then "began", "started" or "onset", and the date. The date must be in the cited text.
+  - **What it leaves alone:** an onset four or more weeks back settles nothing on its own, so it goes to the model as usual.
+- **Context width.** `premise_for(..., neighbors=n)` adds n whole sentences or lines on either side, capped at 400 characters per sentence of width (1,200 for n = 1). The pipeline uses 0. Card F2's runs (C11.1) pass `F2_NEIGHBORS` (1), the span's sentence plus one on either side, to every candidate, the judge included.
 - **Spans that failed stage 1** stay `UNCHECKED`, with no score and no verifier.
 - **`verifier`** records the model and revision, e.g. `MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli@b3546ea6b034`.
 
@@ -54,7 +60,7 @@ j = verify_support_judge(evidence, tree, case)  # j.evidence: as verify_support 
   - It made 9 calls, with no failures or retries, for $0.0036 in all.
   - The judge's verdict matched DeBERTa's on 22 of 34 spans.
   - It's a plumbing check: there are no gold labels in it.
-- **Open for C11.1:** card F2 gives every candidate the span's sentence plus one sentence on either side. `premise_for` gives the span's own sentences, capped at 400 characters. That is one change for all four candidates, so F2 sets it.
+- **F2's context:** card F2's runs pass `neighbors=F2_NEIGHBORS` to `verify_support_judge` and `verify_support` alike (above). The smoke run used the pipeline's width, 0.
 
 **Known weaknesses, from the C5.5 smoke pairs:**
 - **Clinical inference.** The off-the-shelf model calls "progressive ankle weakness" → "progressive neurological deficit", and a positive straight-leg raise → "radiculopathy", neutral. That is the case for fine-tuning (C10.3).

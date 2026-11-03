@@ -93,7 +93,7 @@ def verifier_id(n: int) -> str:
 
 
 def items_for(
-    evidence: Sequence[Evidence], tree: CriteriaTree, case: PARequest
+    evidence: Sequence[Evidence], tree: CriteriaTree, case: PARequest, neighbors: int = 0
 ) -> tuple[list[Item], dict[int, int]]:
     """The distinct (premise, claim) pairs of the stage-1-verified evidence, numbered in the
     order first seen, and the item number of each such evidence index. Two citations of one
@@ -107,7 +107,8 @@ def items_for(
             continue
         if e.criterion_id not in claims:
             raise KeyError(f"evidence for {e.criterion_id}, which isn't a leaf")
-        pair = (premise_for(e.span, docs[e.span.document_id]), claims[e.criterion_id])
+        premise = premise_for(e.span, docs[e.span.document_id], neighbors=neighbors)
+        pair = (premise, claims[e.criterion_id])
         item_of[i] = numbered.setdefault(pair, len(numbered) + 1)
     return [Item(n, p, c) for (p, c), n in numbered.items()], item_of
 
@@ -235,13 +236,15 @@ def verify_support_judge(
     case: PARequest,
     *,
     n: int = SAMPLES,
+    neighbors: int = 0,
     client=None,
     tree_sha256: str | None = None,
 ) -> Judgment:
     """`verify_support` with the judge as the verifier: the same evidence, in order, with a
     verdict on every stage-1-verified span. Sample 0 uses the model's default temperature and
-    no seed; samples 1 onward run at 0.7 with their own seeds. No verified span, no call."""
-    items, item_of = items_for(evidence, tree, case)
+    no seed; samples 1 onward run at 0.7 with their own seeds. `neighbors` widens the pairs as
+    in premise_for (card F2's runs pass support.F2_NEIGHBORS). No verified span, no call."""
+    items, item_of = items_for(evidence, tree, case, neighbors)
     if not items:
         return Judgment(list(evidence), [], [])
     samples = [

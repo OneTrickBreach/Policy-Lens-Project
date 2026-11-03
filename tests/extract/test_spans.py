@@ -152,7 +152,23 @@ def test_a_listed_passage_is_still_dropped_unless_the_quote_sits_at_one_place(gi
 
 def test_the_prompt_asks_for_one_passage_per_item():
     assert '"passage": "<one passage ID, such as P3>"' in spans.SYSTEM
-    assert "P1, P2" not in spans.SYSTEM and spans.PROMPT_VERSION == "extract-v2"
+    assert "P1, P2" not in spans.SYSTEM and spans.PROMPT_VERSION == "extract-v3"
+
+
+def test_the_prompt_gives_the_request_date_so_dates_can_be_read_against_it():
+    # D-043: "Onset: 2026-09-20." only refutes four weeks of care given the request date.
+    case, hits = case_and_hits()
+    calls = []
+
+    class Client:
+        def generate(self, messages, **kwargs):
+            calls.append(messages)
+            raise LLMError("stop here")
+
+    extract(case, fx.TREE, hits, role="extraction_fast", client=Client())
+    user = calls[0][-1]["content"]
+    assert user.startswith(f"Request date: {case.requested_on.isoformat()}\n\nCriteria:")
+    assert "as of the request date" in spans.SYSTEM
 
 
 def test_fences_and_thinking_around_the_json_are_tolerated():

@@ -11,10 +11,14 @@ every criterion needs a person. Dropped or unattributable items follow B1's rule
 
 Confidence is structural (D-005). v0 records the components and their minimum, and sets no
 threshold: rule 5 and the operating point are C10.2's.
+
+v2 (D-043): every reading also cites, by code, each line holding the episode's onset under
+four weeks before the request as refuting a temporal leaf, for the onset check to verify.
+v1 put those lines among the extractor's passages instead, and it still never cited them.
 """
 
 from collections.abc import Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime
 
 from policylens import decide
@@ -26,6 +30,7 @@ from policylens.extract.spans import (
     extract_samples,
 )
 from policylens.llm import models
+from policylens.retrieval.chunk import units
 from policylens.retrieval.hybrid import HybridRetriever
 from policylens.schemas import (
     SCHEMA_VERSION,
@@ -33,8 +38,10 @@ from policylens.schemas import (
     CriteriaTree,
     CriterionResult,
     CriterionStatus,
+    CriterionType,
     Decision,
     Evidence,
+    EvidenceCandidate,
     MissingItem,
     PARequest,
     Provenance,
@@ -43,8 +50,32 @@ from policylens.schemas import (
 from policylens.verify.nli import NLIScorer
 from policylens.verify.span import verify_candidate
 from policylens.verify.support import STAGE2_VERSION, verify_support
+from policylens.verify.temporal import record_start, too_recent
 
-PIPELINE_VERSION = "pipeline-v0"
+PIPELINE_VERSION = "pipeline-v2"
+
+
+def onset_citations(case: PARequest, tree: CriteriaTree) -> list[EvidenceCandidate]:
+    """For each temporal leaf, a REFUTES citation of every sentence or line holding the
+    episode's onset under four weeks before the request, found by code (D-043).
+
+    On the 40 silver validation cases (Nov 3) the extractor cited none of these lines, in all
+    14 cases that have one. Retrieval never put one in C2's top 5, and the extractor still
+    ignored it when it was added to C2's passages (pipeline-v1). So the onset check had
+    nothing to read. Stage 1 checks these citations like any other, and stage 2's onset check
+    verifies them, so the review report names the rule that settled them."""
+    temporal = [leaf.id for leaf in tree.leaves() if leaf.type == CriterionType.TEMPORAL]
+    out = []
+    for d in case.documents if temporal else []:
+        for s, e in units(d.text, len(d.text) + 1):
+            if too_recent(d.span(s, e), d, case.requested_on):
+                s = record_start(d, s)  # "Condition: Sciatica ..." with its "Onset:" line
+                out += [EvidenceCandidate(criterion_id=leaf, document_id=d.document_id,
+                                          quote=d.text[s:e], start_char=s, end_char=e,
+                                          stance="REFUTES") for leaf in temporal]  # fmt: skip
+    return out
+
+
 ROLE = "extraction_fast"  # until the team picks PolicyLens's extraction model (D-017)
 
 
@@ -147,7 +178,9 @@ class Pipeline:
         retrieved = self.retriever.retrieve(case, tree, self.mode)
         samples = extract_samples(case, tree, retrieved.hits, role=self.role, n=self.samples,
                                   client=self.client, tree_sha256=tree_hash)  # fmt: skip
-        usable = [s for s in samples if not s.failed]
+        cited = onset_citations(case, tree)  # every reading gets the rule's citations
+        usable = [replace(s, candidates=[*s.candidates, *cited]) for s in samples
+                  if not s.failed]  # fmt: skip
         union, per_sample, rejected_for, rejected = _stage_1(usable, case)
         keys = list(union)
         scored = dict(zip(keys, verify_support([union[k] for k in keys], tree, case, self.nli),

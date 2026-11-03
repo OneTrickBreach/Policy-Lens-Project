@@ -1,4 +1,4 @@
-"""The outcome metrics on hand-built decisions; the span metrics exist with their signatures."""
+"""The outcome and span metrics on hand-built decisions (C7.2). C9.1's: test_metrics_c91.py."""
 
 import inspect
 from datetime import date

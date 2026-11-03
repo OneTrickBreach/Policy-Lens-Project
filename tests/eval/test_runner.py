@@ -376,3 +376,41 @@ def test_the_command_line_takes_the_adversarial_pool_and_unblinded(files, tmp_pa
     pools = read(out, "metrics.json")["pools"]
     assert (pools["gold"]["cases"], pools["adversarial"]["cases"]) == (5, 2)
     assert read(out, "config.json")["unblinded"] == ["test-fixture"]
+
+
+def test_every_section_11_1_metric_lands_in_the_run_with_each_cases_time_and_cost(files, tmp_path):
+    # C9.1: B1 with a perfect extractor cites exactly the gold spans, so every stage-2 count
+    # is known: 18 accepted spans, 8 of them refutations, and fx-04's red flag approved.
+    out = runner.run("b1", inputs(files), name="b1", out_root=tmp_path, client=PerCase(),
+                     commit="abc1234", now=NOW)  # fmt: skip
+    result = read(out, "metrics.json")
+    gold = result["pools"]["gold"]
+    counts = {k: (gold[k]["successes"], gold[k]["n"]) for k in (
+        "support_precision", "refuting_citation_precision", "escalation_precision",
+        "red_flag_false_holds")}  # fmt: skip
+    # B1's verdicts are its own (D-025), so support precision counts none of them.
+    assert counts == {"support_precision": (0, 0), "refuting_citation_precision": (8, 8),
+                      "escalation_precision": (2, 2), "red_flag_false_holds": (0, 1)}  # fmt: skip
+    assert "near_miss_catch_rate" not in gold  # no manifests given
+    trace = read(out, "trace.jsonl")
+    assert all(t["cost_usd"] == 0 and t["seconds"] >= 0 for t in trace)
+    assert result["cost_and_latency"]["cases"] == 7
+    assert result["cost_and_latency"]["cost_usd_total"] == 0
+
+
+def test_manifests_give_the_silver_pool_a_near_miss_catch_rate(files, tmp_path):
+    from tests.eval.test_metrics_c91 import manifest
+
+    silver = split_pools(files)
+    case = next(c for c in fx.cases() if c.case_id == "fx-06-copy-forward")
+    planted = files["cases"].with_name("manifests.jsonl")
+    m = manifest(case, "Completed five weeks of supervised physical therapy")
+    planted.write_text(m.model_dump_json() + "\n", encoding="utf-8")
+    run = inputs(files, labels={"gold": files["gold"], "silver": silver}, manifests=planted)
+    out = runner.run("b1", run, name="b1", out_root=tmp_path, client=PerCase(),
+                     commit="abc1234", now=NOW)  # fmt: skip
+    pools = read(out, "metrics.json")["pools"]
+    # B1 has no stage 2, so the near-miss it cites never reaches one.
+    assert pools["silver"]["near_miss_catch_rate"]["n"] == 0
+    assert "near_miss_catch_rate" not in pools["gold"]
+    assert any(p.endswith("manifests.jsonl") for p in read(out, "config.json")["inputs"])

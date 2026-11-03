@@ -22,8 +22,8 @@ A run writes `evals/results/<date>-<name>/`, and never over an existing run:
   tree had uncommitted changes, the tree's hash and freeze date, the red-flag leaves, the
   unblinded annotators, models and prompt versions;
 - decisions.jsonl: one Decision per case;
-- trace.jsonl: per case, what the extraction call did (B1);
-- metrics.json: per label pool.
+- trace.jsonl: per case, what the extraction calls did, its seconds and its cost;
+- metrics.json: per label pool, plus cost and latency per case.
 """
 
 import hashlib
@@ -31,6 +31,7 @@ import json
 import os
 import re
 import subprocess
+import time
 from collections import Counter
 from collections.abc import Mapping, Sequence
 from dataclasses import asdict, dataclass, field
@@ -44,7 +45,14 @@ from policylens.config import REPO_ROOT, RESULTS_DIR
 from policylens.eval import metrics
 from policylens.eval.derive import derive_outcomes, resolve
 from policylens.eval.wilson import Proportion
-from policylens.schemas import CriteriaTree, Decision, GoldLabel, PARequest
+from policylens.llm import spend
+from policylens.schemas import (
+    CriteriaTree,
+    Decision,
+    GoldLabel,
+    InjectionManifest,
+    PARequest,
+)
 
 SYSTEMS = ("b0", "b1", "pipeline")
 CALLS_PER_CASE = {"b0": 0, "b1": 1, "pipeline": 3}  # LLM extraction calls, before retries
@@ -67,6 +75,8 @@ class Inputs:
     extraction_role: str = b1_naive.ROLE
     unblinded: Sequence[str] = ()  # annotators who saw the generation manifests (D-033)
     frozen: Path = FROZEN
+    # Track B's injection manifests, for the near-miss catch rate on the silver pool (C9.1)
+    manifests: Path | None = None
 
 
 def _same_file(a: Path, b: Path) -> bool:
@@ -190,11 +200,28 @@ def decide_all(
     pipeline=None,
 ) -> tuple[list[Decision], list[dict]]:
     flags = inputs.red_flags
+
+    def spent() -> float:  # what paid calls have been charged so far (free calls cost $0)
+        return spend.PROCESS_BUDGET.spent if client is None else getattr(client, "spent", 0.0)
+
+    def per_case(decide_one) -> tuple[list, list[dict]]:
+        """Each case's result, and its seconds and cost for the trace (C9.1)."""
+        results, timing = [], []
+        for case in cases:
+            before, start = spent(), time.perf_counter()
+            results.append(decide_one(case))
+            timing.append({"seconds": round(time.perf_counter() - start, 3),
+                           "cost_usd": spent() - before})  # fmt: skip
+        return results, timing
+
     if system == "pipeline":
         pipeline = pipeline or default_pipeline(inputs, client)
-        results = pipeline.run(cases, tree, red_flags=flags, commit=commit)
+        results, timing = per_case(
+            lambda c: pipeline.decide_case(c, tree, red_flags=flags, commit=commit)
+        )
         trace = [
             {
+                **t,
                 "case_id": r.decision.case_id,
                 "samples_failed": [s.failed for s in r.samples if s.failed],
                 "samples_retried": [s.retried for s in r.samples if s.retried],
@@ -209,20 +236,27 @@ def decide_all(
                 "retrieval_agreement": r.agreement,
                 "cached": [s.cached for s in r.samples],
             }
-            for r in results
+            for r, t in zip(results, timing, strict=True)
         ]
         return [r.decision for r in results], trace
     if system == "b0":
         if inputs.b0_rules is None:
             raise ValueError("B0 needs a rules file")
         ruleset = b0_keywords.load_rules(refuse_holdout(inputs.b0_rules))
-        decisions = b0_keywords.run(cases, tree, ruleset, red_flags=flags, commit=commit)
-        return decisions, [{"case_id": d.case_id} for d in decisions]
+        decisions, timing = per_case(
+            lambda c: b0_keywords.decide_case(c, tree, ruleset, red_flags=flags, commit=commit)
+        )
+        return decisions, [
+            {"case_id": d.case_id, **t} for d, t in zip(decisions, timing, strict=True)
+        ]
     if system == "b1":
-        results = b1_naive.run(cases, tree, red_flags=flags, role=inputs.extraction_role,
-                               client=client, commit=commit)  # fmt: skip
+        results, timing = per_case(
+            lambda c: b1_naive.decide_case(c, tree, red_flags=flags, commit=commit,
+                                           role=inputs.extraction_role, client=client)
+        )  # fmt: skip
         trace = [
             {
+                **t,
                 "case_id": r.decision.case_id,
                 "failed": r.extraction.failed,
                 "retried": r.extraction.retried,
@@ -236,7 +270,7 @@ def decide_all(
                 "model": r.extraction.model,
                 "cached": r.extraction.cached,
             }
-            for r in results
+            for r, t in zip(results, timing, strict=True)
         ]
         return [r.decision for r in results], trace
     raise ValueError(f"unknown system {system!r}; the systems are {SYSTEMS}")
@@ -255,10 +289,12 @@ def score(
     *,
     red_flags: Sequence[str],
     unblinded: Sequence[str] = (),
+    manifests: Sequence[InjectionManifest] = (),
 ) -> dict:
-    """Every implemented metric for one label pool, on that pool's cases only. With
-    `unblinded`, it also counts the resolved labels that are still an unblinded annotator's,
-    because no blind one labeled that criterion (D-033)."""
+    """Every §11.1 metric for one label pool, on that pool's cases only. With `unblinded`, it
+    also counts the resolved labels that are still an unblinded annotator's, because no blind
+    one labeled that criterion (D-033). The near-miss catch rate needs `manifests`, and only
+    the silver pool has them."""
     outcomes = derive_outcomes(tree, labels, red_flags=red_flags)
     in_pool = {c.case_id for c in cases if c.pool == pool}
     if stray := sorted(outcomes.keys() - in_pool):
@@ -279,7 +315,22 @@ def score(
         },
         "evidence_recall": {k: _proportion(v) for k, v in recall.items()},
         "span_validity": _proportion(metrics.span_validity(mine, pool_cases)),
+        "support_precision": _proportion(
+            metrics.support_precision(mine, labels, pool_cases, unblinded=unblinded)
+        ),
+        "refuting_citation_precision": _proportion(
+            metrics.refuting_citation_precision(mine, labels, pool_cases, unblinded=unblinded)
+        ),
+        "escalation_precision": _proportion(metrics.escalation_precision(mine, outcomes)),
+        "red_flag_false_holds": _proportion(
+            metrics.red_flag_false_holds(mine, labels, tree, red_flags=red_flags)
+        ),
     }
+    if manifests:
+        planted = [m for m in manifests if m.case_id in in_pool]
+        block["near_miss_catch_rate"] = _proportion(
+            metrics.near_miss_catch_rate(mine, planted, pool_cases)
+        )
     if unblinded:
         resolved = resolve(labels, unblinded=unblinded).values()
         block["labels_from_unblinded"] = sum(g.annotator in unblinded for g in resolved)
@@ -331,6 +382,7 @@ def run(
     if out.exists():
         raise FileExistsError(f"{out} exists; a run is never overwritten. Pick another name.")
     tree, cases, labels = load(inputs)
+    manifests = _read_jsonl(inputs.manifests, InjectionManifest) if inputs.manifests else []
     frozen = check_frozen(tree, inputs.red_flags, inputs.frozen)  # load() refused a bad one
     commit = commit or git_sha()
     if system not in SYSTEMS:
@@ -338,6 +390,7 @@ def run(
     decisions, trace = decide_all(system, cases, tree, inputs, client=client, commit=commit,
                                   pipeline=pipeline)  # fmt: skip
     files = [inputs.tree, *inputs.cases, *inputs.labels.values()]
+    files += [inputs.manifests] if inputs.manifests else []
     files += [inputs.b0_rules] if system == "b0" and inputs.b0_rules else []
     config = {
         "system": system,
@@ -373,9 +426,11 @@ def run(
                 rows,
                 red_flags=inputs.red_flags,
                 unblinded=inputs.unblinded,
+                manifests=manifests if pool == "silver" else (),
             )
             for pool, rows in labels.items()
         },
+        "cost_and_latency": metrics.cost_and_latency(trace),
     }
     out.mkdir(parents=True)
     _write_jsonl(out / "config.json", [json.dumps(config, indent=2)])

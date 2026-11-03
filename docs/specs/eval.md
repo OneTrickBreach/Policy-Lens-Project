@@ -1,11 +1,11 @@
-# Evaluation harness (C7.2)
+# Evaluation harness (C7.2, C9.1)
 
 `policylens/eval/` turns a system's decisions into the PLAN.md §11.1 numbers. Track C owns the metric definitions (evaluation steward), and A or B review them.
 
 ```bash
 uv run python scripts/run_eval.py b0 --tree <criteria_tree.vN.json> --cases <dev cases.jsonl> \
     --red-flags-file <red_flags.vN.json> --gold <gold dev.jsonl> [--silver <silver dev.jsonl>] \
-    [--adversarial <adversarial_dev.jsonl>] [--unblinded <handle>] \
+    [--adversarial <adversarial_dev.jsonl>] [--unblinded <handle>] [--manifests <manifests.jsonl>] \
     --rules <b0_rules.vN.json> --name b0-dev
 uv run python scripts/run_eval.py b1 ... [--extraction-role extraction_fast] --name b1-dev [--yes]
 ```
@@ -19,8 +19,8 @@ Each label pool has its own flag: `--gold`, `--silver` and `--adversarial` (B10.
 Each run goes to `evals/results/<date>-<name>/` and is never written over:
 - **`config.json`:** the system, the SHA-256 of every input file, the git commit, and `git_dirty` (whether the tree had uncommitted changes). Also the tree's `tree_sha256` and `tree_frozen_on` (null for v0), the red flags, the `unblinded` annotators, and the models and prompt versions.
 - **`decisions.jsonl`:** one `Decision` per case.
-- **`trace.jsonl`:** what B1's extraction call did for each case: failed or not, the problems with its answer, the candidates, how many stage 1 rejected, and whether it came from the cache.
-- **`metrics.json`:** the metrics, one block per label pool. Gold and silver are never merged.
+- **`trace.jsonl`:** what the extraction calls did for each case: failed or not, the problems with each answer, the candidates, how many stage 1 rejected, and whether they came from the cache. Since C9.1 it also records the case's `seconds` and `cost_usd`.
+- **`metrics.json`:** the metrics, one block per label pool, plus `cost_and_latency` for the run. Gold and silver are never merged.
 
 ## Guard rails
 
@@ -71,13 +71,68 @@ Labels are criterion-level only. A case's gold outcome is the §5 tree walk (`de
   - stays within the sentences or lines the gold quote sits in, or else lies at least a quarter on the gold quote. So citing the sentence that holds a short gold phrase counts (B0 and B1 both cite whole sentences), and citing a whole note doesn't.
 - **A known limit.** When annotators agree on a status, only the spans of the one resolved first are used (above). Another annotator's extra spans are ignored, not unioned, so the 30 shared cases should have their spans reconciled at agreement time (B7.2).
 
-Every proportion carries a Wilson 95% interval. The others in §11.1 are signatures with their definitions in `metrics.py`, completed in C9.1:
-- support precision;
-- near-miss catch rate;
-- refuting-citation precision;
-- escalation precision;
-- red-flag false holds;
-- cost and latency.
+Every proportion carries a Wilson 95% interval.
+
+## The rest of §11.1 (C9.1)
+
+Each pool's block also holds these, and the run holds cost and latency. Inter-annotator agreement is Track B's (`labels/`).
+
+| Metric | Definition | Target |
+|---|---|---|
+| `support_precision` | `ENTAILED` verdicts from a real stage-2 verifier that a gold span confirms ÷ those verdicts | ≥ 0.95 |
+| `refuting_citation_precision` | `REFUTES` spans shown to reviewers (verified and `ENTAILED`, whatever verified them) that a gold span confirms ÷ those spans | report |
+| `near_miss_catch_rate` | planted near-misses that reached stage 2 and weren't accepted ÷ those that reached it. Silver only, with `--manifests` | report |
+| `escalation_precision` | escalated cases whose gold-derived outcome is `ESCALATE` ÷ escalated cases | ≥ 0.70 |
+| `red_flag_false_holds` | clear red-flag cases the system didn't auto-approve ÷ clear red-flag cases | report |
+| `cost_and_latency` | per case: total and mean cost in dollars; mean, median and p95 (nearest rank) seconds | report |
+
+- **A gold span confirms a system span** when it sits on the resolved label of the same (case, criterion), with the same stance, is labeled `ENTAILED`, and is matched as in `evidence_recall`. A citation where gold cites nothing for that criterion is unconfirmed.
+- **"Real stage-2 verifier"** means every verifier but a baseline's (`baseline:`, D-025), the onset-date check included (D-043). B0 and B1 accept their own spans, so their support precision has no denominator. Their refutations still count for refuting-citation precision, because a reviewer sees them.
+- **Near-misses.** A near-miss is a planted span with role `NEAR_MISS` in Track B's manifests. It reached stage 2 when the result for its criterion holds a stage-1-verified span, judged by a real verifier, that covers it as in `evidence_recall`. It's caught when none of those is `ENTAILED`.
+- **Escalation precision goes through the tree.** A nurse was needed when gold's own §5 walk escalates: every satisfying path is blocked by a `NOT_MET`, `NEEDS_JUDGMENT` or judgment-typed leaf (rule 2), or a red flag is in doubt (rule 3). Counting any such leaf anywhere would make the metric 1.0 by construction, since tree v1's judgment leaf C13 is in every case.
+- **A clear red-flag case** is one where gold marks a red-flag leaf `MET` and gold's outcome is `AUTO_APPROVE` (D-021). A red flag with, say, no signed order should still be held, so holding it isn't a false hold.
+- **Cost and latency** come from the trace. Each case's line now records `seconds` (wall clock, cache hits included) and `cost_usd` (what its paid calls were charged; free calls cost $0).
+
+## The row freeze record (`row_freeze.py`)
+
+The experiment cards' "By people" rule says each row owner freezes their row before any more dev-test gold is labeled, and before dev-test is scored (Track B's D-042). Track C, as evaluation steward, records the freeze in **`evals/row_freeze.json`**.
+
+```bash
+uv run python -m policylens.eval.row_freeze add --row F2/deep --owner track-c <file> ...
+uv run python -m policylens.eval.row_freeze check
+```
+
+- **One entry per card row.** Each entry holds the row's owner (a track), the day it froze, and the SHA-256 of every file that makes the row: rules, word lists, prompts, features, settings. The rows and owners are the cards':
+
+  | Card | Rows (owner) |
+  |---|---|
+  | F1 | `rules` (C), `classical` (B), `llm_draft` (A) |
+  | F2 | `baseline` (A), `classical` (B), `deep` (C), `foundation` (C) |
+  | F3 | `b0` (A), `classical` (B), `b1` (C), `policylens` (C) |
+
+- **Owners freeze one row at a time,** each with `add`, in their own PR. Re-freezing a row replaces its entry. A row can't be frozen by another track, and a file outside the repository or in the holdout is refused.
+- **`complete()` opens round 2b:** every row is in the record, and no frozen file has changed since. Track B's `labels.batches` calls it in place of a file-exists check.
+- **`check()` runs in CI.** A frozen file that changes, or is deleted, fails the build until its owner re-freezes the row on purpose. So a row can't drift after the freeze.
+- **At the freeze, each owner also runs Track B's leak check** (`policylens/labels/exposure.py`) on the files they froze.
+
+**The files of the rows Track C built.** A row freezes once its settings are chosen on validation, and those settings' files join its list then. Shared plumbing (`schemas/`, `verify/span.py`, `decide/`, the LLM client and cache) isn't in any row: changing it changes every row, so it needs every owner's OK.
+
+| Row (owner) | Files (all under `policylens/`) | Freezes after |
+|---|---|---|
+| `F3/b0` (A) | `baselines/b0_keywords.py`, `baselines/rules/b0_rules.v2.json`, `verify/temporal.py`, `retrieval/chunk.py` | Track A's review of B0 v2 |
+| `F2/baseline` (A) | `verify/support.py`, `verify/nli.py`, `verify/temporal.py`, `local_models.py` | its 12 validation trials (C11.1) choose the hypothesis template, context width and verdict mapping |
+| `F2/foundation` (C) | `verify/judge.py`, `verify/support.py`, `llm/models.py` | its 12 prompt trials (C11.1) |
+| `F3/b1` (C) | `baselines/b1_naive.py`, `extract/spans.py`, `retrieval/bm25.py`, `retrieval/chunk.py`, `retrieval/hybrid.py`, `llm/models.py` | the extraction model is decided (D-017) |
+| `F3/policylens` (C) | `pipeline.py`, `retrieval/{chunk,bm25,dense,fuse,rerank,hybrid}.py`, `extract/spans.py`, `verify/{support,nli,temporal}.py`, `decide/aggregate.py`, `llm/models.py`, `local_models.py` | C10.1–C10.3 (aggregation, the operating point, the fine-tuned verifier) |
+| `F2/deep`, `F1/rules` (C) | not built yet (C10.3; the F1 rules row) | |
+
+For example, `F3/b0`, once Track A has reviewed B0 v2:
+
+```bash
+uv run python -m policylens.eval.row_freeze add --row F3/b0 --owner track-a \
+    policylens/baselines/b0_keywords.py policylens/baselines/rules/b0_rules.v2.json \
+    policylens/verify/temporal.py policylens/retrieval/chunk.py
+```
 
 ## Fixtures
 

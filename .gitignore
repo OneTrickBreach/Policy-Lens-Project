@@ -68,3 +68,7 @@ data/gold/silver_holdout.jsonl
 Thumbs.db
 desktop.ini
 .claude/settings.local.json
+
+# A fast-suite recording in progress (scripts/fast_gate.py record)
+evals/suites/fast.new/
+evals/suites/fast.old/

@@ -1,4 +1,4 @@
-"""The onset-date check for temporal leaves (D-042): code, not a model, reads a dated onset
+"""The onset-date check for temporal leaves (D-043): code, not a model, reads a dated onset
 against the case's request date.
 
 C2's claim is that symptoms persisted through at least four weeks of conservative care. An

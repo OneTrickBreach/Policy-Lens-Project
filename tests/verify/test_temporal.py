@@ -1,4 +1,4 @@
-"""The onset-date check (D-042): code reads a dated onset against the request date."""
+"""The onset-date check (D-043): code reads a dated onset against the request date."""
 
 from datetime import date
 

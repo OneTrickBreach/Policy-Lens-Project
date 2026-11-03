@@ -156,7 +156,7 @@ def test_the_prompt_asks_for_one_passage_per_item():
 
 
 def test_the_prompt_gives_the_request_date_so_dates_can_be_read_against_it():
-    # D-042: "Onset: 2026-09-20." only refutes four weeks of care given the request date.
+    # D-043: "Onset: 2026-09-20." only refutes four weeks of care given the request date.
     case, hits = case_and_hits()
     calls = []
 

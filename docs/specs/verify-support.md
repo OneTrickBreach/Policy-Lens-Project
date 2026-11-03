@@ -22,7 +22,7 @@ evidence = verify_support(evidence, tree, case, DebertaNLI())  # same order, wit
 | either | neutral | `NOT_ENTAILED` | as above |
 
 - **Decision rule.** Stage 2 takes the top label. The operating threshold on `support_score` is chosen on dev in C10.2, and validated against gold support labels before it gates approval (C9.3).
-- **The onset-date check (`support-v1`, `verify/temporal.py`, D-042).** Code handles one case before the model sees anything:
+- **The onset-date check (`support-v1`, `verify/temporal.py`, D-043).** Code handles one case before the model sees anything:
   - **When:** the leaf is `TEMPORAL` (C2 in tree v1), and the span holds the episode's onset, every day of which is 0 to 27 days before the request date. Exactly four weeks is enough (rubric C2).
   - **What it concludes:** the claim is false. So `REFUTES` is `ENTAILED` with score 1.0, and `SUPPORTS` is `CONTRADICTED` with 0.0. The verifier is `onset-date-check@support-v1`, so the report shows a rule settled it, and those spans aren't sent to the model.
   - **What counts as the episode's onset** (only a date the quote gives as when the symptoms began, inside the cited text):

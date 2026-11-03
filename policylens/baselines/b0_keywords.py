@@ -9,7 +9,7 @@ as Track A read it on Nov 2: care shorter than four weeks is NOT_DOCUMENTED), an
 stated says nothing. With `persisting`, a support
 also needs one of those patterns in its sentence (symptoms still present). With
 `onset_refutes`, a line holding the episode's onset under four weeks before the request
-refutes (verify/temporal.py, D-042). The cited span is the whole sentence or line, with its
+refutes (verify/temporal.py, D-043). The cited span is the whole sentence or line, with its
 offsets. Verdicts are B0's own (D-025).
 
 B0 is the floor we measure against. It reads "started PT last week" as saying nothing, and

@@ -18,7 +18,7 @@ threshold is chosen on dev in C10.2. Stage 2 sees only the claim and the span wi
 sentence, never the retriever's or extractor's reasoning (D-009). Spans that failed stage 1
 stay UNCHECKED. The Inkling judge (judge.py, D-041) reads the same pairs, for card F2 only.
 
-v1 (D-042): on a temporal leaf, a span holding the episode's onset under four weeks before
+v1 (D-043): on a temporal leaf, a span holding the episode's onset under four weeks before
 the request is read by code, not the model (temporal.py): the claim is false, so REFUTES is
 ENTAILED and SUPPORTS is CONTRADICTED, with a score of 1 or 0.
 """

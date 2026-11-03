@@ -104,7 +104,7 @@ Entries F-002 to F-008 were found on Nov 1–2 by Track C. Their examples come f
   - The extractor, which didn't know the request date, cited the denial line of F-003 and never the onset.
 - Effect: other, with a false-approval risk. Here C2 reads `NEEDS_JUDGMENT` instead of `NOT_MET`. Beside a support for four weeks of care, it would read `MET`.
 - Frequency: silver cites an onset for C2 in 48 of 120 train cases and 14 of 40 validation cases. The extract-v2 pipeline cited none on the validation cases.
-- Response: fixed by D-042 (Nov 2).
+- Response: fixed by D-043 (Nov 2).
   - Code reads a cited episode onset under four weeks before the request as refuting C2. Checked on train, it reads all 48 of silver's onset citations as recent and fires on no other train case.
   - `extract-v3` gives the model the request date.
 

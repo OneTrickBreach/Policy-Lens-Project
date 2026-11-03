@@ -1,6 +1,6 @@
 """B0's rules v2 for criteria tree v1 (`policylens/baselines/rules/b0_rules.v2.json`).
 
-v2 follows Track A's Nov 2 rubric calls on C2 and C10, and reads a recent onset date (D-042).
+v2 follows Track A's Nov 2 rubric calls on C2 and C10, and reads a recent onset date (D-043).
 Each example is hand-written in the shape of a line the cases carry. None is copied from a
 case.
 """

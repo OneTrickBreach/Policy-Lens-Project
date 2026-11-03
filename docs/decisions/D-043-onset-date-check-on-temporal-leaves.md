@@ -1,4 +1,4 @@
-# D-042: Code, not the NLI model, reads a dated onset against the request date on temporal leaves
+# D-043: Code, not the NLI model, reads a dated onset against the request date on temporal leaves
 
 - **Status:** Accepted (Nov 2).
   - Track A asked for it on Nov 2, as the rubric steward: "stage 2 will need the request date for C2, in the hypothesis or as a structural date check".

@@ -27,7 +27,7 @@ from policylens.llm import (
 from policylens.retrieval import Chunk, Hit
 from policylens.schemas import CriteriaTree, EvidenceCandidate, PARequest
 
-# v3 (D-042) adds the request date: without it, a line like "Onset: 2025-11-29." can't be read
+# v3 (D-043) adds the request date: without it, a line like "Onset: 2025-11-29." can't be read
 # against C2's four weeks.
 PROMPT_VERSION = "extract-v3"
 MAX_TOKENS = 8192

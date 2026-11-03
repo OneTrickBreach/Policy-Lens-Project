@@ -14,7 +14,11 @@ hybrid retrieval (BM25 + BGE-M3, RRF, bge-reranker; top 5 per criterion)
 uv run python scripts/run_eval.py pipeline --tree ... --cases ... --red-flags ... --gold ... --name v0-dev
 ```
 
-It needs the Track C GPU and the pinned local models. The runner records a per-case trace: sample failures, problems, candidates per sample, stage-1 rejections, each sample's statuses, retrieval agreement, and cache hits.
+It needs the Track C GPU and the pinned local models. The runner records a per-case trace: sample failures, problems, candidates per sample, stage-1 rejections, each sample's statuses, retrieval agreement, cache hits, and each case's seconds and cost.
+
+**Code-cited onsets (`pipeline-v2`, D-043).** Code adds one kind of citation to every reading: on each temporal leaf (C2 in tree v1), a `REFUTES` citation of every record or sentence holding the episode's onset under four weeks before the request. A coded record is quoted whole, `Condition:` line with its `Onset:` line.
+- **Why code:** the extractor never cited those lines, even with the request date in its prompt and the record among C2's passages (F-006).
+- **What checks it:** stage 1 like any citation, and then stage 2's onset check (`onset-date-check@support-v1`). It is the only citation the pipeline makes by itself.
 
 ## How the samples combine (C8.2)
 

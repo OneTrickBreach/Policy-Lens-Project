@@ -679,14 +679,15 @@ The source is the CMS Medicare Coverage Database: `https://www.cms.gov/medicare-
 | Stage-2 LLM judge (comparison only) | Thinking Machines Inkling Small | Thinking Machines | C |
 
 - **Pin exact OpenRouter model IDs** (the `:free` variants) in `policylens/llm/models.py` on first use (C5.6), and record them in D-017. Free models get retired, which is why every response is cached.
-- **Paid generator (D-023, proposed).** On Oct 28 the free Gemma endpoint answered HTTP 429 to every request, so note generation uses the paid Gemma 4 31B. It is the same model, so the contract is unchanged, at about $1 per full pass. Paid calls need `allow_paid=True` and `max_tokens`, run under a price ceiling, and stop at a per-process spending cap (`docs/specs/llm.md`). The paid judge and the extraction model are still open (D-017).
+- **Paid generator (D-023, proposed).** On Oct 28 the free Gemma endpoint answered HTTP 429 to every request, so note generation uses the paid Gemma 4 31B. It is the same model, so the contract is unchanged, at about $1 per full pass. Paid calls need `allow_paid=True` and `max_tokens`, run under a price ceiling, and stop at a per-process spending cap (`docs/specs/llm.md`). The extraction model is still open (D-017).
+- **Paid judge (D-041, Nov 2).** The free Inkling endpoint refuses API calls, so the judge uses the paid one: the same model, on one provider (DeepInfra, fp8). It runs only in card F2's comparison (C11.1), never in the pipeline. Measured at about $0.0004 a call, F2's 2,000 calls come to about $1–2, under the same guards.
 - **Free tier limits:** 20 requests/min and 50 requests/day. A one-time $10 credit purchase on an account permanently raises the daily cap to 1,000. Verify the current limits in C5.6.
   - **Decision needed now (E5.2):** generating ~520 cases takes ~11 days at 50/day.
   - **Recommendation:** put $10 on the two bulk accounts, B for generation and C for evaluation.
 - **Call budget:**
   - generation: ~1 call per case;
   - extraction: **all criteria of a case in one call** × 3 samples, so ~840 calls per full dev run;
-  - stage 2 runs on the local verifier, and the LLM judge sees only a sample.
+  - stage 2 runs on the local verifier, and the LLM judge only in card F2's comparison runs (at most 2,000 calls).
 - **Cache:** key = SHA-256 of (model ID, prompt version, criterion set, document hashes, sample index). Store it in `.cache/llm/`. The CI subset's entries are exported to `evals/cache/fast/`.
 - **Retries:** exponential backoff. A single provider endpoint per free model means outages happen.
 - **Privacy:** free endpoints may log or train on prompts, so send only synthetic or public text (never commercial guideline text).

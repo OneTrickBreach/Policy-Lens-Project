@@ -75,6 +75,27 @@ No AI and no retrieval. For each leaf, a **rule**:
   - **A present red flag beside a screen denying other items** (C5, 2 leaves): `decide.leaf_status` reads support plus refutation as `NEEDS_JUDGMENT`, so the case escalates. Silver applies rubric v1's screen exception and reads `MET`. Whether the tree walk should apply that exception is C10.1's.
   - **A past, resolved fever reads as current** (C5, C15): one of the errors listed below.
 
+**Rules v2** (`policylens/baselines/rules/b0_rules.v2.json`, tree v1, Nov 2). B0's verdicts follow Track A's Nov 2 rubric calls (D-040), made as the rubric steward after round-1 κ came in low on C2, C10 and C15. Only C2 and C10 change; every other leaf is v1's.
+
+| Leaf | Change from v1 |
+|---|---|
+| C2 | **Call 3:** one quote must show four weeks of care and symptoms still present. A support now also needs a persisting-symptom phrase in its sentence (`persisting`: "without improvement", "persistent", "pain returned", "partial relief", …). A care line ("PT for sciatica: 12 sessions, …, 6 weeks") or a completed course alone says nothing. It also reads a course of "therapy" without "physical".<br>**Care shorter than four weeks says nothing** (`too_short: ignore`): the rubric reads it as `NOT_DOCUMENTED`, as Track A confirmed on Nov 2. So v1's "started … today" refutations go too. A denial of care still refutes.<br>**Call 4:** an episode onset under four weeks before the request refutes (`onset_refutes`, the same check as stage 2's, D-043) |
+| C10 | **Call 1:** a question line or "MRI requested to …" supports only when it names a treatment decision ("guide", "plan", "inform") or a suspected diagnosis to confirm or rule out ("evaluate for", "assess for", "rule out", "exclude"). Characterizing a known diagnosis ("Characterize degenerative disc disease", "Assess the extent of …"), or naming none, says nothing |
+| C15 | Unchanged: a patient's refusal already refutes (call 2) |
+
+- **Where the patterns come from:** the calls and the 40 silver validation cases' wordings. Train's wordings, the same templates, were also seen while surveying, so train is no longer a fully untuned check on C2 and C10.
+- **On the 40 silver validation cases** (`2026-11-03-b0-v2-validation-silver`), 33 of 40 outcomes agree with silver (v1: 34). B0 makes 10 approvals, none of them false.
+  - **v1's three C2 disagreements are gone:** a too-short course now reads `NOT_DOCUMENTED`, as silver does.
+  - **The 14 new leaf disagreements are all where silver keeps a reading the calls changed:**
+    - on C2, 5 cases have only a care line (silver `MET`, B0 `NOT_DOCUMENTED`);
+    - on C2, in 2 more, silver's `NEEDS_JUDGMENT` sets a completed course with no word on symptoms against a too-short care line, and B0 now counts neither;
+    - on C10, 7 question lines characterize a known diagnosis or name none.
+
+    Track A's PR #8 review, part 2, brings silver to D-040. B0 is then rescored, with no rule change.
+  - The C9.1 metrics there: escalation precision 11/15 = 0.73, red-flag false holds 2/5, refuting-citation precision 145/190 = 0.76.
+- **One wording for Track A's review:** "Assess the cause of new motor weakness in the leg" names a symptom, not a suspected diagnosis, so B0 v2 reads it as saying nothing. On a red-flag case that sends C7, and so the case, to a records request: the outcome call 1's reasoning wanted to avoid.
+- **Next:** Track A reviews v2 as card F3's baseline row, after D-040 and PR #8's part 2. B0 is scored on dev-test only after that.
+
 **What B0 is expected to get wrong.** This is the point of a floor:
 - "PT for 6 weeks, stopped after one session" is `MET`;
 - a duration in a neighbouring clause joined by a comma can still be read as the PT's;
@@ -103,7 +124,9 @@ No AI and no retrieval. For each leaf, a **rule**:
 - **Extraction.** One call per case covers every criterion (`extract/spans.py`):
   - The model sees the criteria and the retrieved chunks, numbered P1, P2, ….
   - It answers with JSON items of criterion, passage, verbatim quote and stance, and nothing else. It is never asked how sure it is (D-005).
-  - Model: the free Nemotron 3.5 Lightning (role `extraction_fast`), with prompt version `extract-v2`, `max_tokens` 8192 and a thinking budget of 3,000 tokens. Without the budget, 2 of the 7 fixture cases ran out of tokens.
+  - Model: the free Nemotron 3.5 Lightning (role `extraction_fast`), with prompt version `extract-v3`, `max_tokens` 8192 and a thinking budget of 3,000 tokens. Without the budget, 2 of the 7 fixture cases ran out of tokens.
+  - `extract-v3` (Nov 2, D-043) starts the prompt with the case's request date and asks the model to read every date and duration as of that day, so an onset line can be cited against C2's four weeks.
+  - **No JSON response format.** The free Lightning endpoint takes neither `response_format` nor structured outputs (its supported parameters on Nov 2), so the answer's JSON is only asked for in the prompt. An unreadable answer is retried once instead.
 - **Parsing.** `<think>` blocks and code fences are tolerated. A short criterion ID ("C2" for "C2.conservative_mgmt") is read as its leaf when it names exactly one. An item for an unknown criterion or passage, with an empty quote or with another stance is dropped, with a reason in the trace. A quote is placed inside the passage it came from; if it isn't there, stage 1 searches the whole document.
 - **A passage field that isn't one ID** (C8.2, Nov 1). `extract-v1`'s answer shape read `"passage": "<P1, P2, ...>"`, and the model answered with lists such as "P1, P4" or with blanks: 26 dropped items on 5 train cases. `extract-v2` asks for one ID per item, which ended the lists and blanks on the same cases; 10 items then had no passage key at all.
   - **How the parser reads one.** A list (in a string or as JSON), a blank, or no passage key at all is read only where the quote sits at exactly one place in the chart: among the passages it names, or among all of them when it names none. Overlapping chunks that hold the same place count once.

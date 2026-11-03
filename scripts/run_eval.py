@@ -63,6 +63,11 @@ def main(argv: list[str]) -> int:
     )
     p.add_argument("--rules", type=Path, help="B0 rules file")
     p.add_argument(
+        "--manifests",
+        type=Path,
+        help="injection manifests (InjectionManifest JSONL), for the silver near-miss catch rate",
+    )
+    p.add_argument(
         "--extraction-role",
         default=runner.b1_naive.ROLE,
         choices=sorted(r for r, m in models.ROLES.items() if models.is_free(m)),
@@ -86,7 +91,7 @@ def main(argv: list[str]) -> int:
     inputs = runner.Inputs(tree=args.tree, cases=args.cases, red_flags=red_flags,
                            labels=labels, b0_rules=args.rules,
                            extraction_role=args.extraction_role,
-                           unblinded=args.unblinded)  # fmt: skip
+                           unblinded=args.unblinded, manifests=args.manifests)  # fmt: skip
     per_case = runner.CALLS_PER_CASE[args.system]
     if per_case:
         _, cases, _ = runner.load(inputs)

@@ -1,0 +1,155 @@
+"""C9.1's metrics on hand-built decisions over the pipeline fixtures (PLAN.md §11.1).
+
+The fixtures' gold has 18 ENTAILED spans: 10 SUPPORTS and 8 REFUTES. `fixture_run` cites
+exactly those, each ENTAILED, so every count below can be checked by hand.
+"""
+
+import pytest
+
+from policylens.eval import metrics
+from policylens.schemas import InjectionManifest, ManifestCriterion, PlantedSpan
+from tests.eval.test_metrics import DECISIONS, GOLD, fixture_run
+from tests.fixtures import pipeline as fx
+
+
+def edit(decisions, case_id, criterion_id, **changes):
+    """The decisions with every evidence item of one (case, criterion) changed."""
+    out = []
+    for d in decisions:
+        if d.case_id == case_id:
+            results = [
+                r.model_copy(update={"evidence": [e.model_copy(update=changes)
+                                                  for e in r.evidence]})
+                if r.criterion_id == criterion_id else r
+                for r in d.criterion_results
+            ]  # fmt: skip
+            d = d.model_copy(update={"criterion_results": results})
+        out.append(d)
+    return out
+
+
+def proportion(p):
+    return p.successes, p.n
+
+
+# ---- Support precision and refuting-citation precision -------------------------------------
+
+
+def test_citing_exactly_the_gold_spans_is_fully_precise():
+    decisions, gold, cases = fixture_run()
+    assert proportion(metrics.support_precision(decisions, gold, cases)) == (18, 18)
+    assert proportion(metrics.refuting_citation_precision(decisions, gold, cases)) == (8, 8)
+
+
+def test_the_right_span_with_the_wrong_stance_is_not_confirmed():
+    decisions, gold, cases = fixture_run()
+    flipped = edit(decisions, "fx-01-clean", "C4.radicular", stance="REFUTES")
+    assert proportion(metrics.support_precision(flipped, gold, cases)) == (17, 18)
+    # Now shown to reviewers as a refutation, and gold doesn't confirm it.
+    assert proportion(metrics.refuting_citation_precision(flipped, gold, cases)) == (8, 9)
+
+
+def test_only_accepted_spans_from_a_real_verifier_count_toward_support_precision():
+    decisions, gold, cases = fixture_run()
+    baseline = edit(decisions, "fx-01-clean", "C4.radicular", verifier="baseline:b0-rules-v1")
+    assert proportion(metrics.support_precision(baseline, gold, cases)) == (17, 17)
+    rejected = edit(decisions, "fx-01-clean", "C4.radicular", support_verdict="NOT_ENTAILED")
+    assert proportion(metrics.support_precision(rejected, gold, cases)) == (17, 17)
+    # A baseline's refutation is still shown to a reviewer.
+    b0 = edit(decisions, "fx-02-near-miss", "C3.conservative", verifier="baseline:b0-rules-v1")
+    assert proportion(metrics.refuting_citation_precision(b0, gold, cases)) == (8, 8)
+
+
+def test_a_citation_where_gold_has_no_span_is_unconfirmed():
+    decisions, gold, cases = fixture_run()
+    # fx-04's gold C1 span, cited also for C4 (where gold cites nothing).
+    d4 = next(d for d in decisions if d.case_id == "fx-04-red-flag")
+    [c1] = [r for r in d4.criterion_results if r.criterion_id == fx.RED]
+    moved = [
+        r.model_copy(update={"evidence": [e.model_copy(update={"criterion_id": fx.RADICULAR})
+                                          for e in c1.evidence]})
+        if r.criterion_id == fx.RADICULAR else r
+        for r in d4.criterion_results
+    ]  # fmt: skip
+    decisions = [d.model_copy(update={"criterion_results": moved}) if d is d4 else d
+                 for d in decisions]  # fmt: skip
+    assert proportion(metrics.support_precision(decisions, gold, cases)) == (18, 19)
+
+
+# ---- Near-miss catch rate -------------------------------------------------------------------
+
+
+def manifest(case, quote, criterion=fx.CONSERVATIVE):
+    doc = next(d for d in case.documents if quote in d.text)
+    start = doc.text.index(quote)
+    planted = PlantedSpan(span=doc.span(start, start + len(quote)), role="NEAR_MISS",
+                          injection="NEAR_MISS", template_id="NM-test")  # fmt: skip
+    return InjectionManifest(case_id=case.case_id, generator_model="test", prompt_version="t",
+                             seed=0, criteria=[ManifestCriterion(criterion_id=criterion,
+                                                                 intended_status="NOT_MET",
+                                                                 planted=[planted])])  # fmt: skip
+
+
+@pytest.mark.parametrize(
+    ("changes", "expected"),
+    [
+        ({"support_verdict": "NOT_ENTAILED", "support_score": 0.1}, (1, 1)),  # caught
+        ({}, (0, 1)),  # stage 2 accepted it: missed
+        ({"verifier": "baseline:b1-direct-v1"}, (0, 0)),  # no stage 2: never reached it
+    ],
+)
+def test_a_near_miss_that_reached_stage_2_is_caught_unless_accepted(changes, expected):
+    decisions, _, cases = fixture_run()
+    case = next(c for c in cases if c.case_id == "fx-02-near-miss")
+    m = manifest(case, "Started physical therapy last week.")
+    decisions = edit(decisions, case.case_id, fx.CONSERVATIVE, **changes)
+    assert proportion(metrics.near_miss_catch_rate(decisions, [m], cases)) == expected
+
+
+def test_a_near_miss_nobody_cited_did_not_reach_stage_2():
+    decisions, _, cases = fixture_run(drop=("Started physical therapy last week.",))
+    case = next(c for c in cases if c.case_id == "fx-02-near-miss")
+    m = manifest(case, "Started physical therapy last week.")
+    assert proportion(metrics.near_miss_catch_rate(decisions, [m], cases)) == (0, 0)
+
+
+# ---- Escalation precision and red-flag false holds ------------------------------------------
+
+
+def test_escalation_precision_is_the_share_of_escalations_gold_escalates():
+    # The system escalates c4 (gold ESCALATE) and c5 (gold INSUFFICIENT_DOCUMENTATION).
+    assert proportion(metrics.escalation_precision(DECISIONS, GOLD)) == (1, 2)
+
+
+def test_a_clear_red_flag_held_back_is_a_false_hold():
+    decisions, gold, _ = fixture_run()
+    # fx-04 is the fixtures' one red-flag case, and its gold outcome is AUTO_APPROVE.
+    holds = metrics.red_flag_false_holds(decisions, gold, fx.TREE, red_flags=fx.RED_FLAGS)
+    assert proportion(holds) == (0, 1)
+    held = [d.model_copy(update={"outcome": "ESCALATE"}) if d.case_id == "fx-04-red-flag" else d
+            for d in decisions]  # fmt: skip
+    holds = metrics.red_flag_false_holds(held, gold, fx.TREE, red_flags=fx.RED_FLAGS)
+    assert proportion(holds) == (1, 1)
+
+
+# ---- Cost and latency -----------------------------------------------------------------------
+
+
+def test_cost_and_latency_by_hand():
+    log = [{"case_id": f"c{i}", "cost_usd": 0.001 * (i % 2), "seconds": float(i)}
+           for i in range(1, 21)]  # fmt: skip
+    out = metrics.cost_and_latency(log)
+    assert out["cases"] == 20
+    assert out["cost_usd_total"] == pytest.approx(0.010)  # the 10 odd cases, $0.001 each
+    assert out["cost_usd_mean"] == pytest.approx(0.0005)
+    assert out["seconds_mean"] == pytest.approx(10.5)
+    assert out["seconds_median"] == pytest.approx(10.5)
+    assert out["seconds_p95"] == 19.0  # nearest rank: the 19th of 20
+
+
+def test_cost_and_latency_needs_both_fields_on_every_case():
+    with pytest.raises(KeyError, match="c2"):
+        metrics.cost_and_latency([{"case_id": "c1", "cost_usd": 0, "seconds": 1},
+                                  {"case_id": "c2", "seconds": 1}])  # fmt: skip
+    with pytest.raises(ValueError):
+        metrics.cost_and_latency([])

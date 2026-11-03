@@ -113,6 +113,10 @@ uv run python -m policylens.labels.agreement --labels data/gold/dev.jsonl --tree
 - **A new seal replaces the old hash:** post the new one and say it replaces the earlier one. Collect takes the hashes passed to `--expect`, so pass each person's latest.
 - **Never** change a leaf the ruling doesn't touch while you're in there. A re-read is for the ruling only.
 
+**Round 2a's hand-in, as it happened (Nov 3).** Teja pushed her round-2a file to `labels/teja` before all three 2a hashes were posted, and before D-044 led her to re-seal.
+- **Nobody opens `labels/teja`** (no checkout, diff, log or pull of it) until all three have sealed and posted their hashes. Then the files are shared as usual.
+- **Collect uses Teja's re-sealed file and hash,** the one sealed under D-044. The early file isn't the posted hash, so collect would refuse it anyway.
+
 **What gets reported for the three leaves:**
 - **round-1 κ:** the agreement before the fix;
 - **2a's `relabel` κ:** the call went through the 28 disputed cases with everyone's quotes, so it shows only that the team now reads D-040 alike;

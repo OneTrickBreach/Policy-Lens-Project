@@ -13,7 +13,7 @@
 
 ## Decision
 - **Keep 200/200, and report the bound we reach** with its interval, beside the target.
-- **Pre-register it:** read #2's pre-registration (C12.1) states that at about 23% approvable, the silver holdout can't certify 5%.
+- **Pre-register it.** Read #1's pre-registration (`evals/preregistration/read-1.md`) records the arithmetic now, so it's on file before any holdout read. Read #2's pre-registration (C12.1) states the claim it tests: at about 23% approvable, the silver holdout can't certify 5%.
 - **Card F3 already covers the selection:** if no eligible candidate's silver dev-test coverage reaches 37%, the ladder alone selects (rule (b)), and we report that the 5% bound can't be certified.
 
 ## Alternatives considered

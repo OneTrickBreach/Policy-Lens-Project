@@ -61,10 +61,12 @@ def labels_of(case_id, *, without=()):
     return [g for g in fx.gold() if g.case_id == case_id and g.criterion_id not in without]
 
 
-def pipeline(client, tmp_path, nli=None):
+def pipeline(client, tmp_path, nli=None, stage2="gate"):
     retriever = HybridRetriever(FakeEmbedder(), WordOverlap(), k=5,
                                 cache=EmbeddingCache(tmp_path))  # fmt: skip
-    return Pipeline(retriever, nli or GoldNLI(), client=client)
+    # These tests check the decision rules with stage 2 gating approval; the advisory mode
+    # (D-047) has its own test below.
+    return Pipeline(retriever, nli or GoldNLI(), client=client, stage2=stage2)
 
 
 def decide(case_id, client, tmp_path, nli=None):
@@ -290,3 +292,25 @@ def test_a_path_only_one_sample_sees_does_not_approve(tmp_path):
                tmp_path)  # fmt: skip
     assert r.sample_statuses[fx.CONSERVATIVE] == ["MET", "NOT_DOCUMENTED", "NOT_DOCUMENTED"]
     assert r.decision.outcome != "AUTO_APPROVE"
+
+
+def test_with_stage_2_advisory_nothing_approves_and_every_other_outcome_stands(tmp_path):
+    from policylens.pipeline import STAGE2_MODE
+
+    assert STAGE2_MODE == "advisory"  # D-047, from C9.3
+    approved = 0
+    for case in fx.cases():
+        gated = pipeline(GoldModel(labels_of(case.case_id)), tmp_path / "g").decide_case(
+            case, fx.TREE, red_flags=fx.RED_FLAGS, commit="abc1234", created_at=WHEN
+        )
+        advised = pipeline(
+            GoldModel(labels_of(case.case_id)), tmp_path / "a", stage2="advisory"
+        ).decide_case(case, fx.TREE, red_flags=fx.RED_FLAGS, commit="abc1234", created_at=WHEN)
+        approved += gated.decision.outcome == "AUTO_APPROVE"
+        expected = "ESCALATE" if gated.decision.outcome == "AUTO_APPROVE" else None
+        assert advised.decision.outcome == (expected or gated.decision.outcome)
+        assert advised.decision.criterion_results == gated.decision.criterion_results
+        assert advised.decision.provenance.prompt_versions["stage2_mode"] == "advisory"
+    assert approved  # the fixtures have cases stage 2 would approve
+    with pytest.raises(ValueError, match="stage2 must be one of"):
+        pipeline(Cites("x"), tmp_path / "b", stage2="off")

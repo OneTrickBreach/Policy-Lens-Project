@@ -11,6 +11,9 @@ every criterion needs a person. Dropped or unattributable items follow B1's rule
 
 Confidence is structural (D-005). v0 records the components and their minimum, and sets no
 threshold: rule 5 and the operating point are C10.2's.
+
+v1 (D-043): a temporal leaf's passages also hold every chunk with the episode's onset under
+four weeks before the request, so the extractor can cite it and the onset check can read it.
 """
 
 from collections.abc import Sequence
@@ -26,6 +29,7 @@ from policylens.extract.spans import (
     extract_samples,
 )
 from policylens.llm import models
+from policylens.retrieval import Hit, chunk_case
 from policylens.retrieval.hybrid import HybridRetriever
 from policylens.schemas import (
     SCHEMA_VERSION,
@@ -33,6 +37,7 @@ from policylens.schemas import (
     CriteriaTree,
     CriterionResult,
     CriterionStatus,
+    CriterionType,
     Decision,
     Evidence,
     MissingItem,
@@ -43,8 +48,33 @@ from policylens.schemas import (
 from policylens.verify.nli import NLIScorer
 from policylens.verify.span import verify_candidate
 from policylens.verify.support import STAGE2_VERSION, verify_support
+from policylens.verify.temporal import too_recent
 
-PIPELINE_VERSION = "pipeline-v0"
+PIPELINE_VERSION = "pipeline-v1"
+
+
+def with_onset_records(
+    hits: dict[str, list[Hit]], case: PARequest, tree: CriteriaTree
+) -> dict[str, list[Hit]]:
+    """Each temporal leaf's passages, plus every chunk holding the episode's onset under four
+    weeks before the request, after the retrieved ones (D-043). Retrieval ranks those records
+    low for C2's query: on the 40 silver validation cases none was in C2's top 5 (0 of 14,
+    Nov 3), so the extractor never cited one and the onset check had nothing to read."""
+    temporal = [leaf.id for leaf in tree.leaves() if leaf.type == CriterionType.TEMPORAL]
+    docs = {d.document_id: d for d in case.documents}
+    recent = [c for c in chunk_case(case)
+              if too_recent(docs[c.document_id].span(c.start, c.end), docs[c.document_id],
+                            case.requested_on)] if temporal else []  # fmt: skip
+    if not recent:
+        return hits
+    out = dict(hits)
+    for leaf_id in temporal:
+        have = {h.chunk.chunk_id for h in out.get(leaf_id, [])}
+        out[leaf_id] = [*out.get(leaf_id, []), *(Hit(c, 0.0) for c in recent
+                                                  if c.chunk_id not in have)]  # fmt: skip
+    return out
+
+
 ROLE = "extraction_fast"  # until the team picks PolicyLens's extraction model (D-017)
 
 
@@ -145,7 +175,8 @@ class Pipeline:
         flags = decide.check_red_flags(tree, red_flags)
         tree_hash = decide.tree_sha256(tree)
         retrieved = self.retriever.retrieve(case, tree, self.mode)
-        samples = extract_samples(case, tree, retrieved.hits, role=self.role, n=self.samples,
+        passages = with_onset_records(retrieved.hits, case, tree)
+        samples = extract_samples(case, tree, passages, role=self.role, n=self.samples,
                                   client=self.client, tree_sha256=tree_hash)  # fmt: skip
         usable = [s for s in samples if not s.failed]
         union, per_sample, rejected_for, rejected = _stage_1(usable, case)

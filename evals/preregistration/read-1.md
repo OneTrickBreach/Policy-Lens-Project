@@ -1,11 +1,11 @@
-# Holdout read #1: pre-registration (draft)
+# Holdout read 1: pre-registration (draft)
 
-- **Status:** Draft, for the team's approval. The team merges it by PR with all three approving before the read (PLAN.md §11.3, step 1); the merge changes this line to "Merged <date>, all three approving", which the holdout loader checks. Read #1 is due by Nov 10.
+- **Status:** Draft, for the team's approval. The team merges it by PR with all three approving before the read (PLAN.md §11.3, step 1); the merge changes this line to "Merged <date>, all three approving", which the holdout loader checks. Read 1 is due by Nov 10.
 - **Evaluation steward:** Track C, who runs the read by hand, outside Claude Code (§11.3, step 2).
 
-## What read #1 measures
+## What read 1 measures
 
-Retrieval and citation only (§11.3, step 3). Outcomes, coverage and the false-approval rate wait for read #2.
+Retrieval and citation only (§11.3, step 3). Outcomes, coverage and the false-approval rate wait for read 2.
 
 | Metric | Definition | Target (contract specification §4) |
 |---|---|---|
@@ -18,7 +18,7 @@ Retrieval and citation only (§11.3, step 3). Outcomes, coverage and the false-a
 - **On both holdouts, apart:** the 40 gold holdout cases and the 200 silver holdout cases. Gold and silver are never pooled.
 - **With the intervals:** every proportion carries its Wilson 95% interval. A target counts as met only if the whole interval clears it (specification §4).
 - **Every number is reported,** met or not. A missed target is reported, not dropped (contract, "Honest reporting").
-- **Not read:** case outcomes, coverage, decision accuracy, the false-approval rate, escalation precision, red-flag false holds, cost and latency. All of them wait for read #2.
+- **Not read:** case outcomes, coverage, decision accuracy, the false-approval rate, escalation precision, red-flag false holds, cost and latency. All of them wait for read 2.
 
 ## The system read
 
@@ -36,16 +36,16 @@ PolicyLens as it stands on main from `d3ca599` (Nov 3), the commit that merged C
 - **The read runs at main's head on the day,** so the pre-registration's merge is in it. Its `config.json` must show exactly these versions, models and hashes. If any differs, the read stops and this record is amended first, by PR with all three approving.
 - **No setting changes** between this record's merge and the read.
 
-**Read #1 doesn't wait for the row freeze.** The freeze (experiment cards, rule 10; D-042) comes before dev-test is labeled further or scored, and three of Track C's rows freeze only after C10.1–C10.3 (Week 10). Read #1 reads the holdout with the system as it stands at this record's commit. Any later change that read #1's results influenced is noted in the report (§11.3, step 4), and the row freeze record lists it.
+**Read 1 doesn't wait for the row freeze.** The freeze (experiment cards, rule 10; D-042) comes before dev-test is labeled further or scored, and three of Track C's rows freeze only after C10.1–C10.3 (Week 10). Read 1 reads the holdout with the system as it stands at this record's commit. Any later change that read 1's results influenced is noted in the report (§11.3, step 4), and the row freeze record lists it.
 
 ## How it is run
 
 - **The runbook** is `docs/specs/holdout-read.md`.
-- **Sending the holdout to the extraction model.** The read sends every holdout chart to the free extraction endpoint, as every pipeline run does. The NDA (C2) lists the holdout's places as the repository and the steward's machine, and free endpoints may keep prompts. The team records its choice here before approving: the system's own calls are part of the read, or extraction runs on a paid endpoint that keeps no prompts.
+- **Sending the holdout to the extraction model.** The read sends every holdout chart to the pinned extraction model on OpenRouter, as every pipeline run does. The NDA allows exactly that (section 3, "The holdout"): during each scheduled read, the pipeline may send holdout case text to its pinned OpenRouter models, as that text is synthetic. Nothing else confidential goes to any model or external service, so the read sends no label, manifest or result.
 
 - The holdout loader (`eval/holdout.py`, C9.4) opens holdout files only when `POLICYLENS_HOLDOUT_READ=read-1` is set, and appends each read to `evals/holdout_reads.log`.
 - The results are committed under `evals/results/` with their config and metrics.
-- **After the read,** any change to the system that read #1's results influenced is noted in the report (§11.3, step 4).
+- **After the read,** any change to the system that read 1's results influenced is noted in the report (§11.3, step 4).
 
 ## Disclosures this read is interpreted with
 
@@ -53,18 +53,20 @@ Every disclosure in the datasheet (`docs/datasheet.md`, Track B) applies, and ea
 - **D-028:** the holdout's red-flag membership was visible to the team from Oct 29 to Oct 30, through PR #1. No system ever read it.
 - **D-033:** Track C's session read the validation concept manifests while tuning B0 rules v0. Validation labels by Track C's labeler are flagged as unblinded, and blind labels come first wherever both exist. B0's validation numbers are tuning numbers only.
 - **The silver audit (Nov 1, `docs/specs/silver-audit.md`):** it checks 80 silver train cases and no holdout case, since reading holdout silver would mean people reading holdout text outside the scheduled reads (D-008). Holdout silver's error rate is estimated from train's.
-- **D-042:** round 1 labeled 20 dev-test gold cases before the row freeze. Each row's frozen files are leak-checked against those charts before dev-test is scored, and exposed and unexposed cases are reported apart. Read #1 doesn't score dev-test.
+- **D-042:** round 1 labeled 20 dev-test gold cases before the row freeze. Each row's frozen files are leak-checked against those charts before dev-test is scored, and exposed and unexposed cases are reported apart. Read 1 doesn't score dev-test.
 - **D-034:** code-written chart lines (the imaging order, the red-flag screen, the PT summary) use a small fixed set of phrasings. The order's lines are dealt into a tuning bank and a scoring bank; the PT summary stays canonical.
-- **C10's established-diagnosis branch (Nov 3, `docs/specs/silver-labels.md`):** both order wordings that only characterize an established diagnosis were dealt to the tuning bank (D-034). So no holdout order carries one, and read #1's C10 numbers say nothing about that branch.
-- **D-045:** after the Nov 3 silver update, silver dev approves 46 of 200 cases (23%). Read #1 doesn't measure approvals; the section below records what this means for read #2.
-- **D-047 (C9.3, measured before this read, as the contract's meeting notes require):** stage 2 disagrees with gold support labels on 43% [39%, 47%] of gold validation spans (round 1, provisional) and 56% of silver ones, so it is advisory. Read #1's support precision measures that same stage 2. Its verdicts are unchanged by the advisory mode, which only stops it approving cases.
+- **C10's established-diagnosis branch (Nov 3, `docs/specs/silver-labels.md`):** both order wordings that only characterize an established diagnosis were dealt to the tuning bank (D-034). So no holdout order carries one, and read 1's C10 numbers say nothing about that branch.
+- **D-044's `NOT_DOCUMENTED` branch for C10 (Nov 3):** a clinical question about the presenting complaint alone (the cause of sciatica, back pain or plain leg numbness) never occurs in a generated order, since every question the generator writes names a diagnosis, a red-flag finding or a treatment decision. So read 1's C10 numbers say nothing about that branch. Its `MET` branch does occur.
+- **The holdout's template disjointness check (Nov 1, `docs/specs/template-disjointness.md`):** a person-run count found no exact duplicate and 3 close matches (token overlap 0.8 or more) between holdout template quotes and dev note sentences. Nobody inspected the close matches, so nobody read holdout text outside a scheduled read (D-008). Up to 3 holdout template quotes may sit close to dev wording, which could help a system tuned on dev; exact reuse is ruled out.
+- **D-045:** after the Nov 3 silver update, silver dev approves 46 of 200 cases (23%). Read 1 doesn't measure approvals; the section below records what this means for read 2.
+- **D-047 (C9.3, measured before this read, as the contract's meeting notes require):** stage 2 disagrees with gold support labels on 43% [39%, 47%] of gold validation spans (round 1, provisional) and 56% of silver ones, so it is advisory. Read 1's support precision measures that same stage 2. Its verdicts are unchanged by the advisory mode, which only stops it approving cases.
 - **Standing:** the gold labelers know the injection template catalog exists, and all three review or build from it. The paper cases were written by the Track B owner, who also labels them, and a Track A member labels 4 of them before reading the taxonomy (the labeling guide's Section 5). The paper cases are the 10 in `docs/labeling-paper-cases.md`, outside the holdout.
 
-## Recorded now for read #2 (D-045)
+## Recorded now for read 2 (D-045)
 
-Read #1 doesn't test the false-approval bound, but its arithmetic is fixed here, before any holdout read.
+Read 1 doesn't test the false-approval bound, but its arithmetic is fixed here, before any holdout read.
 - **What 5% takes.** With no false approval among *n* auto-approved cases, the Wilson upper bound is 3.84/(*n* + 3.84). Certifying 5% needs at least 73 approvals with none false (74 gives 4.9%), or 110 with one: 37% of 200.
 - **What the silver holdout allows.** It has 200 cases (contract specification), kept as generated (D-031). About 23% of silver is approvable: 46 of 200 silver dev cases, after Track A's part-2 review and D-040's one-quote rule for C2.
   - So even a system that approves every approvable case would reach about 46 approvals, and an upper bound of about 7.7%.
-- **The claim for read #2:** at about 23% approvable, the silver holdout can't show the false-approval rate is 5% or less, even with no false approval. Read #2 reports the observed count, its Wilson interval, and this limit, beside the target. It doesn't claim the target, and card F3 selects by its ladder alone (rule (b)).
+- **The claim for read 2:** at about 23% approvable, the silver holdout can't show the false-approval rate is 5% or less, even with no false approval. Read 2 reports the observed count, its Wilson interval, and this limit, beside the target. It doesn't claim the target, and card F3 selects by its ladder alone (rule (b)).
 - **F3's limitation, stated with it:** C2's one-quote rule. A case whose only evidence of four weeks of care is a rendered care plan or medication course goes to a records request, even when a note elsewhere says the symptoms persist. All 15 approvals lost on silver dev (61 to 46) come from it.

@@ -128,7 +128,7 @@ def test_an_error_inside_a_200_and_an_empty_completion_are_retried(make):
         (200, completion(text="  ")),
         (200, completion()),
     )
-    assert client.generate(MSGS, role="judge", prompt_version="v1").text == "ready"
+    assert client.generate(MSGS, role=FREE, prompt_version="v1").text == "ready"
     assert len(server.requests) == 3
 
 
@@ -185,8 +185,9 @@ def test_role_or_model_but_not_both(make):
     with pytest.raises(ValueError):
         client.generate(MSGS, prompt_version="v1")
     with pytest.raises(ValueError):
-        client.generate(MSGS, role="judge", model=models.JUDGE, prompt_version="v1")
-    assert client.generate(MSGS, model=models.JUDGE, prompt_version="v1").model == models.JUDGE
+        client.generate(MSGS, role=FREE, model=models.JUDGE_FREE, prompt_version="v1")
+    free = models.JUDGE_FREE  # a pinned ID that is no role's
+    assert client.generate(MSGS, model=free, prompt_version="v1").model == free
 
 
 def test_a_corrupt_cache_entry_is_a_miss(make, tmp_path):
@@ -212,7 +213,7 @@ def test_running_out_of_tokens_is_not_retried_or_cached(make):
     out_of_tokens["choices"][0]["finish_reason"] = "length"
     client, server, _ = make((200, out_of_tokens))
     with pytest.raises(TruncatedError):
-        client.generate(MSGS, role="judge", prompt_version="v1")
+        client.generate(MSGS, role=FREE, prompt_version="v1")
     assert len(server.requests) == 1
 
     cut_off = completion(text='{"evidence": [')
@@ -220,7 +221,7 @@ def test_running_out_of_tokens_is_not_retried_or_cached(make):
     client, server, _ = make((200, cut_off))
     for _ in range(2):
         with pytest.raises(TruncatedError) as err:
-            client.generate(MSGS, role="judge", prompt_version="v1")
+            client.generate(MSGS, role=FREE, prompt_version="v1")
         assert err.value.partial == '{"evidence": ['
     assert len(server.requests) == 2  # never served from the cache
 
@@ -230,7 +231,7 @@ def test_a_content_filter_stop_fails_at_once(make):
     filtered["choices"][0]["finish_reason"] = "content_filter"
     client, server, _ = make((200, filtered))
     with pytest.raises(LLMError, match="content_filter"):
-        client.generate(MSGS, role="judge", prompt_version="v1")
+        client.generate(MSGS, role=FREE, prompt_version="v1")
     assert len(server.requests) == 1
 
 

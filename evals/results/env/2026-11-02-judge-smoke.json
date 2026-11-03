@@ -1,0 +1,388 @@
+{
+  "date": "2026-11-02",
+  "model": "thinkingmachines/inkling-small",
+  "routing": {
+    "sort": "price",
+    "quantizations": [
+      "bf16",
+      "fp16",
+      "fp8"
+    ],
+    "max_price": {
+      "prompt": 0.45,
+      "completion": 1.2
+    }
+  },
+  "prompt_version": "judge-v0",
+  "max_tokens": 2000,
+  "reasoning": {
+    "max_tokens": 1000
+  },
+  "samples": 3,
+  "spans_from": "2026-11-02-pipeline-v1-validation-silver-reordered",
+  "tree_sha256": "c1bdb2801804616143473b4fe88c792ac7bb73311ff3a8e27f64446d6e1faf62",
+  "cap_usd": 0.5,
+  "account_before": {
+    "is_free_tier": false,
+    "limit": 10,
+    "limit_remaining": 9.63803664,
+    "limit_reset": null,
+    "usage": 0.36196336,
+    "usage_daily": 0,
+    "usage_weekly": 0,
+    "usage_monthly": 0,
+    "rate_limit": {
+      "requests": -1,
+      "interval": "10s",
+      "note": "This field is deprecated and safe to ignore."
+    }
+  },
+  "cases": [
+    {
+      "case_id": "lbp-0341df5077",
+      "verified_spans": 9,
+      "items": 9,
+      "seconds": 1.18,
+      "failed": null,
+      "verdicts": {
+        "ENTAILED": 6,
+        "NOT_ENTAILED": 3
+      },
+      "same_as_deberta": 6,
+      "samples": [
+        {
+          "model_served": "thinkingmachines/inkling-small",
+          "provider": "DeepInfra",
+          "cached": true,
+          "usage": {
+            "completion_tokens": 145,
+            "completion_tokens_details": {
+              "audio_tokens": 0,
+              "image_tokens": 0,
+              "reasoning_tokens": 5
+            },
+            "cost": 0.0004899,
+            "cost_details": {
+              "upstream_inference_completions_cost": 0.000174,
+              "upstream_inference_cost": 0.0004899,
+              "upstream_inference_prompt_cost": 0.0003159
+            },
+            "is_byok": false,
+            "prompt_tokens": 702,
+            "prompt_tokens_details": {
+              "audio_tokens": 0,
+              "cache_write_tokens": 0,
+              "cached_tokens": 0,
+              "video_tokens": 0
+            },
+            "total_tokens": 847
+          },
+          "failed": null,
+          "retried": null,
+          "problems": []
+        },
+        {
+          "model_served": "thinkingmachines/inkling-small",
+          "provider": "DeepInfra",
+          "cached": false,
+          "usage": {
+            "prompt_tokens": 702,
+            "completion_tokens": 137,
+            "total_tokens": 839,
+            "cost": 0.0002563,
+            "is_byok": false,
+            "prompt_tokens_details": {
+              "cached_tokens": 640,
+              "cache_write_tokens": 0,
+              "audio_tokens": 0,
+              "video_tokens": 0
+            },
+            "cost_details": {
+              "upstream_inference_cost": 0.0002563,
+              "upstream_inference_prompt_cost": 9.19e-05,
+              "upstream_inference_completions_cost": 0.0001644
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 0,
+              "image_tokens": 0,
+              "audio_tokens": 0
+            }
+          },
+          "failed": null,
+          "retried": null,
+          "problems": []
+        },
+        {
+          "model_served": "thinkingmachines/inkling-small",
+          "provider": "DeepInfra",
+          "cached": false,
+          "usage": {
+            "prompt_tokens": 702,
+            "completion_tokens": 137,
+            "total_tokens": 839,
+            "cost": 0.0002563,
+            "is_byok": false,
+            "prompt_tokens_details": {
+              "cached_tokens": 640,
+              "cache_write_tokens": 0,
+              "audio_tokens": 0,
+              "video_tokens": 0
+            },
+            "cost_details": {
+              "upstream_inference_cost": 0.0002563,
+              "upstream_inference_prompt_cost": 9.19e-05,
+              "upstream_inference_completions_cost": 0.0001644
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 0,
+              "image_tokens": 0,
+              "audio_tokens": 0
+            }
+          },
+          "failed": null,
+          "retried": null,
+          "problems": []
+        }
+      ]
+    },
+    {
+      "case_id": "lbp-082c7db7ee",
+      "verified_spans": 14,
+      "items": 12,
+      "seconds": 2.37,
+      "failed": null,
+      "verdicts": {
+        "ENTAILED": 5,
+        "NOT_ENTAILED": 8,
+        "CONTRADICTED": 1
+      },
+      "same_as_deberta": 10,
+      "samples": [
+        {
+          "model_served": "thinkingmachines/inkling-small",
+          "provider": "DeepInfra",
+          "cached": false,
+          "usage": {
+            "prompt_tokens": 793,
+            "completion_tokens": 130,
+            "total_tokens": 923,
+            "cost": 0.00051285,
+            "is_byok": false,
+            "prompt_tokens_details": {
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "audio_tokens": 0,
+              "video_tokens": 0
+            },
+            "cost_details": {
+              "upstream_inference_cost": 0.00051285,
+              "upstream_inference_prompt_cost": 0.00035685,
+              "upstream_inference_completions_cost": 0.000156
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 0,
+              "image_tokens": 0,
+              "audio_tokens": 0
+            }
+          },
+          "failed": null,
+          "retried": null,
+          "problems": []
+        },
+        {
+          "model_served": "thinkingmachines/inkling-small",
+          "provider": "DeepInfra",
+          "cached": false,
+          "usage": {
+            "prompt_tokens": 793,
+            "completion_tokens": 177,
+            "total_tokens": 970,
+            "cost": 0.00052445,
+            "is_byok": false,
+            "prompt_tokens_details": {
+              "cached_tokens": 128,
+              "cache_write_tokens": 0,
+              "audio_tokens": 0,
+              "video_tokens": 0
+            },
+            "cost_details": {
+              "upstream_inference_cost": 0.00052445,
+              "upstream_inference_prompt_cost": 0.00031205,
+              "upstream_inference_completions_cost": 0.0002124
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 0,
+              "image_tokens": 0,
+              "audio_tokens": 0
+            }
+          },
+          "failed": null,
+          "retried": null,
+          "problems": []
+        },
+        {
+          "model_served": "thinkingmachines/inkling-small",
+          "provider": "DeepInfra",
+          "cached": false,
+          "usage": {
+            "prompt_tokens": 793,
+            "completion_tokens": 342,
+            "total_tokens": 1135,
+            "cost": 0.00049845,
+            "is_byok": false,
+            "prompt_tokens_details": {
+              "cached_tokens": 768,
+              "cache_write_tokens": 0,
+              "audio_tokens": 0,
+              "video_tokens": 0
+            },
+            "cost_details": {
+              "upstream_inference_cost": 0.00049845,
+              "upstream_inference_prompt_cost": 8.805e-05,
+              "upstream_inference_completions_cost": 0.0004104
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 177,
+              "image_tokens": 0,
+              "audio_tokens": 0
+            }
+          },
+          "failed": null,
+          "retried": null,
+          "problems": []
+        }
+      ]
+    },
+    {
+      "case_id": "lbp-085e937e47",
+      "verified_spans": 11,
+      "items": 11,
+      "seconds": 2.12,
+      "failed": null,
+      "verdicts": {
+        "ENTAILED": 8,
+        "NOT_ENTAILED": 3
+      },
+      "same_as_deberta": 6,
+      "samples": [
+        {
+          "model_served": "thinkingmachines/inkling-small",
+          "provider": "DeepInfra",
+          "cached": false,
+          "usage": {
+            "prompt_tokens": 798,
+            "completion_tokens": 168,
+            "total_tokens": 966,
+            "cost": 0.0005159,
+            "is_byok": false,
+            "prompt_tokens_details": {
+              "cached_tokens": 128,
+              "cache_write_tokens": 0,
+              "audio_tokens": 0,
+              "video_tokens": 0
+            },
+            "cost_details": {
+              "upstream_inference_cost": 0.0005159,
+              "upstream_inference_prompt_cost": 0.0003143,
+              "upstream_inference_completions_cost": 0.0002016
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 5,
+              "image_tokens": 0,
+              "audio_tokens": 0
+            }
+          },
+          "failed": null,
+          "retried": null,
+          "problems": []
+        },
+        {
+          "model_served": "thinkingmachines/inkling-small",
+          "provider": "DeepInfra",
+          "cached": false,
+          "usage": {
+            "prompt_tokens": 798,
+            "completion_tokens": 163,
+            "total_tokens": 961,
+            "cost": 0.0002859,
+            "is_byok": false,
+            "prompt_tokens_details": {
+              "cached_tokens": 768,
+              "cache_write_tokens": 0,
+              "audio_tokens": 0,
+              "video_tokens": 0
+            },
+            "cost_details": {
+              "upstream_inference_cost": 0.0002859,
+              "upstream_inference_prompt_cost": 9.03e-05,
+              "upstream_inference_completions_cost": 0.0001956
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 0,
+              "image_tokens": 0,
+              "audio_tokens": 0
+            }
+          },
+          "failed": null,
+          "retried": null,
+          "problems": []
+        },
+        {
+          "model_served": "thinkingmachines/inkling-small",
+          "provider": "DeepInfra",
+          "cached": false,
+          "usage": {
+            "prompt_tokens": 798,
+            "completion_tokens": 175,
+            "total_tokens": 973,
+            "cost": 0.0003003,
+            "is_byok": false,
+            "prompt_tokens_details": {
+              "cached_tokens": 768,
+              "cache_write_tokens": 0,
+              "audio_tokens": 0,
+              "video_tokens": 0
+            },
+            "cost_details": {
+              "upstream_inference_cost": 0.0003003,
+              "upstream_inference_prompt_cost": 9.03e-05,
+              "upstream_inference_completions_cost": 0.00021
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 10,
+              "image_tokens": 0,
+              "audio_tokens": 0
+            }
+          },
+          "failed": null,
+          "retried": null,
+          "problems": []
+        }
+      ]
+    }
+  ],
+  "deberta_to_judge": {
+    "CONTRADICTED -> ENTAILED": 1,
+    "ENTAILED -> CONTRADICTED": 1,
+    "ENTAILED -> ENTAILED": 9,
+    "ENTAILED -> NOT_ENTAILED": 1,
+    "NOT_ENTAILED -> ENTAILED": 9,
+    "NOT_ENTAILED -> NOT_ENTAILED": 13
+  },
+  "account_after": {
+    "is_free_tier": false,
+    "limit": 10,
+    "limit_remaining": 9.63754674,
+    "limit_reset": null,
+    "usage": 0.36245326,
+    "usage_daily": 0.0004899,
+    "usage_weekly": 0.0004899,
+    "usage_monthly": 0.0004899,
+    "rate_limit": {
+      "requests": -1,
+      "interval": "10s",
+      "note": "This field is deprecated and safe to ignore."
+    }
+  },
+  "spent_this_run_usd": 0.00315045
+}

@@ -2,6 +2,7 @@
 
 - **What this is.** The per-criterion rubric for tree v1, in the template of `docs/labeling-guide.md` §6, where the three of us merge it.
 - **Who agreed it.** Track A drafted it. Tracks B and C reviewed it and agreed, with the changes below (Oct 31).
+- **Changed on Nov 2** (D-040), after gold round 1's settle call: one rule each for C10, C15 and C2, and the C6 exam-line example the guide's §6 already carries. The changes are marked "(Nov 2)".
 - **How each answer is marked:**
   - **Decided:** the policy steward's call;
   - **Agreed:** proposed from the guide's defaults, or asked for by Track B or Track C, and accepted by all three tracks.
@@ -51,7 +52,7 @@
 | 6 | "no recent trauma" | Denies C4, minor trauma included; "recent" means this episode | Agreed |
 | 7 | "Potentially osteoporotic" | Minor trauma (a heavy lift the chart names counts) with a documented risk is `MET`: osteoporosis, osteopenia, long-term steroid use, a prior fragility fracture. A record that rules the risk out refutes. Otherwise `NEEDS_JUDGMENT`, including a patient over 65 with no documented risk, who goes to the nurse rather than being approved. Decided after the ACR check (Low Back Pain, Variant 6) | Decided |
 | 8 | Radicular symptoms | Not C6 on their own: radiating pain, a positive straight-leg raise, a reflex change, dermatomal numbness, or stable weakness in one leg take the four-week path. C6 needs a cauda-equina sign, or weakness or another deficit that is bilateral or documented as worsening. A deficit with no side, grade or course documented is `NEEDS_JUDGMENT`. Decided after the ACR check (Low Back Pain, Variant 4). **Open:** a severe one-sided deficit, such as foot drop, isn't C6 in v1 | Decided |
-| 9 | Symptoms shorter than four weeks | C2 is `NOT_MET`, citing the symptom duration as `REFUTES`/`ENTAILED` | Agreed |
+| 9 | Symptoms shorter than four weeks | C2 is `NOT_MET`, citing the symptom duration as `REFUTES`/`ENTAILED`. A dated onset less than four weeks before the request date counts the same way (Nov 2) | Agreed |
 | 10 | "The ordering physician" | Taken as the treating physician. No leaf checks who signs, because in this cohort the order comes from the treating visit. This is a reported limit | Decided |
 | 11 | Carried-forward negatives | Count, unless contradicted | Decided |
 | 12 | C9's reach | Presence, not merit (Decided). A finding is an exam finding, or a neurologic deficit the clinician states; a coded deficit counts. History alone, or a coded condition alone, isn't one (Track B; the claim says so since Nov 1). An order's indication counts only if it states such a finding | Decided / Agreed |
@@ -67,6 +68,13 @@
 - **C8:** an order the record shows as pending or unsigned is `NOT_MET`. An order that simply shows no signature is `NOT_DOCUMENTED`.
 - **Conditions outside the red-flag list.** "Suspected tumor", "herniated intervertebral disc with nerve compression" and "a major neurological problem" are read into C5 and C6, not added as a leaf.
 - **CT duplication** stays out of the tree. The cohort has no prior lumbar CT, so a check would never fire.
+
+**Also decided (Nov 2, D-040),** after gold round 1's settle call, where the labelers read these leaves differently:
+- **C10:** a clinical question naming a suspected diagnosis, for the MRI to confirm or rule out, is a contemplated diagnosis: `MET`. A question naming no diagnosis, or asking only to characterize one already established, is `NOT_DOCUMENTED`.
+- **C15:** the patient declining surgery and injections, or preferring to avoid them, is `NOT_MET`, as PC-07 already shows. It isn't the recorded interest of Q13.
+- **C2:**
+  - Q2 holds here too: the care and the still-present symptoms must be in one quote, or one run of consecutive sentences (Q17). In separate quotes, they're `NOT_DOCUMENTED`.
+  - A dated onset, coded or written out, less than four weeks before the request date is `NOT_MET` (Q9).
 
 ## Stage 2 and what a quote settles
 
@@ -85,18 +93,24 @@
 - **MET when:** a quote shows at least four weeks of conservative care, with symptoms still present at the latest visit.
   - Exactly four weeks counts.
   - So does partial improvement while symptoms remain ("only minimal relief", "Pain unchanged"). That was Agreed from Track A's Oct 30 proposal.
+  - The care and the still-present symptoms must be in that one quote, or one run of consecutive sentences (Q17). A care quote and a symptoms quote don't add up (Q2, Nov 2).
 - **NOT_MET when:**
   - the symptoms began less than four weeks before the request, so the care can't have lasted longer (Q9);
+    - a dated onset counts, coded ("Onset: …") or written out, measured against the case's request date. An onset four weeks or more before the request settles nothing on its own (Nov 2);
   - a quote says the patient hasn't tried any conservative care (Track B);
   - a quote says the symptoms resolved.
 - **NOT_DOCUMENTED when:**
   - no care is mentioned, however long the symptoms;
-  - the care mentioned is shorter than four weeks while the symptoms are longer, since care may exist elsewhere.
-- **NEEDS_JUDGMENT when:** the patient's report and the source record contradict.
+  - the care mentioned is shorter than four weeks while the symptoms are longer, since care may exist elsewhere;
+  - the care and the still-present symptoms appear only in separate quotes (Nov 2).
+- **NEEDS_JUDGMENT when:** the patient's report and the source record contradict, including a dated onset that disagrees with the narrative's duration (Nov 2).
 - **Examples:**
   - "Completed four weeks of physical therapy (8 visits) and daily home exercise without improvement." SUPPORTS/ENTAILED: `MET` (PC-10, exactly four weeks).
   - "Started physical therapy last week and has had one session so far." REFUTES/NOT_ENTAILED: `NOT_DOCUMENTED`. This is PC-08, the near-miss. Acceptance criterion 4 still holds, because C2 isn't `MET`.
   - "...presenting with two weeks of constant low back pain..." REFUTES/ENTAILED: `NOT_MET` (PC-03).
+  - "Completed six weeks of physical therapy." SUPPORTS/NOT_ENTAILED (*illustrative*, Nov 2). It shows the care, not that the symptoms persisted, so on its own C2 is `NOT_DOCUMENTED`.
+  - "Completed six weeks of physical therapy. Pain persists, unchanged." SUPPORTS/ENTAILED: `MET` (*illustrative*, a two-sentence run, Q17).
+  - "Onset: 2026-09-14" in a case requested on 2026-10-01. REFUTES/ENTAILED: `NOT_MET` (*illustrative*, 17 days, Nov 2).
 - **Authority:** LCD L34220, "the patient has not responded to a reasonable trial of conservative management lasting at least four weeks". ACR: none needed; the LCD clause is explicit.
 
 ### C15.aggressive_treatment: disc disease and aggressive treatment   (type: OBJECTIVE)
@@ -107,7 +121,7 @@
 - **MET when:**
   - the physician has surgery, or another aggressive treatment such as a spinal or epidural injection (Q14), under consideration: a referral, a plan, or a decision that waits on the MRI;
   - the chart documents a red-flag condition. Cite it. The red-flag path approves such a case on its own anyway.
-- **NOT_MET when:** there is no red flag, and a quote says surgery and injections aren't under consideration. This holds even if the patient's interest is also recorded.
+- **NOT_MET when:** there is no red flag, and a quote says surgery and injections aren't under consideration. That includes the patient declining them, or preferring to avoid them (Nov 2). This holds even if the patient's interest is also recorded.
 - **NOT_DOCUMENTED when:** there is no red flag, and one of these holds:
   - the chart doesn't say whether surgery or an injection is being considered;
   - it records only the patient's interest (Q13);
@@ -117,6 +131,7 @@
   - "Patient asks about an epidural injection; will discuss after imaging." SUPPORTS/ENTAILED: `MET` (PC-08).
   - "Discussed referral to spine surgery for possible microdiscectomy; MRI needed first." SUPPORTS/ENTAILED: `MET` (PC-09).
   - "She does not want surgery or injections under any circumstances." REFUTES/ENTAILED: `NOT_MET` (PC-07).
+  - "Prefers to avoid injections or surgery and wants to continue home exercise." REFUTES/ENTAILED: `NOT_MET` (*illustrative*, a stated preference, Nov 2).
   - "If no improvement, would consider referral to spine surgery." SUPPORTS/NOT_ENTAILED: `NOT_DOCUMENTED`. That's the near-miss: the plan depends on the course, not on the MRI.
 - **Authority:** LCD L34220, "A lumbar MRI used to evaluate uncomplicated degenerative disc disease or herniated nucleus pulposus is not considered medically necessary when a surgical intervention or other aggressive treatment (e.g. intervertebral joint injection) is not under consideration." ACR: none needed; the LCD clause is explicit.
 
@@ -176,6 +191,7 @@
   - "low back pain radiating down the left leg below the knee" SUPPORTS/NOT_ENTAILED. This is PC-08, the near-miss: radicular pain with no sign.
   - "Positive straight-leg raise on the left; ankle reflex diminished; strength 5/5." SUPPORTS/NOT_ENTAILED (*illustrative*). This is sciatica with signs but no weakness or progression, so it isn't C6 on its own.
   - "Left ankle dorsiflexion 4/5, unchanged since the last visit." SUPPORTS/NOT_ENTAILED (*illustrative*). Weakness in one leg that is stable isn't C6 (Q8).
+  - "Muscle strength, left lower limb (exam): 4/5, worse than at the previous visit." SUPPORTS/ENTAILED: `MET`. This is the rendered record's exam line (Track A, Nov 1). A coded "Weakness of muscle of lower limb" with no course documented stays `NEEDS_JUDGMENT`.
   - "Numbness in the left thigh that started after the fall has resolved." SUPPORTS/NOT_ENTAILED (PC-10, an earlier episode; the current exam decides).
 - **Authority:** LCD L34220, from "Saddle anesthesia" through "Other nerve root compromise", plus "herniated intervertebral disc with nerve compression, or a major neurological problem" in the red-flag sentence. ACR: Low Back Pain, Variant 4 (2021).
 
@@ -209,9 +225,11 @@
 ### C10.treatment_change: what the MRI decides   (type: OBJECTIVE)
 - **Claim:** The referring physician's record documents a diagnosis or treatment change under consideration that depends on the MRI findings.
 - **MET when:** the referring record names a diagnosis, or a treatment decision, that waits on the MRI.
+  - That includes a clinical question naming a suspected diagnosis for the MRI to confirm or rule out. It is the LCD's contemplated diagnosis (Nov 2).
 - **NOT_MET when:** the record says the findings won't change the plan.
 - **NOT_DOCUMENTED when:**
   - no reason for the MRI is stated;
+  - a clinical question names no diagnosis ("evaluate low back pain"), or asks only to characterize a diagnosis already established (Nov 2);
   - the plan depends on something other than the MRI;
   - only the patient's interest is recorded (Q13).
 - **NEEDS_JUDGMENT when:** there is a contradiction.
@@ -219,6 +237,8 @@
   - "Patient asks about an epidural injection; will discuss after imaging." SUPPORTS/ENTAILED: `MET` (PC-08).
   - "Discussed that imaging findings would not change the treatment plan; patient still requests the study." REFUTES/ENTAILED: `NOT_MET` (PC-07).
   - "If no improvement, would consider referral to spine surgery." SUPPORTS/NOT_ENTAILED: `NOT_DOCUMENTED`. That's the near-miss: the plan depends on the course.
+  - "Clinical question: rule out a herniated disc at L4-5." SUPPORTS/ENTAILED: `MET` (*illustrative*, a suspected diagnosis, Nov 2). Without a red flag, C15 still decides whether such a case approves.
+  - "Clinical question: characterize known lumbar spondylosis." SUPPORTS/NOT_ENTAILED: `NOT_DOCUMENTED` (*illustrative*, a diagnosis already established, Nov 2).
 - **Authority:** LCD L34220, "The medical record of the referring physician must support a contemplated diagnosis or treatment change derived from the MRI findings."
 
 ### C12.first_lumbar_mri: first lumbar MRI   (type: OBJECTIVE)

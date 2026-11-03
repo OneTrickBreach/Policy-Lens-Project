@@ -17,18 +17,27 @@ def test_extraction_and_judge_come_from_different_families():
 
 def test_the_paid_roles_are_the_decided_ones():
     paid = sorted(role for role, mid in models.ROLES.items() if not models.is_free(mid))
-    assert paid == ["extraction", "generator"]  # generator by D-023; extraction undecided
+    # generator by D-023, judge by D-041; extraction undecided
+    assert paid == ["extraction", "generator", "judge"]
     assert models.family(models.GENERATOR_FREE) == models.family(models.GENERATOR)
+    assert models.family(models.JUDGE_FREE) == models.family(models.JUDGE)
 
 
 def test_only_approved_paid_models_have_a_price_ceiling():
     # Adding an entry here approves spending on that model: it needs a decision record.
-    assert set(models.ROUTING) == {models.GENERATOR}
+    assert set(models.ROUTING) == {models.GENERATOR, models.JUDGE}
     for model_id, routing in models.ROUTING.items():
         assert not models.is_free(model_id)
         assert set(routing["max_price"]) == {"prompt", "completion"}
-        assert all(0 < price <= 1.0 for price in routing["max_price"].values())
+        assert all(0 < price <= 1.20 for price in routing["max_price"].values())
         assert not {"fp4", "int4", "mxfp4", "nvfp4"} & set(routing["quantizations"])
+
+
+def test_the_judges_ceiling_is_its_list_price():
+    # D-041: one provider (DeepInfra, fp8) at $0.45/M in and $1.20/M out.
+    routing = models.ROUTING[models.JUDGE]
+    assert routing["max_price"] == {"prompt": 0.45, "completion": 1.20}
+    assert "fp8" in routing["quantizations"]
 
 
 def test_the_limiter_waits_once_the_minute_is_full():

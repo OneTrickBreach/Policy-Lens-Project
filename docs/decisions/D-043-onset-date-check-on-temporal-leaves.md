@@ -40,7 +40,10 @@
 - **Leave it to C10.3's fine-tune:** a learned model would still have to learn date arithmetic from a few hundred pairs, and a miss would be invisible.
 
 ## Consequences
-- **When a coded onset disagrees with the narrative,** the result is `NEEDS_JUDGMENT`, as call 4 asks, with no extra rule. Two accepted quotes of opposite stance on one leaf aggregate to that (`decide/aggregate.py`).
+- **When a coded onset disagrees with the narrative,** the rubric reads `NEEDS_JUDGMENT` (D-040, rule 5). The pipeline gets there only when the narrative quote is itself accepted: two accepted quotes of opposite stance aggregate to `NEEDS_JUDGMENT` (`decide/aggregate.py`).
+  - A bare narrative duration ("back pain for three months") isn't `ENTAILED` for C2, since it shows neither the four weeks of care nor the symptoms still present (D-040).
+  - So beside an accepted onset refutation, the leaf reads `NOT_MET` where the rubric reads `NEEDS_JUDGMENT`.
+  - Both escalate (§5 rule 2), so no outcome changes. Track A noted this on Nov 2, as not blocking.
 - **Card F2 compares the models** on the pairs the check leaves to them. The check is the same for every candidate.
 - **The pipeline's runs before Nov 2** used `support-v0` and `extract-v2`. Their numbers stand as recorded, and the rerun is in `docs/status/C7.3-baseline-gate.md`.
 - **The check is code, so tests pin it** (`tests/verify/test_temporal.py`). They cover:

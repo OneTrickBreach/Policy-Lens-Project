@@ -115,6 +115,25 @@ uv run python -m policylens.eval.row_freeze check
 - **`check()` runs in CI.** A frozen file that changes, or is deleted, fails the build until its owner re-freezes the row on purpose. So a row can't drift after the freeze.
 - **At the freeze, each owner also runs Track B's leak check** (`policylens/labels/exposure.py`) on the files they froze.
 
+**The files of the rows Track C built.** A row freezes once its settings are chosen on validation, and those settings' files join its list then. Shared plumbing (`schemas/`, `verify/span.py`, `decide/`, the LLM client and cache) isn't in any row: changing it changes every row, so it needs every owner's OK.
+
+| Row (owner) | Files (all under `policylens/`) | Freezes after |
+|---|---|---|
+| `F3/b0` (A) | `baselines/b0_keywords.py`, `baselines/rules/b0_rules.v2.json`, `verify/temporal.py`, `retrieval/chunk.py` | Track A's review of B0 v2 |
+| `F2/baseline` (A) | `verify/support.py`, `verify/nli.py`, `verify/temporal.py`, `local_models.py` | its 12 validation trials (C11.1) choose the hypothesis template, context width and verdict mapping |
+| `F2/foundation` (C) | `verify/judge.py`, `verify/support.py`, `llm/models.py` | its 12 prompt trials (C11.1) |
+| `F3/b1` (C) | `baselines/b1_naive.py`, `extract/spans.py`, `retrieval/bm25.py`, `retrieval/chunk.py`, `retrieval/hybrid.py`, `llm/models.py` | the extraction model is decided (D-017) |
+| `F3/policylens` (C) | `pipeline.py`, `retrieval/{chunk,bm25,dense,fuse,rerank,hybrid}.py`, `extract/spans.py`, `verify/{support,nli,temporal}.py`, `decide/aggregate.py`, `llm/models.py`, `local_models.py` | C10.1–C10.3 (aggregation, the operating point, the fine-tuned verifier) |
+| `F2/deep`, `F1/rules` (C) | not built yet (C10.3; the F1 rules row) | |
+
+For example, `F3/b0`, once Track A has reviewed B0 v2:
+
+```bash
+uv run python -m policylens.eval.row_freeze add --row F3/b0 --owner track-a \
+    policylens/baselines/b0_keywords.py policylens/baselines/rules/b0_rules.v2.json \
+    policylens/verify/temporal.py policylens/retrieval/chunk.py
+```
+
 ## Fixtures
 
 `tests/fixtures/pipeline.py` is a small synthetic world for running everything before real data exists:

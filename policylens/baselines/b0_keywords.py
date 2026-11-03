@@ -4,8 +4,11 @@ Each leaf has a rule: regexes whose match supports or refutes it, and optionally
 duration. A NegEx-style check flips a support match preceded, in the same clause, by a
 negation cue ("denies radiculopathy") into a refutation. With `min_weeks`, a support match
 needs a duration stated near it in the same clause: long enough supports, too short refutes
-(NOT_MET, never NOT_DOCUMENTED: D-002), none stated says nothing. The cited span is the whole
-sentence or line, with its offsets. Verdicts are B0's own (D-025).
+(NOT_MET, never NOT_DOCUMENTED: D-002), none stated says nothing. With `persisting`, a support
+also needs one of those patterns in its sentence (symptoms still present). With
+`onset_refutes`, a line holding the episode's onset under four weeks before the request
+refutes (verify/temporal.py, D-042). The cited span is the whole sentence or line, with its
+offsets. Verdicts are B0's own (D-025).
 
 B0 is the floor we measure against. It reads "started PT last week" as saying nothing, and
 it can't tell a symptom history from a current finding.
@@ -34,6 +37,7 @@ from policylens.schemas import (
     Provenance,
 )
 from policylens.verify.span import check_span
+from policylens.verify.temporal import too_recent
 
 VERIFIER = f"{BASELINE_PREFIX}b0-rules-v1"
 NEGATION = re.compile(
@@ -96,6 +100,8 @@ class Rule:
     # "refute": a negated support refutes. "ignore": it says nothing, for a leaf where a
     # partial denial settles nothing ("denies fever" doesn't rule out every red flag).
     on_negation: Literal["refute", "ignore"] = "refute"
+    persisting: tuple[str, ...] = ()  # a support also needs one of these in its sentence
+    onset_refutes: bool = False  # an episode onset under four weeks before the request refutes
     _compiled: tuple = field(init=False, repr=False, compare=False)
 
     def __post_init__(self):
@@ -103,7 +109,8 @@ class Rule:
             raise ValueError(f"on_negation must be 'refute' or 'ignore', not {self.on_negation!r}")
         if self.negation_window < 1:
             raise ValueError("negation_window must be at least 1")
-        object.__setattr__(self, "_compiled", (_compile(self.supports), _compile(self.refutes)))
+        compiled = (_compile(self.supports), _compile(self.refutes), _compile(self.persisting))
+        object.__setattr__(self, "_compiled", compiled)
 
 
 def _compile(patterns: Sequence[str]) -> tuple[re.Pattern, ...]:
@@ -127,6 +134,8 @@ def load_rules(path: Path) -> RuleSet:
             r.get("min_weeks"),
             r.get("negation_window", NEGATION_WINDOW),
             r.get("on_negation", "refute"),
+            tuple(r.get("persisting", ())),
+            r.get("onset_refutes", False),
         )
         for cid, r in data["rules"].items()
     }
@@ -166,8 +175,9 @@ def _duration_near(text: str, start: int, end: int) -> float | None:
 
 
 def _stances(rule: Rule, sentence: str) -> set[str]:
-    supports, refutes = rule._compiled
+    supports, refutes, persisting = rule._compiled
     window = rule.negation_window
+    persists = not persisting or any(p.search(sentence) for p in persisting)
     found = set()
     for pattern in supports:
         for m in pattern.finditer(sentence):
@@ -175,9 +185,13 @@ def _stances(rule: Rule, sentence: str) -> set[str]:
                 if rule.on_negation == "refute":
                     found.add("REFUTES")
             elif rule.min_weeks is None:
-                found.add("SUPPORTS")
+                if persists:
+                    found.add("SUPPORTS")
             elif (weeks := _duration_near(sentence, m.start(), m.end())) is not None:
-                found.add("SUPPORTS" if weeks >= rule.min_weeks else "REFUTES")
+                if weeks < rule.min_weeks:
+                    found.add("REFUTES")
+                elif persists:
+                    found.add("SUPPORTS")
     for pattern in refutes:
         if any(
             not _negated(sentence, m.start(), m.end(), window) for m in pattern.finditer(sentence)
@@ -190,7 +204,10 @@ def evidence_for(case: PARequest, criterion_id: str, rule: Rule) -> list[Evidenc
     out = []
     for doc in case.documents:
         for start, end in units(doc.text, UNIT_MAX_CHARS):
-            for stance in sorted(_stances(rule, doc.text[start:end])):
+            stances = _stances(rule, doc.text[start:end])
+            if rule.onset_refutes and too_recent(doc.span(start, end), doc, case.requested_on):
+                stances.add("REFUTES")
+            for stance in sorted(stances):
                 span = doc.span(start, end)
                 verified = check_span(span, case.documents) is None
                 out.append(

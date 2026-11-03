@@ -93,7 +93,7 @@ No AI and no retrieval. For each leaf, a **rule**:
 
     Track A's PR #8 review, part 2, brings silver to D-040. B0 is then rescored, with no rule change.
   - The C9.1 metrics there: escalation precision 11/15 = 0.73, red-flag false holds 2/5, refuting-citation precision 145/190 = 0.76.
-- **One wording for Track A's review:** "Assess the cause of new motor weakness in the leg" names a symptom, not a suspected diagnosis, so B0 v2 reads it as saying nothing. On a red-flag case that sends C7, and so the case, to a records request: the outcome call 1's reasoning wanted to avoid.
+- **"Assess the cause of new motor weakness in the leg"** names a finding, not a suspected diagnosis. So it is `NOT_DOCUMENTED` under D-040, as B0 v2 reads it (Track A's ruling, Nov 2).
 - **Next:** Track A reviews v2 as card F3's baseline row, after D-040 and PR #8's part 2. B0 is scored on dev-test only after that.
 
 **What B0 is expected to get wrong.** This is the point of a floor:

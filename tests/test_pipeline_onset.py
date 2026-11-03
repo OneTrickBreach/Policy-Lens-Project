@@ -1,22 +1,23 @@
-"""D-043: a temporal leaf's passages also hold a recent onset record, so it can be cited."""
+"""D-043: code cites a recent episode onset as refuting a temporal leaf (pipeline-v2)."""
 
-from policylens.pipeline import with_onset_records
+from policylens.pipeline import onset_citations
+from policylens.verify.span import verify_candidate
 from tests.fixtures import pipeline as fx
 from tests.verify.test_temporal import condition
 
 
-def test_a_temporal_leaf_also_sees_a_recent_onset_record_once():
+def test_a_recent_onset_line_is_cited_against_each_temporal_leaf_and_passes_stage_1():
     recent = condition("Low back pain", "2026-09-20")  # 11 days before the fixtures' request
     old = condition("Sciatica", "2026-01-05")
     base = fx.cases()[0]
     case = base.model_copy(update={"documents": [*base.documents, recent, old]})
-    out = with_onset_records({}, case, fx.TREE)
-    [hit] = out[fx.CONSERVATIVE]
-    assert hit.chunk.document_id == recent.document_id and "Onset: 2026-09-20." in hit.chunk.text
-    assert set(out) == {fx.CONSERVATIVE}  # only temporal leaves get it
-    assert len(with_onset_records(out, case, fx.TREE)[fx.CONSERVATIVE]) == 1  # never twice
+    [c] = onset_citations(case, fx.TREE)
+    assert (c.criterion_id, c.stance, c.quote) == (fx.CONSERVATIVE, "REFUTES",
+                                                    "Onset: 2026-09-20.")  # fmt: skip
+    assert c.document_id == recent.document_id
+    docs = {d.document_id: d for d in case.documents}
+    assert verify_candidate(c, docs, set()).span_verified  # verbatim at its offsets
 
 
-def test_without_a_recent_onset_the_passages_are_unchanged():
-    hits = {fx.CONSERVATIVE: []}
-    assert with_onset_records(hits, fx.cases()[0], fx.TREE) is hits
+def test_without_a_recent_onset_nothing_is_cited():
+    assert onset_citations(fx.cases()[0], fx.TREE) == []

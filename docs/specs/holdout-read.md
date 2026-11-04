@@ -18,7 +18,7 @@ Every file opened appends a line to `evals/holdout_reads.log`: the time, the rea
 - [ ] **Track B froze the holdouts (B9.3).** The freeze record lists the gold holdout labels too, once B9.1 has labeled the 40 gold holdout cases. Without them the read covers silver only.
 - [ ] **C9.3 is recorded (D-047),** as the contract's meeting notes require before read #1.
 - [ ] **Read #1's pre-registration is merged** (PR #11) with all three approving. Its system section names the commit, and its Status line no longer says Draft.
-- [ ] **The team agreed to send the holdout charts to the extraction model** (see below).
+- [x] **Sending the holdout charts to the extraction model** is allowed by NDA section 3 (see below).
 - [ ] **The OpenRouter key is in `.env`,** and nothing else is running on the account that day.
 
 ## Running it
@@ -56,11 +56,6 @@ git push -u origin c/C9.4-read-1-results
 
 ## Sending the holdout to the extraction model
 
-- **The read sends every holdout chart to the free extraction endpoint,** as every pipeline run does with dev cases.
-- **Why that needs the team's OK.** The NDA (C2) lists the holdout's places as the repository, behind the guard, and the steward's machine. Free OpenRouter endpoints may keep prompts.
-- **Before the read, the team agrees one of these:**
-  - the system's own model calls are part of the read;
-  - the read runs extraction on a paid endpoint that keeps no prompts, which needs the paid-model OK (D-023's guards);
-  - something else.
-
-  Record the choice in the pre-registration.
+- **The read sends every holdout chart to the pinned extraction model on OpenRouter,** as every pipeline run does with dev cases.
+- **The NDA allows exactly that** (section 3, "The holdout"): during each scheduled read, the pipeline may send holdout case text to its pinned OpenRouter models, as that text is synthetic. No other confidential material goes to any model or external service, so the read sends no label, manifest or result.
+- The pre-registration records this as the rule for read 1 (PR #11, Track B's review).

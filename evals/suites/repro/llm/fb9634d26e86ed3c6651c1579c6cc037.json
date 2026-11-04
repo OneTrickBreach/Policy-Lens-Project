@@ -1,0 +1,87 @@
+{
+ "created_at": "2026-11-03T00:41:40.739513+00:00",
+ "request": {
+  "criteria_hash": "c1bdb2801804616143473b4fe88c792ac7bb73311ff3a8e27f64446d6e1faf62",
+  "document_hashes": [
+   "1783244b2cd0822616581b00b12de9a5ca8aa50e8f242f1d996daa0db00c9306",
+   "277c2c59fc1c89bea59263e382a41e032511368bd8227d357f4bb27d8d70c76e",
+   "2ff519b9388e9ce1974123bd9f5f1939547f016d6895105bf11ed9e390db8cee",
+   "554213fe3cb6f9dc165669e583b883f46888b2fb49b00ce4a03a52ad19c02d78",
+   "55703fdac23157f0c5961a02d9ad7a4c94d1f1594d1249c33f0b0eef2c78f64e",
+   "5c9d2732d6e31fc4a5178fd845f754d33f8b89d129357793b169ed4f36f3c4c2",
+   "708a4cbf7395c5c13d80ec02c8ae76f1da3150293ce69f8c7290158cd4eb1306",
+   "71a35fd83400c4f58fc05af92148a93a4d39c85cab1bcb203cfe49623e876e35",
+   "80c70f249ca0648ceea4caf0f0927618ae7995d1b90f263b80a3e8922c3e92c3",
+   "82dd85fe4c1d83823f9d26fd3db25089b2f47604485551a020bb7e55cf008fa2",
+   "85797638163c11e1ee7b784c99d266f147062483bb8f22744602c3a3895148aa",
+   "85f2108433cc525eedc4f2689206dd1d858bc8a0e51e29da1648b160ae4bf681",
+   "87df8ec480fedc5e0799dc7960094404099d2de7a4aa6cd49941f1287602a497",
+   "88bfc649187b9741eab1d28e146e6b07c7e545132db4215458c58b5d7764574d",
+   "8b622c0652feb21f3224adea9a210e0724178197a4b088227709726361a46494",
+   "9c99e2e3be06abd7c51df03a73c7b719764350b8a164d19376980d0f8678624a",
+   "c698bf3a7dbac0f90fd3c878867ae15741c72aa64b127b91c9a541aa3d341bbd",
+   "c747781d86104021fd0e9d2b60ef87b8bc8b5efc0da7b337d5e72831031fe436",
+   "c87b03d4804a4e754716f0387e6e3de97031e27ec3ddf7f4bb431a5580959a12",
+   "ca0fc68a2ac680bf36f96a47aadc0af95ca25468910768ef284d8070176f6694",
+   "cd72faf8760ed4cea570ca2128ebb71b1ec18582dbee1cf87c510d76e299bd96",
+   "d7cf7f83306eacabfe22c65a1686ba6fa6020dc1fde681ab2c2a0195b8633e5f",
+   "db4b3889bbcd963a89f313fe669de32fc22d86ccd66611b590ff7e20e0638bc4",
+   "dc44c0bfd9107d82959ea376b8fbd9677d05be871f8eed61ff11ed2d69654e78",
+   "ed9c5ea3e372e1bf7a0ab28d8bde9b0388f509e398d41e662cb0bcbd4a817e37",
+   "f5075deed638bbe896908ae6d35d2e57797650e81360766f3d339d3549cfe775",
+   "f950bb70716b3d56083f35953bc90d13e7480f615a196c0a6c0349d633c37b76",
+   "fac587b80dc01c09bdac63cb147b6582dd441913fa2dffce8cfd53caed613432"
+  ],
+  "messages": [
+   {
+    "content": "You help a utilization-review nurse check a prior-authorization request against coverage criteria. You read passages from one patient's chart and point to the exact text that shows whether each criterion holds.\n\nRules:\n1. Quote exactly. Copy each quote character for character from a single passage: the same words, spelling, punctuation and capitals. Never paraphrase, never shorten with \"...\", never join text from two places.\n2. Quote the shortest complete sentence or phrase that shows the point.\n3. \"stance\" is \"SUPPORTS\" if the quote shows the criterion's claim is true for this patient, and \"REFUTES\" if it shows the claim is false.\n4. Silence is not refutation. If the passages say nothing about a criterion, give nothing for it. Never cite text just because it mentions the topic.\n5. Use only the passages given.\n6. Each item cites one passage. To cite the same point in two places, give two items.\n7. Read every date and duration as of the request date.\n\nAnswer with JSON only, in exactly this shape:\n{\"evidence\": [{\"criterion_id\": \"<id>\", \"passage\": \"<one passage ID, such as P3>\", \"quote\": \"<exact text>\", \"stance\": \"SUPPORTS\"}]}",
+    "role": "system"
+   },
+   {
+    "content": "Request date: 2026-04-26\n\nCriteria:\n- C2.conservative_mgmt: The patient's symptoms persisted through at least four weeks of conservative management, such as physical therapy, medication or home exercise. (policy text: \"the patient has not responded to a reasonable trial of conservative management lasting at least four weeks\")\n  Passages to check first: P1, P2, P3, P4, P5\n- C15.aggressive_treatment: Either the MRI is not being used to evaluate uncomplicated degenerative disc disease or a herniated disc, or a surgical intervention or other aggressive treatment, such as an intervertebral joint injection, is under consideration. (policy text: \"A lumbar MRI used to evaluate uncomplicated degenerative disc disease or herniated nucleus pulposus is not considered medically necessary when a surgical intervention or other aggressive treatment (e.g. intervertebral joint injection) is not under consideration.\")\n  Passages to check first: P6, P5, P7, P4, P8\n- C4.rf_trauma: The patient has had major trauma, or minor trauma while potentially osteoporotic. (policy text: \"Major trauma\nMinor trauma in a potentially osteoporotic patient\")\n  Passages to check first: P2, P5, P1, P9, P4\n- C5.rf_cancer_infection: The patient has at least one of these: a history of cancer, a suspected tumor, fever, chills, unexplained weight loss, a recent bacterial infection, IV drug abuse, immune suppression, or pain that worsens when supine or at night. (policy text: \"History of cancer\nFever\nChills\nUnexplained weight loss\nRecent bacterial infection\nIV drug abuse\nImmune suppression\nPain that worsens when supine or at night\")\n  Passages to check first: P2, P10, P8, P4, P5\n- C6.rf_neurologic: The patient has at least one of these: saddle anesthesia, recent onset of bladder dysfunction, a clinically significant or progressive neurologic deficit in the lower extremity, unexpected laxity of the anal sphincter, perianal or perineal sensory loss, clinically significant motor weakness, or other nerve root compromise. (policy text: \"Saddle anesthesia\nRecent onset of bladder dysfunction\nClinically significant or progressive neurologic deficit in the lower extremity\nUnexpected laxity of the anal sphincter\nPerianal or perineal sensory loss,\nClinically significant motor weakness, or\nOther nerve root compromise\")\n  Passages to check first: P5, P8, P4, P6, P1\n- C8.signed_order: The MRI order is signed and dated by the physician who ordered it. (policy text: \"An attending/treating physician’s order is required for each test. The order must be properly signed and dated.\")\n  Passages to check first: P6, P7, P5, P4, P1\n- C9.findings_documented: A clinician has documented an examination finding or a neurologic deficit for the patient's back condition. (policy text: \"The clinical findings and relevant prior treatment that support the need for the MRI must be documented in the MRI report or clinical record\")\n  Passages to check first: P6, P5, P7, P4, P8\n- C10.treatment_change: The referring physician's record documents a diagnosis or treatment change under consideration that depends on the MRI findings. (policy text: \"The medical record of the referring physician must support a contemplated diagnosis or treatment change derived from the MRI findings.\")\n  Passages to check first: P6, P5, P4, P1, P8\n- C12.first_lumbar_mri: The patient has not had a previous lumbar MRI. (policy text: \"Normally only one lumbar MRI is sufficient to diagnose the patient's condition.\")\n  Passages to check first: P6, P5, P4, P8, P1\n- C13.repeat_mri_needed: The documentation shows that comparing a new lumbar MRI with the previous one is needed to make a more definitive treatment decision. (policy text: \"a second lumbar MRI, for the same patient, may be allowed providing the documentation indicates that comparative test results were needed to make a more definitive treatment decision\")\n  Passages to check first: P6, P5, P4, P7, P11\n\nPassages:\n[P1]\nPhysical Therapy Progress Note\n\nPatient presented for the final session of her prescribed course of treatment. She has been compliant with the home exercise program. The patient completed 8 weeks of physical therapy with no improvement in her symptoms. She continues to experience radiating leg pain during daily activities. Plan: Discharge from PT and follow up with primary care physician.\n\n[P2]\nPatient: 70-year-old female.\n\n[P3]\nPT for sciatica: 15 sessions, Feb 18 to Apr 19, 2026, 8 weeks\nCare plan: Physiotherapy care plan (SNOMED 773513001).\nStarted: 2026-02-18.\nEnded: 2026-04-19.\nActivities: Physical therapy procedure; Home exercise program.\nReason: Sciatica.\n\n[P4]\nChief Complaint: Lower back and leg pain.\n\nHistory of Present Illness: The patient is a 70-year-old female presenting with acute onset of radiating pain from the lumbar region down the leg. She reports a pain severity of 7/10. She is currently retired and reports normal sleep patterns.\n\nPhysical Exam: Vitals are within normal limits. Gait is slightly antalgic. Strength and sensation are intact in the lower extremities.\n\nAssessment: Sciatica.\n\nPlan: Initiate conservative management with NSAIDs and referral to physical therapy.\n\n[P5]\nExam: Vitals are stable. Lower extremity strength, sensation, and reflexes are normal, though the straight-leg raise test is positive. \n\nAssessment and Plan: Sciatica. The patient expresses a desire to avoid surgical intervention or epidural injections. Order lumbar spine MRI for further diagnostic clarity.\n\n[P6]\nImaging requisition\nOrdered by: treating primary care physician.\nStudy requested: lumbar spine MRI without IV contrast.\nPrimary diagnosis: sciatica.\nQuestion to be answered: Assess for a disc herniation causing radiculopathy.\nScreen for serious spinal pathology: negative.\nPrior lumbar MRI: none.\nSignature: ordering physician (2026-04-26).\n\n[P7]\nProcedure: Referral for magnetic resonance imaging (SNOMED 183832000).\nDate: 2026-04-26.\nReason: Sciatica.\n\n[P8]\nHistory of Present Illness: The patient returns for evaluation of subacute sciatica. She reports her current pain level is 6/10. She uses a warming pad during the evening hours for comfort. She denies any bowel or bladder incontinence, saddle anesthesia, or focal leg weakness. \n\nPast Medical History: Sciatica (2026).\n\nMedications: Acetaminophen 325 MG, Ibuprofen 600 MG.\n\nReview of Systems: Positive for radiating lower extremity pain. Negative for fever or chills.\n\nExam: Vitals are stable.\n\n[P9]\nProcedure: Physical therapy procedure (SNOMED 91251008).\nDate: 2026-03-11.\nReason: Sciatica.\n\n[P10]\nPain severity, 0-10 (reported): 7.\nDate: 2026-02-14.\n\n[P11]\nProcedure: Referral to physiotherapist (SNOMED 308447003).\nDate: 2026-02-18.\nReason: Sciatica.\n",
+    "role": "user"
+   }
+  ],
+  "model": "nvidia/nemotron-3.5-lightning:free",
+  "params": {
+   "max_tokens": 8192,
+   "reasoning": {
+    "max_tokens": 3000
+   },
+   "seed": 2,
+   "temperature": 0.7
+  },
+  "prompt_version": "extract-v3",
+  "sample_index": 2
+ },
+ "response": {
+  "finish_reason": "stop",
+  "model": "nvidia/nemotron-3.5-lightning:free",
+  "model_served": "nvidia/nemotron-3.5-lightning:free",
+  "provider": "Nvidia",
+  "text": "{\"evidence\": [{\"criterion_id\": \"C2\", \"passage\": \"P1\", \"quote\": \"The patient completed 8 weeks of physical therapy with no improvement in her symptoms.\", \"stance\": \"SUPPORTS\"}, {\"criterion_id\": \"C15\", \"passage\": \"P5\", \"quote\": \"The patient expresses a desire to avoid surgical intervention or epidural injections.\", \"stance\": \"REFUTES\"}, {\"criterion_id\": \"C4\", \"passage\": \"P2\", \"quote\": \"70-year-old female.\", \"stance\": \"REFUTES\"}, {\"criterion_id\": \"C5\", \"passage\": \"P8\", \"quote\": \"She denies any bowel or bladder incontinence, saddle anesthesia, or focal leg weakness.\", \"stance\": \"REFUTES\"}, {\"criterion_id\": \"C6\", \"passage\": \"P8\", \"quote\": \"She denies any bowel or bladder incontinence, saddle anesthesia, or focal leg weakness.\", \"stance\": \"REFUTES\"}, {\"criterion_id\": \"C8\", \"passage\": \"P6\", \"quote\": \"Signature: ordering physician (2026-04-26).\", \"stance\": \"SUPPORTS\"}, {\"criterion_id\": \"C9\", \"passage\": \"P6\", \"quote\": \"Question to be answered: Assess for a disc herniation causing radiculopathy.\", \"stance\": \"SUPPORTS\"}, {\"criterion_id\": \"C10\", \"passage\": \"P6\", \"quote\": \"Question to be answered: Assess for a disc herniation causing radiculopathy.\", \"stance\": \"SUPPORTS\"}, {\"criterion_id\": \"C12\", \"passage\": \"P6\", \"quote\": \"Prior lumbar MRI: none.\", \"stance\": \"SUPPORTS\"}, {\"criterion_id\": \"C13\", \"passage\": \"P6\", \"quote\": \"Prior lumbar MRI: none.\", \"stance\": \"REFUTES\"}]}",
+  "usage": {
+   "completion_tokens": 3434,
+   "completion_tokens_details": {
+    "audio_tokens": 0,
+    "image_tokens": 0,
+    "reasoning_tokens": 2999
+   },
+   "cost": 0,
+   "cost_details": {
+    "upstream_inference_completions_cost": 0,
+    "upstream_inference_cost": 0,
+    "upstream_inference_prompt_cost": 0
+   },
+   "is_byok": false,
+   "prompt_tokens": 1986,
+   "prompt_tokens_details": {
+    "audio_tokens": 0,
+    "cache_write_tokens": 0,
+    "cached_tokens": 0,
+    "video_tokens": 0
+   },
+   "total_tokens": 5420
+  }
+ }
+}

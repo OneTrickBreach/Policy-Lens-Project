@@ -117,7 +117,7 @@ class RecordingNLI:
 # A recording is committed, so it is cloned onto other machines. Windows refuses paths over 260
 # characters, and the live caches' layout (<embedder slug>/<2 hex>/<64 hex>.npy) made the
 # recording's paths 139 characters long, so a clone into a deep folder failed. The recording
-# keeps its entries at short paths: at most 73 characters, so clone folders up to about 180
+# keeps its entries at short paths: at most 75 characters, so clone folders up to about 180
 # characters work. The live caches under .cache/ keep their layout. The first 32 hex digits
 # of a SHA-256 key (128 bits) are as good as the whole one for a few thousand entries.
 

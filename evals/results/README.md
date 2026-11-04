@@ -7,7 +7,10 @@ Each folder is one run, `<date>-<name>/`. Its `config.json` holds:
 
 `metrics.json` holds the numbers, with a Wilson 95% interval on every proportion. A logged run isn't overwritten or deleted: the runner refuses an existing folder, and a newer run gets a new name, with this index marking the old one superseded. Validation numbers are tuning numbers ([`docs/leakage.md`](../../docs/leakage.md)).
 
-**One exception, before these runs reached `main`.** The first B0, B1 and pipeline runs logged on Nov 4 (`85b9dc9`) had two faults. B1's and the pipeline's recorded a dirty tree, because each saw the run before it already moved into this folder. None of the three said which recording it replayed. Both faults were fixed in the tooling (`reproduce.py log` runs all three before moving any, and a replayed run names its recording and its digest). The three runs were then removed and logged again under the same names, the same day, on `track-c` only.
+**One exception, before these runs reached `main`.** While the tooling was being fixed on Nov 4, on `track-c` only, the three B0, B1 and pipeline runs were logged three times under the same names. Each time, the earlier set was removed:
+- at `85b9dc9`, B1's and the pipeline's runs recorded a dirty tree, because each saw the run before it already moved into this folder (fixed: `reproduce.py log` runs all three before moving any);
+- at `536a2b6`, the runs didn't say which recording they replayed (fixed: a replayed run names its recording and digest);
+- at `7f52078`, the current set.
 
 **Replayed runs.** B1's and the pipeline's current runs replayed every model output from `evals/suites/repro/`. Their `config.json` says so under `replay`, and their `cost_and_latency` is the replay's timing, not the models'. The recording replaced the last one only after its replay gave the live run's decisions and numbers exactly.
 
@@ -16,7 +19,11 @@ Each folder is one run, `<date>-<name>/`. Its `config.json` holds:
 **The baselines and the pipeline**, which `scripts/reproduce.py` rebuilds and must match. `reproduce.py --log` writes this table, and a test holds it to `evals/suites/reproduce.json`:
 
 <!-- BEGIN CURRENT RUNS -->
-PLACEHOLDER
+| Run | System | Logged at | Replayed from |
+|---|---|---|---|
+| `2026-11-04-b0-validation-silver` | **B0**, keyword rules, no model | `7f52078`, clean | (no model to replay) |
+| `2026-11-04-b1-validation-silver` | **B1**, BM25 and one LLM call | `7f52078`, clean | `evals/suites/repro` |
+| `2026-11-04-pipeline-validation-silver` | **PolicyLens** | `7f52078`, clean | `evals/suites/repro` |
 <!-- END CURRENT RUNS -->
 
 **Other current runs:**

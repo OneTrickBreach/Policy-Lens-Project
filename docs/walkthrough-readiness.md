@@ -107,5 +107,6 @@ In build order: the one command (WC1) needs WC2 to WC7, so they come first.
 | Who | Date | OS | Commit | Minutes | Steps the README didn't state |
 |---|---|---|---|---|---|
 | Track C (Nov 3, before the fixes) | Nov 3 | Windows 11 | `cceb21b` | — | no baseline command; a deep clone folder fails on long paths |
+| Track C (Nov 4, after the fixes; the author, so it doesn't count for WA6 and WB6) | Nov 4 | Windows 11, a 123-character folder, no torch, no `.env` | `fc64405` | under 1 (clone, `uv sync --locked` from a warm uv cache, the command: 12 s) | none: `Reproduced`, and 1,497 tests pass |
 | Track A | | | | | |
 | Track B | | | | | |

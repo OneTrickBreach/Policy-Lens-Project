@@ -33,6 +33,10 @@ jobs:
         run: uv run ruff check .
       - name: Tests
         run: uv run pytest -q -m "not slow"
+      # E9.3 (WC4): every committed data file matches data/data_version.json. A change that
+      # changes data rewrites the record in the same change: scripts/data_version.py write.
+      - name: Data version
+        run: uv run python scripts/data_version.py check
       # C9.2 (PLAN.md §11.2, D-046): the pipeline on 20 gold validation cases, every model
       # output replayed from evals/suites/fast/. It fails on span validity below 1.00, or on
       # evidence recall or support precision more than 0.03 below main's baseline.

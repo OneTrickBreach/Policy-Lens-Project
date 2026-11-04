@@ -1,0 +1,81 @@
+"""The data version record on a throwaway git repo: written, checked, and never reading the
+holdout's guarded paths (D-008)."""
+
+import json
+import subprocess
+from pathlib import Path
+
+import pytest
+
+from policylens import config
+from policylens.eval import data_version as dv
+
+
+def git(root: Path, *args: str) -> None:
+    subprocess.run(["git", *args], cwd=root, check=True, capture_output=True)
+
+
+@pytest.fixture
+def repo(tmp_path, monkeypatch):
+    root = tmp_path / "repo"
+    data = root / "data"
+    (data / "cases" / "dev").mkdir(parents=True)
+    (data / "policies").mkdir()
+    (data / "gold").mkdir()
+    (data / "cases" / "dev" / "validation.jsonl").write_text('{"case_id": "x"}\n', "utf-8")
+    (data / "policies" / "manifest.json").write_text(json.dumps({"id": "LCD L34220"}), "utf-8")
+    (data / "gold" / "holdout.jsonl").write_text("guarded\n", "utf-8")  # a guarded path
+    git(root, "init", "-q")
+    git(root, "-c", "user.email=t@t", "-c", "user.name=t", "add", ".")
+    git(root, "-c", "user.email=t@t", "-c", "user.name=t", "commit", "-q", "-m", "data")
+    monkeypatch.setattr(config, "REPO_ROOT", root)
+    monkeypatch.setattr(config, "DATA_DIR", data)
+    monkeypatch.setattr(dv, "VERSION_FILE", data / "data_version.json")
+    monkeypatch.setattr(dv, "GUARDED", (data / "cases" / "holdout", data / "gold" / "holdout.jsonl",
+                                        data / "gold" / "silver_holdout.jsonl"))  # fmt: skip
+    real = dv.sha256
+
+    def never_guarded(path):
+        assert not dv.guarded(Path(path).resolve().relative_to(root.resolve()).as_posix())
+        return real(path)
+
+    monkeypatch.setattr(dv, "sha256", never_guarded)
+    return root
+
+
+def test_the_record_lists_every_committed_data_file_but_the_holdout(repo):
+    record = dv.write()
+    assert list(record["files"]) == ["data/cases/dev/validation.jsonl",
+                                     "data/policies/manifest.json"]  # fmt: skip
+    entry = record["files"]["data/cases/dev/validation.jsonl"]
+    assert len(entry["sha256"]) == 64 and "Synthea" in entry["source"]
+    assert record["external"]["policy"]["id"] == "LCD L34220"
+    assert dv.problems() == []
+
+
+def test_a_changed_added_or_removed_file_is_a_problem(repo):
+    dv.write()
+    (repo / "data" / "cases" / "dev" / "validation.jsonl").write_text("changed\n", "utf-8")
+    (repo / "data" / "cases" / "dev" / "train.jsonl").write_text("new\n", "utf-8")
+    git(repo, "add", "data/cases/dev/train.jsonl")
+    git(repo, "rm", "-q", "data/policies/manifest.json", "--cached")
+    found = dv.problems()
+    assert any("validation.jsonl: its SHA-256 differs" in p for p in found)
+    assert any("train.jsonl: committed but not in the record" in p for p in found)
+    assert any("manifest.json: in the record but not committed" in p for p in found)
+
+
+def test_a_missing_record_says_how_to_write_one(repo):
+    assert "data_version.py write" in dv.problems()[0]
+
+
+def test_guarded_paths_are_known_by_name():
+    assert dv.guarded("data/cases/holdout/holdout.jsonl")
+    assert dv.guarded("data/gold/holdout.jsonl") and dv.guarded("data/gold/silver_holdout.jsonl")
+    assert not dv.guarded("data/splits/holdout_hashes.v1.json")
+    assert not dv.guarded("data/cases/holdouts.jsonl")
+
+
+def test_the_committed_record_matches_the_data():
+    # The same check CI runs: a change that changes data rewrites the record in that change.
+    assert dv.problems() == []

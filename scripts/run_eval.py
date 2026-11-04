@@ -1,9 +1,9 @@
 """Run B0 or B1 over dev cases and score them (C7.2). Dev only; holdout paths are refused.
 
-    uv run python scripts/run_eval.py b0 --tree data/criteria/criteria_tree.v0.json \\
-        --cases data/cases/dev/validation.jsonl --gold data/gold/dev.jsonl \\
-        --red-flags-file data/criteria/red_flags.v0.json \\
-        --rules policylens/baselines/rules/b0_rules.v0.json --name b0-validation
+    uv run python scripts/run_eval.py b0 --tree data/criteria/criteria_tree.v1.json \\
+        --cases data/cases/dev/validation.jsonl --pool silver \\
+        --silver data/gold/silver_dev.jsonl --red-flags-file data/criteria/red_flags.v1.json \\
+        --rules policylens/baselines/rules/b0_rules.v2.json --name b0-validation-silver
     uv run python scripts/run_eval.py b1 ... --name b1-validation [--yes]
     uv run python scripts/run_eval.py pipeline ... --name v0-validation [--yes]  # GPU
 
@@ -61,6 +61,14 @@ def main(argv: list[str]) -> int:
         metavar="HANDLE",
         help="an annotator who saw the generation manifests (D-033); repeatable",
     )
+    p.add_argument(
+        "--pool",
+        action="append",
+        default=[],
+        choices=runner.POOLS,
+        help="run only this pool's cases, keeping each label file to them; repeatable. With it, "
+        "a committed partition file and label file are passed as they are",
+    )
     p.add_argument("--rules", type=Path, help="B0 rules file")
     p.add_argument(
         "--manifests",
@@ -91,7 +99,8 @@ def main(argv: list[str]) -> int:
     inputs = runner.Inputs(tree=args.tree, cases=args.cases, red_flags=red_flags,
                            labels=labels, b0_rules=args.rules,
                            extraction_role=args.extraction_role,
-                           unblinded=args.unblinded, manifests=args.manifests)  # fmt: skip
+                           unblinded=args.unblinded, manifests=args.manifests,
+                           pools=args.pool)  # fmt: skip
     per_case = runner.CALLS_PER_CASE[args.system]
     if per_case:
         _, cases, _ = runner.load(inputs)

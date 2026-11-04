@@ -113,6 +113,33 @@ class RecordingNLI:
         return out
 
 
+# ---- The recording's own layout -------------------------------------------------------------
+# A recording is committed, so it is cloned onto other machines. Windows refuses paths over 260
+# characters, and the live caches' layout (<embedder slug>/<2 hex>/<64 hex>.npy) made the
+# recording's paths 139 characters long, so a clone into a deep folder failed. The recording
+# keeps its entries at short paths: at most 73 characters, so clone folders up to about 180
+# characters work. The live caches under .cache/ keep their layout. The first 32 hex digits
+# of a SHA-256 key (128 bits) are as good as the whole one for a few thousand entries.
+
+KEY_CHARS = 32
+
+
+class RecordedEmbeddingCache(EmbeddingCache):
+    """Recorded chunk vectors: `<root>/<8 hex of the embedder's name>/<32 hex of the key>.npy`.
+    The embedder's full name is in the recording's models.json."""
+
+    def path(self, embedder_name: str, key: str) -> Path:
+        tag = hashlib.sha256(embedder_name.encode("utf-8")).hexdigest()[:8]
+        return self.root / tag / f"{key[:KEY_CHARS]}.npy"
+
+
+class RecordedDiskCache(DiskCache):
+    """Recorded LLM cache entries: `<root>/<32 hex of the key>.json`."""
+
+    def path(self, key: str) -> Path:
+        return self.root / f"{key[:KEY_CHARS]}.json"
+
+
 class TeeDiskCache(DiskCache):
     """The LLM cache, copying every entry the run reads or writes into `copy`."""
 

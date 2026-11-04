@@ -90,17 +90,24 @@ def check_data() -> tuple[str, list[str]]:
 
 
 def check_split(suite: Suite, assignments=None) -> tuple[str, list[str]]:
-    """Every case in the smoke subset's file sits in that partition, with its pool, in the
-    committed split. The partition is the file's name (validation.jsonl)."""
+    """Every case in the smoke subset's file sits in that partition in the committed split,
+    with its pool. The partition is the file's name (validation.jsonl). A case may also be one
+    of the partition's own spares: a rejected case's slot is filled by the same partition's
+    next spare, never by another partition's patient (docs/specs/cases-splits.md)."""
     partition = suite.cases_file.stem
     rows = runner.refuse_holdout(suite.cases_file).read_text(encoding="utf-8").splitlines()
     cases = [PARequest.model_validate_json(r) for r in rows if r.strip()]
     assigned = {a.case_id: a for a in (splits.load() if assignments is None else assignments)}
-    wrong = [c.case_id for c in cases
-             if c.case_id not in assigned or assigned[c.case_id].partition != partition
-             or assigned[c.case_id].pool != c.pool]  # fmt: skip
-    line = (f"{len(cases)} {partition} cases, each assigned to {partition} with its pool in "
-            f"data/splits/assignment.v1.json (seed {splits.SEED})")  # fmt: skip
+    wrong, spares = [], 0
+    for c in cases:
+        a = assigned.get(c.case_id)
+        if a is None or a.partition != partition or a.pool not in (c.pool, "spare"):
+            wrong.append(c.case_id)
+        elif a.pool == "spare":
+            spares += 1
+    line = (f"{len(cases)} {partition} cases, each assigned to {partition} in "
+            f"data/splits/assignment.v1.json (seed {splits.SEED}), patient-level; "
+            f"{spares} are {partition}'s own spares, filling rejected slots")  # fmt: skip
     return line, [f"cases not where the split puts them: {wrong[:3]}"] if wrong else []
 
 
@@ -153,7 +160,7 @@ def headline(folder: Path, pool: str) -> str:
     return (f"coverage {frac(m['coverage'])}, decision accuracy "
             f"{frac(m['decision_accuracy']['overall'])}, evidence recall "
             f"{rate(m['evidence_recall']['overall'])}, support precision "
-            f"{rate(m['support_precision'])}")  # fmt: skip
+            f"{rate(m['support_precision']).replace('n/a', 'n/a (no stage 2)')}")  # fmt: skip
 
 
 def check(suite: Suite, *, work: Path | None = None, recorded: Path | None = None,

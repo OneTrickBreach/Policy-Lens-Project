@@ -1,0 +1,200 @@
+{
+  "system": "b0",
+  "extraction_failures": 0,
+  "extraction_retries": 0,
+  "pools": {
+    "silver": {
+      "cases": 40,
+      "gold_outcomes": {
+        "AUTO_APPROVE": 14,
+        "ESCALATE": 12,
+        "INSUFFICIENT_DOCUMENTATION": 14
+      },
+      "system_outcomes": {
+        "AUTO_APPROVE": 10,
+        "ESCALATE": 15,
+        "INSUFFICIENT_DOCUMENTATION": 15
+      },
+      "coverage": {
+        "successes": 10,
+        "n": 40,
+        "point": 0.25,
+        "low": 0.14187118639096305,
+        "high": 0.4019396142076803,
+        "confidence": 0.95
+      },
+      "false_approval_rate": {
+        "successes": 0,
+        "n": 10,
+        "point": 0.0,
+        "low": 0.0,
+        "high": 0.2775327998628893,
+        "confidence": 0.95
+      },
+      "decision_accuracy": {
+        "AUTO_APPROVE": {
+          "successes": 10,
+          "n": 14,
+          "point": 0.7142857142857143,
+          "low": 0.45350915670106795,
+          "high": 0.8827862135542307,
+          "confidence": 0.95
+        },
+        "ESCALATE": {
+          "successes": 11,
+          "n": 12,
+          "point": 0.9166666666666666,
+          "low": 0.6461200888588831,
+          "high": 0.985134905595083,
+          "confidence": 0.95
+        },
+        "INSUFFICIENT_DOCUMENTATION": {
+          "successes": 12,
+          "n": 14,
+          "point": 0.8571428571428571,
+          "low": 0.6005862050302964,
+          "high": 0.959906078728535,
+          "confidence": 0.95
+        },
+        "overall": {
+          "successes": 33,
+          "n": 40,
+          "point": 0.825,
+          "low": 0.6805000966821229,
+          "high": 0.9125458625396408,
+          "confidence": 0.95
+        }
+      },
+      "evidence_recall": {
+        "C10.treatment_change": {
+          "successes": 34,
+          "n": 39,
+          "point": 0.8717948717948718,
+          "low": 0.7329425662025454,
+          "high": 0.9439718246302861,
+          "confidence": 0.95
+        },
+        "C12.first_lumbar_mri": {
+          "successes": 37,
+          "n": 37,
+          "point": 1.0,
+          "low": 0.9059421741627975,
+          "high": 1.0,
+          "confidence": 0.95
+        },
+        "C15.aggressive_treatment": {
+          "successes": 63,
+          "n": 63,
+          "point": 1.0,
+          "low": 0.9425288004111484,
+          "high": 1.0,
+          "confidence": 0.95
+        },
+        "C2.conservative_mgmt": {
+          "successes": 24,
+          "n": 79,
+          "point": 0.3037974683544304,
+          "low": 0.21344462783876017,
+          "high": 0.4123466071140449,
+          "confidence": 0.95
+        },
+        "C4.rf_trauma": {
+          "successes": 19,
+          "n": 19,
+          "point": 1.0,
+          "low": 0.8318207759473837,
+          "high": 1.0,
+          "confidence": 0.95
+        },
+        "C5.rf_cancer_infection": {
+          "successes": 44,
+          "n": 45,
+          "point": 0.9777777777777777,
+          "low": 0.8843331823158513,
+          "high": 0.9960664011171667,
+          "confidence": 0.95
+        },
+        "C6.rf_neurologic": {
+          "successes": 62,
+          "n": 72,
+          "point": 0.8611111111111112,
+          "low": 0.762868127494437,
+          "high": 0.9227726922970102,
+          "confidence": 0.95
+        },
+        "C8.signed_order": {
+          "successes": 40,
+          "n": 80,
+          "point": 0.5,
+          "low": 0.3929741508611972,
+          "high": 0.6070258491388028,
+          "confidence": 0.95
+        },
+        "C9.findings_documented": {
+          "successes": 35,
+          "n": 36,
+          "point": 0.9722222222222222,
+          "low": 0.8583028134672614,
+          "high": 0.9950795928601897,
+          "confidence": 0.95
+        },
+        "overall": {
+          "successes": 358,
+          "n": 470,
+          "point": 0.7617021276595745,
+          "low": 0.7211613701126974,
+          "high": 0.7979996180630725,
+          "confidence": 0.95
+        }
+      },
+      "span_validity": {
+        "successes": 496,
+        "n": 496,
+        "point": 1.0,
+        "low": 0.99231464546827,
+        "high": 1.0,
+        "confidence": 0.95
+      },
+      "support_precision": {
+        "successes": 0,
+        "n": 0,
+        "point": null,
+        "low": 0.0,
+        "high": 1.0,
+        "confidence": 0.95
+      },
+      "refuting_citation_precision": {
+        "successes": 145,
+        "n": 190,
+        "point": 0.7631578947368421,
+        "low": 0.6978663460923736,
+        "high": 0.8180191647183003,
+        "confidence": 0.95
+      },
+      "escalation_precision": {
+        "successes": 11,
+        "n": 15,
+        "point": 0.7333333333333333,
+        "low": 0.4804956594401942,
+        "high": 0.8910254667430761,
+        "confidence": 0.95
+      },
+      "red_flag_false_holds": {
+        "successes": 2,
+        "n": 5,
+        "point": 0.4,
+        "low": 0.11762077423264794,
+        "high": 0.7692757187239871,
+        "confidence": 0.95
+      }
+    }
+  },
+  "cost_and_latency": {
+    "cases": 40,
+    "cost_usd_total": 0.0,
+    "cost_usd_mean": 0.0,
+    "seconds_mean": 0.011649999999999999,
+    "seconds_median": 0.01,
+    "seconds_p95": 0.019
+  }
+}

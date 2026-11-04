@@ -102,6 +102,13 @@ def test_the_split_check_finds_a_case_outside_its_partition(suite):
     assert reproduce.check_split(suite, right)[1] == []
     wrong = [assignment(cases[0], "train"), *right[1:]]
     assert "not where the split puts them" in reproduce.check_split(suite, wrong)[1][0]
+    # A partition's own spare filling a rejected slot is allowed, and counted.
+    spare = [Assignment("p", cases[0]["case_id"], "", partition, "spare", 9), *right[1:]]
+    line, found = reproduce.check_split(suite, spare)
+    assert found == [] and "1 are" in line
+    other_pool = "silver" if cases[0]["pool"] == "gold" else "gold"
+    swapped = [Assignment("p", cases[0]["case_id"], "", partition, other_pool, 0), *right[1:]]
+    assert reproduce.check_split(suite, swapped)[1]
 
 
 def test_the_committed_suite_is_validations_silver_pool_from_committed_files():

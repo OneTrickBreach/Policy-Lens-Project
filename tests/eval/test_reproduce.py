@@ -42,6 +42,7 @@ def offline_checks(monkeypatch):
     fixtures, so they are checked on their own below."""
     monkeypatch.setattr(reproduce, "check_data", lambda: ("fixtures", []))
     monkeypatch.setattr(reproduce, "check_split", lambda suite: ("fixtures", []))
+    monkeypatch.setattr(runner, "_dirty", lambda: False)  # not this checkout's state
 
 
 def test_record_then_log_then_a_check_matches_every_logged_run(suite, tmp_path, monkeypatch,
@@ -91,6 +92,15 @@ def test_a_moved_number_is_reported_not_passed(suite, tmp_path, monkeypatch, off
     suite = dataclasses.replace(suite, logged=logged)
     _, problems = reproduce.check(suite, work=tmp_path / "w", systems=("b0",))
     assert any("inputs differ" in p for p in problems)
+
+
+def test_logging_refuses_a_dirty_tree_and_a_bad_suffix(suite, tmp_path, monkeypatch):
+    monkeypatch.setattr(runner, "_dirty", lambda: True)
+    with pytest.raises(RuntimeError, match="uncommitted changes"):
+        reproduce.log(suite, work=tmp_path / "w", systems=("b0",))
+    monkeypatch.setattr(runner, "_dirty", lambda: False)
+    with pytest.raises(ValueError, match="suffix"):
+        reproduce.log(suite, work=tmp_path / "w", systems=("b0",), suffix="no-dash/../x")
 
 
 def test_a_system_with_no_logged_run_fails_the_check(suite, tmp_path, offline_checks):

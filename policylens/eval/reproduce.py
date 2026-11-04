@@ -23,6 +23,7 @@ output, checks that the replay gives the same numbers, and only then replaces th
 """
 
 import json
+import re
 import shutil
 from dataclasses import dataclass
 from pathlib import Path
@@ -193,7 +194,13 @@ def log(suite: Suite, *, work: Path | None = None, recorded: Path | None = None,
         systems=SYSTEMS, suffix: str = "") -> dict:  # fmt: skip
     """Run every system, then move each folder into evals/results/ as a logged run. All of
     them run before any is moved, outside the tree, so no run sees another's new folder as an
-    uncommitted change and records itself as dirty."""
+    uncommitted change and records itself as dirty. A dirty tree is refused: a logged run
+    must name the commit that produced it."""
+    if runner._dirty():
+        raise RuntimeError("the tree has uncommitted changes: commit them, then log, so each "
+                           "logged run names the commit that produced it")  # fmt: skip
+    if suffix and not re.fullmatch(r"-[A-Za-z0-9._-]+", suffix):
+        raise ValueError(f"suffix {suffix!r}: a leading '-' then letters, digits, '.', '_', '-'")
     out_root = Path(work or WORK) / "log"
     shutil.rmtree(out_root, ignore_errors=True)
     folders = {system: run(system, suite, out_root, recorded=recorded,

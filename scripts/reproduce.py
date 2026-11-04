@@ -24,9 +24,15 @@ def main(argv=None) -> int:
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     p.add_argument("command", nargs="?", default="check", choices=("check", "record"))
     p.add_argument("--log", action="store_true",
-                   help="after the checks, log the three runs to evals/results/ and point the "
-                   "suite at them (Track C, when the code or the labels change)")  # fmt: skip
+                   help="first log the three runs to evals/results/ and point the suite at "
+                   "them, then check: when the code or the labels change. Needs a clean "
+                   "tree: commit first")  # fmt: skip
+    p.add_argument("--suffix", default="",
+                   help="added to the logged runs' names, e.g. -nov3-silver, when runs of "
+                   "the same day already exist")  # fmt: skip
     args = p.parse_args(argv)
+    if args.suffix and not args.log:
+        p.error("--suffix goes with --log")
     suite = reproduce.Suite.load()
     start = time.perf_counter()
     try:
@@ -37,7 +43,11 @@ def main(argv=None) -> int:
             print("Recording replaced: evals/suites/repro/. Now run with --log.")
             return 0
         if args.log:
-            logged = reproduce.log(suite)
+            try:
+                logged = reproduce.log(suite, suffix=args.suffix)
+            except (RuntimeError, FileExistsError, ValueError) as e:
+                print(f"Not logged: {e}", file=sys.stderr)
+                return 1
             data = json.loads(reproduce.SUITE.read_text(encoding="utf-8"))
             data["logged"] = logged
             reproduce.SUITE.write_text(json.dumps(data, indent=1) + "\n", encoding="utf-8",

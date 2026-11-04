@@ -159,6 +159,57 @@ def test_labels_for_another_pools_cases_are_refused(files, tmp_path):
         runner.run("b0", wrong, name="x", out_root=tmp_path, commit="abc1234", now=NOW)
 
 
+def silver_with_other_partitions(files):
+    """The silver labels plus one for a case outside the run, as silver_dev.jsonl holds
+    train and dev-test labels beside validation's."""
+    silver = split_pools(files)
+    rows = silver.read_text(encoding="utf-8").splitlines()
+    first = json.loads(rows[0])["case_id"]
+    elsewhere = [json.dumps(json.loads(r) | {"case_id": "fx-another-partition"})
+                 for r in rows if json.loads(r)["case_id"] == first]  # fmt: skip
+    silver.write_text("\n".join([*rows, *elsewhere]) + "\n", encoding="utf-8")
+    return silver, len(rows), len(elsewhere)
+
+
+def test_a_pool_runs_its_cases_from_the_committed_files_as_they_are(files, tmp_path):
+    silver, n, extra = silver_with_other_partitions(files)
+    run = inputs(files, labels={"silver": silver}, pools=["silver"])
+    out = runner.run("b0", run, name="x", out_root=tmp_path, commit="abc1234", now=NOW)
+    config = read(out, "config.json")
+    assert config["cases"] == 2 and len(read(out, "decisions.jsonl")) == 2
+    assert config["pools"] == ["silver"] and config["labels_kept"] == {"silver": [n, n + extra]}
+    assert read(out, "metrics.json")["pools"]["silver"]["cases"] == 2
+
+
+def test_without_a_pool_labels_for_cases_outside_the_run_are_still_refused(files, tmp_path):
+    silver, _, _ = silver_with_other_partitions(files)
+    with pytest.raises(ValueError, match="aren't silver-pool cases"):
+        runner.run("b0", inputs(files, labels={"silver": silver}), name="x", out_root=tmp_path,
+                   commit="abc1234", now=NOW)  # fmt: skip
+
+
+def test_a_pool_still_refuses_wrong_labels_and_labels_for_a_pool_it_doesnt_run(files, tmp_path):
+    split_pools(files)
+    with pytest.raises(ValueError, match="no silver labels"):  # gold labels passed as silver
+        runner.run("b0", inputs(files, labels={"silver": files["gold"]}, pools=["silver"]),
+                   name="x", out_root=tmp_path, commit="abc1234", now=NOW)  # fmt: skip
+    with pytest.raises(ValueError, match="keeps only"):
+        runner.load(inputs(files, labels={"gold": files["gold"]}, pools=["silver"]))
+    with pytest.raises(ValueError, match="pools must be"):
+        runner.load(inputs(files, pools="silver"))
+
+
+def test_every_run_records_its_seed_and_environment(files, tmp_path):
+    from policylens import repro
+
+    out = runner.run("b0", inputs(files), name="x", out_root=tmp_path, commit="abc1234", now=NOW)
+    config = read(out, "config.json")
+    assert config["seed"] == repro.SEED
+    env = config["environment"]
+    assert env["python"].startswith("3.12.") and len(env["uv_lock_sha256"]) == 64
+    assert {"os", "machine", "cpus", "numpy"} <= set(env)
+
+
 def test_a_pool_case_with_no_labels_is_refused_not_dropped(files, tmp_path):
     rows = files["gold"].read_text(encoding="utf-8").splitlines()
     files["gold"].write_text(

@@ -64,6 +64,15 @@ def test_a_higher_confidence_gives_a_wider_interval():
     assert z_for(0.95) == pytest.approx(1.959964, abs=1e-6)
 
 
+def test_the_95_percent_z_is_a_constant_so_every_machine_gets_the_same_bytes():
+    # The 0.975 normal quantile, 1.959963984540054235..., correctly rounded to a double. The
+    # library inverse CDF differs per machine in the last place; the constant doesn't.
+    from decimal import Decimal
+
+    assert z_for(0.95) == float(Decimal("1.959963984540054235524594430520551528"))
+    assert wilson(3, 20) == wilson(3, 20, confidence=0.95)
+
+
 def test_no_trials_means_no_information():
     p = wilson(0, 0)
     assert (p.point, p.low, p.high) == (None, 0.0, 1.0)

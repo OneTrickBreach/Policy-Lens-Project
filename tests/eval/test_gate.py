@@ -37,7 +37,7 @@ def test_replay_returns_each_recorded_output_bit_for_bit_and_refuses_the_rest(tm
     assert replay.ReplayReranker(back).scores("pain", ["no flags", "back pain"]) == scores[::-1]
     assert replay.ReplayNLI(back).probs([("premise", "claim")]) == probs
     assert replay.ReplayEmbedder(back).name == "fake-v1"
-    with pytest.raises(replay.ReplayMiss, match="record it again on the Track C machine"):
+    with pytest.raises(replay.ReplayMiss, match="no recorded output for an embedding"):
         replay.ReplayEmbedder(back).embed(["a text nobody embedded"])
     with pytest.raises(replay.ReplayMiss):
         replay.ReplayReranker(back).scores("another query", ["back pain"])

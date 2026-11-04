@@ -398,10 +398,14 @@ def run(
     commit: str | None = None,
     now: datetime | None = None,
     pipeline=None,
+    replay: Mapping | None = None,
 ) -> Path:
     """Decide every case, score every label pool, and write the run. Returns its folder.
 
-    `pipeline` replaces PolicyLens's real models (tests pass fakes); B0 and B1 ignore it."""
+    `pipeline` replaces PolicyLens's real models (tests pass fakes); B0 and B1 ignore it.
+    `replay` says the model outputs came from a recording, not the models: the recording's
+    folder and digest go into config.json, so the run says what it was, and its
+    `cost_and_latency` is the replay's, not the models'."""
     if not _NAME.fullmatch(name) or ".." in name:
         raise ValueError(f"run name {name!r}: letters, digits, '.', '_' and '-' only")
     now = now or datetime.now(UTC)
@@ -439,6 +443,7 @@ def run(
         "labels_kept": kept,  # per label pool: [labels for the run's cases, labels in the file]
         "seed": seed,
         "environment": repro.environment(),
+        "replay": dict(replay) if replay else None,
     }
     result = {
         "system": system,

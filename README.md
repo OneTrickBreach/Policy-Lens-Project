@@ -31,10 +31,13 @@ uv sync --locked
 uv run python scripts/reproduce.py
 ```
 
-- **What it needs:** `uv sync --locked` downloads the pinned packages (the network, once). The command itself takes about ten seconds, with no GPU, no API key and no `.env`.
-- **What it does:** it checks the environment, the data version and the split. Then it runs B0, B1 and the PolicyLens pipeline on the smoke subset: validation's 40 silver-labeled cases. B1 and the pipeline replay their recorded model outputs. It compares every number with its logged run.
+- **What it needs:** `uv sync --locked` downloads the pinned packages (the network, once). The command itself takes a few seconds, with no GPU, no API key and no `.env`.
+- **What it does:**
+  - it checks the Python version, the data version and the split;
+  - it runs B0, B1 and the PolicyLens pipeline on the smoke subset, validation's 40 silver-labeled cases. B1 and the pipeline replay their recorded model outputs;
+  - it compares each run with its logged run: the same inputs, models and lock file, every decision, and every number but the timing.
 - **What it prints:** one line per check, each system's headline numbers with the logged run they match, then `Reproduced`. It exits 1 if anything differs, and runs again the same way.
-- **On Windows:** clone into a folder whose path is under about 150 characters, or run `git config --global core.longpaths true` first.
+- **On Windows:** clone into a folder whose path is under about 150 characters. Windows stops at 260, and the longest path in the repository and its virtual environment is about 105.
 
 The tests, as CI runs them: `uv run pytest -m "not slow"`. The slow ones need the GPU models or the network.
 
@@ -42,16 +45,18 @@ The tests, as CI runs them: `uv run pytest -m "not slow"`. The slow ones need th
 
 ## The baseline and the metric
 
-All three systems run on the same cases, labels, frozen tree and metrics, from the committed files:
+All three systems run on the same cases, labels, frozen tree and metrics, from the committed files. `reproduce.py --log` writes this table from the logged runs, and a test holds it to them:
 
+<!-- BEGIN BASELINES -->
 | System | Coverage | Decision accuracy | Evidence recall | Support precision | Logged run |
 |---|---|---|---|---|---|
 | **B0**, keyword rules, no model | 10/40 | 33/40 | 0.762 (358/470) | n/a (no stage 2) | `evals/results/2026-11-04-b0-validation-silver` |
 | **B1**, BM25 and one LLM call | 6/40 | 13/40 | 0.270 (127/470) | n/a (no stage 2) | `evals/results/2026-11-04-b1-validation-silver` |
 | **PolicyLens** | 0/40 | 11/40 | 0.449 (211/470) | 0.620 (101/163) | `evals/results/2026-11-04-pipeline-validation-silver` |
+<!-- END BASELINES -->
 
 Every proportion in the run's `metrics.json` carries its Wilson 95% interval. How to read these numbers:
-- **Validation is the tuning set.** B0's rules were revised on it, so its numbers are optimistic ([`docs/leakage.md`](docs/leakage.md)).
+- **Validation is the tuning set, and B0's author saw its answers.** B0's rules were revised on validation. While tuning them, Track C's session read validation's concept manifests, which hold the planned statuses silver labels are written from (D-033). So B0's numbers here are tuning numbers, and optimistic. That, and chart lines that code writes in a few fixed phrasings (D-034), is why plain keyword rules score above the pipeline on these cases ([`docs/leakage.md`](docs/leakage.md)).
 - **PolicyLens approves nothing yet,** by design. Its stage-2 verifier disagreed with gold on 43% of spans (C9.3), so stage 2 is advisory and every approvable case escalates (D-047) until the fine-tuned verifier passes.
 - **The labels:** silver labels come from the generator. Gold labels come from people and are reported apart, once the gold settle lands.
 - **What the contract asks:**
@@ -84,9 +89,9 @@ Patient chart ─▶ ① Retrieval ─▶ ② Span extraction ─▶ ③ Stage 1
   - The records come from [Synthea](https://github.com/synthetichealth/synthea) v4.0.0 (Apache-2.0), with fixed seeds.
   - The clinical notes are generated, with deliberate difficulties planted: negation, vague durations, contradictions, near-misses.
 - **Public policy text only:** Medicare's *Lumbar MRI* local coverage determination, LCD L34220 v40, from the CMS Medicare Coverage Database ([D-014](docs/decisions/D-014-policy-source-medicare-lcd.md)).
-  - The page isn't committed: CMS publishes it under the AMA's CPT license terms. The repository holds only the clauses the criteria tree cites, verbatim, with their offsets.
-  - Commercial guidelines forbid use by AI systems, so none of them is ever fed to a model.
-- **The data version:** [`data/data_version.json`](data/data_version.json) records every committed data file's SHA-256, source and date, plus the policy pin, the Synthea seeds and every model pin. CI checks it. If you delete `data/`, `git checkout -- data` restores it exactly.
+  - The page isn't committed: CMS publishes it under the AMA's CPT license terms. The repository quotes the policy only as cited clauses, verbatim with their offsets: in the criteria tree, its drafts and the rubric.
+  - The commercial guidelines we checked forbid use by AI systems without permission, so none of them is ever fed to a model.
+- **The data version:** [`data/data_version.json`](data/data_version.json) records every committed data file's SHA-256, source and date, plus the policy pin, the Synthea seeds and every model pin. CI checks it. A committed file you change or delete comes back with `git checkout -- data`, and the check confirms it. Git-ignored files don't come back that way: raw Synthea output, and the holdout on the steward's machine.
 - **The split** is seeded and patient-level, made at generation: `data/splits/assignment.v1.json`, by `assign` in `policylens/data/splits.py`. The holdout is opened twice, by a person, at pre-registered reads.
 
 ## Models

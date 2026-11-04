@@ -44,8 +44,7 @@ def main(argv=None) -> int:
             result = gate.measure(gate.replay_pipeline(), suite)
     except (ReplayMiss, CacheMiss) as e:
         print(f"Eval gate: the replay can't answer ({e}).", file=sys.stderr)
-        if isinstance(e, CacheMiss):
-            print(f"To refresh, {REFRESH}", file=sys.stderr)
+        print(f"To refresh, {REFRESH}", file=sys.stderr)
         return 1
     if args.command in ("record", "baseline"):
         path = gate.write_baseline(result)

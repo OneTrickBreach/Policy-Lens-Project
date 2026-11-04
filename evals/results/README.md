@@ -5,13 +5,24 @@ Each folder is one run, `<date>-<name>/`. Its `config.json` holds:
 - every input file's SHA-256;
 - the models, the prompt versions, the seed and the environment.
 
-`metrics.json` holds the numbers, with a Wilson 95% interval on every proportion. No run is ever overwritten or deleted. When a newer run replaces one, this index marks it superseded. Validation numbers are tuning numbers ([`docs/leakage.md`](../../docs/leakage.md)).
+`metrics.json` holds the numbers, with a Wilson 95% interval on every proportion. A logged run isn't overwritten or deleted: the runner refuses an existing folder, and a newer run gets a new name, with this index marking the old one superseded. Validation numbers are tuning numbers ([`docs/leakage.md`](../../docs/leakage.md)).
+
+**One exception, before these runs reached `main`.** The first B0, B1 and pipeline runs logged on Nov 4 (`85b9dc9`) had two faults. B1's and the pipeline's recorded a dirty tree, because each saw the run before it already moved into this folder. None of the three said which recording it replayed. Both faults were fixed in the tooling (`reproduce.py log` runs all three before moving any, and a replayed run names its recording and its digest). The three runs were then removed and logged again under the same names, the same day, on `track-c` only.
+
+**Replayed runs.** B1's and the pipeline's current runs replayed every model output from `evals/suites/repro/`. Their `config.json` says so under `replay`, and their `cost_and_latency` is the replay's timing, not the models'. The recording replaced the last one only after its replay gave the live run's decisions and numbers exactly.
 
 ## Current
 
+**The baselines and the pipeline**, which `scripts/reproduce.py` rebuilds and must match. `reproduce.py --log` writes this table, and a test holds it to `evals/suites/reproduce.json`:
+
+<!-- BEGIN CURRENT RUNS -->
+PLACEHOLDER
+<!-- END CURRENT RUNS -->
+
+**Other current runs:**
+
 | Run | What it is |
 |---|---|
-| `2026-11-04-b0-validation-silver`<br>`2026-11-04-b1-validation-silver`<br>`2026-11-04-pipeline-validation-silver` | **The baselines and the pipeline on validation's silver pool** (40 cases), on the same cases, labels, tree and metrics, from the committed files. These are the runs `scripts/reproduce.py` rebuilds and must match. Logged at `536a2b6`, on a clean tree |
 | `2026-11-03-stage2-validation-gold-round1`, `2026-11-03-stage2-validation-silver` | C9.3: stage 2 against gold and silver support labels (D-047). Gold is round 1, provisional until the settle |
 | `2026-11-02-retrieval-ablation-v1-silver-train-validation-ordered`, `…-ordered-k7` | C8.4: the retrieval ablation after D-039 (the reranker orders fusion's passages) |
 | `env/` | The Track C machine's checks: the local models on the GPU (C5.5), the LLM endpoints, the pipeline on fixtures, the judge |

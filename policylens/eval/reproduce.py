@@ -1,27 +1,33 @@
 """Rebuild the logged baselines from a fresh clone, with one command (E9.3, WC1).
 
 `scripts/reproduce.py` runs this. On any laptop, with no GPU and no API key, in seconds:
-1. **The environment:** Python is the version `.python-version` pins; the `uv.lock` hash and
-   the machine are recorded.
+1. **The environment:** Python is the version `.python-version` pins; the machine is recorded,
+   and the `uv.lock` hash must be the logged runs'.
 2. **The data version:** every committed data file matches `data/data_version.json` (WC4).
-3. **The split:** every case in the smoke subset's file is assigned to that partition and pool
-   in `data/splits/assignment.v1.json` (seeded, patient-level, `data/splits.py`).
+3. **The split:** every case in the smoke subset's file is assigned to that partition in
+   `data/splits/assignment.v1.json` (seeded, patient-level, `data/splits.py`), with its pool or
+   as one of the partition's own spares.
 4. **The three systems on the smoke subset** (`evals/suites/reproduce.json`: validation's
    silver pool, 40 cases), scored by the same runner and metrics:
    - **B0**, keyword rules: it calls no model, so it runs as it is;
    - **B1**, one LLM call per case, and **PolicyLens**, the pipeline: the real code, with every
      model output replayed from `evals/suites/repro/` (eval/replay.py, D-046), recorded on
-     the Track C machine.
-5. **The comparison:** each system's numbers must equal its logged run's in `evals/results/`
-   exactly, on the same input hashes, models and prompt versions.
+     the Track C machine. Their runs say so: `config.json`'s `replay` names the recording and
+     its digest.
+5. **The comparison:** each system's run must equal its logged run in `evals/results/`: the
+   same input hashes, models, prompt versions, recording and lock file; every decision (but
+   its timestamp and commit); and every number but the wall-clock timing.
 
 It writes to `.cache/reproduce/` (git-ignored), replacing what an earlier check left, so it
-can be run again and gives the same numbers. `--log` writes new runs to `evals/results/`.
+can be run again and gives the same numbers. `--log` writes new runs to `evals/results/`, and
+rewrites the README's baseline table and the results index from them (`write_tables`).
 
 `record` (Track C machine only) runs B1 and PolicyLens with the live models, keeping every
-output, checks that the replay gives the same numbers, and only then replaces the recording.
+output, checks that the replay gives the same decisions and numbers, and only then replaces
+the recording.
 """
 
+import hashlib
 import json
 import re
 import shutil
@@ -37,13 +43,16 @@ SUITE = config.EVALS_DIR / "suites" / "reproduce.json"
 RECORDED = config.EVALS_DIR / "suites" / "repro"
 WORK = config.CACHE_DIR / "reproduce"  # git-ignored
 SYSTEMS = ("b0", "b1", "pipeline")
+REPLAYED = ("b1", "pipeline")
 TITLES = {"b0": "B0, keyword rules", "b1": "B1, one LLM call per case (replayed)",
           "pipeline": "PolicyLens pipeline (replayed)"}  # fmt: skip
 # What must match a logged run: everything metrics.json holds but cost and latency, which
 # are wall-clock seconds.
 NOT_COMPARED = ("cost_and_latency",)
 SAME_CONFIG = ("system", "tree_sha256", "red_flags", "inputs", "models", "prompt_versions",
-               "cases", "pools")  # fmt: skip
+               "cases", "pools", "labels_kept", "replay")  # fmt: skip
+REFRESH = ("record the reproduce suite again on the Track C machine: "
+           "uv run python scripts/reproduce.py record, then --log")  # fmt: skip
 
 
 @dataclass(frozen=True)
@@ -71,6 +80,23 @@ def inputs(suite: Suite) -> runner.Inputs:
     return runner.Inputs(tree=suite.tree, cases=[suite.cases_file], red_flags=flags,
                          labels={suite.pool: suite.labels_file}, b0_rules=suite.b0_rules,
                          pools=[suite.pool])  # fmt: skip
+
+
+def recording_digest(recorded: Path) -> str:
+    """One SHA-256 over the recording: every file's path and contents, in path order."""
+    h = hashlib.sha256()
+    for f in sorted(p for p in Path(recorded).rglob("*") if p.is_file()):
+        h.update(f.relative_to(recorded).as_posix().encode("utf-8") + b"\0")
+        h.update(hashlib.sha256(f.read_bytes()).digest())
+    return h.hexdigest()
+
+
+def _repo_rel(path: Path) -> str:
+    path = Path(path).resolve()
+    try:
+        return path.relative_to(Path(config.REPO_ROOT).resolve()).as_posix()
+    except ValueError:
+        return path.as_posix()
 
 
 # ---- The checks before any run ----------------------------------------------------------------
@@ -118,14 +144,20 @@ def check_split(suite: Suite, assignments=None) -> tuple[str, list[str]]:
 def run(system: str, suite: Suite, out_root: Path, *, name: str, recorded: Path | None = None,
         client=None, pipeline=None) -> Path:  # fmt: skip
     """One system on the smoke subset. B1 and the pipeline replay `recorded` unless a live
-    client or pipeline is passed (record)."""
+    client or pipeline is passed (record); a replayed run names its recording."""
     recorded = Path(recorded or RECORDED)
+    replayed = None
     if system == "b1" and client is None:
-        client = gate.replay_client(recorded)
+        client, replayed = gate.replay_client(recorded), recorded
     if system == "pipeline" and pipeline is None:
-        pipeline = gate.replay_pipeline(recorded)
+        pipeline, replayed = gate.replay_pipeline(recorded), recorded
+    source = None
+    if replayed is not None:
+        source = {"recording": _repo_rel(replayed), "sha256": recording_digest(replayed),
+                  "note": "every model output replayed from this recording; cost_and_latency "
+                          "is the replay's timing, not the models'"}  # fmt: skip
     return runner.run(system, inputs(suite), name=name, out_root=out_root, client=client,
-                      pipeline=pipeline)  # fmt: skip
+                      pipeline=pipeline, replay=source)  # fmt: skip
 
 
 def _read(folder: Path, name: str) -> dict:
@@ -137,31 +169,50 @@ def numbers(folder: Path) -> dict:
     return {k: v for k, v in _read(folder, "metrics.json").items() if k not in NOT_COMPARED}
 
 
+def decisions(folder: Path) -> list[dict]:
+    """A run's decisions without what differs on every run: when, and at which commit."""
+    out = []
+    for line in (Path(folder) / "decisions.jsonl").read_text(encoding="utf-8").splitlines():
+        d = json.loads(line)
+        d["provenance"] = {k: v for k, v in d["provenance"].items()
+                           if k not in ("created_at", "git_sha")}  # fmt: skip
+        out.append(d)
+    return out
+
+
 def compare(folder: Path, logged: Path) -> list[str]:
     """Why a run doesn't reproduce a logged one, or nothing."""
+    if not (Path(logged) / "metrics.json").exists():
+        return [f"its logged run {_repo_rel(logged)} isn't there"]
     out = []
     now, then = _read(folder, "config.json"), _read(logged, "config.json")
     for k in SAME_CONFIG:
         if now.get(k) != then.get(k):
             out.append(f"its {k} differ from the logged run's")
+    lock = (now.get("environment") or {}).get("uv_lock_sha256")
+    if lock != (then.get("environment") or {}).get("uv_lock_sha256"):
+        out.append("its uv.lock differs from the logged run's: not the same environment")
+    if decisions(folder) != decisions(logged):
+        out.append("its decisions differ from the logged run's")
     if numbers(folder) != numbers(logged):
         out.append("its numbers differ from the logged run's")
     return out
 
 
+def _frac(p: dict) -> str:
+    return f"{p['successes']}/{p['n']}"
+
+
+def _rate(p: dict) -> str:
+    return "n/a" if p["point"] is None else f"{p['point']:.3f} ({_frac(p)})"
+
+
 def headline(folder: Path, pool: str) -> str:
     m = _read(folder, "metrics.json")["pools"][pool]
-
-    def frac(p):
-        return f"{p['successes']}/{p['n']}"
-
-    def rate(p):
-        return "n/a" if p["point"] is None else f"{p['point']:.3f} ({frac(p)})"
-
-    return (f"coverage {frac(m['coverage'])}, decision accuracy "
-            f"{frac(m['decision_accuracy']['overall'])}, evidence recall "
-            f"{rate(m['evidence_recall']['overall'])}, support precision "
-            f"{rate(m['support_precision']).replace('n/a', 'n/a (no stage 2)')}")  # fmt: skip
+    return (f"coverage {_frac(m['coverage'])}, decision accuracy "
+            f"{_frac(m['decision_accuracy']['overall'])}, evidence recall "
+            f"{_rate(m['evidence_recall']['overall'])}, support precision "
+            f"{_rate(m['support_precision']).replace('n/a', 'n/a (no stage 2)')}")  # fmt: skip
 
 
 def check(suite: Suite, *, work: Path | None = None, recorded: Path | None = None,
@@ -192,15 +243,18 @@ def check(suite: Suite, *, work: Path | None = None, recorded: Path | None = Non
 
 def log(suite: Suite, *, work: Path | None = None, recorded: Path | None = None,
         systems=SYSTEMS, suffix: str = "") -> dict:  # fmt: skip
-    """Run every system, then move each folder into evals/results/ as a logged run. All of
-    them run before any is moved, outside the tree, so no run sees another's new folder as an
-    uncommitted change and records itself as dirty. A dirty tree is refused: a logged run
-    must name the commit that produced it."""
+    """Run every system, then move each folder into evals/results/ as a logged run.
+    - Refused on a dirty tree (a logged run names the commit that produced it), or when the
+      data version or the split check fails.
+    - All of them run before any is moved, outside the tree, so no run sees another's new
+      folder as an uncommitted change and records itself as dirty."""
     if runner._dirty():
         raise RuntimeError("the tree has uncommitted changes: commit them, then log, so each "
                            "logged run names the commit that produced it")  # fmt: skip
     if suffix and not re.fullmatch(r"-[A-Za-z0-9._-]+", suffix):
         raise ValueError(f"suffix {suffix!r}: a leading '-' then letters, digits, '.', '_', '-'")
+    if found := check_data()[1] + check_split(suite)[1]:
+        raise RuntimeError(f"not logged, the checks fail first: {found[:3]}")
     out_root = Path(work or WORK) / "log"
     shutil.rmtree(out_root, ignore_errors=True)
     folders = {system: run(system, suite, out_root, recorded=recorded,
@@ -216,12 +270,72 @@ def log(suite: Suite, *, work: Path | None = None, recorded: Path | None = None,
     return logged
 
 
+# ---- The tables the docs show, written from the logged runs ---------------------------------
+
+ROW_TITLES = {"b0": "**B0**, keyword rules, no model", "b1": "**B1**, BM25 and one LLM call",
+              "pipeline": "**PolicyLens**"}  # fmt: skip
+
+
+def baseline_table(suite: Suite) -> str:
+    """The README's table of the logged runs' headline numbers."""
+    rows = ["| System | Coverage | Decision accuracy | Evidence recall | Support precision "
+            "| Logged run |", "|---|---|---|---|---|---|"]  # fmt: skip
+    for system in SYSTEMS:
+        folder = suite.logged[system]
+        m = _read(config.REPO_ROOT / folder, "metrics.json")["pools"][suite.pool]
+        support = _rate(m["support_precision"]).replace("n/a", "n/a (no stage 2)")
+        cells = [ROW_TITLES[system], _frac(m["coverage"]),
+                 _frac(m["decision_accuracy"]["overall"]),
+                 _rate(m["evidence_recall"]["overall"]), support, f"`{folder}`"]  # fmt: skip
+        rows.append("| " + " | ".join(cells) + " |")
+    return "\n".join(rows)
+
+
+def current_runs(suite: Suite) -> str:
+    """The results index's table of the current runs."""
+    rows = ["| Run | System | Logged at | Replayed from |", "|---|---|---|---|"]
+    for system in SYSTEMS:
+        c = _read(config.REPO_ROOT / suite.logged[system], "config.json")
+        source = f"`{c['replay']['recording']}`" if c.get("replay") else "(no model to replay)"
+        state = "dirty" if c["git_dirty"] else "clean"
+        cells = [f"`{Path(suite.logged[system]).name}`", ROW_TITLES[system],
+                 f"`{c['git_sha'][:7]}`, {state}", source]  # fmt: skip
+        rows.append("| " + " | ".join(cells) + " |")
+    return "\n".join(rows)
+
+
+def _block(name: str) -> re.Pattern:
+    return re.compile(rf"(<!-- BEGIN {name} -->\n)(.*?)(\n<!-- END {name} -->)", re.S)
+
+
+def block(path: Path, name: str) -> str:
+    m = _block(name).search(Path(path).read_text(encoding="utf-8"))
+    if not m:
+        raise ValueError(f"{path.name} has no {name} block")
+    return m.group(2)
+
+
+def write_block(path: Path, name: str, text: str) -> None:
+    old = Path(path).read_text(encoding="utf-8")
+    new, n = _block(name).subn(lambda m: m.group(1) + text + m.group(3), old)
+    if n != 1:
+        raise ValueError(f"{path.name} needs exactly one {name} block")
+    Path(path).write_text(new, encoding="utf-8", newline="\n")
+
+
+def write_tables(suite: Suite) -> None:
+    """The README's baseline table and the results index's current runs, from the suite's
+    logged runs. A test holds both to them, so a re-log can't leave the docs stale."""
+    write_block(config.REPO_ROOT / "README.md", "BASELINES", baseline_table(suite))
+    write_block(config.RESULTS_DIR / "README.md", "CURRENT RUNS", current_runs(suite))
+
+
 def record(suite: Suite, *, work: Path | None = None, recorded: Path | None = None, embedder=None,
            reranker=None, nli=None, llm_cache=None, embedding_cache=None,
            client_kwargs: dict | None = None) -> dict:  # fmt: skip
     """Track C machine: B1 and the pipeline with the live models, keeping every output; then
-    the replay must give the same numbers before the recording is replaced. Returns each
-    system's numbers. Tests pass fakes."""
+    the replay must give the same decisions and numbers before the recording is replaced.
+    Returns each system's numbers. Tests pass fakes."""
     from policylens.llm import OpenRouterClient
     from policylens.llm.cache import DiskCache
     from policylens.pipeline import Pipeline
@@ -261,7 +375,7 @@ def record(suite: Suite, *, work: Path | None = None, recorded: Path | None = No
     store.save()
     for system, folder in live.items():
         again = run(system, suite, again_root, name=system, recorded=fresh)
-        if numbers(again) != numbers(folder):
+        if numbers(again) != numbers(folder) or decisions(again) != decisions(folder):
             raise RuntimeError(f"{system}: the replay doesn't reproduce the live run; nothing "
                                "was replaced")  # fmt: skip
     old = recorded.with_name(recorded.name + ".old")

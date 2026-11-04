@@ -6,7 +6,7 @@ The one command:
 uv run python scripts/reproduce.py
 ```
 
-From a fresh clone it needs no GPU, no API key and no network after `uv sync --locked`, and takes about ten seconds. It checks the environment, the data version and the split. Then it runs B0, B1 and the PolicyLens pipeline on the smoke subset, and compares every number with its logged run in `evals/results/`. It prints each system's headline numbers, the run it matched, and `Reproduced`. It exits 1 if anything differs. Run it twice: it writes to the git-ignored `.cache/reproduce/`, and gives the same numbers.
+From a fresh clone it needs no GPU, no API key and no network after `uv sync --locked`, and takes a few seconds. It checks the Python version, the data version and the split. Then it runs B0, B1 and the PolicyLens pipeline on the smoke subset. It compares each run with its logged run in `evals/results/`: the same input hashes, models, prompt versions, recording and lock file, every decision, and every number but the timing. It prints each system's headline numbers, the run it matched, and `Reproduced`. It exits 1 if anything differs. Run it twice: it writes to the git-ignored `.cache/reproduce/`, and gives the same numbers.
 
 This page follows the path the number takes, file by file. The leakage risks along the way are in [`leakage.md`](leakage.md).
 
@@ -16,9 +16,9 @@ This page follows the path the number takes, file by file. The leakage risks alo
 |---|---|---|
 | Python 3.12 | `.python-version`, `pyproject.toml` (`requires-python`) | `reproduce.py` refuses another minor version (`repro.python_matches`) |
 | Every package, pinned | `uv.lock`, installed by `uv sync --locked` (CI pins uv 0.8.13) | each run records the lock file's SHA-256 |
-| Seeds | `policylens/repro.py`: `seed_everything` seeds Python's, NumPy's and, where installed, PyTorch's generators at the start of every run; every random draw in the code also uses its own seeded generator | the seed is in each run's `config.json` |
+| Seeds | `policylens/repro.py`: `seed_everything` seeds Python's, NumPy's and, where installed, PyTorch's generators at the start of every run; every random draw that can change a result also has its own seeded generator. The one global draw is the LLM client's retry jitter, which changes only the wait | the seed is in each run's `config.json` |
 | Machine | `repro.environment()`: Python, OS, CPU, GPU when there is one | in each run's `config.json`; the Track C machine's GPU checks are in `evals/results/env/` |
-| GPU models | not needed here. The Track C machine runs them live (`uv sync --extra track-c`, `scripts/fetch_models.py`); everyone else replays their recorded outputs | the recording's self-check (step 5) |
+| GPU models | not needed here. The Track C machine runs them live (`uv sync --extra track-c`, `scripts/fetch_models.py`); everyone else replays their recorded outputs | the recording's self-check (section 4) |
 
 ## 2. The data and its version
 
@@ -40,7 +40,7 @@ All data is synthetic. Committed text is never regenerated, because the notes ca
 
 ## 3. The smoke subset
 
-`evals/suites/reproduce.json`: validation's silver pool, the 40 silver-labeled cases of `data/cases/dev/validation.jsonl`. They are taken from the committed files as they are: the runner's `--pool silver` keeps that pool's cases, and keeps the label file to them. `reproduce.py` checks every case against the split: it must be in `assignment.v1.json` as validation, with the same pool.
+`evals/suites/reproduce.json`: validation's silver pool, the 40 silver-labeled cases of `data/cases/dev/validation.jsonl`. They are taken from the committed files as they are: the runner's `--pool silver` keeps that pool's cases, and keeps the label file to them. `reproduce.py` checks every case against the split: it must be in `assignment.v1.json` as validation, with its pool, or as one of validation's own spares. A rejected case's slot goes to the same partition's next spare: 1 of the 40 here.
 
 ## 4. The systems
 
@@ -52,7 +52,7 @@ All three read the same cases, the same frozen tree and the same red flags, and 
 | **B1**, one LLM call | `baselines/b1_naive.py`, `decide_case` | BM25 retrieval, one extraction call covering every criterion, stage 1, a direct decision |
 | **PolicyLens** | `pipeline.py`, `Pipeline.decide_case` | hybrid retrieval (`retrieval/hybrid.py`: BM25 and BGE-M3, fused, reranked); three extraction samples (`extract/spans.py`, `extract_samples`); stage 1, the quote verbatim at its offsets (`verify/span.py`); stage 2, support (`verify/support.py`, advisory per D-047); the tree's rules (`decide/aggregate.py`) |
 
-**Replayed, not re-asked.** B1 and the pipeline call an API model and the GPU models. `evals/suites/repro/` holds every output they produced on the smoke subset, recorded on the Track C machine (`reproduce.py record`), and the replay serves them back (`eval/replay.py`, D-046). If the code asks anything new, the replay refuses instead of guessing. The recording replaced the old one only after its own replay gave the live run's numbers exactly.
+**Replayed, not re-asked.** B1 and the pipeline call an API model and the GPU models. `evals/suites/repro/` holds every output they produced on the smoke subset, recorded on the Track C machine (`reproduce.py record`), and the replay serves them back (`eval/replay.py`, D-046). If the code asks anything new, the replay refuses instead of guessing. The recording replaced the old one only after its own replay gave the live run's decisions and numbers exactly. A replayed run says so in its `config.json` (`replay`: the recording and its digest), and its `cost_and_latency` is the replay's timing.
 
 ## 5. The metric
 
@@ -79,7 +79,7 @@ All three read the same cases, the same frozen tree and the same red flags, and 
 - `decisions.jsonl`: one decision per case;
 - `trace.jsonl`: per case, what the extraction did.
 
-`reproduce.py` compares a new run with the logged one on the input hashes, models, prompt versions, pools and every number. Which runs are current is in [`../evals/results/README.md`](../evals/results/README.md).
+`reproduce.py` compares a new run with the logged one: the input hashes, models, prompt versions, pools, recording and `uv.lock`, every decision (but its timestamp and commit), and every number but the timing. `--log` writes the README's baseline table and the results index from the logged runs, and a test holds both to them. Which runs are current is in [`../evals/results/README.md`](../evals/results/README.md).
 
 ## On the Track C machine
 

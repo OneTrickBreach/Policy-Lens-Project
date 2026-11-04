@@ -72,6 +72,11 @@ def test_record_then_log_then_a_check_matches_every_logged_run(suite, tmp_path, 
         json.loads((tmp_path / f / "config.json").read_text("utf-8")) for f in logged.values()
     ]
     assert [c["git_dirty"] for c in configs] == [False, False, False]
+    # B1 and the pipeline say they replayed, and which recording; B0 called no model.
+    replays = {c["system"]: c["replay"] for c in configs}
+    assert replays["b0"] is None
+    digest = reproduce.recording_digest(recorded)
+    assert all(replays[s]["sha256"] == digest for s in ("b1", "pipeline"))
 
     suite = dataclasses.replace(suite, logged=logged)
     for _ in range(2):  # a second check works and matches too
@@ -79,6 +84,25 @@ def test_record_then_log_then_a_check_matches_every_logged_run(suite, tmp_path, 
         assert problems == [], problems
     assert len(sent) == calls  # logging and checking replayed: no request went out
     assert sum("matches" in line for line in lines) == 3
+
+    # A changed recording is a different input, even where the numbers would agree.
+    extra = recorded / "llm" / ("0" * 32 + ".json")
+    extra.write_text("{}", encoding="utf-8")
+    _, problems = reproduce.check(suite, work=work, recorded=recorded, systems=("b1",))
+    assert problems == ["b1: its replay differ from the logged run's"]
+    extra.unlink()
+
+    # The docs' tables are written from the logged runs.
+    stale = "x\n<!-- BEGIN BASELINES -->\nold\n<!-- END BASELINES -->\n"
+    (tmp_path / "README.md").write_text(stale, encoding="utf-8")
+    (tmp_path / "results" / "README.md").write_text(
+        "<!-- BEGIN CURRENT RUNS -->\nold\n<!-- END CURRENT RUNS -->\n", encoding="utf-8"
+    )
+    reproduce.write_tables(suite)
+    readme = reproduce.block(tmp_path / "README.md", "BASELINES")
+    assert readme == reproduce.baseline_table(suite) and "| **B0**" in readme
+    index = reproduce.block(tmp_path / "results" / "README.md", "CURRENT RUNS")
+    assert "clean" in index and "repro" in index
 
 
 def test_a_moved_number_is_reported_not_passed(suite, tmp_path, monkeypatch, offline_checks):
@@ -106,6 +130,26 @@ def test_logging_refuses_a_dirty_tree_and_a_bad_suffix(suite, tmp_path, monkeypa
 def test_a_system_with_no_logged_run_fails_the_check(suite, tmp_path, offline_checks):
     _, problems = reproduce.check(suite, work=tmp_path / "w", systems=("b0",))
     assert problems == ["b0: the suite names no logged run to compare with"]
+    gone = dataclasses.replace(suite, logged={"b0": "evals/results/not-there"})
+    _, problems = reproduce.check(gone, work=tmp_path / "w", systems=("b0",))
+    assert problems == ["b0: its logged run evals/results/not-there isn't there"]
+
+
+def test_logging_refuses_when_the_data_or_split_check_fails(suite, tmp_path, monkeypatch):
+    monkeypatch.setattr(runner, "_dirty", lambda: False)
+    monkeypatch.setattr(reproduce, "check_data", lambda: ("x", ["a file differs"]))
+    monkeypatch.setattr(reproduce, "check_split", lambda suite: ("x", []))
+    with pytest.raises(RuntimeError, match="checks fail first"):
+        reproduce.log(suite, work=tmp_path / "w", systems=("b0",))
+
+
+def test_the_readme_and_the_results_index_show_the_logged_runs():
+    # `reproduce.py --log` writes both; a re-log that skips them fails here and in CI.
+    s = reproduce.Suite.load()
+    root = reproduce.config.REPO_ROOT
+    assert reproduce.block(root / "README.md", "BASELINES") == reproduce.baseline_table(s)
+    index = root / "evals" / "results" / "README.md"
+    assert reproduce.block(index, "CURRENT RUNS") == reproduce.current_runs(s)
 
 
 def test_the_split_check_finds_a_case_outside_its_partition(suite):

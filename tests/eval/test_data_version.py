@@ -76,6 +76,5 @@ def test_guarded_paths_are_known_by_name():
     assert not dv.guarded("data/cases/holdouts.jsonl")
 
 
-def test_the_committed_record_matches_the_data():
-    # The same check CI runs: a change that changes data rewrites the record in that change.
-    assert dv.problems() == []
+# The committed record itself is checked by CI's "Data version" step, not by a test here, so a
+# local test run in the middle of a data change doesn't fail before its `write`.

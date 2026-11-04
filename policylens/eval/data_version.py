@@ -66,6 +66,7 @@ def guarded(rel: str) -> bool:
 
 def _git(*args: str) -> str:
     return subprocess.run(["git", *args], cwd=config.REPO_ROOT, capture_output=True, text=True,
+                          encoding="utf-8",
                           check=True).stdout  # fmt: skip
 
 

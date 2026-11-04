@@ -16,7 +16,7 @@ import sys
 import time
 
 from policylens.eval import reproduce
-from policylens.eval.replay import REFRESH, ReplayMiss
+from policylens.eval.replay import ReplayMiss
 from policylens.llm import CacheMiss
 
 
@@ -55,13 +55,17 @@ def main(argv=None) -> int:
             for system, folder in logged.items():
                 print(f"logged {system}: {folder}")
             suite = reproduce.Suite.load()
+            reproduce.write_tables(suite)
+            print(
+                "Rewrote the README's baseline table and evals/results/README.md's current "
+                "runs from them. Commit the runs, the suite and both files together."
+            )
         print(f"PolicyLens: reproducing the logged baselines on {suite.cases_file.name}'s "
               f"{suite.pool} pool\n")  # fmt: skip
         lines, problems = reproduce.check(suite)
     except (ReplayMiss, CacheMiss) as e:
         print(f"The replay can't answer ({e}).", file=sys.stderr)
-        print(f"The code changed what it asks the models. To refresh, {REFRESH}",
-              file=sys.stderr)  # fmt: skip
+        print(f"To refresh, {reproduce.REFRESH}", file=sys.stderr)
         return 1
     print("\n".join(lines))
     seconds = time.perf_counter() - start
@@ -70,7 +74,8 @@ def main(argv=None) -> int:
         for line in problems:
             print(f"  - {line}", file=sys.stderr)
         return 1
-    print(f"\nReproduced: every number matches its logged run ({seconds:.0f} s, no GPU, no key).")
+    print(f"\nReproduced: every decision and number matches its logged run ({seconds:.0f} s, "
+          "no GPU, no key; timing isn't compared).")  # fmt: skip
     return 0
 
 

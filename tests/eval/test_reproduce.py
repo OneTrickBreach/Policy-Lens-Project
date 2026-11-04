@@ -1,0 +1,112 @@
+"""The one-command reproduction (E9.3, WC1) on the fixtures: record once with live (fake)
+models, log the three systems, then a check replays everything offline, matches the logged
+runs exactly, can run twice, and says so when a number moves."""
+
+import dataclasses
+import json
+
+import pytest
+
+from policylens import config
+from policylens.data.splits import Assignment
+from policylens.eval import reproduce
+from policylens.llm import spend
+from policylens.llm.cache import DiskCache
+from policylens.retrieval.dense import EmbeddingCache
+from tests.eval.test_gate import stub_openrouter
+from tests.fixtures import pipeline as fx
+from tests.llm.test_client import FAKE_KEY
+from tests.retrieval.test_dense import FakeEmbedder
+from tests.retrieval.test_hybrid import WordOverlap
+from tests.test_pipeline import GoldNLI
+
+
+@pytest.fixture
+def suite(tmp_path):
+    files = fx.write(tmp_path / "fixtures")
+    flags = files["tree"].with_name("red_flags.json")
+    flags.write_text(json.dumps({"tree_version": "v0", "red_flags": list(fx.RED_FLAGS)}),
+                     encoding="utf-8")  # fmt: skip
+    path = tmp_path / "reproduce.json"
+    path.write_text(json.dumps({
+        "cases_file": str(files["cases"]), "pool": "gold", "labels_file": str(files["gold"]),
+        "tree": str(files["tree"]), "red_flags_file": str(flags),
+        "b0_rules": str(files["b0_rules"]), "logged": {},
+    }), encoding="utf-8")  # fmt: skip
+    return reproduce.Suite.load(path)
+
+
+@pytest.fixture
+def offline_checks(monkeypatch):
+    """The data version and split checks read the real repository; these tests run on
+    fixtures, so they are checked on their own below."""
+    monkeypatch.setattr(reproduce, "check_data", lambda: ("fixtures", []))
+    monkeypatch.setattr(reproduce, "check_split", lambda suite: ("fixtures", []))
+
+
+def test_record_then_log_then_a_check_matches_every_logged_run(suite, tmp_path, monkeypatch,
+                                                               offline_checks):  # fmt: skip
+    transport, sent = stub_openrouter()
+    recorded, work = tmp_path / "repro", tmp_path / "work"
+    numbers = reproduce.record(
+        suite, work=work, recorded=recorded, embedder=FakeEmbedder(), reranker=WordOverlap(),
+        nli=GoldNLI(), llm_cache=DiskCache(tmp_path / "llm"),
+        embedding_cache=EmbeddingCache(tmp_path / "e"),
+        client_kwargs={"api_key": FAKE_KEY, "transport": transport, "sleep": lambda s: None,
+                       "per_minute": 10_000, "budget": spend.Budget()},
+    )  # fmt: skip
+    assert set(numbers) == {"b1", "pipeline"} and sent
+    assert {p.name for p in recorded.iterdir()} == {"models.json", "llm", "embeddings"}
+
+    monkeypatch.setattr(config, "RESULTS_DIR", tmp_path / "results")
+    monkeypatch.setattr(config, "REPO_ROOT", tmp_path)
+    calls = len(sent)
+    logged = reproduce.log(suite, work=work, recorded=recorded)
+    assert set(logged) == set(reproduce.SYSTEMS)
+    assert all((tmp_path / folder / "metrics.json").exists() for folder in logged.values())
+
+    suite = dataclasses.replace(suite, logged=logged)
+    for _ in range(2):  # a second check works and matches too
+        lines, problems = reproduce.check(suite, work=work, recorded=recorded)
+        assert problems == [], problems
+    assert len(sent) == calls  # logging and checking replayed: no request went out
+    assert sum("matches" in line for line in lines) == 3
+
+
+def test_a_moved_number_is_reported_not_passed(suite, tmp_path, monkeypatch, offline_checks):
+    monkeypatch.setattr(config, "RESULTS_DIR", tmp_path / "results")
+    monkeypatch.setattr(config, "REPO_ROOT", tmp_path)
+    logged = reproduce.log(suite, work=tmp_path / "w", systems=("b0",))
+    # The logged run's labels change: one MET leaf becomes NOT_DOCUMENTED.
+    rows = suite.labels_file.read_text(encoding="utf-8").splitlines()
+    first = json.loads(rows[0]) | {"status": "NOT_DOCUMENTED", "evidence": []}
+    suite.labels_file.write_text("\n".join([json.dumps(first), *rows[1:]]) + "\n", "utf-8")
+    suite = dataclasses.replace(suite, logged=logged)
+    _, problems = reproduce.check(suite, work=tmp_path / "w", systems=("b0",))
+    assert any("inputs differ" in p for p in problems)
+
+
+def test_a_system_with_no_logged_run_fails_the_check(suite, tmp_path, offline_checks):
+    _, problems = reproduce.check(suite, work=tmp_path / "w", systems=("b0",))
+    assert problems == ["b0: the suite names no logged run to compare with"]
+
+
+def test_the_split_check_finds_a_case_outside_its_partition(suite):
+    cases = [json.loads(r) for r in suite.cases_file.read_text("utf-8").splitlines() if r.strip()]
+    partition = suite.cases_file.stem
+
+    def assignment(case, part):
+        return Assignment("p", case["case_id"], "", part, case["pool"], 0)
+
+    right = [assignment(c, partition) for c in cases]
+    assert reproduce.check_split(suite, right)[1] == []
+    wrong = [assignment(cases[0], "train"), *right[1:]]
+    assert "not where the split puts them" in reproduce.check_split(suite, wrong)[1][0]
+
+
+def test_the_committed_suite_is_validations_silver_pool_from_committed_files():
+    s = reproduce.Suite.load()
+    assert (s.cases_file.name, s.pool, s.labels_file.name) == (
+        "validation.jsonl", "silver", "silver_dev.jsonl"
+    )  # fmt: skip
+    assert all(p.is_file() for p in (s.cases_file, s.labels_file, s.tree, s.b0_rules))

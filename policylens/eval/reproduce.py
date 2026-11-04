@@ -1,0 +1,257 @@
+"""Rebuild the logged baselines from a fresh clone, with one command (E9.3, WC1).
+
+`scripts/reproduce.py` runs this. On any laptop, with no GPU and no API key, in seconds:
+1. **The environment:** Python is the version `.python-version` pins; the `uv.lock` hash and
+   the machine are recorded.
+2. **The data version:** every committed data file matches `data/data_version.json` (WC4).
+3. **The split:** every case in the smoke subset's file is assigned to that partition and pool
+   in `data/splits/assignment.v1.json` (seeded, patient-level, `data/splits.py`).
+4. **The three systems on the smoke subset** (`evals/suites/reproduce.json`: validation's
+   silver pool, 40 cases), scored by the same runner and metrics:
+   - **B0**, keyword rules: it calls no model, so it runs as it is;
+   - **B1**, one LLM call per case, and **PolicyLens**, the pipeline: the real code, with every
+     model output replayed from `evals/suites/repro/` (eval/replay.py, D-046), recorded on
+     the Track C machine.
+5. **The comparison:** each system's numbers must equal its logged run's in `evals/results/`
+   exactly, on the same input hashes, models and prompt versions.
+
+It writes to `.cache/reproduce/` (git-ignored), replacing what an earlier check left, so it
+can be run again and gives the same numbers. `--log` writes new runs to `evals/results/`.
+
+`record` (Track C machine only) runs B1 and PolicyLens with the live models, keeping every
+output, checks that the replay gives the same numbers, and only then replaces the recording.
+"""
+
+import json
+import shutil
+from dataclasses import dataclass
+from pathlib import Path
+
+from policylens import config, repro
+from policylens.data import splits
+from policylens.eval import data_version, gate, replay, runner
+from policylens.schemas import PARequest
+
+SUITE = config.EVALS_DIR / "suites" / "reproduce.json"
+RECORDED = config.EVALS_DIR / "suites" / "repro"
+WORK = config.CACHE_DIR / "reproduce"  # git-ignored
+SYSTEMS = ("b0", "b1", "pipeline")
+TITLES = {"b0": "B0, keyword rules", "b1": "B1, one LLM call per case (replayed)",
+          "pipeline": "PolicyLens pipeline (replayed)"}  # fmt: skip
+# What must match a logged run: everything metrics.json holds but cost and latency, which
+# are wall-clock seconds.
+NOT_COMPARED = ("cost_and_latency",)
+SAME_CONFIG = ("system", "tree_sha256", "red_flags", "inputs", "models", "prompt_versions",
+               "cases", "pools")  # fmt: skip
+
+
+@dataclass(frozen=True)
+class Suite:
+    cases_file: Path
+    pool: str
+    labels_file: Path
+    tree: Path
+    red_flags_file: Path
+    b0_rules: Path
+    logged: dict  # system -> its logged run folder (repo-relative), or None
+
+    @classmethod
+    def load(cls, path: Path = SUITE) -> "Suite":
+        d = json.loads(Path(path).read_text(encoding="utf-8"))
+        root = config.REPO_ROOT
+        return cls(cases_file=root / d["cases_file"], pool=d["pool"],
+                   labels_file=root / d["labels_file"], tree=root / d["tree"],
+                   red_flags_file=root / d["red_flags_file"], b0_rules=root / d["b0_rules"],
+                   logged=d.get("logged", {}))  # fmt: skip
+
+
+def inputs(suite: Suite) -> runner.Inputs:
+    flags = runner.red_flags_from_file(suite.red_flags_file, suite.tree)
+    return runner.Inputs(tree=suite.tree, cases=[suite.cases_file], red_flags=flags,
+                         labels={suite.pool: suite.labels_file}, b0_rules=suite.b0_rules,
+                         pools=[suite.pool])  # fmt: skip
+
+
+# ---- The checks before any run ----------------------------------------------------------------
+
+
+def check_environment() -> tuple[str, list[str]]:
+    ok, running = repro.python_matches()
+    env = repro.environment()
+    line = (f"Python {env['python']} on {env['os']} {env['machine']}; "
+            f"uv.lock {str(env['uv_lock_sha256'])[:12]}")  # fmt: skip
+    return line, [] if ok else [f"Python {running} runs this, but .python-version pins another"]
+
+
+def check_data() -> tuple[str, list[str]]:
+    found = data_version.problems()
+    n = len((data_version.read() or {}).get("files", {}))
+    return f"{n} committed data files match data/data_version.json", found
+
+
+def check_split(suite: Suite, assignments=None) -> tuple[str, list[str]]:
+    """Every case in the smoke subset's file sits in that partition, with its pool, in the
+    committed split. The partition is the file's name (validation.jsonl)."""
+    partition = suite.cases_file.stem
+    rows = runner.refuse_holdout(suite.cases_file).read_text(encoding="utf-8").splitlines()
+    cases = [PARequest.model_validate_json(r) for r in rows if r.strip()]
+    assigned = {a.case_id: a for a in (splits.load() if assignments is None else assignments)}
+    wrong = [c.case_id for c in cases
+             if c.case_id not in assigned or assigned[c.case_id].partition != partition
+             or assigned[c.case_id].pool != c.pool]  # fmt: skip
+    line = (f"{len(cases)} {partition} cases, each assigned to {partition} with its pool in "
+            f"data/splits/assignment.v1.json (seed {splits.SEED})")  # fmt: skip
+    return line, [f"cases not where the split puts them: {wrong[:3]}"] if wrong else []
+
+
+# ---- Runs -------------------------------------------------------------------------------------
+
+
+def run(system: str, suite: Suite, out_root: Path, *, name: str, recorded: Path | None = None,
+        client=None, pipeline=None) -> Path:  # fmt: skip
+    """One system on the smoke subset. B1 and the pipeline replay `recorded` unless a live
+    client or pipeline is passed (record)."""
+    recorded = Path(recorded or RECORDED)
+    if system == "b1" and client is None:
+        client = gate.replay_client(recorded)
+    if system == "pipeline" and pipeline is None:
+        pipeline = gate.replay_pipeline(recorded)
+    return runner.run(system, inputs(suite), name=name, out_root=out_root, client=client,
+                      pipeline=pipeline)  # fmt: skip
+
+
+def _read(folder: Path, name: str) -> dict:
+    return json.loads((Path(folder) / name).read_text(encoding="utf-8"))
+
+
+def numbers(folder: Path) -> dict:
+    """A run's numbers: metrics.json without its wall-clock seconds."""
+    return {k: v for k, v in _read(folder, "metrics.json").items() if k not in NOT_COMPARED}
+
+
+def compare(folder: Path, logged: Path) -> list[str]:
+    """Why a run doesn't reproduce a logged one, or nothing."""
+    out = []
+    now, then = _read(folder, "config.json"), _read(logged, "config.json")
+    for k in SAME_CONFIG:
+        if now.get(k) != then.get(k):
+            out.append(f"its {k} differ from the logged run's")
+    if numbers(folder) != numbers(logged):
+        out.append("its numbers differ from the logged run's")
+    return out
+
+
+def headline(folder: Path, pool: str) -> str:
+    m = _read(folder, "metrics.json")["pools"][pool]
+
+    def frac(p):
+        return f"{p['successes']}/{p['n']}"
+
+    def rate(p):
+        return "n/a" if p["point"] is None else f"{p['point']:.3f} ({frac(p)})"
+
+    return (f"coverage {frac(m['coverage'])}, decision accuracy "
+            f"{frac(m['decision_accuracy']['overall'])}, evidence recall "
+            f"{rate(m['evidence_recall']['overall'])}, support precision "
+            f"{rate(m['support_precision'])}")  # fmt: skip
+
+
+def check(suite: Suite, *, work: Path | None = None, recorded: Path | None = None,
+          systems=SYSTEMS) -> tuple[list[str], list[str]]:  # fmt: skip
+    """Every check and every system, compared with its logged run. Returns (report lines,
+    problems)."""
+    lines, problems = [], []
+    for title, (line, found) in (("Environment", check_environment()),
+                                 ("Data version", check_data()),
+                                 ("Split", check_split(suite))):  # fmt: skip
+        lines.append(f"{title}: {line}" + ("" if not found else "  FAILED"))
+        problems += [f"{title}: {p}" for p in found]
+    out_root = Path(work or WORK) / "check"
+    shutil.rmtree(out_root, ignore_errors=True)
+    for system in systems:
+        folder = run(system, suite, out_root, name=system, recorded=recorded)
+        logged = suite.logged.get(system)
+        if not logged:
+            lines.append(f"{TITLES[system]}: {headline(folder, suite.pool)}  (no logged run)")
+            problems.append(f"{system}: the suite names no logged run to compare with")
+            continue
+        found = compare(folder, config.REPO_ROOT / logged)
+        mark = "matches" if not found else "DIFFERS from"
+        lines.append(f"{TITLES[system]}: {headline(folder, suite.pool)}\n    {mark} {logged}")
+        problems += [f"{system}: {p}" for p in found]
+    return lines, problems
+
+
+def log(suite: Suite, *, work: Path | None = None, recorded: Path | None = None,
+        systems=SYSTEMS, suffix: str = "") -> dict:  # fmt: skip
+    """Run each system and move its folder into evals/results/ as a logged run. The runs are
+    written outside the tree first, so none sees another's folder as an uncommitted change."""
+    out_root = Path(work or WORK) / "log"
+    shutil.rmtree(out_root, ignore_errors=True)
+    logged = {}
+    for system in systems:
+        folder = run(system, suite, out_root, name=f"{system}-validation-{suite.pool}{suffix}",
+                     recorded=recorded)  # fmt: skip
+        dest = config.RESULTS_DIR / folder.name
+        if dest.exists():
+            raise FileExistsError(f"{dest} exists; a logged run is never overwritten")
+        shutil.move(str(folder), str(dest))
+        logged[system] = dest.relative_to(config.REPO_ROOT).as_posix()
+    return logged
+
+
+def record(suite: Suite, *, work: Path | None = None, recorded: Path | None = None, embedder=None,
+           reranker=None, nli=None, llm_cache=None, embedding_cache=None,
+           client_kwargs: dict | None = None) -> dict:  # fmt: skip
+    """Track C machine: B1 and the pipeline with the live models, keeping every output; then
+    the replay must give the same numbers before the recording is replaced. Returns each
+    system's numbers. Tests pass fakes."""
+    from policylens.llm import OpenRouterClient
+    from policylens.llm.cache import DiskCache
+    from policylens.pipeline import Pipeline
+    from policylens.retrieval.dense import EmbeddingCache
+    from policylens.retrieval.hybrid import HybridRetriever
+
+    if embedder is None:
+        from policylens.retrieval.dense import SentenceTransformerEmbedder
+
+        embedder = SentenceTransformerEmbedder()
+    if reranker is None:
+        from policylens.retrieval.rerank import CrossEncoderReranker
+
+        reranker = CrossEncoderReranker()
+    if nli is None:
+        from policylens.verify.nli import DebertaNLI
+
+        nli = DebertaNLI()
+    work, recorded = Path(work or WORK), Path(recorded or RECORDED)
+    fresh = recorded.with_name(recorded.name + ".new")
+    shutil.rmtree(fresh, ignore_errors=True)
+    store = replay.Store(fresh / "models.json")
+    llm = replay.TeeDiskCache(llm_cache or DiskCache(), replay.RecordedDiskCache(fresh / "llm"))
+    client = OpenRouterClient(cache=llm, offline=False, **(client_kwargs or {}))
+    kept = replay.RecordedEmbeddingCache(fresh / "embeddings")
+    vectors = replay.TeeEmbeddingCache(embedding_cache or EmbeddingCache(), kept)
+    retriever = HybridRetriever(replay.RecordingEmbedder(embedder, store),
+                                replay.RecordingReranker(reranker, store),
+                                cache=vectors)  # fmt: skip
+    live_pipeline = Pipeline(retriever, replay.RecordingNLI(nli, store), client=client)
+    live_root, again_root = work / "record-live", work / "record-replay"
+    for d in (live_root, again_root):
+        shutil.rmtree(d, ignore_errors=True)
+    live = {"b1": run("b1", suite, live_root, name="b1", client=client),
+            "pipeline": run("pipeline", suite, live_root, name="pipeline",
+                            pipeline=live_pipeline)}  # fmt: skip
+    store.save()
+    for system, folder in live.items():
+        again = run(system, suite, again_root, name=system, recorded=fresh)
+        if numbers(again) != numbers(folder):
+            raise RuntimeError(f"{system}: the replay doesn't reproduce the live run; nothing "
+                               "was replaced")  # fmt: skip
+    old = recorded.with_name(recorded.name + ".old")
+    shutil.rmtree(old, ignore_errors=True)
+    if recorded.exists():
+        recorded.rename(old)
+    fresh.rename(recorded)
+    shutil.rmtree(old, ignore_errors=True)
+    return {system: numbers(folder) for system, folder in live.items()}

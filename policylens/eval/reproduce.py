@@ -191,17 +191,19 @@ def check(suite: Suite, *, work: Path | None = None, recorded: Path | None = Non
 
 def log(suite: Suite, *, work: Path | None = None, recorded: Path | None = None,
         systems=SYSTEMS, suffix: str = "") -> dict:  # fmt: skip
-    """Run each system and move its folder into evals/results/ as a logged run. The runs are
-    written outside the tree first, so none sees another's folder as an uncommitted change."""
+    """Run every system, then move each folder into evals/results/ as a logged run. All of
+    them run before any is moved, outside the tree, so no run sees another's new folder as an
+    uncommitted change and records itself as dirty."""
     out_root = Path(work or WORK) / "log"
     shutil.rmtree(out_root, ignore_errors=True)
+    folders = {system: run(system, suite, out_root, recorded=recorded,
+                           name=f"{system}-validation-{suite.pool}{suffix}")
+               for system in systems}  # fmt: skip
+    if taken := [f.name for f in folders.values() if (config.RESULTS_DIR / f.name).exists()]:
+        raise FileExistsError(f"{taken} exist in evals/results/; a logged run is never overwritten")
     logged = {}
-    for system in systems:
-        folder = run(system, suite, out_root, name=f"{system}-validation-{suite.pool}{suffix}",
-                     recorded=recorded)  # fmt: skip
+    for system, folder in folders.items():
         dest = config.RESULTS_DIR / folder.name
-        if dest.exists():
-            raise FileExistsError(f"{dest} exists; a logged run is never overwritten")
         shutil.move(str(folder), str(dest))
         logged[system] = dest.relative_to(config.REPO_ROOT).as_posix()
     return logged

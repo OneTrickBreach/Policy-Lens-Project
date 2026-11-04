@@ -9,7 +9,7 @@ import pytest
 
 from policylens import config
 from policylens.data.splits import Assignment
-from policylens.eval import reproduce
+from policylens.eval import reproduce, runner
 from policylens.llm import spend
 from policylens.llm.cache import DiskCache
 from policylens.retrieval.dense import EmbeddingCache
@@ -60,10 +60,17 @@ def test_record_then_log_then_a_check_matches_every_logged_run(suite, tmp_path, 
 
     monkeypatch.setattr(config, "RESULTS_DIR", tmp_path / "results")
     monkeypatch.setattr(config, "REPO_ROOT", tmp_path)
+    # A run is dirty if another run's new folder already sits in evals/results/: log() must
+    # run all three before moving any (each run records git_dirty when it starts).
+    monkeypatch.setattr(runner, "_dirty", lambda: (tmp_path / "results").exists()
+                        and any((tmp_path / "results").iterdir()))  # fmt: skip
     calls = len(sent)
     logged = reproduce.log(suite, work=work, recorded=recorded)
     assert set(logged) == set(reproduce.SYSTEMS)
-    assert all((tmp_path / folder / "metrics.json").exists() for folder in logged.values())
+    configs = [
+        json.loads((tmp_path / f / "config.json").read_text("utf-8")) for f in logged.values()
+    ]
+    assert [c["git_dirty"] for c in configs] == [False, False, False]
 
     suite = dataclasses.replace(suite, logged=logged)
     for _ in range(2):  # a second check works and matches too

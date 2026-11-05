@@ -203,6 +203,7 @@ The sheets are exported once tree v1 is frozen, because labels name tree v1's le
 - **One update** (`docs/specs/silver-labels.md`, "Nov 3 update"): Track A's part-2 items 1 to 7, the audit's C8 finding (the ordering-provider line), and D-040's C2 and C10.
 - **Silver dev:** 62 status changes and 282 evidence-only changes. The outcome mix goes from 61/70/69 to 46/70/84; all 15 changed outcomes are approvals that become records requests, from C2.
 - **Holdout silver** is regenerated and re-hashed by a person (D-031): items 1, 4, 5 and 7 and the C8 fix apply to it.
+- **Track A's Nov 4 fixes** (C4's bone risk, C6's normal exam, C8's undated order; `b46d91f`) change no dev label or manifest. **Holdout rerun after them (Nov 4, by a person, counts only):** 240 manifests and 2,000 silver labels, and `hash-holdout` over its 4 files left `holdout_hashes.v1.json` unchanged. So the fixes moved no holdout label either, and there was nothing to commit. The record gains the gold holdout labels once the steward seals them (D-048).
 - **The re-audit** covers every label the update changed on the 80 audit cases, plus every C2, C10 and C15 label: 332 labels on all 80 cases (`data/splits/silver_audit.v1.reaudit.json`; `docs/specs/silver-audit.md`, "The re-audit"). Deva's folder is exported; Teja and Ishan export theirs with their round-2a hash.
 
 ## Order of the remaining Phase 2 steps

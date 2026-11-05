@@ -50,9 +50,9 @@ All three systems run on the same cases, labels, frozen tree and metrics, from t
 <!-- BEGIN BASELINES -->
 | System | Coverage | Decision accuracy | Evidence recall | Support precision | Logged run |
 |---|---|---|---|---|---|
-| **B0**, keyword rules, no model | 10/40 | 33/40 | 0.762 (358/470) | n/a (no stage 2) | `evals/results/2026-11-04-b0-validation-silver` |
-| **B1**, BM25 and one LLM call | 6/40 | 13/40 | 0.270 (127/470) | n/a (no stage 2) | `evals/results/2026-11-04-b1-validation-silver` |
-| **PolicyLens** | 0/40 | 11/40 | 0.449 (211/470) | 0.620 (101/163) | `evals/results/2026-11-04-pipeline-validation-silver` |
+| **B0**, keyword rules, no model | 10/40 | 35/40 | 0.882 (358/406) | n/a (no stage 2) | `evals/results/2026-11-05-b0-validation-silver-nov3-silver` |
+| **B1**, BM25 and one LLM call | 6/40 | 12/40 | 0.298 (121/406) | n/a (no stage 2) | `evals/results/2026-11-05-b1-validation-silver-nov3-silver` |
+| **PolicyLens** | 0/40 | 11/40 | 0.510 (207/406) | 0.626 (102/163) | `evals/results/2026-11-05-pipeline-validation-silver-nov3-silver` |
 <!-- END BASELINES -->
 
 Every proportion in the run's `metrics.json` carries its Wilson 95% interval. How to read these numbers:

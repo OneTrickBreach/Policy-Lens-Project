@@ -21,9 +21,9 @@ Each folder is one run, `<date>-<name>/`. Its `config.json` holds:
 <!-- BEGIN CURRENT RUNS -->
 | Run | System | Logged at | Replayed from |
 |---|---|---|---|
-| `2026-11-04-b0-validation-silver` | **B0**, keyword rules, no model | `7f52078`, clean | (no model to replay) |
-| `2026-11-04-b1-validation-silver` | **B1**, BM25 and one LLM call | `7f52078`, clean | `evals/suites/repro` |
-| `2026-11-04-pipeline-validation-silver` | **PolicyLens** | `7f52078`, clean | `evals/suites/repro` |
+| `2026-11-05-b0-validation-silver-nov3-silver` | **B0**, keyword rules, no model | `2157969`, clean | (no model to replay) |
+| `2026-11-05-b1-validation-silver-nov3-silver` | **B1**, BM25 and one LLM call | `2157969`, clean | `evals/suites/repro` |
+| `2026-11-05-pipeline-validation-silver-nov3-silver` | **PolicyLens** | `2157969`, clean | `evals/suites/repro` |
 <!-- END CURRENT RUNS -->
 
 **Other current runs:**

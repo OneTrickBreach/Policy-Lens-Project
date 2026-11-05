@@ -7,9 +7,9 @@
     "C4.rf_trauma": {"concept": "RF", "rule": "red_flag_screen", "group": "trauma", "red_flags": ["trauma_osteoporosis"]},
     "C5.rf_cancer_infection": {"concept": "RF", "rule": "red_flag_screen", "group": "cancer_infection", "red_flags": ["cancer", "infection", "weight_loss_night"]},
     "C6.rf_neurologic": {"concept": "RF", "rule": "red_flag_screen", "group": "neurologic", "red_flags": ["neuro_deficit", "cauda_equina"], "doubtful": ["neuro_deficit"]},
-    "C8.signed_order": "ORD",
+    "C8.signed_order": {"concept": "ORD", "rule": "signed_order"},
     "C9.findings_documented": {"concept": "EXAM", "rule": "stated_deficit"},
-    "C10.treatment_change": "PURPOSE",
+    "C10.treatment_change": {"concept": "PURPOSE", "rule": "clinical_question"},
     "C12.first_lumbar_mri": "IMG",
     "C13.repeat_mri_needed": {"concept": "IMG", "rule": "none"}
   },

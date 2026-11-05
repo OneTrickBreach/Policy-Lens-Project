@@ -8,7 +8,7 @@ uv run python -m policylens.labels.silver --tree data/criteria/criteria_tree.v1.
 ```
 
 - **Only a frozen tree.** Past v0, the tree must be the one Track A froze (D-032). `require_frozen` applies Track C's runner check: `frozen.json` holds the version, the hash matches, and so do the red flags. The sheet import and export, `batches` and the audit check the same.
-- **Provisional until Track A's part 2.** Track A's second review of the silver rules and the concept map against rubric v1 comes after Track A seals their gold labels, and may change silver labels. Until that follow-up merges, before the Nov 10 freeze, every number scored on silver is provisional.
+- **Track A's part 2 is in (Nov 3).** Its silver-rule items, the audit's C8 finding and D-040 changed silver dev on Nov 3 ("Nov 3 update" below). Numbers scored on the earlier silver are superseded. Track A reviews the concept map itself after sealing round 2b, since round 2b labels dev-test.
 - **`--generated-on 2026-10-30`** is needed for dev: validation's first 80 records predate `generated_on`.
 - **The holdout** (`--partition holdout`) runs in a person's own terminal (D-031), through `holdout_silver`. It prints counts only: a refusal gives the number of problems, never a case ID, a leaf, a status or text.
 - **Before Nov 1** silver dev used tree v0 and `concept_map.v0.json`. Those rules are kept, so v0 silver can still be reproduced.
@@ -57,11 +57,13 @@ A map entry is either a concept name or an object `{"concept": ..., "rule": ...,
 
 | Rule | Leaf | Status | Evidence |
 |---|---|---|---|
-| (none) | C8, C10, C12 | the concept's planned status | the concept's spans, by role |
-| `red_flag_screen` | C4, C5, C6 | **`MET`** if the patient has a flag of the leaf, citing the `SUPPORTING` spans that name the leaf's own items (`SETTLE_WORDS`; for C4 the trauma itself, not a bone risk alone). Other spans that name the flag are `SUPPORTS`/`NOT_ENTAILED`. **`NOT_MET`** if a `REFUTING` span is a screen of the leaf: the order's red-flag field (item `RF-screen`), a whole-list denial (`WHOLE_GROUP`), or a sentence naming one of the leaf's items (`GROUP_WORDS`) (Q4, Q18). Otherwise **`NOT_DOCUMENTED`** | a screen beside a present flag of the leaf is quoted `REFUTES`/`ENTAILED`, as rubric v1 says ("A present item and a screen"). It stays out of the manifest, whose `MET` has no `REFUTING` span. Near-misses go to the leaf their template names |
+| (none) | C12 | the concept's planned status | the concept's spans, by role |
+| `signed_order` | C8 | ORD's status, settled by the signature line. A signature with no date (template NM-ORD-02) is **`NOT_DOCUMENTED`**: "the order shows no signature or date and nothing says why" (rubric v1, C8). A pending signature (NM-ORD-01) stays `NOT_MET` | the ordering-provider line (item `ORD-by`) is `SUPPORTS`/`NOT_ENTAILED`: it shows who ordered, not a signature or a date. The undated signature is `REFUTES`/`NOT_ENTAILED` |
+| `clinical_question` | C10 | PURPOSE's status: a clinical question naming a suspected diagnosis, a red-flag finding's cause (D-044) or a treatment decision is `MET`. One that only characterizes an established diagnosis (`order.ESTABLISHED_QUESTIONS`) is **`NOT_DOCUMENTED`** (D-040) | that question is `SUPPORTS`/`NOT_ENTAILED` |
+| `red_flag_screen` | C4, C5, C6 | **`MET`** if the patient has a flag of the leaf, citing the `SUPPORTING` spans that name the leaf's own items (`SETTLE_WORDS`). For C4 a quote settles only if it names the trauma and the bone risk together (`BONE_RISK`), or a major trauma (`MAJOR_TRAUMA`) (rule 1, Q7, Q17). Minor trauma with the risk in no such quote is silver **`NEEDS_JUDGMENT`**, every quote `NOT_ENTAILED`. Other spans that name the flag are `SUPPORTS`/`NOT_ENTAILED`. **`NOT_MET`** if a `REFUTING` span is a screen of the leaf: the order's red-flag field (item `RF-screen`), a whole-list denial (`WHOLE_GROUP`), or a sentence naming one of the leaf's items (`GROUP_WORDS`) (Q4, Q18). So is a near-miss template whose gold treatment is R (NM-RF-02, -04, -05; taxonomy), and, for C6, an EXAM line naming normal strength, sensation or reflexes (`NORMAL_EXAM`). Otherwise **`NOT_DOCUMENTED`** | a screen beside a present flag of the leaf is quoted `REFUTES`/`ENTAILED`, as rubric v1 says ("A present item and a screen"). It stays out of the manifest, whose `MET` has no `REFUTING` span. Near-misses (gold N) go to the leaf their template names, as `SUPPORTS`/`NOT_ENTAILED` |
 | ... with `doubtful` | C6 (`neuro_deficit`) | a flag the record only codes is doubtful (Q8): **`MET`** with the exam result (item `RF-exam`, D-037), else silver **`NEEDS_JUDGMENT`** | with the exam result, it alone is `SUPPORTS`/`ENTAILED`, and the coded condition and the patient's report are `SUPPORTS`/`NOT_ENTAILED`. Without it, every quote is `NOT_ENTAILED` |
-| `conservative_trial` | C2 | **`NOT_MET`** when the onset is cited (item `CONS-onset`, Q9). **`NOT_DOCUMENTED`** when care was shorter than four weeks and the symptoms longer (`care_bucket` `under_4`). A contradiction keeps its own shape. Otherwise CONS's status | the short care's refuting spans become `REFUTES`/`NOT_ENTAILED` |
-| `presumed_purpose` | C15 | without a red flag, TX's status: the MRI is presumed to evaluate disc disease, and nothing is cited for that half (Q15). With a red flag, **`MET`**: another purpose. With only a doubtful flag (`doubtful`, a coded weakness without the exam result), `MET` only if TX is, else silver **`NEEDS_JUDGMENT`**: a doubtful flag is no documented condition, and the case goes to the nurse (D-021) | TX's spans; with a red flag, the flag's `SUPPORTING` spans and TX's near-misses. The clinical question isn't cited |
+| `conservative_trial` | C2 | **`NOT_MET`** when the onset is cited (item `CONS-onset`, Q9). **`NOT_DOCUMENTED`** when care was shorter than four weeks and the symptoms longer (`care_bucket` `under_4`). A contradiction keeps its own shape. **`MET`** needs a note quote with both the care and the persisting symptoms (D-040, Q2, Q17); with only a rendered record line (a care plan, a medication course), **`NOT_DOCUMENTED`**. Otherwise CONS's status | the short care's refuting spans become `REFUTES`/`NOT_ENTAILED`, and a rendered care line `SUPPORTS`/`NOT_ENTAILED` |
+| `presumed_purpose` | C15 | without a red flag, TX's status: the MRI is presumed to evaluate disc disease, and nothing is cited for that half (Q15). With a red flag that settles its leaf, **`MET`**: another purpose. With only doubtful flags (a coded weakness without the exam result, or minor trauma without the bone risk), `MET` only if TX is, else silver **`NEEDS_JUDGMENT`**: a doubtful flag is no documented condition, and the case goes to the nurse (D-021) | TX's spans; with a settled flag, only the spans that settle its leaf (`plans` works out the red-flag leaves first), and TX's near-misses. The clinical question isn't cited |
 | `stated_deficit` | C9 | as in v0: EXAM's status, or a coded deficit (the exam result included) when the exam is silent | as in v0 |
 | `none` | C13 | as in v0: silver `NEEDS_JUDGMENT` by type | none |
 
@@ -111,6 +113,15 @@ A map entry is either a concept name or an object `{"concept": ..., "rule": ...,
 - **The holdout** is written by `--partition holdout`. It refuses to run inside Claude Code, and a person runs it in their own terminal.
 - **Output files** are fully rewritten, sorted by case and criterion, LF only.
 
+**Nov 3 update** (Track A's part-2 review on PR #8, the audit's C8 finding, D-040). On silver dev's 200 cases the outcome mix goes from 61 approve, 70 escalate and 69 records requests to **46/70/84**. All 15 changed outcomes are approvals that become records requests, from C2. 62 labels changed status:
+- **C2:** 30 `MET` → `NOT_DOCUMENTED`, where only the rendered care line showed the care (item 5);
+- **C6:** 17 `NOT_DOCUMENTED` → `NOT_MET`, a normal exam being a screen (item 7);
+- **C10:** 15 `MET` → `NOT_DOCUMENTED`, on questions characterizing an established diagnosis (item 3).
+
+Evidence alone changed on 282 more: C8 195 (the ordering-provider line), C2 73 (the care line beside a note that settles it), C6 8, C15 3, C4 2 and C5 1. Items 2 and 4 change no dev label: dev's two C4 `MET` labels name the fall and the osteoporosis in one sentence, and NM-ORD-02 is a holdout template. Their rules apply to the holdout, which a person regenerates (D-031).
+
+**C10's characterize branch is tested on train and validation only.** Both such wordings sit in bank A (D-034), so no dev-test or holdout order carries one. `test_silver_reads_bank_a_and_bank_b_orders_alike` allows that single difference and requires every other plan to match.
+
 ## Tests
 
 On the pipeline fixture's tree and cases, with generation records built from its gold spans:
@@ -119,4 +130,5 @@ On the pipeline fixture's tree and cases, with generation records built from its
 - a refused map for each of the four reasons;
 - a broken offset fails `check_manifest`, and a status-rule break is refused;
 - switching `needs_judgment()` changes only the contradiction's status;
-- holdout paths are compared, never opened.
+- holdout paths are compared, never opened;
+- **Nov 3 (`test_silver_rules_v1.py`):** an R template refutes its leaf and an N template doesn't; C10 on an established diagnosis, a red-flag cause and a suspected diagnosis; C8 on a signature, an undated one and a pending one; C2's care line alone and beside a note; minor trauma with and without the bone risk in one quote, and major trauma; C15 citing only settling spans; a normal exam screening C6.

@@ -23,7 +23,7 @@
 - **Under rubric v1 with D-040 and D-044** (labeling guide §6). The tool refuses until both records are merged.
 - **Sealed and hashed before any read 1 metric:** `seal` writes `data/gold/holdout.jsonl` only when all 40 cases are complete on every leaf. `hash-holdout` then adds its SHA-256 to the freeze record, and that commit lands before read 1's metrics run.
 - **One window, ending by Nov 10.** The tool refuses after that date, and won't export over a started session.
-- **The exposure is disclosed.** The steward reads 40 holdout charts by hand before C10.1–C10.3 freeze. Every later change to those rows goes into read 2's pre-registration, with all three signing off (§11.3 step 4).
+- **The exposure is disclosed.** The steward reads 40 holdout charts by hand before C10.1–C10.3 freeze. Every later change to those rows goes into read 2's pre-registration, signed off by Tracks A and B (§11.3 step 4; Track A's condition, as in read 1's pre-registration).
 
 ## Alternatives considered
 - **All three label in reserved sessions** (PLAN and the guide as written): it needs a signed amendment to NDA §3, and puts two more row owners in the holdout before read 2.

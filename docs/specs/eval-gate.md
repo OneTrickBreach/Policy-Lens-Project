@@ -36,6 +36,8 @@ uv run python scripts/fast_gate.py record
 - It then replays what it recorded, and replaces `evals/suites/fast/` only if the replay reproduces the live run exactly.
 - LLM calls are served from the local cache where possible, so only new requests are sent (free models).
 - Commit the folder: about 5 MB.
+- **Short paths (E9.3).** The recording keeps its entries at `embeddings/<8 hex>/<32 hex>.npy` and `llm/<32 hex>.json`, at most 75 characters (`replay.RecordedEmbeddingCache`, `RecordedDiskCache`). That way a Windows clone works in deep folders. The live caches under `.cache/` keep their layout. A test holds every committed path to 100 characters or less.
+- **The reproduce suite** (`evals/suites/repro/`, for `scripts/reproduce.py`) is recorded the same way: `reproduce.py record`, then `reproduce.py --log`. It holds B1's and the pipeline's outputs on validation's silver pool, 9.5 MB.
 
 ## Rewriting the baseline (any machine)
 

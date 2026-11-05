@@ -1,0 +1,96 @@
+{
+ "created_at": "2026-11-03T01:44:05.325117+00:00",
+ "request": {
+  "criteria_hash": "c1bdb2801804616143473b4fe88c792ac7bb73311ff3a8e27f64446d6e1faf62",
+  "document_hashes": [
+   "01cde5035f5289e3e9cc73e74214372c38c85b552157955647f43f658e5cfa36",
+   "02cd112ead7628842f1d213569231825b8e2f39a13038ab7e4bacbf5f92b1f52",
+   "034206f02477bd02f76ded75484d2d0182b64805f0475c84f83baf899ea45785",
+   "149b5a5f123acf594acca93828f13d7f6e6c7d561c9ca1dbf976870db0545241",
+   "22347e85f47885ffc158f63d30e75d914b50609399b160eb3c03cb2e648eb24d",
+   "3cd56418eb2df661d60f3fdce13505f051c2b9055bcd390b5704f11b605d0f26",
+   "3f9e746d5ae841955a19e6108d02e8bf9124c0e052cd717e0a92b1bf25b5261d",
+   "4830025bdb27a7927430494781a7feb2a365487164aa81955e40fa2987c92397",
+   "4a1d3cfff92551cd26907c414096f8b2148dd787c5639ca1e8e9b177ed076e79",
+   "4a30eabd0451fa1cebb66f7a477e5af9a52d4bfd1723e20a670467f217471dc5",
+   "4b76209365ca644d2954b1c2a2cdd299704fc5fb6c460ca6f75c8132e299c452",
+   "52304e8531ce3acb04db4d1a34659813f77483a249c18ff96e2c7e4889d7151e",
+   "52fb2eef2bfc573b27f558e4baf2f752cb37cb4906d3c94560990251b8a19635",
+   "55b5f44549a953f65f16b847f76d4be255648fb29f9e40433133f165daa11aea",
+   "574bac84411d9d42ef1d4978d89a07eb0e629345c1094ae88653696cf4c4877b",
+   "5c2a36b08e267f70253561c1dbc5273736fb3778dff0ebc6984c4f25da40eab6",
+   "5e561ffbccd9b885c8514a4e4ddb59db07f3aaeab7bf26874b98e57ffa5206a7",
+   "6175dac8e9b721fdd0bd004e3e59dcc896d2eecc8ec389cee406e4c430b6386f",
+   "663324ae8cd68a6a9bbeeba6906c2cc6255cfa3dfda2270730ed739941e01b7e",
+   "6f83bb68920fce8fc006fbf1e4b149b747bfb5ce4a06a59d35fa4ece907f45c9",
+   "7dd8500fada9c5099248a6e930015ca1af96f8113be84d33355237516b5358e8",
+   "85f5b0e6a5efd9a88edfd1f69db83dfc2b0e570ec6856cc2b0f199471976e620",
+   "9593b4db9ca3b2c8d056c309f2a424963f7f5366fff5aa886eef30dc17e3ab43",
+   "97ddb5735ccef0485f856f6a870cc80ccc8c57bc040a6bcc0baa5b998d0f6036",
+   "aae757f683fdf9b9e72c156196e7fdb4518a3b7fedb09a9c47f2c34e9a073b83",
+   "b96d888b7328d6d5515f4570f70191d98e37bf272979e40f0afe9f33ad05220b",
+   "c0e881fbd26fce7620c879d344ace73a631f831605fa815269f5ec3908416ade",
+   "c89b91ac87c6b38917511bb160360c3444943564d1b851803fe9a16527b1a425",
+   "ca4e49a62da73ca2d8a0c81439f8dee59b0df0589ec6ae76b4ec4506ab363978",
+   "dc5e032b2a49b8fb31b2bee35b5cc8b1fb58e2caf35523fa5cf9ea962f9da6aa",
+   "e96694d285c3996c53f2bc7840fc01eb2f61aa32b7640c34f975ca185ce0bc72",
+   "e9f64200361150f0ce7b68c1f71b287a280ed42ac407aec791e45bf15520a704",
+   "eb0a5da35ef459fa0fa85a2bbef7abe38c5e387aa6f43c6298122eba91237f72",
+   "eb1aa49831fa0982a1b3c44697163d5f302318e907aaa41518ae0ec1e4bbdbfa",
+   "f24af2a1b39dea2cc65456cc212b27157b8fbe6e4f3029a9a6c8820fc774fd64",
+   "f7213c1c963c6bc1aa45a31e9db9070a578caf7428ee54a11008516cc3c74274",
+   "f93e20a6d6b4d1ce8ec1d7bc60b72410738f1f37e8f74bd4043dfaadc966dd1c"
+  ],
+  "messages": [
+   {
+    "content": "You help a utilization-review nurse check a prior-authorization request against coverage criteria. You read passages from one patient's chart and point to the exact text that shows whether each criterion holds.\n\nRules:\n1. Quote exactly. Copy each quote character for character from a single passage: the same words, spelling, punctuation and capitals. Never paraphrase, never shorten with \"...\", never join text from two places.\n2. Quote the shortest complete sentence or phrase that shows the point.\n3. \"stance\" is \"SUPPORTS\" if the quote shows the criterion's claim is true for this patient, and \"REFUTES\" if it shows the claim is false.\n4. Silence is not refutation. If the passages say nothing about a criterion, give nothing for it. Never cite text just because it mentions the topic.\n5. Use only the passages given.\n6. Each item cites one passage. To cite the same point in two places, give two items.\n7. Read every date and duration as of the request date.\n\nAnswer with JSON only, in exactly this shape:\n{\"evidence\": [{\"criterion_id\": \"<id>\", \"passage\": \"<one passage ID, such as P3>\", \"quote\": \"<exact text>\", \"stance\": \"SUPPORTS\"}]}",
+    "role": "system"
+   },
+   {
+    "content": "Request date: 2026-07-16\n\nCriteria:\n- C2.conservative_mgmt: The patient's symptoms persisted through at least four weeks of conservative management, such as physical therapy, medication or home exercise. (policy text: \"the patient has not responded to a reasonable trial of conservative management lasting at least four weeks\")\n  Passages to check first: P1, P2, P3, P4, P5\n- C15.aggressive_treatment: Either the MRI is not being used to evaluate uncomplicated degenerative disc disease or a herniated disc, or a surgical intervention or other aggressive treatment, such as an intervertebral joint injection, is under consideration. (policy text: \"A lumbar MRI used to evaluate uncomplicated degenerative disc disease or herniated nucleus pulposus is not considered medically necessary when a surgical intervention or other aggressive treatment (e.g. intervertebral joint injection) is not under consideration.\")\n  Passages to check first: P6, P5, P7, P4, P2\n- C4.rf_trauma: The patient has had major trauma, or minor trauma while potentially osteoporotic. (policy text: \"Major trauma\nMinor trauma in a potentially osteoporotic patient\")\n  Passages to check first: P1, P5, P8, P4, P2\n- C5.rf_cancer_infection: The patient has at least one of these: a history of cancer, a suspected tumor, fever, chills, unexplained weight loss, a recent bacterial infection, IV drug abuse, immune suppression, or pain that worsens when supine or at night. (policy text: \"History of cancer\nFever\nChills\nUnexplained weight loss\nRecent bacterial infection\nIV drug abuse\nImmune suppression\nPain that worsens when supine or at night\")\n  Passages to check first: P4, P2, P5, P9, P10\n- C6.rf_neurologic: The patient has at least one of these: saddle anesthesia, recent onset of bladder dysfunction, a clinically significant or progressive neurologic deficit in the lower extremity, unexpected laxity of the anal sphincter, perianal or perineal sensory loss, clinically significant motor weakness, or other nerve root compromise. (policy text: \"Saddle anesthesia\nRecent onset of bladder dysfunction\nClinically significant or progressive neurologic deficit in the lower extremity\nUnexpected laxity of the anal sphincter\nPerianal or perineal sensory loss,\nClinically significant motor weakness, or\nOther nerve root compromise\")\n  Passages to check first: P1, P11, P5, P4, P2\n- C8.signed_order: The MRI order is signed and dated by the physician who ordered it. (policy text: \"An attending/treating physician’s order is required for each test. The order must be properly signed and dated.\")\n  Passages to check first: P6, P7, P5, P2, P12\n- C9.findings_documented: A clinician has documented an examination finding or a neurologic deficit for the patient's back condition. (policy text: \"The clinical findings and relevant prior treatment that support the need for the MRI must be documented in the MRI report or clinical record\")\n  Passages to check first: P7, P5, P6, P4, P2\n- C10.treatment_change: The referring physician's record documents a diagnosis or treatment change under consideration that depends on the MRI findings. (policy text: \"The medical record of the referring physician must support a contemplated diagnosis or treatment change derived from the MRI findings.\")\n  Passages to check first: P6, P5, P2, P4, P1\n- C12.first_lumbar_mri: The patient has not had a previous lumbar MRI. (policy text: \"Normally only one lumbar MRI is sufficient to diagnose the patient's condition.\")\n  Passages to check first: P4, P5, P6, P2, P13\n- C13.repeat_mri_needed: The documentation shows that comparing a new lumbar MRI with the previous one is needed to make a more definitive treatment decision. (policy text: \"a second lumbar MRI, for the same patient, may be allowed providing the documentation indicates that comparative test results were needed to make a more definitive treatment decision\")\n  Passages to check first: P5, P4, P6, P7, P2\n\nPassages:\n[P1]\nProgress Note: The patient presents for his final scheduled session of physical therapy. He has completed 13 weeks of therapy with some improvement, although he reports persistent pain that limits his daily activities. Current pain is rated at 3/10. He continues to perform his home exercise program. Plan: Discharge from active PT.\n\n[P2]\nChief Complaint: Low back pain.\n\nHistory of Present Illness: The patient is a 61-year-old male presenting with acute low back pain that began today. He reports the pain severity as a 7/10. He is currently working full-time and reports normal sleep patterns.\n\nPhysical Exam: Vital signs are within normal limits. The patient is in no acute distress.\n\nAssessment and Plan: Low back pain. We will initiate a course of meloxicam 7.5 mg twice daily. Referral to physical therapy and a home exercise program are ordered.\n\n[P3]\nPT for low back pain: 24 sessions, Apr 10 to Jul 10, 2026, 13 weeks\nCare plan: Physiotherapy care plan (SNOMED 773513001).\nStarted: 2026-04-10.\nEnded: 2026-07-10.\nActivities: Physical therapy procedure; Home exercise program.\nReason: Low back pain.\n\n[P4]\nHistory of Present Illness: The patient returns for follow-up of chronic low back pain. He reports that the pain remains a limiting factor in his routine. He experienced a febrile illness due to influenza several months ago and has since recovered. He continues to work and sleep well.\n\nPast Medical History: Influenza (2023)\n\nMedications: Meloxicam 7.5 MG\n\nReview of Systems: The patient reports mild fatigue. He denies shortness of breath or cough.\n\nExam: Vitals are stable. Physical examination reveals lumbar paraspinal tenderness and reduced range of motion, though his gait is normal.\n\n[P5]\nPhysical examination reveals lumbar paraspinal tenderness and reduced range of motion, though his gait is normal.\n\nAssessment and Plan: Low back pain. The patient declines surgical intervention and epidural injections. We will obtain a lumbar spine MRI for further evaluation.\n\n[P6]\nRadiology order\nOrdered by: treating primary care physician.\nExam: MRI L-spine without contrast.\nPrimary diagnosis: low back pain.\nQuestion for radiology: Characterize degenerative disc disease of the lumbar spine.\nSignature: ordering physician (2026-07-16).\n\n[P7]\nProcedure: Referral for magnetic resonance imaging (SNOMED 183832000).\nDate: 2026-07-16.\nReason: Low back pain.\n\n[P8]\nProcedure: Physical therapy procedure (SNOMED 91251008).\nDate: 2026-05-11.\nReason: Low back pain.\n\n[P9]\nProcedure: Physical therapy procedure (SNOMED 91251008).\nDate: 2026-04-17.\nReason: Low back pain.\n\n[P10]\nProcedure: Physical therapy procedure (SNOMED 91251008).\nDate: 2026-05-04.\nReason: Low back pain.\n\n[P11]\nProcedure: Physical therapy procedure (SNOMED 91251008).\nDate: 2026-07-03.\nReason: Low back pain.\n\n[P12]\nMedication: meloxicam 7.5 MG Oral Tablet (RxNorm 311486).\nPrescribed: 2026-04-10.\nDosage: twice daily.\nReason: Low back pain.\n\n[P13]\nProcedure: Referral to physiotherapist (SNOMED 308447003).\nDate: 2026-04-10.\nReason: Low back pain.\n",
+    "role": "user"
+   }
+  ],
+  "model": "nvidia/nemotron-3.5-lightning:free",
+  "params": {
+   "max_tokens": 8192,
+   "reasoning": {
+    "max_tokens": 3000
+   },
+   "seed": 1001,
+   "temperature": 0.7
+  },
+  "prompt_version": "extract-v3",
+  "sample_index": 1
+ },
+ "response": {
+  "finish_reason": "stop",
+  "model": "nvidia/nemotron-3.5-lightning:free",
+  "model_served": "nvidia/nemotron-3.5-lightning:free",
+  "provider": "Nvidia",
+  "text": "{\"evidence\": [{\"criterion_id\": \"C2\", \"passage\": \"P1\", \"quote\": \"He has completed 13 weeks of therapy with some improvement, although he reports persistent pain that limits his daily activities.\", \"stance\": \"SUPPORTS\"}, {\"criterion_id\": \"C15\", \"passage\": \"P5\", \"quote\": \"The patient declines surgical intervention and epidural injections. We will obtain a lumbar spine MRI for further evaluation.\", \"stance\": \"REFUTES\"}, {\"criterion_id\": \"C4\", \"passage\": \"P1\", \"quote\": \"He has completed 13 weeks of therapy with some improvement, although he reports persistent pain that limits his daily activities.\", \"stance\": \"SUPPORTS\"}, {\"criterion_id\": \"C5\", \"passage\": \"P4\", \"quote\": \"He reports that the pain remains a limiting factor in his routine. He experienced a febrile illness due to influenza several months ago and has since recovered.\", \"stance\": \"SUPPORTS\"}, {\"criterion_id\": \"C6\", \"passage\": \"P1\", \"quote\": \"He reports persistent pain that limits his daily activities.\", \"stance\": \"REFUTES\"}, {\"criterion_id\": \"C8\", \"passage\": \"P6\", \"quote\": \"Signature: ordering physician (2026-07-16).\", \"stance\": \"SUPPORTS\"}, {\"criterion_id\": \"C9\", \"passage\": \"P5\", \"quote\": \"Low back pain.\", \"stance\": \"SUPPORTS\"}, {\"criterion_id\": \"C10\", \"passage\": \"P6\", \"quote\": \"Characterize degenerative disc disease of the lumbar spine.\", \"stance\": \"SUPPORTS\"}, {\"criterion_id\": \"C12\", \"passage\": \"P6\", \"quote\": \"Primary diagnosis: low back pain.\", \"stance\": \"SUPPORTS\"}, {\"criterion_id\": \"C13\", \"passage\": \"P5\", \"quote\": \"The patient declines surgical intervention and epidural injections. We will obtain a lumbar spine MRI for further evaluation.\", \"stance\": \"REFUTES\"}]}",
+  "usage": {
+   "completion_tokens": 3473,
+   "completion_tokens_details": {
+    "audio_tokens": 0,
+    "image_tokens": 0,
+    "reasoning_tokens": 2999
+   },
+   "cost": 0,
+   "cost_details": {
+    "upstream_inference_completions_cost": 0,
+    "upstream_inference_cost": 0,
+    "upstream_inference_prompt_cost": 0
+   },
+   "is_byok": false,
+   "prompt_tokens": 2119,
+   "prompt_tokens_details": {
+    "audio_tokens": 0,
+    "cache_write_tokens": 0,
+    "cached_tokens": 2096,
+    "video_tokens": 0
+   },
+   "total_tokens": 5592
+  }
+ }
+}

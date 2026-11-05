@@ -1,0 +1,74 @@
+{
+ "created_at": "2026-11-03T02:20:16.611201+00:00",
+ "request": {
+  "criteria_hash": "c1bdb2801804616143473b4fe88c792ac7bb73311ff3a8e27f64446d6e1faf62",
+  "document_hashes": [
+   "024da5bf22428c195383bfc4969cd3495d7b505bfca63c6a298f2a48558e1c01",
+   "14b88072e9bd578aac2c5f90f858a68fc2cfe1d722704ccbb7dffba3ad744649",
+   "194dbb36046053f591da08687e0beed31f3615598323875c77323de72ee05ea5",
+   "29a6512cafd20df11da96af84eb2aade88f2b158ba05dc970448d34e743d78e4",
+   "47e14e6a8cf13b6ffea45a9e76cf307a159d8e143731074820f003181f7d1741",
+   "4edc4a238fd621a6349b8d54d6a68401b80d43ba3c0d8971237a186260f0b686",
+   "70f2e94fe1dc6626e134f702f1a239bc1fcd32bdf7217139e04b9720759bf04e",
+   "8714bc558b4023473203d4d9f66a320865db96a873b7f6c1b76d0a18c664fdba",
+   "9243d1cf7abffaa2ef6750368ae01d4b8c3368d494e7c7d286182e6b163a128c",
+   "9b3aa0199f201fef1c12c87e62fdb22236b92a69aac87ca477194fb53aa4025f",
+   "b2b0e51b42f5a884245568b7611803fa9ed04a416505fea7a95406c5f5dfc840",
+   "c23199c95a3ce1708604439367aae6b11fae5cfe810eef9eb24c1394d7b4158f",
+   "d90b0b78335e3359fdf1eb9f0a77b348e296ce4577cf4f58564a1293a6d9f555",
+   "d9382ada9057ce559a76fbf4e67a24f2eaba6197bd67dd985eb4dd4365730dad",
+   "fb4c23fb7be0a1a34a5253e3163bb0827e97d037cfb4fbccddf4803de4d3ba46"
+  ],
+  "messages": [
+   {
+    "content": "You help a utilization-review nurse check a prior-authorization request against coverage criteria. You read passages from one patient's chart and point to the exact text that shows whether each criterion holds.\n\nRules:\n1. Quote exactly. Copy each quote character for character from a single passage: the same words, spelling, punctuation and capitals. Never paraphrase, never shorten with \"...\", never join text from two places.\n2. Quote the shortest complete sentence or phrase that shows the point.\n3. \"stance\" is \"SUPPORTS\" if the quote shows the criterion's claim is true for this patient, and \"REFUTES\" if it shows the claim is false.\n4. Silence is not refutation. If the passages say nothing about a criterion, give nothing for it. Never cite text just because it mentions the topic.\n5. Use only the passages given.\n6. Each item cites one passage. To cite the same point in two places, give two items.\n7. Read every date and duration as of the request date.\n\nAnswer with JSON only, in exactly this shape:\n{\"evidence\": [{\"criterion_id\": \"<id>\", \"passage\": \"<one passage ID, such as P3>\", \"quote\": \"<exact text>\", \"stance\": \"SUPPORTS\"}]}",
+    "role": "system"
+   },
+   {
+    "content": "Request date: 2026-01-24\n\nCriteria:\n- C2.conservative_mgmt: The patient's symptoms persisted through at least four weeks of conservative management, such as physical therapy, medication or home exercise. (policy text: \"the patient has not responded to a reasonable trial of conservative management lasting at least four weeks\")\n  Passages to check first: P1, P2, P3, P4, P5\n- C15.aggressive_treatment: Either the MRI is not being used to evaluate uncomplicated degenerative disc disease or a herniated disc, or a surgical intervention or other aggressive treatment, such as an intervertebral joint injection, is under consideration. (policy text: \"A lumbar MRI used to evaluate uncomplicated degenerative disc disease or herniated nucleus pulposus is not considered medically necessary when a surgical intervention or other aggressive treatment (e.g. intervertebral joint injection) is not under consideration.\")\n  Passages to check first: P6, P4, P7, P8, P2\n- C4.rf_trauma: The patient has had major trauma, or minor trauma while potentially osteoporotic. (policy text: \"Major trauma\nMinor trauma in a potentially osteoporotic patient\")\n  Passages to check first: P1, P7, P8, P2, P4\n- C5.rf_cancer_infection: The patient has at least one of these: a history of cancer, a suspected tumor, fever, chills, unexplained weight loss, a recent bacterial infection, IV drug abuse, immune suppression, or pain that worsens when supine or at night. (policy text: \"History of cancer\nFever\nChills\nUnexplained weight loss\nRecent bacterial infection\nIV drug abuse\nImmune suppression\nPain that worsens when supine or at night\")\n  Passages to check first: P9, P2, P4, P5, P8\n- C6.rf_neurologic: The patient has at least one of these: saddle anesthesia, recent onset of bladder dysfunction, a clinically significant or progressive neurologic deficit in the lower extremity, unexpected laxity of the anal sphincter, perianal or perineal sensory loss, clinically significant motor weakness, or other nerve root compromise. (policy text: \"Saddle anesthesia\nRecent onset of bladder dysfunction\nClinically significant or progressive neurologic deficit in the lower extremity\nUnexpected laxity of the anal sphincter\nPerianal or perineal sensory loss,\nClinically significant motor weakness, or\nOther nerve root compromise\")\n  Passages to check first: P10, P6, P4, P5, P2\n- C8.signed_order: The MRI order is signed and dated by the physician who ordered it. (policy text: \"An attending/treating physician’s order is required for each test. The order must be properly signed and dated.\")\n  Passages to check first: P6, P11, P4, P5, P2\n- C9.findings_documented: A clinician has documented an examination finding or a neurologic deficit for the patient's back condition. (policy text: \"The clinical findings and relevant prior treatment that support the need for the MRI must be documented in the MRI report or clinical record\")\n  Passages to check first: P6, P1, P4, P11, P2\n- C10.treatment_change: The referring physician's record documents a diagnosis or treatment change under consideration that depends on the MRI findings. (policy text: \"The medical record of the referring physician must support a contemplated diagnosis or treatment change derived from the MRI findings.\")\n  Passages to check first: P6, P4, P2, P5, P12\n- C12.first_lumbar_mri: The patient has not had a previous lumbar MRI. (policy text: \"Normally only one lumbar MRI is sufficient to diagnose the patient's condition.\")\n  Passages to check first: P6, P4, P1, P2, P5\n- C13.repeat_mri_needed: The documentation shows that comparing a new lumbar MRI with the previous one is needed to make a more definitive treatment decision. (policy text: \"a second lumbar MRI, for the same patient, may be allowed providing the documentation indicates that comparative test results were needed to make a more definitive treatment decision\")\n  Passages to check first: P6, P5, P4, P11, P2\n\nPassages:\n[P1]\nPatient: 76-year-old male.\n\n[P2]\nHistory of Present Illness\nPatient presents for evaluation of acute radiating back pain. He reports the onset of symptoms occurred on 2026-01-16. The patient is currently taking naproxen for this discomfort. He describes the pain as severe, impacting his sleep and daily walking. He reports associated muscle weakness in the lower extremity. No home stretching or physical therapy has been attempted for this episode.\n\nPast Medical History\nRotator cuff injury (2023)\nBenign prostatic hyperplasia (2023)\nNocturia (2023)\n\nMedications\nNaproxen 500 MG\n\nReview of Systems\nPatient reports nocturia.\n\n[P3]\nPT for injury of tendon of the rotator cuff of shoulder: 2 sessions, May 3 to May 31, 2023, 4 weeks\nCare plan: Physiotherapy care plan (SNOMED 773513001).\nStarted: 2023-05-03.\nEnded: 2023-05-31.\nActivities: Physical therapy procedure.\nReason: Injury of tendon of the rotator cuff of shoulder.\n\n[P4]\nPatient reports nocturia. No chest pain. No shortness of breath. No nausea.\n\nExam\nVitals are within normal limits. Patient is a retired accountant. Neurological exam reveals lower limb weakness and a positive straight-leg raise test.\n\nAssessment and Plan\nSciatica with associated lower extremity weakness. Naproxen was initiated 8 days ago. Order lumbar spine MRI today.\n\n[P5]\nMuscle strength, right lower limb (exam): 3/5, worse than at the previous visit.\nDate: 2026-01-24.\n\n[P6]\nRadiology order\nExam: MRI L-spine without contrast. Primary diagnosis: sciatica. Clinical question: Assess for nerve root compression causing lower limb weakness. Prior lumbar MRI: none. Ordered by: treating primary care physician.\nSignature: ordering physician (2026-01-24).\n\n[P7]\nProcedure: Physical therapy procedure (SNOMED 91251008).\nDate: 2023-05-31.\nReason: Injury of tendon of the rotator cuff of shoulder.\n\n[P8]\nProcedure: Physical therapy procedure (SNOMED 91251008).\nDate: 2023-05-03.\nReason: Injury of tendon of the rotator cuff of shoulder.\n\n[P9]\nPain severity, 0-10 (reported): 7.\nDate: 2026-01-16.\n\n[P10]\nCondition: Weakness of muscle of lower limb (SNOMED 1137412000).\nOnset: 2026-01-16.\nStatus: active.\n\n[P11]\nProcedure: Referral for magnetic resonance imaging (SNOMED 183832000).\nDate: 2026-01-24.\nReason: Sciatica.\n\n[P12]\nCondition: Injury of tendon of the rotator cuff of shoulder (SNOMED 307731004).\nOnset: 2023-05-03.\nStatus: resolved on 2023-05-31.\n",
+    "role": "user"
+   }
+  ],
+  "model": "nvidia/nemotron-3.5-lightning:free",
+  "params": {
+   "max_tokens": 8192,
+   "reasoning": {
+    "max_tokens": 3000
+   },
+   "seed": 1,
+   "temperature": 0.7
+  },
+  "prompt_version": "extract-v3",
+  "sample_index": 1
+ },
+ "response": {
+  "finish_reason": "stop",
+  "model": "nvidia/nemotron-3.5-lightning:free",
+  "model_served": "nvidia/nemotron-3.5-lightning:free",
+  "provider": "Nvidia",
+  "text": "{\n  \"evidence\": [\n    {\n      \"criterion_id\": \"C2.conservative_mgmt\",\n      \"passage\": \"P2\",\n      \"quote\": \"No home stretching or physical therapy has been attempted for this episode.\",\n      \"stance\": \"REFUTES\"\n    },\n    {\n      \"criterion_id\": \"C15.aggressive_treatment\",\n      \"passage\": \"P6\",\n      \"quote\": \"Clinical question: Assess for nerve root compression causing lower limb weakness.\",\n      \"stance\": \"SUPPORTS\"\n    },\n    {\n      \"criterion_id\": \"C4.rf_trauma\",\n      \"passage\": \"P2\",\n      \"quote\": \"No home stretching or physical therapy has been attempted for this episode.\",\n      \"stance\": \"REFUTES\"\n    }\n  ]\n}",
+  "usage": {
+   "completion_tokens": 3177,
+   "completion_tokens_details": {
+    "audio_tokens": 0,
+    "image_tokens": 0,
+    "reasoning_tokens": 2999
+   },
+   "cost": 0,
+   "cost_details": {
+    "upstream_inference_completions_cost": 0,
+    "upstream_inference_cost": 0,
+    "upstream_inference_prompt_cost": 0
+   },
+   "is_byok": false,
+   "prompt_tokens": 1999,
+   "prompt_tokens_details": {
+    "audio_tokens": 0,
+    "cache_write_tokens": 0,
+    "cached_tokens": 0,
+    "video_tokens": 0
+   },
+   "total_tokens": 5176
+  }
+ }
+}

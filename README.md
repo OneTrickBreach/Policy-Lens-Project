@@ -2,22 +2,71 @@
 
 **Reading payer policy against the patient chart, and showing its work.**
 
-PolicyLens is a decision-support system for prior authorization of lumbar spine MRI. It turns a public Medicare coverage policy into a tree of checkable criteria. For each criterion, it cites the exact sentence in the patient's chart that decides it.
-
-Every citation is verified twice: first that the quote exists word for word, then that it actually supports the criterion.
+PolicyLens is a decision-support system for prior authorization of lumbar spine MRI. It turns a public Medicare coverage policy into a tree of checkable criteria. For each criterion, it cites the exact sentence in the patient's chart that decides it. Every citation is checked twice: first that the quote exists word for word, then that it actually supports the criterion.
 
 The system returns one of three outcomes:
-- `AUTO_APPROVE`
-- `ESCALATE`, to a human reviewer
-- `INSUFFICIENT_DOCUMENTATION`, with a list of what's missing
+- `AUTO_APPROVE`;
+- `ESCALATE`, to a human reviewer;
+- `INSUFFICIENT_DOCUMENTATION`, with a list of what's missing.
 
 **It never denies.** Only a human can, and only on an escalated case.
 
 CS6170 AI Capstone · Northeastern University · Fall 2026
 
-> **Status (Oct 12, 2026):** Week 5. Planning is complete and the proposal is submitted Oct 13; no code yet. [`PLAN.md`](PLAN.md) has the full week-by-week plan, contracts, and who does what.
+> **Status (Nov 4, 2026), Week 9 of 14.**
+> - **Built:** the criteria tree (frozen v1), the synthetic data, the gold and silver labels, both baselines, the full pipeline, the metric suite, and the CI gate.
+> - **Now:** the gold label settle, the holdout freeze and holdout read 1.
+> - **Next:** aggregation, confidence, the fine-tuned verifier and serving.
+>
+> [`PLAN.md`](PLAN.md) has the week-by-week plan and who does what.
 
-## How it works (planned)
+## Reproduce the baseline
+
+You need [uv](https://docs.astral.sh/uv/getting-started/installation/) (CI uses 0.8.13). It installs Python 3.12 for you.
+
+```bash
+git clone https://github.com/OneTrickBreach/Policy-Lens-Project.git
+cd Policy-Lens-Project
+uv sync --locked
+uv run python scripts/reproduce.py
+```
+
+- **What it needs:** `uv sync --locked` downloads the pinned packages (the network, once). The command itself takes a few seconds, with no GPU, no API key and no `.env`.
+- **What it does:**
+  - it checks the Python version, the data version and the split;
+  - it runs B0, B1 and the PolicyLens pipeline on the smoke subset, validation's 40 silver-labeled cases. B1 and the pipeline replay their recorded model outputs;
+  - it compares each run with its logged run: the same inputs, models and lock file, every decision, and every number but the timing.
+- **What it prints:** one line per check, each system's headline numbers with the logged run they match, then `Reproduced`. It exits 1 if anything differs, and runs again the same way.
+- **On Windows:** clone into a folder whose path is under about 150 characters. Windows stops at 260, and the longest path in the repository and its virtual environment is about 105.
+
+The tests, as CI runs them: `uv run pytest -m "not slow"`. The slow ones need the GPU models or the network.
+
+[`docs/reproducing.md`](docs/reproducing.md) walks from raw data to the logged number, file by file.
+
+## The baseline and the metric
+
+All three systems run on the same cases, labels, frozen tree and metrics, from the committed files. `reproduce.py --log` writes this table from the logged runs, and a test holds it to them:
+
+<!-- BEGIN BASELINES -->
+| System | Coverage | Decision accuracy | Evidence recall | Support precision | Logged run |
+|---|---|---|---|---|---|
+| **B0**, keyword rules, no model | 10/40 | 33/40 | 0.762 (358/470) | n/a (no stage 2) | `evals/results/2026-11-04-b0-validation-silver` |
+| **B1**, BM25 and one LLM call | 6/40 | 13/40 | 0.270 (127/470) | n/a (no stage 2) | `evals/results/2026-11-04-b1-validation-silver` |
+| **PolicyLens** | 0/40 | 11/40 | 0.449 (211/470) | 0.620 (101/163) | `evals/results/2026-11-04-pipeline-validation-silver` |
+<!-- END BASELINES -->
+
+Every proportion in the run's `metrics.json` carries its Wilson 95% interval. How to read these numbers:
+- **Validation is the tuning set, and B0's author saw its answers.** B0's rules were revised on validation. While tuning them, Track C's session read validation's concept manifests, which hold the planned statuses silver labels are written from (D-033). So B0's numbers here are tuning numbers, and optimistic. That, and chart lines that code writes in a few fixed phrasings (D-034), is why plain keyword rules score above the pipeline on these cases ([`docs/leakage.md`](docs/leakage.md)).
+- **PolicyLens approves nothing yet,** by design. Its stage-2 verifier disagreed with gold on 43% of spans (C9.3), so stage 2 is advisory and every approvable case escalates (D-047) until the fine-tuned verifier passes.
+- **The labels:** silver labels come from the generator. Gold labels come from people and are reported apart, once the gold settle lands.
+- **What the contract asks:**
+  - **coverage at a false-approval ceiling:** the share auto-approved while the false-approval rate's 95% upper bound stays at or below 5%;
+  - **evidence recall:** did it cite the chart sentence a label cites;
+  - **support precision:** of the citations passed as supporting, how many really are.
+
+[`evals/results/README.md`](evals/results/README.md) says which runs are current.
+
+## How it works
 
 ```
 LCD L34220 ─▶ Criteria tree                  offline, once per policy version; every node human-verified
@@ -31,81 +80,73 @@ Patient chart ─▶ ① Retrieval ─▶ ② Span extraction ─▶ ③ Stage 1
 ```
 
 - **Stage 1** is deterministic. A quote must match the source text at its character offsets, in this patient's chart, or it is rejected.
-- **Stage 2** is an independent support check, run by an NLI model or an LLM judge. A real quote that doesn't support the criterion is still a bad citation.
-- **Confidence is structural.** It comes from criterion types, agreement between retrieval passes, self-consistency, and verifier scores, never from a model's self-report.
+- **Stage 2** is an independent support check by an NLI model. A real quote that doesn't support the criterion is still a bad citation.
+- **Confidence is structural.** It comes from criterion types, agreement between retrieval passes, self-consistency and verifier scores, never from a model's self-report.
+
+## Data
+
+- **Synthetic patients only:** no real patient data and no PHI.
+  - The records come from [Synthea](https://github.com/synthetichealth/synthea) v4.0.0 (Apache-2.0), with fixed seeds.
+  - The clinical notes are generated, with deliberate difficulties planted: negation, vague durations, contradictions, near-misses.
+- **Public policy text only:** Medicare's *Lumbar MRI* local coverage determination, LCD L34220 v40, from the CMS Medicare Coverage Database ([D-014](docs/decisions/D-014-policy-source-medicare-lcd.md)).
+  - The page isn't committed: CMS publishes it under the AMA's CPT license terms. The repository quotes the policy only as cited clauses, verbatim with their offsets: in the criteria tree, its drafts and the rubric.
+  - The commercial guidelines we checked forbid use by AI systems without permission, so none of them is ever fed to a model.
+- **The data version:** [`data/data_version.json`](data/data_version.json) records every committed data file's SHA-256, source and date, plus the policy pin, the Synthea seeds and every model pin. CI checks it. A committed file you change or delete comes back with `git checkout -- data`, and the check confirms it. Git-ignored files don't come back that way: raw Synthea output, and the holdout on the steward's machine.
+- **The split** is seeded and patient-level, made at generation: `data/splits/assignment.v1.json`, by `assign` in `policylens/data/splits.py`. The holdout is opened twice, by a person, at pre-registered reads.
 
 ## Models
 
 | Role | Model | Where it runs |
 |---|---|---|
-| Synthetic clinical notes | Google Gemma 4 31B | OpenRouter (free tier for now) |
-| Evidence span extraction | NVIDIA Nemotron 3 Super | OpenRouter (free tier for now) |
-| Stage-2 LLM judge (comparison) | Thinking Machines Inkling Small | OpenRouter (free tier for now) |
-| Embeddings / reranking | BAAI bge-m3 / bge-reranker-v2-m3 | local GPU |
-| Stage-2 verifier | DeBERTa-v3 NLI, plus a fine-tuned DeBERTa-v3-base | local GPU |
+| Synthetic clinical notes | Google Gemma 4 31B | OpenRouter, paid, capped per run (D-023) |
+| Evidence span extraction | NVIDIA Nemotron 3.5 Lightning, for now (the final pick is open, D-017) | OpenRouter, free tier |
+| Stage-2 LLM judge, for comparison | Thinking Machines Inkling Small | OpenRouter, paid, capped (D-041) |
+| Embeddings, reranking | BAAI bge-m3 (MIT), bge-reranker-v2-m3 (Apache-2.0) | local GPU |
+| Stage-2 verifier | DeBERTa-v3 NLI (MIT); a fine-tuned DeBERTa-v3-base comes next | local GPU |
 
-Each LLM comes from a different model family, so the model that writes the notes never also reads them. If the free tier holds us back, we move that role to a paid model ([D-017](docs/decisions/D-017-llm-roles-openrouter.md)).
-
-## Data
-
-- **Synthetic patients only.** [Synthea](https://github.com/synthetichealth/synthea) FHIR records plus generated clinical notes with deliberate difficulty injection (negation, vague durations, contradictions, near-misses). There is no real patient data and no PHI.
-- **Public policy text only.** Medicare's *Lumbar MRI* local coverage determination, LCD L34220 ([D-014](docs/decisions/D-014-policy-source-medicare-lcd.md)). The commercial guidelines we checked forbid use by AI systems without permission, so none of them is ever fed to a model.
-
-## Evaluation
-
-The deliverable is the evaluation, not a demo. We measure:
-- **Coverage at a false-approval ceiling:** the share of cases auto-approved while the false-approval rate's 95% upper bound stays at or below 5%.
-- **Criterion-level evidence recall:** did the system find the right chart sentence for each criterion?
-- **Support precision:** of the citations passed as supporting, how many really are?
-
-Every rate carries a Wilson 95% confidence interval. Gold (hand-labeled) and silver (generator-labeled) results are reported separately. The holdout sets are frozen and opened twice.
-
-## Team
-
-| Track | Scope | Owner |
-|---|---|---|
-| A | Policy, criteria & serving | Sri Sai Teja Mettu Srinivas |
-| B | Data & ground truth | Devadarshini Pazhanivel Thenmozhi |
-| C | Models, verification & evaluation | Ishan Biswas |
-
-## Deployment
-
-The planned deployment is a containerized FastAPI service plus a static HTML review report on **Azure Container Apps**, serving precomputed results ([D-018](docs/decisions/D-018-deploy-azure-container-apps.md)).
+- **Pins:** every local model is pinned to an exact revision (`policylens/local_models.py`), and every API model by its ID (`policylens/llm/models.py`).
+- **Families:** each LLM comes from a different family, so the model that writes the notes never also reads them.
 
 ## Repository
 
 | Path | What it is |
 |---|---|
-| [`PLAN.md`](PLAN.md) | Everything: scope, contracts (§7), decisions (§8), the week-by-week plan with task IDs (§12), person-by-person duties (§13), branch workflow (§14) |
-| [`docs/decisions/`](docs/decisions/) | Architecture decision records |
-| [`docs/criterion-taxonomy.md`](docs/criterion-taxonomy.md) | The four criterion types and how each is routed |
-| [`docs/failure-taxonomy.md`](docs/failure-taxonomy.md) | Living log of failure modes, updated weekly |
-| [`CLAUDE.md`](CLAUDE.md) | Hard rules for Claude Code sessions in this repo |
+| [`PLAN.md`](PLAN.md) | scope, contracts (§7), decisions (§8), the week plan with task IDs (§12), who does what (§13) |
+| [`docs/`](docs/README.md) | the docs map: specs, decision records, the datasheet, the labeling guide, the contract |
+| `policylens/` | the package: `ingest/` and `criteria/` (policy), `data/` and `fhir/` (synthetic cases), `labels/` (gold and silver), `retrieval/`, `extract/`, `verify/`, `decide/` and `pipeline.py` (the system), `baselines/` (B0, B1), `eval/` (runner, metrics, CI gate, replay, holdout read) |
+| `data/` | cases, labels, the criteria tree, the split, the policy pin, the data version |
+| `evals/` | logged runs (`results/`), the recorded model outputs for replay (`suites/`), pre-registrations |
+| `scripts/` | `reproduce.py` (the one command), `run_eval.py` (any system on any dev cases), `fast_gate.py` (the CI gate), `data_version.py`, `holdout_read.py`. The `*_smoke.py` scripts check the models and endpoints on the Track C machine (C5.5) |
+| `tests/` | the test suite; `-m "not slow"` is what CI runs |
+| `web/` | the review report's wireframe (A8.2) |
+| `.claude/`, [`CLAUDE.md`](CLAUDE.md) | the repository's guards, including the hooks that keep automated tools out of the holdout, and the rules for AI-assisted work here |
 
-The code layout (PLAN.md §6) is created task by task.
+## Development setup
 
-## Setup
+- **Live LLM calls:** `cp .env.example .env` and add your own `OPENROUTER_API_KEY`. `.env` is git-ignored. Paid calls are capped per process (`POLICYLENS_MAX_SPEND_USD`, default $0.50, D-023) and must set `max_tokens`.
+- **The Track C machine** (GPU):
+  - `uv sync --extra track-c` installs CUDA 12.8 torch. A plain `uv sync` removes it.
+  - `uv run python scripts/fetch_models.py` downloads the four pinned local models (5.85 GB).
+  - `uv run pytest -m slow` runs the GPU tests.
+- **Paths and text:**
+  - The repo path may contain spaces, so quote paths in scripts.
+  - Line endings are LF everywhere (`.gitattributes`); character offsets depend on it.
+  - The Hugging Face cache lives in `.cache/hf`, set by `policylens/config.py`.
 
-You need [uv](https://docs.astral.sh/uv/) and Python 3.12 (uv can install it for you).
+## Team
 
-```bash
-uv sync                      # Track C machine: uv sync --extra track-c (CUDA 12.8 torch)
-cp .env.example .env         # then add your own OPENROUTER_API_KEY; .env is git-ignored
-uv run pytest
-```
+| Track | Scope |
+|---|---|
+| A | Policy, criteria and serving |
+| B | Data and ground truth |
+| C | Models, verification and evaluation |
 
-- The repo path may contain spaces, so quote paths in scripts.
-- Line endings are LF everywhere (`.gitattributes`); character offsets depend on it.
-- The Hugging Face cache lives in `.cache/hf`, set by `policylens/config.py`.
-- Track C machine only: `uv run python scripts/fetch_models.py` downloads the four pinned local models (5.85 GB), and `uv run pytest -m slow` runs the GPU tests. On that machine, always pass `--extra track-c` to `uv sync`: a plain `uv sync` removes torch.
-- Paid LLM calls are capped per process (`POLICYLENS_MAX_SPEND_USD`, default $0.50, D-023) and must set `max_tokens`. Check the account with `uv run python scripts/llm_spend.py`.
+## Contributing
 
-## Contributing (team)
-
-- **One task per branch.** Name it `<track>/<TaskID>-<slug>`, e.g. `b/B6.3-note-generator`. Task IDs are in PLAN.md §12.
-- **Pull requests:** every PR is reviewed by someone from a different track and states its metric impact. Nobody merges their own evaluation metric.
-- **Frozen decisions:** PLAN.md §8 is frozen. New decisions get an ADR in `docs/decisions/`.
-- **Holdouts:** holdout files are opened only at the two scheduled reads.
+- **One task per branch,** named `<track>/<TaskID>-<slug>`. Task IDs are in PLAN.md §12.
+- **Pull requests:** someone from a different track reviews each one, and it states its metric impact. A change that changes data rewrites `data/data_version.json` in the same change (`scripts/data_version.py write`).
+- **Frozen decisions:** PLAN.md §8 is frozen. New decisions get a record in `docs/decisions/`.
+- **The holdouts** are opened only at the two scheduled reads.
 
 ## License
 

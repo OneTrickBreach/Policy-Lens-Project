@@ -14,10 +14,12 @@ One of `--red-flags-file` or `--red-flags` is required. Either names the tree's 
 
 Each label pool has its own flag: `--gold`, `--silver` and `--adversarial` (B10.1's copies, `data/gold/adversarial_dev.jsonl`). While D-033 stands, every run with gold labels passes `--unblinded <Track C's handle>` (see "Gold outcomes"). `scripts/retrieval_ablation.py` takes `--unblinded` too.
 
+**From the committed files as they are (`--pool`, E9.3).** `--pool silver` runs only that pool's cases from `--cases`, and keeps each label file to the run's cases. So `--cases data/cases/dev/validation.jsonl --pool silver --silver data/gold/silver_dev.jsonl` scores validation's silver pool with no hand-made subset. `config.json` records the pools and, per label file, how many labels it kept of how many it read. A label for a case in the run still has to match its pool. Labels for a pool the run doesn't keep are refused. Without `--pool`, nothing changes: every case runs, and a label for a case outside the run is refused. The baselines' current runs, and the one command that rebuilds them, are in [`docs/reproducing.md`](../reproducing.md).
+
 ## What a run writes
 
 Each run goes to `evals/results/<date>-<name>/` and is never written over:
-- **`config.json`:** the system, the SHA-256 of every input file, the git commit, and `git_dirty` (whether the tree had uncommitted changes). Also the tree's `tree_sha256` and `tree_frozen_on` (null for v0), the red flags, the `unblinded` annotators, and the models and prompt versions.
+- **`config.json`:** the system, the SHA-256 of every input file, the git commit, and `git_dirty` (whether the tree had uncommitted changes). Also the tree's `tree_sha256` and `tree_frozen_on` (null for v0), the red flags, the `unblinded` annotators, and the models and prompt versions. Since E9.3 it also records the pools, the labels kept, the seed (`repro.seed_everything`, run at the start of every run), and the environment: Python, OS, machine, CPUs, the `uv.lock` hash, and the GPU where PyTorch is installed.
 - **`decisions.jsonl`:** one `Decision` per case.
 - **`trace.jsonl`:** what the extraction calls did for each case: failed or not, the problems with each answer, the candidates, how many stage 1 rejected, and whether they came from the cache. Since C9.1 it also records the case's `seconds` and `cost_usd`.
 - **`metrics.json`:** the metrics, one block per label pool, plus `cost_and_latency` for the run. Gold and silver are never merged.

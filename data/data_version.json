@@ -300,6 +300,12 @@
    "bytes": 11215,
    "source": "The seeded, patient-level split (data/splits.py, B6.4), the holdout's hashes, the labeling batches and the audit sample",
    "changed_on": "2026-11-02"
+  },
+  "data/splits/silver_audit.v1.reaudit.json": {
+   "sha256": "599453e62781301ebd4973d1fd8292d0c1c4ae6680e7c9fcffb5a73d9eb8de37",
+   "bytes": 24037,
+   "source": "The seeded, patient-level split (data/splits.py, B6.4), the holdout's hashes, the labeling batches and the audit sample",
+   "changed_on": "2026-11-03"
   }
  },
  "external": {

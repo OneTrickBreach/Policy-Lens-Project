@@ -536,3 +536,74 @@ def test_a_normal_exam_is_a_screen_of_c6():
     assert labels["T.neuro"].status == "NOT_MET"
     assert _ev(labels["T.neuro"]) == [(exam, "REFUTES", "ENTAILED")]
     assert labels["T.trauma"].status == "NOT_DOCUMENTED"  # it names no trauma item
+
+
+# --- Track A's PR #12 review: C4's bone risk, C6's normal exam, C8's undated order -------------
+
+
+@pytest.mark.parametrize("risk", ["no history of osteoporosis", "DEXA last year was normal"])
+def test_a_fall_with_the_bone_risk_ruled_out_in_its_quote_refutes_c4(risk):
+    # Q7, Q17: a ruled-out risk beside minor trauma is NOT_MET, not MET; with no flag documented,
+    # C15 follows treatment instead of going to the nurse
+    quote = f"Fell on the ice last week; {risk}."
+    case = _case(f"Seen for back pain. {quote}")
+    rec = _rec(case, [_p(case, quote, "RF", "SUPPORTING")], {"RF": "MET"},
+               flags=["trauma_osteoporosis"])  # fmt: skip
+    _, labels = _labels(case, rec)
+    assert labels["T.trauma"].status == "NOT_MET"
+    assert _ev(labels["T.trauma"]) == [(quote, "REFUTES", "ENTAILED")]
+    assert labels["T.aggressive"].status == "NOT_DOCUMENTED"
+
+
+@pytest.mark.parametrize("mention", ["after an epidural steroid injection in 2024",
+                                     "takes nonsteroidal anti-inflammatories"])  # fmt: skip
+def test_a_steroid_injection_or_an_nsaid_isnt_a_bone_risk(mention):
+    # Q7 means long-term steroid use: these leave minor trauma doubtful (NEEDS_JUDGMENT)
+    quote = f"Fell on the ice last week, {mention}."
+    case = _case(f"Seen for back pain. {quote}")
+    rec = _rec(case, [_p(case, quote, "RF", "SUPPORTING")], {"RF": "MET"},
+               flags=["trauma_osteoporosis"])  # fmt: skip
+    _, labels = _labels(case, rec)
+    assert labels["T.trauma"].status == "NEEDS_JUDGMENT"
+    assert silver.BONE_RISK.search("on long-term steroid therapy")  # the real risk still counts
+
+
+def test_a_short_fall_isnt_major_trauma_but_a_ladder_fall_is():
+    for quote, status in (("Fell 2 feet off a curb yesterday.", "NEEDS_JUDGMENT"),
+                          ("Fell about ten feet from a ladder yesterday.", "MET")):  # fmt: skip
+        case = _case(f"Seen for back pain. {quote}")
+        rec = _rec(case, [_p(case, quote, "RF", "SUPPORTING")], {"RF": "MET"},
+                   flags=["trauma_osteoporosis"])  # fmt: skip
+        _, labels = _labels(case, rec)
+        assert labels["T.trauma"].status == status, quote
+
+
+@pytest.mark.parametrize("exam", ["Abnormal sensation over the left lateral foot.",
+                                  "Decreased sensation in the left L5 dermatome; reflexes "
+                                  "symmetric."])  # fmt: skip
+def test_an_abnormal_exam_or_a_deficit_beside_a_normal_item_isnt_a_c6_screen(exam):
+    case = _case(f"Seen for back pain. {exam}")
+    rec = _rec(case, [_p(case, exam, "EXAM", "SUPPORTING")], {"EXAM": "MET"})
+    _, labels = _labels(case, rec)
+    assert labels["T.neuro"].status == "NOT_DOCUMENTED" and labels["T.neuro"].evidence == []
+
+
+def test_an_undated_signature_keeps_other_order_spans_quoted_not_entailed():
+    # NM-ORD-02: nothing settles C8, and no other ORD span drops out of the evidence
+    other, sig = "Ordered for chronic low back pain.", "Signed (date missing)."
+    case = _case("Seen for back pain.", order=f"{other}\n{sig}")
+    p_other = dict(_p(case, other, "ORD", "SUPPORTING"), item="ORD-note")
+    p_sig = dict(_p(case, sig, "ORD", "REFUTING", "NEAR_MISS", "NM-ORD-02"), item="ORD-sig")
+    _, labels = _labels(case, _rec(case, [p_other, p_sig], {"ORD": "NOT_MET"}))
+    assert labels["T.order"].status == "NOT_DOCUMENTED"
+    assert _ev(labels["T.order"]) == sorted([(other, "SUPPORTS", "NOT_ENTAILED"),
+                                             (sig, "REFUTES", "NOT_ENTAILED")])  # fmt: skip
+
+
+def test_a_denied_deficit_beside_a_normal_exam_is_still_a_c6_screen():
+    exam = "No focal neurological deficits; strength and sensation intact in both legs."
+    case = _case(f"Seen for back pain. {exam}")
+    rec = _rec(case, [_p(case, exam, "EXAM", "SUPPORTING")], {"EXAM": "MET"})
+    _, labels = _labels(case, rec)
+    assert labels["T.neuro"].status == "NOT_MET"
+    assert _ev(labels["T.neuro"]) == [(exam, "REFUTES", "ENTAILED")]

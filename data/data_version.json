@@ -152,10 +152,10 @@
    "changed_on": "2026-11-01"
   },
   "data/gold/dev.jsonl": {
-   "sha256": "9c32820cce1b1ca73620bde7b873e54a0715881e79f5d99b68b12c6669b2de9d",
-   "bytes": 587843,
+   "sha256": "924ef6852190a3620721c990a3db70e7237a9c08305ee85c8cb6c506ff121dcf",
+   "bytes": 591358,
    "source": "Gold dev labels, collected from the sealed files (labels/batches.py, B7.2)",
-   "changed_on": "2026-11-02"
+   "changed_on": "2026-11-03"
   },
   "data/gold/labels/deva.jsonl": {
    "sha256": "3f0ec8443cac8d740617a2995c68bdcfe73456b7992b322e80b9d1056ff4b67d",
@@ -169,6 +169,24 @@
    "source": "Each labeler's sealed gold label file (labels/batches.py, B7.2)",
    "changed_on": "2026-11-02"
   },
+  "data/gold/labels/round2a/deva.jsonl": {
+   "sha256": "10a7d5a8e4ffc215e92bee0c2cfa20a9bbf4a8777164d732f8d122b148aa7f0f",
+   "bytes": 91536,
+   "source": "Each labeler's sealed gold label file (labels/batches.py, B7.2)",
+   "changed_on": "2026-11-02"
+  },
+  "data/gold/labels/round2a/ishan.jsonl": {
+   "sha256": "f7510a6eae989d50cddfa65462913cd347e7baaa8240e45847a2e24c42ab023d",
+   "bytes": 48566,
+   "source": "Each labeler's sealed gold label file (labels/batches.py, B7.2)",
+   "changed_on": "2026-11-02"
+  },
+  "data/gold/labels/round2a/teja.jsonl": {
+   "sha256": "be12c7c2105b14e529cd30582a5aa45438b6eb71696909d5a18c6b43b983653d",
+   "bytes": 47832,
+   "source": "Each labeler's sealed gold label file (labels/batches.py, B7.2)",
+   "changed_on": "2026-11-02"
+  },
   "data/gold/labels/teja.jsonl": {
    "sha256": "b362e0c7c32c74b8273d8ff2530e53b86ec7fd0b4a589af31399e28514199d08",
    "bytes": 139681,
@@ -176,10 +194,10 @@
    "changed_on": "2026-11-02"
   },
   "data/gold/silver_dev.jsonl": {
-   "sha256": "a426e2ca03d7e4a9d4bed0925aa455dfe935e0f34b05d960bf20a7538d859c37",
-   "bytes": 1009126,
+   "sha256": "5be5100a6a32eee17ff05d0805ca887d2c64b0de8b56653703fdf834192db740",
+   "bytes": 1015548,
    "source": "Silver dev labels, written from the manifests by labels/silver.py (B7.1)",
-   "changed_on": "2026-11-01"
+   "changed_on": "2026-11-02"
   },
   "data/manifests/concept/adversarial.jsonl": {
    "sha256": "354e37b23520fa82a70449a5021664d303e1f2e7d3636f19b5d5e4c33078821e",
@@ -212,16 +230,16 @@
    "changed_on": "2026-10-30"
   },
   "data/manifests/concept_map.v1.json": {
-   "sha256": "ac020512508da0609bd074dce5a748cc5c5f2fbdd8bc0e25ddecf405d3e10be2",
-   "bytes": 1680,
+   "sha256": "2989c0d898e8b91f841612effc60819d6c453314a42d87fe43d104afbb343554",
+   "bytes": 1759,
    "source": "The generator's manifests: planned statuses and planted spans (B6.3, labels/silver.py)",
-   "changed_on": "2026-11-01"
+   "changed_on": "2026-11-02"
   },
   "data/manifests/dev-test.jsonl": {
-   "sha256": "9e5bda49cd8997e44a082f533ef21bb6f868e086db8361a775b9925961058faf",
-   "bytes": 331001,
+   "sha256": "078366b1beb8d014e877a2bbe1c95887c4c8b99b69b3bd719c841911493f9c11",
+   "bytes": 320383,
    "source": "The generator's manifests: planned statuses and planted spans (B6.3, labels/silver.py)",
-   "changed_on": "2026-11-01"
+   "changed_on": "2026-11-02"
   },
   "data/manifests/pt_missing_sources.jsonl": {
    "sha256": "544f3cd52f52049682e0413542d6c6f12478157e6afeec80bdc661b86025c86b",
@@ -230,16 +248,16 @@
    "changed_on": "2026-11-01"
   },
   "data/manifests/train.jsonl": {
-   "sha256": "bc7d24f6fd00c805e18737f5817781bc6d31dd7c52b0132476e6115422807632",
-   "bytes": 497732,
+   "sha256": "66a9b61a2862157bc8e189f47dcfdd7d9872c333654683ab6514713dd13c5a47",
+   "bytes": 472393,
    "source": "The generator's manifests: planned statuses and planted spans (B6.3, labels/silver.py)",
-   "changed_on": "2026-11-01"
+   "changed_on": "2026-11-02"
   },
   "data/manifests/validation.jsonl": {
-   "sha256": "f48029e4fe0f408dab73a0e8bde9eefbafd330e33b57970abdd7b41431934066",
-   "bytes": 324645,
+   "sha256": "8780f2bf9708df40230e9d4279585c3603b2a82fd31af9c648332eeaab3299dc",
+   "bytes": 308803,
    "source": "The generator's manifests: planned statuses and planted spans (B6.3, labels/silver.py)",
-   "changed_on": "2026-11-01"
+   "changed_on": "2026-11-02"
   },
   "data/policies/manifest.json": {
    "sha256": "6b984b5bebcbdbe1048c2f77b6f1954c3b5d2e2798ac4bf487a22adadf50695f",
@@ -254,10 +272,10 @@
    "changed_on": "2026-10-30"
   },
   "data/splits/holdout_hashes.v1.json": {
-   "sha256": "897bd8289b219136ccf317fc52b764e607267d2c0aaa8283bf9e6ead0abef90b",
+   "sha256": "887623782c83cd37f18c02206e308dfa705d6e0485a2766b5288fab65775dde2",
    "bytes": 455,
    "source": "The seeded, patient-level split (data/splits.py, B6.4), the holdout's hashes, the labeling batches and the audit sample",
-   "changed_on": "2026-11-01"
+   "changed_on": "2026-11-02"
   },
   "data/splits/labeling_batches.v1.json": {
    "sha256": "5dd51f046308b34c4b1e0409f3affc16cb91d82f93a4eec047134b1147b1eb8c",

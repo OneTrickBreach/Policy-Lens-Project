@@ -75,8 +75,8 @@ In build order: the one command (WC1) needs WC2 to WC7, so they come first.
 
 | # | What | Due | Status |
 |---|---|---|---|
-| WB1 | **Merge PR #12** (silver update and round 2a) once Track A has reviewed it. Main now checks the data version and the logged baselines, so first merge main into the branch, then:<ul><li>`uv run python scripts/data_version.py write`, and commit;</li><li>`uv run python scripts/reproduce.py --log --suffix -nov3-silver`, and commit everything it changed. This logs B0, B1 and the pipeline on the updated silver, and rewrites the README's table and the results index. No GPU or key is needed.</li></ul>CI then passes. Track C can run these instead if you prefer | Wed Nov 4 | open |
-| WB2 | Send the gold settle sheets (WT2) | Wed Nov 4 | open |
+| WB1 | **Merge PR #12** (silver update and round 2a) once Track A has reviewed it. Main now checks the data version and the logged baselines, so first merge main into the branch, then:<ul><li>`uv run python scripts/data_version.py write`, and commit;</li><li>`uv run python scripts/reproduce.py --log --suffix -nov3-silver`, and commit everything it changed. This logs B0, B1 and the pipeline on the updated silver, and rewrites the README's table and the results index. No GPU or key is needed.</li></ul>CI then passes. Track C can run these instead if you prefer | Wed Nov 4 | done: PR #12 merged Nov 5; main's CI was red until PR #14 (the data version and the baselines on the Nov 3 silver) merged as `da9c3f4` |
+| WB2 | Send the gold settle sheets (WT2) | Wed Nov 4 | done: sent Nov 4 (4 status disagreements, 179 span differences) |
 | WB3 | Review `data/data_version.json` (WC4): each file's source and date. Update it in any later PR that changes data, so CI's check stays green | Sat Nov 7 | open |
 | WB4 | **`data/README.md`:** what each folder holds and where it comes from: the Synthea seed and run, the note generator, the silver rules, the hand labels. Say what is committed or git-ignored, how to get each file back, and how the holdout is held: hashes until the freeze, then the files themselves (D-031) | Sat Nov 7 | open |
 | WB5 | **Housekeeping:** delete the merged `b/phase-0` branch, decide on the unmerged `b/B6.4-first-20-cases` (Oct 30), and bring Track B's spec status lines and the datasheet up to date | Sat Nov 7 | open |
@@ -86,8 +86,8 @@ In build order: the one command (WC1) needs WC2 to WC7, so they come first.
 
 | # | What | Due | Status |
 |---|---|---|---|
-| WA1 | Review PR #12 | Wed Nov 4 | open |
-| WA2 | **Logistics, as the originator:** book the Nov 11 slot, and ask for the instructor's GitHub username. Confirm that adding them as a read-only collaborator is covered by the NDA. §3 "Access" lets the instructor see the confidential material for grading, while §3 "Storage" names the three of us as the repository's only collaborators. The repository stays private until Week 14 (NDA item C3, §5) | Wed Nov 4 | open |
+| WA1 | Review PR #12 | Wed Nov 4 | done: Track A approved PR #12 (Nov 4), with two regex fixes for Track B before the holdout freeze |
+| WA2 | **Logistics, as the originator:** book the Nov 11 slot, and ask for the instructor's GitHub username. Confirm that adding them as a read-only collaborator is covered by the NDA. §3 "Access" lets the instructor see the confidential material for grading, while §3 "Storage" names the three of us as the repository's only collaborators. The repository stays private until Week 14 (NDA item C3, §5) | Wed Nov 4 | in progress: Track A books Nov 11 and asks for the username. A one-line NDA amendment for all three to sign: "The course instructor and teaching assistants may be added as read-only collaborators, for grading." |
 | WA3 | **The policy page from a fresh clone:** record the policy text's full SHA-256 with the pin, and let the fetch accept a page whose policy text matches when the old page isn't on disk. Update D-038 to match. Adding a field to `PolicyManifest` is a schema change: its own `schema/` PR, reviewed by Track C | Fri Nov 6 | open |
 | WA4 | **Housekeeping:** `web/README.md` and Track A's specs (`criteria`, `ingest`) say what is built and what is planned | Sat Nov 7 | open |
 | WA5 | **The policy steward's scrub check, early:** no commercial guideline, ACR or AMA CPT text anywhere in the repository or its history. Also no token of any kind (OpenRouter, Hugging Face, GitHub) in any branch or PR ref (D-014, D-020, NDA C4 and C5) | Sat Nov 7 | open |
@@ -97,9 +97,9 @@ In build order: the one command (WC1) needs WC2 to WC7, so they come first.
 
 | # | What | Owner | Due | Status |
 |---|---|---|---|---|
-| WT1 | Give the instructor read access, once WA2 has the username and the NDA answer | Track C (repository owner) | Mon Nov 9 | open |
-| WT2 | **Gold settle:** settle round 1's disagreements, so gold-scored numbers can be computed (WC12). Its PR also rewrites the gate's baseline and updates the data version file, in the same change. If it isn't done in time, the walkthrough's number is silver validation's, and the gate is shown as a regression check | all three | Fri Nov 6 | open |
-| WT3 | **Who leads which part** (the handout ties each part to the record its member owned in Week 8). Proposed: Member 1, the environment: Track A. Member 2, the data and model version: Track B. Member 3, the baseline run: Track C | all three | Wed Nov 4 | proposed |
+| WT1 | Give the instructor read access, once WA2 has the username and the NDA answer | Track C (repository owner) | Mon Nov 9 | waits on WA2's amendment and username |
+| WT2 | **Gold settle:** settle round 1's disagreements, so gold-scored numbers can be computed (WC12). Its PR also rewrites the gate's baseline and updates the data version file, in the same change. If it isn't done in time, the walkthrough's number is silver validation's, and the gate is shown as a regression check | all three | Fri Nov 6 | in progress: Part A's 4 status disagreements are decided together first, then Part B's 179 span differences are split |
+| WT3 | **Who leads which part** (the handout ties each part to the record its member owned in Week 8). Proposed: Member 1, the environment: Track A. Member 2, the data and model version: Track B. Member 3, the baseline run: Track C | all three | Wed Nov 4 | agreed by Track A (the environment); Track B to confirm |
 | WT4 | **After the meeting:** one of us writes down each agreed fix as it is agreed. Then we commit the fixes and write `WALKTHROUGH.md` (each fix with its commit), tag `walkthrough-v1`, and send the repository link and the tag within 24 hours | all three | Thu Nov 12 | open |
 
 ## Fresh-clone runs

@@ -1,6 +1,6 @@
 # D-047: Stage 2 is advisory: it disagrees with gold support labels on over 40% of spans
 
-- **Status:** Accepted (Nov 3), by C9.3's rule. Track A, who asked for C9.3 as originator, confirms the reading of "advisory" below. It is re-measured on settled gold, and the result is added here.
+- **Status:** Accepted (Nov 3), by C9.3's rule. Track A, who asked for C9.3, confirmed it as originator on Nov 4, citing the specification's F2: over 10% disagreement and stage 2 "becomes advisory: it can force an escalation, never an approval." Track A added two conditions, recorded below ("Track A's additions"). The rate is re-measured on settled gold, and the result is added here.
 - **Date:** 2026-11-03
 - **Decided by:** Track C, applying PLAN's rule (C9.3; §16, "Stage 2 unreliable")
 
@@ -35,6 +35,10 @@
   "It can force escalation, never approve" keeps the second power and drops the first. Without stage 2's acceptance nothing has validated the evidence, so nothing auto-approves. Letting stage 1 alone approve, with stage 2 as a veto, would be the same gate as before, because a span stage 2 doesn't veto is one it accepted.
 - **The way back to gating.** A verifier that passes C9.3 on settled gold validation (disagreement at most 10%) gates approval again, with its own record, and `STAGE2_MODE` returns to `"gate"`. The candidates are C10.3's fine-tuned DeBERTa and card F2's others; F2's comparison (C11.1) measures them all.
 
+### Track A's additions (originator, Nov 4)
+1. **A limitation to list.** While stage 2 is advisory, a case with a clearly documented red flag escalates too, as every case does, and card F3 needs every span through both stages. So F3's PolicyLens row and the final report list that as a limitation.
+2. **When gating may return.** Only for a verifier that passes C9.3 on settled gold dev, never on the holdout. It needs a record of its own, and that record merges before read 2's pre-registration does.
+
 ## Alternatives considered
 - **Wait for the settle:** the intervals already exclude 10%, and read #1 is due Nov 10. Waiting changes nothing but the date.
 - **Lower the bar to the measured rate:** the 10% rule is the originator's, written before any number was seen. Moving it after seeing one would be tuning the rule to the result.
@@ -44,7 +48,7 @@
 - **PolicyLens auto-approves nothing until a verifier passes C9.3.**
   - Its coverage is 0 and its false approvals are 0 by construction.
   - It already approved nothing on silver validation (pipeline-v2, Nov 3), so no dev result changes in outcome.
-  - Card F3's PolicyLens row is reported with that.
+  - Card F3's PolicyLens row is reported with that, and with Track A's limitation (addition 1).
 - **Read #1 is unaffected.** It measures citations and support precision, and those verdicts don't change.
 - **Read #2** reports whichever mode the system is in on Dec 1.
 - **C10.3 and F2's comparison now decide whether PolicyLens approves at all,** so they come first in Week 10.

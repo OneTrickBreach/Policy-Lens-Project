@@ -21,9 +21,9 @@ Each folder is one run, `<date>-<name>/`. Its `config.json` holds:
 <!-- BEGIN CURRENT RUNS -->
 | Run | System | Logged at | Replayed from |
 |---|---|---|---|
-| `2026-11-04-b0-validation-silver` | **B0**, keyword rules, no model | `7f52078`, clean | (no model to replay) |
-| `2026-11-04-b1-validation-silver` | **B1**, BM25 and one LLM call | `7f52078`, clean | `evals/suites/repro` |
-| `2026-11-04-pipeline-validation-silver` | **PolicyLens** | `7f52078`, clean | `evals/suites/repro` |
+| `2026-11-05-b0-validation-silver-nov3-silver` | **B0**, keyword rules, no model | `2157969`, clean | (no model to replay) |
+| `2026-11-05-b1-validation-silver-nov3-silver` | **B1**, BM25 and one LLM call | `2157969`, clean | `evals/suites/repro` |
+| `2026-11-05-pipeline-validation-silver-nov3-silver` | **PolicyLens** | `2157969`, clean | `evals/suites/repro` |
 <!-- END CURRENT RUNS -->
 
 **Other current runs:**
@@ -34,14 +34,15 @@ Each folder is one run, `<date>-<name>/`. Its `config.json` holds:
 | `2026-11-02-retrieval-ablation-v1-silver-train-validation-ordered`, `…-ordered-k7` | C8.4: the retrieval ablation after D-039 (the reranker orders fusion's passages) |
 | `env/` | The Track C machine's checks: the local models on the GPU (C5.5), the LLM endpoints, the pipeline on fixtures, the judge |
 
-**Silver labels.** The current runs score on `data/gold/silver_dev.jsonl` as main holds it. Track B's Nov 3 silver update (PR #12) changes 62 statuses. Once it merges, the three runs are logged again on it (`reproduce.py --log`), and this table points at those.
+**Silver labels.** The current runs score on `data/gold/silver_dev.jsonl` after Track B's Nov 3 silver update (PR #12, merged Nov 5), logged by PR #14. Gold-scored runs follow the gold settle (WC12 in `docs/walkthrough-readiness.md`).
 
 ## Superseded
 
-Kept as the record of how the numbers moved. They read case and label subsets from the git-ignored `.cache/`, so a fresh clone can't rebuild them. The current runs above replace them.
+Kept as the record of how the numbers moved. Those before Nov 4 read case and label subsets from the git-ignored `.cache/`, so a fresh clone can't rebuild them. The current runs above replace them.
 
 | Runs | Why they were superseded |
 |---|---|
+| `2026-11-04-b0-validation-silver`, `2026-11-04-b1-validation-silver`, `2026-11-04-pipeline-validation-silver` | the same three, from the committed files, on the silver labels before the Nov 3 update (logged at `7f52078`) |
 | `2026-11-03-b0-v2-validation-silver`, `…-d044`, `…-part2` | B0 v2 on the silver labels before, during and after the Nov 3 silver update (the `-part2` labels are PR #12's) |
 | `2026-11-03-b1-v1-validation-silver-extract-v3`, `…-part2` | B1 with extraction prompt v3, before and after the silver update |
 | `2026-11-03-pipeline-v1-validation-silver-advisory` | pipeline-v3, stage 2 advisory (D-047), on the updated silver labels |

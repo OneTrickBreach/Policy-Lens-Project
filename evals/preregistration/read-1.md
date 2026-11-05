@@ -35,13 +35,32 @@ PolicyLens as it stands on main from `d3ca599` (Nov 3), the commit that merged C
 
 - **The read runs at main's head on the day,** so the pre-registration's merge is in it. Its `config.json` must show exactly these versions, models and hashes. If any differs, the read stops and this record is amended first, by PR with all three approving.
 - **No setting changes** between this record's merge and the read.
+- **Since `d3ca599`,** main changed the evaluation's tooling, not the system.
+  - What changed (E9.3, Nov 4): the 95% interval's z is a fixed constant, so intervals agree to the last digit on every machine, and dev runs record their seed and environment.
+  - What didn't: the pipeline, its prompts and models, the tree, the metrics and the holdout loader are byte for byte as at `d3ca599`.
 
 **Read 1 doesn't wait for the row freeze.** The freeze (experiment cards, rule 10; D-042) comes before dev-test is labeled further or scored, and three of Track C's rows freeze only after C10.1–C10.3 (Week 10). Read 1 reads the holdout with the system as it stands at this record's commit. Any later change that read 1's results influenced is noted in the report (§11.3, step 4), and the row freeze record lists it.
+
+**The steward reads 40 holdout charts before those rows freeze.** Labeling the gold half (below) means Track C's owner reads every gold holdout chart by hand while C10.1–C10.3 are still being built. The team chose to disclose this rather than freeze those rows first (Track A as originator, Nov 4). Freezing first would pull the fine-tuned verifier, due Nov 17 under the contract, ahead of the session. NDA §3 makes the steward the only one who opens the holdout, so this exposure is part of the signed design, and disclosure is the remedy.
+- **If C10.3's training set is fixed by the session,** its SHA-256 is committed before the session opens anything.
+- **After the session,** every change to C10.1–C10.3 goes into read 2's pre-registration with its reason, signed off by Tracks A and B.
 
 ## How it is run
 
 - **The runbook** is `docs/specs/holdout-read.md`.
 - **Sending the holdout to the extraction model.** The read sends every holdout chart to the pinned extraction model on OpenRouter, as every pipeline run does. The NDA allows exactly that (section 3, "The holdout"): during each scheduled read, the pipeline may send holdout case text to its pinned OpenRouter models, as that text is synthetic. Nothing else confidential goes to any model or external service, so the read sends no label, manifest or result.
+  - **The free endpoint may keep prompts,** and section 3 allows it: the text is synthetic case text only, it goes to the pinned models only, and only during the read. No paid endpoint is needed (Track A as originator, Nov 4).
+
+### The gold half: labeled as the read's first step
+
+The 40 gold holdout cases have no labels yet. The steward labels them by hand as the read's first step. Under NDA §3 that is the steward's opening of the holdout: Track C's owner alone, at the read, after this pre-registration (Track B's proposal; Track A as originator, Nov 4). The conditions:
+- **This record is merged before the labeling tool opens anything.** The loader refuses a draft.
+- **Every open goes through the loader** (`eval/holdout.py`) and is logged in `evals/holdout_reads.log` under read 1. The tool (Track B, D-048) calls the loader and copies none of its checks.
+- **The tool calls no model.** Labels come from the person (D-007, D-020).
+- **The labels follow rubric v1, with D-040 and D-044,** as the dev labels do.
+- **They are sealed, and `data/gold/holdout.jsonl` is added to `data/splits/holdout_hashes.v1.json`,** before any read 1 metric runs. The loader won't open a label file the hashes don't list.
+- **One window, ending by Nov 10.**
+- **One labeler.** The holdout's gold labels come from one person, so no agreement is measured on them. Dev's agreement (κ per criterion, rounds 1 and 2a; round 2b after the row freeze) stands for the rubric.
 
 - The holdout loader (`eval/holdout.py`, C9.4) opens holdout files only when `POLICYLENS_HOLDOUT_READ=read-1` is set, and appends each read to `evals/holdout_reads.log`.
 - The results are committed under `evals/results/` with their config and metrics.
@@ -60,6 +79,7 @@ Every disclosure in the datasheet (`docs/datasheet.md`, Track B) applies, and ea
 - **The holdout's template disjointness check (Nov 1, `docs/specs/template-disjointness.md`):** a person-run count found no exact duplicate and 3 close matches (token overlap 0.8 or more) between holdout template quotes and dev note sentences. Nobody inspected the close matches, so nobody read holdout text outside a scheduled read (D-008). Up to 3 holdout template quotes may sit close to dev wording, which could help a system tuned on dev; exact reuse is ruled out.
 - **D-045:** after the Nov 3 silver update, silver dev approves 46 of 200 cases (23%). Read 1 doesn't measure approvals; the section below records what this means for read 2.
 - **D-047 (C9.3, measured before this read, as the contract's meeting notes require):** stage 2 disagrees with gold support labels on 43% [39%, 47%] of gold validation spans (round 1, provisional) and 56% of silver ones, so it is advisory. Read 1's support precision measures that same stage 2. Its verdicts are unchanged by the advisory mode, which only stops it approving cases.
+- **The steward labels the gold holdout and builds Track C's later rows** (above, "The steward reads 40 holdout charts"). Read 2 is interpreted with every change to C10.1–C10.3 listed in its pre-registration.
 - **Standing:** the gold labelers know the injection template catalog exists, and all three review or build from it. The paper cases were written by the Track B owner, who also labels them, and a Track A member labels 4 of them before reading the taxonomy (the labeling guide's Section 5). The paper cases are the 10 in `docs/labeling-paper-cases.md`, outside the holdout.
 
 ## Recorded now for read 2 (D-045)

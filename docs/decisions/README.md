@@ -40,7 +40,7 @@ Every non-obvious choice gets a short record: context, decision, alternatives, c
 | [D-044](D-044-c10-cause-of-a-red-flag-finding.md) | C10 counts a clinical question asking the cause of a red-flag finding it names; the presenting complaint alone stays not documented | Accepted |
 | [D-045](D-045-five-percent-bound-reported-not-certified.md) | The 5% false-approval bound is reported, not certified, on the 200-case silver holdout: at about 23% approvable, 200 cases can't reach the 73 approvals it needs; C2's one-quote rule is an F3 limitation. One record, with Track B's same-night record folded in | Accepted |
 | [D-046](D-046-ci-gate-replays-recorded-model-outputs.md) | The CI eval gate runs the real pipeline code on every model output recorded for 20 gold validation cases; truncated answers are cached and dense scores are float64, so the replay is exact | Accepted |
-| [D-047](D-047-stage-2-advisory-after-c9-3.md) | Stage 2 is advisory: it disagrees with gold support labels on 43% of spans (C9.3), so a case that would auto-approve goes to a nurse until a verifier passes | Accepted; Track A confirms the reading |
+| [D-047](D-047-stage-2-advisory-after-c9-3.md) | Stage 2 is advisory: it disagrees with gold support labels on 43% of spans (C9.3), so a case that would auto-approve goes to a nurse until a verifier passes on settled gold dev, in its own record | Accepted; Track A confirmed it Nov 4, with two additions |
 
 ## Adding a record
 

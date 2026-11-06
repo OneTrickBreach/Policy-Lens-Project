@@ -53,8 +53,9 @@ def kappa_report(labels: Sequence[GoldLabel], tree: CriteriaTree | None = None,
                  unblinded: Collection[str] = (),
                  only: Collection[str] | None = None) -> dict:  # fmt: skip
     """Per criterion (or per criterion in `only`), each pair's kappa. A pair with an
-    `unblinded` annotator (D-033) is marked, and `blind_mean_kappa` leaves it out."""
-    by_unit = units(labels)
+    `unblinded` annotator (D-033) is marked, and `blind_mean_kappa` leaves it out. An
+    adjudicated label is the settle's, not an independent labeler's, so it is left out."""
+    by_unit = units([x for x in labels if not x.adjudicated])
     crits = sorted({c for _, c in by_unit} | ({n.id for n in tree.leaves()} if tree else set()))
     if only is not None:
         crits = [c for c in crits if c in only]

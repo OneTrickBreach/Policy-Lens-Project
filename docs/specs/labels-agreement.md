@@ -20,6 +20,7 @@ uv run python -m policylens.labels.agreement --labels data/gold/dev.jsonl [--tre
   - κ = (p_o − p_e) / (1 − p_e).
 
   The categories are the four statuses. `NOT_MET` and `NOT_DOCUMENTED` stay apart (D-002).
+- **Independent labels only.** An `adjudicated` label (the settle's, annotator `team`, guide §7) is never one side of a pair, so a settle leaves κ unchanged.
 - **When p_e = 1**, both annotators used one and the same status on every unit, so κ is undefined. It is reported as `null` with the reason, never as 1.0.
 - **Per criterion**, the report gives each pair's n, p_o and κ, and the mean κ over the pairs that have one. A criterion whose mean κ is below **0.70** is flagged: its rubric block is rewritten and its units relabeled (PLAN.md §9.5).
 - **No confidence interval** is computed. With 30 shared cases a κ interval is wide, so the report states n beside every κ.
@@ -54,6 +55,7 @@ The run omits the flag only if D-033 is superseded.
 - p_e = 1 gives an undefined κ, never 1.0; perfect agreement with varied statuses gives 1.0.
 - `NOT_MET` against `NOT_DOCUMENTED` counts as a disagreement.
 - Silver annotators are ignored.
+- An adjudicated label is not a labeler in κ.
 - A criterion under 0.70 is flagged; one at 0.70 is not.
 - Status disagreements are listed; an adjudicated unit isn't.
 - A span difference names the first-sorting annotator; identical spans give no entry.

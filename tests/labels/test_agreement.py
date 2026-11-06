@@ -70,6 +70,13 @@ def test_silver_labels_are_ignored():
     assert ag.to_settle(labels)["status_disagreements"] == []
 
 
+def test_an_adjudicated_label_is_not_a_labeler_in_kappa():
+    labels = _table("X.c", ["MET", "NOT_MET"], ["MET", "NOT_DOCUMENTED"])
+    labels.append(_lab("c1", "X.c", "NOT_MET", "team", adjudicated=True, adjudicator="team"))
+    r = ag.kappa_report(labels)["X.c"]
+    assert [p["pair"] for p in r["pairs"]] == [["ta", "tb"]] and r["units"] == 2
+
+
 def test_a_leaf_nobody_shared_is_listed_with_the_tree():
     labels = _table(fx.RED, ["MET", "NOT_MET"], ["MET", "NOT_MET"])
     r = ag.kappa_report(labels, fx.TREE)

@@ -5,7 +5,7 @@
   "span_validity": 1.0,
   "support_precision": 0.8552631578947368
  },
- "labels_sha256": "63af40968130b664ef2db9859f06ec8793cfe74f4e5652895c1d9741bcf6dfef",
+ "labels_sha256": "d8e8acf485091ddac3ca28508cf4014fba4c289ccea88cf2f6d06ddeeab6c24b",
  "metrics": {
   "cases": 20,
   "coverage": {

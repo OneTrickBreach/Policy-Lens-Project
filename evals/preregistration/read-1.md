@@ -16,6 +16,7 @@ Retrieval and citation only (§11.3, step 3). Outcomes, coverage and the false-a
 | Retrieval recall | gold spans in some top-5 chunk retrieved for their criterion (`metrics.retrieval_recall`, C8.4) | reported |
 
 - **On both holdouts, apart:** the 40 gold holdout cases and the 200 silver holdout cases. Gold and silver are never pooled.
+- **The silver half scores the silver holdout labels as hashed at the freeze (B9.3).** PR #12's review found two silver rule faults that apply to those labels: C4's bone-risk pattern matches a mention of a risk, not the risk itself, and C6's normal-exam pattern also matches "abnormal". Track B's fixes, followed by a re-run and re-hash of the holdout silver, land before the freeze. If they don't, read 1 reports its silver C4 and C6 numbers as scored on labels with that known issue.
 - **With the intervals:** every proportion carries its Wilson 95% interval. A target counts as met only if the whole interval clears it (specification §4).
 - **Every number is reported,** met or not. A missed target is reported, not dropped (contract, "Honest reporting").
 - **Not read:** case outcomes, coverage, decision accuracy, the false-approval rate, escalation precision, red-flag false holds, cost and latency. All of them wait for read 2.
@@ -35,6 +36,7 @@ PolicyLens as it stands on main from `d3ca599` (Nov 3), the commit that merged C
 
 - **The read runs at main's head on the day,** so the pre-registration's merge is in it. Its `config.json` must show exactly these versions, models and hashes. If any differs, the read stops and this record is amended first, by PR with all three approving.
 - **No setting changes** between this record's merge and the read.
+- **The extraction model is D-017's dev-loop model,** `nvidia/nemotron-3.5-lightning:free`, not the one the contract's specification names (F2, NVIDIA Nemotron 3 Super). D-017 leaves open whether extraction pays for Nemotron 3 Super or F2 is amended. That is settled before read 2's pre-registration merges: D-017's follow-up decides it, with a signed amendment if F2 changes.
 - **Since `d3ca599`,** main changed the evaluation's tooling, not the system.
   - What changed (E9.3, Nov 4): the 95% interval's z is a fixed constant, so intervals agree to the last digit on every machine, and dev runs record their seed and environment.
   - What didn't: the pipeline, its prompts and models, the tree, the metrics and the holdout loader are byte for byte as at `d3ca599`.

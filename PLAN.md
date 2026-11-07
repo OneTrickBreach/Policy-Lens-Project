@@ -30,10 +30,10 @@ Timeline: course Week 5 (Oct 7) to Week 14 (Dec 15, 2026)
   - the holdout freeze (B9.3), then the 40 gold holdout cases, labeled by the steward as read 1's first step (B9.1, D-048, by Nov 10);
   - holdout read 1, by Nov 10 (C9.4);
   - the PAS mapping (A9.1);
-  - the ethics and impact milestone, Nov 10 (E9.1);
   - the Modeling and Code Walkthrough, Nov 11 (E9.3, [`docs/walkthrough-readiness.md`](docs/walkthrough-readiness.md)).
 - **Next:**
   - Phase 5, and the row freeze (Nov 17);
+  - the ethics and impact deliverable (E9.1), once the course hands it out. It hasn't yet, so it moves to a later week;
   - after the row freeze, round 2b (dev-test gold). With round 2b and the holdout labels comes B8.1's gold to 90. B9.1's last 20 dev-test cases, its 25 adjudicated cases and its 120 total follow; the 120 is part of Track A's pending amendment.
 
 ---

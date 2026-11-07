@@ -153,3 +153,51 @@ def test_cost_and_latency_needs_both_fields_on_every_case():
                                   {"case_id": "c2", "seconds": 1}])  # fmt: skip
     with pytest.raises(ValueError):
         metrics.cost_and_latency([])
+
+
+# ---- Track B's C9.1 review (issue #15): edge cases on the routing and precision metrics ----
+
+
+def test_a_red_flag_met_whose_gold_outcome_isnt_auto_approve_is_no_false_hold():
+    decisions, gold, _ = fixture_run()
+    held = [d.model_copy(update={"outcome": "ESCALATE"}) if d.case_id == "fx-04-red-flag" else d
+            for d in decisions]  # fmt: skip
+    # The fixtures' red flag is an OR branch, so a MET red flag approves (rule 1): holding it
+    # is a false hold.
+    assert proportion(metrics.red_flag_false_holds(held, gold, fx.TREE,
+                                                   red_flags=fx.RED_FLAGS)) == (1, 1)  # fmt: skip
+    # With the red flag AND-ed with the other path, as a red flag with no signed order is
+    # in tree v1, the same MET red flag isn't enough: gold derives a records request (the
+    # path's leaves aren't documented) or an escalation (one is NOT_MET), and neither counts.
+    anded = fx.TREE.model_copy(update={"root": fx.TREE.root.model_copy(update={"operator": "AND"})})
+    assert proportion(metrics.red_flag_false_holds(held, gold, anded,
+                                                   red_flags=fx.RED_FLAGS)) == (0, 0)  # fmt: skip
+    refuted = [g.model_copy(update={"status": "NOT_MET"})
+               if (g.case_id, g.criterion_id) == ("fx-04-red-flag", fx.CONSERVATIVE) else g
+               for g in gold]  # fmt: skip
+    assert proportion(metrics.red_flag_false_holds(held, refuted, anded,
+                                                   red_flags=fx.RED_FLAGS)) == (0, 0)  # fmt: skip
+
+
+def test_zero_denominators_give_no_point_estimate():
+    approved = [d.model_copy(update={"outcome": "AUTO_APPROVE"}) for d in DECISIONS]
+    p = metrics.escalation_precision(approved, GOLD)
+    assert (p.successes, p.n, p.point) == (0, 0, None)
+    decisions, gold, cases = fixture_run()
+    for crit in (fx.RED, fx.CONSERVATIVE, fx.RADICULAR):
+        for case in cases:
+            decisions = edit(decisions, case.case_id, crit, support_verdict="NOT_ENTAILED")
+    for fn in (metrics.support_precision, metrics.refuting_citation_precision):
+        p = fn(decisions, gold, cases)
+        assert (p.successes, p.n, p.point) == (0, 0, None), fn.__name__
+
+
+def test_a_decision_outside_the_scored_cases_is_refused_by_routing_metrics():
+    from tests.eval.test_metrics import decided
+
+    with pytest.raises(KeyError, match="c9"):
+        metrics.escalation_precision([*DECISIONS, decided("c9", "ESCALATE")], GOLD)
+    decisions, gold, _ = fixture_run()
+    with pytest.raises(KeyError, match="c9"):
+        metrics.red_flag_false_holds([*decisions, decided("c9", "ESCALATE")], gold, fx.TREE,
+                                     red_flags=fx.RED_FLAGS)  # fmt: skip

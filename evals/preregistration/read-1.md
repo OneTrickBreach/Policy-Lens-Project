@@ -1,6 +1,6 @@
-# Holdout read 1: pre-registration (draft)
+# Holdout read 1: pre-registration
 
-- **Status:** Draft, for the team's approval. The team merges it by PR with all three approving before the read (PLAN.md §11.3, step 1); the merge changes this line to "Merged <date>, all three approving", which the holdout loader checks. Read 1 is due by Nov 10.
+- **Status:** Merged Nov 7, 2026, all three approving (PR #11), before the read (PLAN.md §11.3, step 1). The holdout loader checks this line. Read 1 is due by Nov 10.
 - **Evaluation steward:** Track C, who runs the read by hand, outside Claude Code (§11.3, step 2).
 
 ## What read 1 measures

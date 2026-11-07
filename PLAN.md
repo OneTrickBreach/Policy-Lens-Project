@@ -10,21 +10,31 @@ Timeline: course Week 5 (Oct 7) to Week 14 (Dec 15, 2026)
 
 > **The Development Contract fixes what we deliver.** Its specification (Appendix A, in [`docs/contract/`](docs/contract/)) is what the originator agreed to on Oct 16 and checks at the showcase. This file stays the source of truth for *how* we build it, and must agree with the specification. A change to the specification needs a signed amendment first (Contract Clause 6); then this file changes to match.
 
-**Status (Nov 4, 2026):** Week 9, Phase 4.
+**Status (Nov 7, 2026):** Week 9, Phase 4.
 - **Done:**
   - the proposal (Oct 13), the NDA and Development Contract (Oct 19, [`docs/contract/`](docs/contract/)), the Interaction Walkthrough (Oct 20, [`docs/storyboards/`](docs/storyboards/)) and the Architecture Seminar (Oct 29);
   - criteria tree v1 frozen with its rubric (A7.1), the routing and the review wireframe (A8.1, A8.2);
-  - the synthetic dev cases, silver labels, the template catalog and its disjointness check (B6.x, B7.1, B8.2); gold rounds 1 and 2a labeled;
+  - the synthetic dev cases, silver labels, the template catalog and its disjointness check (B6.x, B7.1, B8.2);
+  - gold dev to 60 cases, 1,200 labels (B7.3);
+  - agreement on rounds 1 and 2a, with the guide rewritten for D-040 and D-044 (B7.2). Round 2b's κ follows the row freeze;
+  - the silver audit, begun Nov 1 (B8.1);
   - B0 and B1, hybrid retrieval, span extraction, stages 1 and 2, and the pipeline (C6.x to C8.x);
-  - the metric suite, the CI eval gate (D-046), C9.3's stage-2 check (stage 2 advisory, D-047), and the holdout read's loader;
+  - the metric suite, reviewed by Track B (C9.1);
+  - the CI eval gate (C9.2, D-046);
+  - C9.3's stage-2 check (stage 2 advisory, D-047);
+  - the holdout read's loader;
+  - read 1's pre-registration, merged Nov 7 with all three approving (PR #11);
   - one command that rebuilds the logged baselines from a fresh clone (E9.3).
 - **Now:**
-  - the gold settle, and the silver audit's settle and re-audit (B8.1, B9.2);
-  - the gold holdout labels and the holdout freeze (B9.1, B9.3);
-  - holdout read 1, by Nov 10 (C9.4, pre-registered in PR #11);
+  - the gold settle, and the silver audit's settle and re-audit (B9.2);
+  - the holdout freeze (B9.3), then the 40 gold holdout cases, labeled by the steward as read 1's first step (B9.1, D-048, by Nov 10);
+  - holdout read 1, by Nov 10 (C9.4);
   - the PAS mapping (A9.1);
+  - the ethics and impact milestone, Nov 10 (E9.1);
   - the Modeling and Code Walkthrough, Nov 11 (E9.3, [`docs/walkthrough-readiness.md`](docs/walkthrough-readiness.md)).
-- **Next:** Phase 5, and the row freeze (Nov 17).
+- **Next:**
+  - Phase 5, and the row freeze (Nov 17);
+  - after the row freeze, round 2b (dev-test gold). With round 2b and the holdout labels comes B8.1's gold to 90. B9.1's last 20 dev-test cases, its 25 adjudicated cases and its 120 total follow; the 120 is part of Track A's pending amendment.
 
 ---
 
@@ -782,10 +792,10 @@ Weeks run Wednesday to Tuesday; each week ends at that Tuesday's class. **Done w
 | 6 | Oct 14–20 | 1 · Pipelines | Interaction Walkthrough Oct 20 | Tooling, schemas, policy text, first 20 cases, retrieval |
 | 7 | Oct 21–27 | 2 · Baseline | Architecture Seminar + Midpoint Design Review Oct 27 | ⚠️ **GATE: baseline numbers in `evals/results/`** |
 | 8 | Oct 28–Nov 3 | 3 · Verification | Pipeline skeleton due Nov 3 | Hybrid retrieval, stage 1 + stage 2 v0 on dev |
-| 9 | Nov 4–10 | 4 · Metrics | Ethics and impact milestone Nov 10; Modeling and Code Walkthrough Nov 11 | CI gate live; holdouts frozen; **read #1** |
+| 9 | Nov 4–10 | 4 · Metrics | Ethics and impact milestone Nov 10; Modeling and Code Walkthrough Nov 11 | CI gate live; holdouts frozen; **read 1** |
 | 10 | Nov 11–17 | 5 · Decisions | — | Aggregation, confidence, operating point, verifier v1 |
 | 11 | Nov 18–24 | 6 · Serving | **MVP complete** Nov 24 | A stranger can open the URL and review a case |
-| 12 | Nov 25–Dec 1 | 7 · Final numbers | Thanksgiving week (light) | **Read #2**: the reported numbers |
+| 12 | Nov 25–Dec 1 | 7 · Final numbers | Thanksgiving week (light) | **Read 2**: the reported numbers |
 | 13 | Dec 2–8 | 8 · Showcase | Final Showcase Dec 8 | Demo, slides, video |
 | 14 | Dec 9–15 | 9 · Report | Final report + impact assessment Dec 15 | Repo public; report submitted |
 

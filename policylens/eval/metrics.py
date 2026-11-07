@@ -372,14 +372,29 @@ def red_flag_false_holds(
     return wilson(sum(by_case[c].outcome != "AUTO_APPROVE" for c in clear), len(clear))
 
 
-def cost_and_latency(run_log: Sequence[Mapping]) -> dict[str, float]:
+def cost_and_latency(
+    run_log: Sequence[Mapping], cases: Collection[str] | None = None
+) -> dict[str, float]:
     """Per-case cost and wall-clock latency: mean, median, p95. Each entry is one case's
     trace line, with `cost_usd` (what its paid calls were charged; free calls cost $0) and
-    `seconds`. The p95 is the nearest-rank one. A cached call counts as it ran: near zero."""
+    `seconds`. The p95 is the nearest-rank one. A cached call counts as it ran: near zero.
+
+    One line per case: a repeated `case_id` is refused. With `cases`, the lines must be
+    exactly those cases, as `_complete` asks of decisions, so a case that crashed and wasn't
+    logged can't quietly drop out of the mean."""
     if not run_log:
         raise ValueError("no cases to measure")
     if missing := [t.get("case_id") for t in run_log if "cost_usd" not in t or "seconds" not in t]:
         raise KeyError(f"cases without cost_usd and seconds, e.g. {missing[:3]}")
+    ids = [t.get("case_id") for t in run_log]
+    if repeated := sorted({str(i) for i, n in Counter(ids).items() if n > 1 and i is not None}):
+        raise ValueError(f"two trace lines for case(s) {repeated[:3]}")
+    if cases is not None:
+        logged, expected = {i for i in ids if i is not None}, set(cases)
+        if unlogged := sorted(expected - logged):
+            raise ValueError(f"no trace line for {len(unlogged)} case(s), e.g. {unlogged[:3]}")
+        if extra := sorted(logged - expected) or ([None] if None in ids else []):
+            raise KeyError(f"trace lines for case(s) outside the scored set, e.g. {extra[:3]}")
     costs, times = [float(t["cost_usd"]) for t in run_log], sorted(t["seconds"] for t in run_log)
     n = len(times)
     return {

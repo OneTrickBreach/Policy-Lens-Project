@@ -208,3 +208,14 @@ def test_span_validity_refuses_a_repeated_decision():
     assert proportion(metrics.span_validity(decisions, cases)) == (18, 18)
     with pytest.raises(ValueError, match="two decisions for case fx-01-clean"):
         metrics.span_validity([*decisions, decisions[0]], cases)
+
+
+def test_cost_and_latency_refuses_repeated_and_unlogged_cases():
+    log = [{"case_id": c, "cost_usd": 0, "seconds": 1.0} for c in ("c1", "c2")]
+    assert metrics.cost_and_latency(log, ["c1", "c2"])["cases"] == 2
+    with pytest.raises(ValueError, match="two trace lines"):
+        metrics.cost_and_latency([*log, log[0]])
+    with pytest.raises(ValueError, match="no trace line for 1 case"):
+        metrics.cost_and_latency(log, ["c1", "c2", "c3"])  # c3 crashed and wasn't logged
+    with pytest.raises(KeyError, match="outside the scored set"):
+        metrics.cost_and_latency(log, ["c1"])

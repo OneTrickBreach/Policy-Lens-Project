@@ -467,7 +467,7 @@ def run(
             )
             for pool, rows in labels.items()
         },
-        "cost_and_latency": metrics.cost_and_latency(trace),
+        "cost_and_latency": metrics.cost_and_latency(trace, [c.case_id for c in cases]),
     }
     out.mkdir(parents=True)
     _write_jsonl(out / "config.json", [json.dumps(config, indent=2)])

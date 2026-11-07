@@ -1,5 +1,7 @@
 # The silver audit (B8.1)
 
+**Status (Nov 7):** Round 1 collected (800 labels); 11 of its 64 disputed units settled (Nov 7), and the other 53 are left to the re-audit. The re-audit plan (332 labels) is built; deva and ishan have sealed their re-audit verdicts, and teja's are still to come. The error rate (B9.2) comes after.
+
 `policylens/labels/audit.py` has two people check 80 seeded silver train cases, 20% of all ~400 silver, against the case text, label by label (PLAN.md §9.5, item 6). Two rates come out of it, each backing its own claim ("The report"). No model is involved. A verdict is an audit record, never a gold label (D-007).
 
 ```bash

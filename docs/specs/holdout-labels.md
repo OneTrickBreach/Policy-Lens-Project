@@ -1,5 +1,7 @@
 # Holdout gold labels (B9.1, D-048)
 
+**Status (Nov 7):** Built (PR #16); D-048 accepted (PR #18). The steward uses it once, after the freeze (B9.3), in read 1's window ending Nov 10.
+
 `policylens/labels/holdout_labels.py` lets the evaluation steward label the 40 gold holdout cases by hand, as read 1's first step. It opens the holdout only through Track C's read-1 loader. A person runs it in their own terminal, never inside Claude Code.
 
 ## When

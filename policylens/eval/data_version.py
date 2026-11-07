@@ -48,7 +48,15 @@ SOURCES = (
      "(A6.1)"),
     ("data/splits/", "The seeded, patient-level split (data/splits.py, B6.4), the holdout's "
      "hashes, the labeling batches and the audit sample"),
+    ("data/README.md", "What each data folder holds, where it comes from and how to get it "
+     "back (Track B, WB4)"),
 )  # fmt: skip
+
+# When each external pin was taken, from the commit that set it. The policy's date is in its
+# manifest (A6.1).
+SYNTHEA_JAR_RETRIEVED_ON = "2026-10-30"  # a429ba7, B6.1
+LOCAL_MODELS_RETRIEVED_ON = "2026-10-28"  # 82a5a7c, C5.5
+LLM_ROLES_PINNED_ON = "2026-11-02"  # ef5590e, D-041
 
 
 def _rel(path: Path) -> str:
@@ -109,16 +117,25 @@ def external() -> dict:
             "release": synthea.SYNTHEA_VERSION,
             "jar_sha256": synthea.JAR_SHA256,
             "reference_date": synthea.REFERENCE_DATE,
+            "retrieved_on": SYNTHEA_JAR_RETRIEVED_ON,
             "runs": [
                 {"folder": f, "ages": a, "patients": n, "seed": s} for f, a, n, s in synthea.RUNS
             ],  # fmt: skip
             "output": "git-ignored; python -m policylens.data.synthea.run regenerates it",
         },
         "local_models": {
-            role: {"model": f"{m.repo}@{m.revision}", "license": m.license}
+            role: {
+                "model": f"{m.repo}@{m.revision}",
+                "license": m.license,
+                "retrieved_on": LOCAL_MODELS_RETRIEVED_ON,
+            }
             for role, m in sorted(local_models.MODELS.items())
         },  # fmt: skip
-        "llm_models": dict(sorted(models.ROLES.items())),
+        # API model IDs, not downloaded files: the date they were pinned, not retrieved.
+        "llm_models": {
+            "pinned_on": LLM_ROLES_PINNED_ON,
+            "roles": dict(sorted(models.ROLES.items())),
+        },
         "holdout": "never read here; data/splits/holdout_hashes.v1.json and the freeze "
         "record cover it (D-008, D-031)",  # fmt: skip
     }

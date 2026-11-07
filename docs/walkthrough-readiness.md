@@ -5,7 +5,7 @@ The course's Modeling and Code Walkthrough asks whether someone outside the team
 - **Meeting:** Wed Nov 11, time to be confirmed. It's the last day of the instructor's window, so the slot is booked first (WA2). All three attend.
 - **Targets:** the repository work by **Sat Nov 7**. Fresh-clone runs by Tracks A and B on **Sun Nov 8**, and anything they find fixed by **Tue Nov 10**.
 - **Due after the meeting:** within 24 hours, the agreed fixes are committed, and `WALKTHROUGH.md` lists each fix with its commit (WT4).
-- **Same week:** the holdout freeze (B9.3) and holdout read 1 (by Nov 10). The ethics and impact deliverable (E9.1) moves to a later week, since the course hasn't handed it out yet.
+- **Same week:** the holdout freeze (B9.3: stamped Nov 7, PR #20) and holdout read 1 (by Nov 10). The ethics and impact deliverable (E9.1) moves to a later week, since the course hasn't handed it out yet.
 - **How to use this file:** when you finish an item, set its status to `done` with the commit that did it, in your next push.
 - **IDs:** items are prefixed W (WA, WB, WC, WT) so they don't collide with the criterion IDs (C1–C15) or the baselines (B0, B1).
 
@@ -90,7 +90,7 @@ In build order: the one command (WC1) needs WC2 to WC7, so they come first.
 | # | What | Due | Status |
 |---|---|---|---|
 | WA1 | Review PR #12 | Wed Nov 4 | done: Track A approved PR #12 (Nov 4), with two regex fixes for Track B before the holdout freeze |
-| WA2 | **Logistics, as the originator:** book the Nov 11 slot, and ask for the instructor's GitHub username. Confirm that adding them as a read-only collaborator is covered by the NDA. §3 "Access" lets the instructor see the confidential material for grading, while §3 "Storage" names the three of us as the repository's only collaborators. The repository stays private until Week 14 (NDA item C3, §5) | Wed Nov 4 | in progress: Track A books Nov 11 and asks for the username. A one-line NDA amendment for all three to sign: "The course instructor and teaching assistants may be added as read-only collaborators, for grading." |
+| WA2 | **Logistics, as the originator:** book the Nov 11 slot, and ask for the instructor's GitHub username. Confirm that adding them as a read-only collaborator is covered by the NDA. §3 "Access" lets the instructor see the confidential material for grading, while §3 "Storage" names the three of us as the repository's only collaborators. The repository stays private until Week 14 (NDA item C3, §5) | Wed Nov 4 | in progress: Track A books Nov 11 and asks for the username. The NDA change is Amendment 1 (#21): the instructor and teaching assistants as read-only collaborators, for grading. Tracks B and C signed it on Nov 7, and Track A records it as D-049. Amendment 2 (#22, scoping condition 3) waits on the instructor's approval and doesn't block access |
 | WA3 | **The policy page from a fresh clone:** record the policy text's full SHA-256 with the pin, and let the fetch accept a page whose policy text matches when the old page isn't on disk. Update D-038 to match. Adding a field to `PolicyManifest` is a schema change: its own `schema/` PR, reviewed by Track C | Fri Nov 6 | open |
 | WA4 | **Housekeeping:** `web/README.md` and Track A's specs (`criteria`, `ingest`) say what is built and what is planned | Sat Nov 7 | open |
 | WA5 | **The policy steward's scrub check, early:** no commercial guideline, ACR or AMA CPT text anywhere in the repository or its history. Also no token of any kind (OpenRouter, Hugging Face, GitHub) in any branch or PR ref (D-014, D-020, NDA C4 and C5) | Sat Nov 7 | open |
@@ -100,7 +100,7 @@ In build order: the one command (WC1) needs WC2 to WC7, so they come first.
 
 | # | What | Owner | Due | Status |
 |---|---|---|---|---|
-| WT1 | Give the instructor read access, once WA2 has the username and the NDA answer | Track C (repository owner) | Mon Nov 9 | waits on WA2's amendment and username |
+| WT1 | Give the instructor read access, once WA2 has the username and the NDA answer | Track C (repository owner) | Mon Nov 9 | waits on the username, and on Amendment 1 (#21) being recorded |
 | WT2 | **Gold settle:** settle round 1's disagreements, so gold-scored numbers can be computed (WC12). Its PR also rewrites the gate's baseline and updates the data version file, in the same change. If it isn't done in time, the walkthrough's number is silver validation's, and the gate is shown as a regression check | all three | Fri Nov 6 | in progress: Part A's 4 status disagreements are settled unanimously (Nov 6) and adjudicated in PR #16. For Part B's 179 span differences, Track B proposes C2, C6 and C9, and Track A the rest; each change needs the other two's OK |
 | WT3 | **Who leads which part** (the handout ties each part to the record its member owned in Week 8). Proposed: Member 1, the environment: Track A. Member 2, the data and model version: Track B. Member 3, the baseline run: Track C | all three | Wed Nov 4 | done: agreed by all three (Track B confirmed Nov 7) |
 | WT4 | **After the meeting:** one of us writes down each agreed fix as it is agreed. Then we commit the fixes and write `WALKTHROUGH.md` (each fix with its commit), tag `walkthrough-v1`, and send the repository link and the tag within 24 hours | all three | Thu Nov 12 | open |

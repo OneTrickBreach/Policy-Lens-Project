@@ -53,6 +53,19 @@ def test_the_record_lists_every_committed_data_file_but_the_holdout(repo):
     assert dv.problems() == []
 
 
+def test_every_external_pin_has_its_date():
+    ext = dv.external()
+    assert ext["policy"]["retrieved_on"] and ext["synthea"]["retrieved_on"] == "2026-10-30"
+    assert {m["retrieved_on"] for m in ext["local_models"].values()} == {"2026-10-28"}
+    # OpenRouter roles are API model IDs, not downloads: pinned, not retrieved.
+    assert ext["llm_models"]["pinned_on"] == "2026-11-02" and ext["llm_models"]["roles"]
+    assert "retrieved_on" not in ext["llm_models"]
+
+
+def test_the_data_readme_has_a_source():
+    assert dv._source("data/README.md") != "unlisted"
+
+
 def test_a_changed_added_or_removed_file_is_a_problem(repo):
     dv.write()
     (repo / "data" / "cases" / "dev" / "validation.jsonl").write_text("changed\n", "utf-8")

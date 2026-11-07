@@ -332,6 +332,12 @@ def near_miss_catch_rate(
     return wilson(caught, reached)
 
 
+def near_misses_planted(manifests: Sequence[InjectionManifest]) -> int:
+    """Every planted near-miss span, reached or not: reported beside near_miss_catch_rate,
+    whose denominator is only those that reached stage 2, so a low citation rate shows."""
+    return sum(p.role == "NEAR_MISS" for m in manifests for mc in m.criteria for p in mc.planted)
+
+
 # ---- Routing metrics (C9.1) -----------------------------------------------------------------
 
 

@@ -219,3 +219,19 @@ def test_cost_and_latency_refuses_repeated_and_unlogged_cases():
         metrics.cost_and_latency(log, ["c1", "c2", "c3"])  # c3 crashed and wasn't logged
     with pytest.raises(KeyError, match="outside the scored set"):
         metrics.cost_and_latency(log, ["c1"])
+
+
+def test_every_planted_near_miss_is_counted_beside_the_catch_rate():
+    decisions, _, cases = fixture_run()
+    case = next(c for c in cases if c.case_id == "fx-06-copy-forward")
+    m = manifest(case, "Completed five weeks of supervised physical therapy")
+    support = PlantedSpan(span=m.criteria[0].planted[0].span, role="SUPPORTING",
+                          injection="NEAR_MISS", template_id="NM-test")  # fmt: skip
+    m2 = m.model_copy(update={"criteria": [m.criteria[0].model_copy(
+        update={"planted": [*m.criteria[0].planted, support]})]})  # fmt: skip
+    assert metrics.near_misses_planted([m2]) == 1  # the supporting span isn't a near-miss
+    # A near-miss nobody cited didn't reach stage 2: the rate has no denominator, but the
+    # count still shows it was planted.
+    uncited = edit(decisions, "fx-06-copy-forward", fx.CONSERVATIVE, verifier="baseline:b1")
+    assert proportion(metrics.near_miss_catch_rate(uncited, [m2], cases)) == (0, 0)
+    assert metrics.near_misses_planted([]) == 0

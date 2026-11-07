@@ -14,7 +14,7 @@ The course's Modeling and Code Walkthrough asks whether someone outside the team
 **Nov 7.** Track C's items are done (below) except WC12, which waits on gold settle Part B. The README's one command rebuilds B0, B1 and the pipeline on the smoke subset from the committed files, in about 5 seconds with no GPU and no key, and matches every logged decision and number. Linux CI matches it bit for bit (CI run 41755408680). WA1, WB1 and WB2 are done, and PLAN's status is merged (WC11, PR #13). Still open:
 - Track A: WA2 (the amendment and the username), WA3 to WA5, and its fresh-clone run, WA6;
 - Track B: WB3 to WB5, and its fresh-clone run, WB6;
-- the whole team: WT1 to WT4.
+- the whole team: WT1, WT2 and WT4 (WT3, the roles, is agreed).
 
 ### The cold run that started this (Nov 3, main `cceb21b`)
 
@@ -102,7 +102,7 @@ In build order: the one command (WC1) needs WC2 to WC7, so they come first.
 |---|---|---|---|---|
 | WT1 | Give the instructor read access, once WA2 has the username and the NDA answer | Track C (repository owner) | Mon Nov 9 | waits on WA2's amendment and username |
 | WT2 | **Gold settle:** settle round 1's disagreements, so gold-scored numbers can be computed (WC12). Its PR also rewrites the gate's baseline and updates the data version file, in the same change. If it isn't done in time, the walkthrough's number is silver validation's, and the gate is shown as a regression check | all three | Fri Nov 6 | in progress: Part A's 4 status disagreements are settled unanimously (Nov 6) and adjudicated in PR #16. For Part B's 179 span differences, Track B proposes C2, C6 and C9, and Track A the rest; each change needs the other two's OK |
-| WT3 | **Who leads which part** (the handout ties each part to the record its member owned in Week 8). Proposed: Member 1, the environment: Track A. Member 2, the data and model version: Track B. Member 3, the baseline run: Track C | all three | Wed Nov 4 | agreed by Track A (the environment); Track B to confirm |
+| WT3 | **Who leads which part** (the handout ties each part to the record its member owned in Week 8). Proposed: Member 1, the environment: Track A. Member 2, the data and model version: Track B. Member 3, the baseline run: Track C | all three | Wed Nov 4 | done: agreed by all three (Track B confirmed Nov 7) |
 | WT4 | **After the meeting:** one of us writes down each agreed fix as it is agreed. Then we commit the fixes and write `WALKTHROUGH.md` (each fix with its commit), tag `walkthrough-v1`, and send the repository link and the tag within 24 hours | all three | Thu Nov 12 | open |
 
 ## Fresh-clone runs

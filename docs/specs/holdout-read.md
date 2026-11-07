@@ -19,13 +19,29 @@ Every file opened appends a line to `evals/holdout_reads.log`: the time, the rea
 - [ ] **C9.3 is recorded (D-047),** as the contract's meeting notes require before read #1.
 - [ ] **Read #1's pre-registration is merged** (PR #11) with all three approving. Its system section names the commit, and its Status line no longer says Draft.
 - [x] **Sending the holdout charts to the extraction model** is allowed by NDA section 3 (see below).
-- [ ] **The OpenRouter key is in `.env`,** and nothing else is running on the account that day.
+- [ ] **The read clone is set up** (below), after the freeze merges.
+- [ ] **The OpenRouter key is in the read clone's `.env`,** and nothing else is running on the account that day.
+
+## The read clone
+
+The working trees Claude Code works in never hold the holdout files. Each has a sparse checkout that leaves out the three guarded paths (D-008), so no pull, merge or checkout writes them there. `git sparse-checkout list` shows the rules. The holdout exists only in a separate clone that the steward alone uses, for the gold half's labeling (D-048) and for the read. Set it up once, after the freeze (B9.3) merges, in a short folder (Windows paths stay under about 150 characters):
+
+```powershell
+git clone https://github.com/OneTrickBreach/Policy-Lens-Project.git C:\pl-read
+cd C:\pl-read
+uv sync --locked --extra track-c
+New-Item -ItemType Directory -Force .cache | Out-Null
+Copy-Item -Recurse "<your main clone>\.cache\hf" .cache\hf   # the pinned models, about 5.5 GB, no download
+```
+
+Then put the OpenRouter key into that clone's `.env` yourself, the same way as in the main clone. Never open the read clone in Claude Code. The loader refuses there anyway.
 
 ## Running it
 
-From the repository, in your own terminal (PowerShell):
+From the read clone, in your own terminal (PowerShell):
 
 ```powershell
+cd C:\pl-read
 git checkout main; git pull
 git status            # must be clean
 $env:POLICYLENS_HOLDOUT_READ = "read-1"
@@ -43,6 +59,8 @@ Remove-Item Env:POLICYLENS_HOLDOUT_READ
   Read #1 computes no outcome, coverage or false-approval number.
 
 ## After the read
+
+In the read clone:
 
 ```powershell
 git checkout -b c/C9.4-read-1-results

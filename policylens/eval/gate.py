@@ -140,17 +140,21 @@ def compare(current: dict, baseline: dict | None) -> list[str]:
 
 def replay_pipeline(recorded: Path = RECORDED):
     """The pipeline on recorded outputs only: no network, no GPU, no weights."""
-    from policylens.llm import OpenRouterClient
-    from policylens.llm.cache import DiskCache
     from policylens.pipeline import Pipeline
-    from policylens.retrieval.dense import EmbeddingCache
     from policylens.retrieval.hybrid import HybridRetriever
 
     store = replay.Store(recorded / "models.json")
+    vectors = replay.RecordedEmbeddingCache(recorded / "embeddings")
     retriever = HybridRetriever(replay.ReplayEmbedder(store), replay.ReplayReranker(store),
-                                cache=EmbeddingCache(recorded / "embeddings"))  # fmt: skip
-    client = OpenRouterClient(cache=DiskCache(recorded / "llm"), offline=True)
-    return Pipeline(retriever, replay.ReplayNLI(store), client=client)
+                                cache=vectors)  # fmt: skip
+    return Pipeline(retriever, replay.ReplayNLI(store), client=replay_client(recorded))
+
+
+def replay_client(recorded: Path = RECORDED):
+    """The LLM client on recorded answers only: offline, so a miss fails instead of calling."""
+    from policylens.llm import OpenRouterClient
+
+    return OpenRouterClient(cache=replay.RecordedDiskCache(recorded / "llm"), offline=True)
 
 
 def record(
@@ -190,10 +194,10 @@ def record(
         shutil.rmtree(fresh)
     store = replay.Store(fresh / "models.json")
     tee = replay.TeeEmbeddingCache(embedding_cache or EmbeddingCache(),
-                                   EmbeddingCache(fresh / "embeddings"))  # fmt: skip
+                                   replay.RecordedEmbeddingCache(fresh / "embeddings"))  # fmt: skip
     retriever = HybridRetriever(replay.RecordingEmbedder(embedder, store),
                                 replay.RecordingReranker(reranker, store), cache=tee)  # fmt: skip
-    llm = replay.TeeDiskCache(llm_cache or DiskCache(), DiskCache(fresh / "llm"))
+    llm = replay.TeeDiskCache(llm_cache or DiskCache(), replay.RecordedDiskCache(fresh / "llm"))
     client = OpenRouterClient(cache=llm, offline=False, **(client_kwargs or {}))
     live = measure(Pipeline(retriever, replay.RecordingNLI(nli, store), client=client), suite)
     store.save()

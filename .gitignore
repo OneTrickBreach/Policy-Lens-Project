@@ -72,3 +72,5 @@ desktop.ini
 # A fast-suite recording in progress (scripts/fast_gate.py record)
 evals/suites/fast.new/
 evals/suites/fast.old/
+evals/suites/repro.new/
+evals/suites/repro.old/

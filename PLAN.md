@@ -650,7 +650,7 @@ The source is the CMS Medicare Coverage Database: `https://www.cms.gov/medicare-
    - worked examples, including the likeliest near-miss;
    - the authority: the LCD clause, or the ACR Appropriateness Criteria where the LCD is silent.
 2. Export labeling sheets with `labels/sheets.py`. Import validates every quote with stage 1.
-3. All three label the **same 30 gold-dev cases** independently and compute pairwise Cohen's κ per criterion. Below 0.70, rewrite that criterion's rubric and relabel before continuing. κ is reported per criterion in the results, not just overall.
+3. All three label the **same 30 gold-dev cases** independently and compute pairwise Cohen's κ per criterion. Below 0.70, rewrite that criterion's rubric and relabel before continuing (round 2a). After the row freeze, the rubric is fixed: a leaf still below 0.70 on the fresh dev-test cases (round 2b) is reported as a limitation, not rewritten, because a rubric change then would change silver, which is training data (D-042). κ is reported per criterion in the results, not just overall.
 4. Split the remaining ~90 gold cases three ways. Label holdout cases in separate sessions, and never debug the system on what you saw there.
    - **Dev-test gold is labeled only after every row is frozen** (experiment cards, "By people"). Round 1 labeled 20 dev-test singles before the freeze. That is disclosed, and each row's frozen files are leak-checked against those charts before dev-test is scored (D-042). Round 2b labels the rest after the freeze.
 5. **Adjudication (D-020):** no clinician reviews the labels. The 25 hardest cases are settled by the three of us together, against the rubric, and flagged `adjudicated` with a note.
@@ -890,7 +890,7 @@ The tasks below slipped. They are **due Fri Oct 16** and are the first priority 
 
 **Track B (Devadarshini)**
 - **B7.1 Generate all pools:** ~120 gold-pool, ~400 silver, assigned dev/holdout at generation. Write `silver_dev.jsonl` from the manifests. If the Synthea module isn't producing usable cohorts, switch to the hand-authored FHIR fallback (§3) and tell the originator in writing.
-- **B7.2 Agreement:** coordinate triple labeling of 30 gold-dev cases, compute pairwise κ per criterion (`labels/agreement.py`), and rewrite the guide for criteria below 0.70.
+- **B7.2 Agreement:** coordinate triple labeling of 30 gold-dev cases, compute pairwise κ per criterion (`labels/agreement.py`), and rewrite the guide for criteria below 0.70, until the row freeze. After it, a criterion below 0.70 on round 2b's fresh cases is reported as a limitation (D-042).
 - **B7.3 Gold to 60:** the 30 triple-labeled cases plus 30 split three ways, in `data/gold/dev.jsonl`.
 
 **Track C (Ishan)**
@@ -1131,7 +1131,7 @@ Each owner writes theirs when their first related task starts.
 | Synthetic notes too clean | Evidence recall >0.95 on first try | The data is wrong, not the system; harden the injections |
 | **Verifier learns the generator's phrasing** | Silver ≫ gold support precision | Template-disjoint splits; gold is the real number; report both |
 | Silver labels wrong | Audit error >5% | Fix the generator **before** the Week 9 freeze |
-| Annotator disagreement | κ < 0.70 | The criterion is underspecified; rewrite the guide, then relabel |
+| Annotator disagreement | κ < 0.70 | The criterion is underspecified; rewrite the guide, then relabel. After the row freeze: report it as a limitation, since a rubric change would change silver (D-042) |
 | No clinical reviewer | Confirmed: none (answer sent to the instructor, Oct 16) | Labeling rubric per criterion with cited authority (D-020); κ per criterion reported; the model card says no clinician reviewed labels; keep asking for a 20-minute review in November |
 | The instructor reads "never determinations" as ruling out auto-approval | Reply to Teja's Oct 16 email (D-022) | Amend the contract (Clause 6): escalation quality and citation metrics become the headline instead of coverage |
 | Custom Synthea module not usable | No usable cohort by Oct 27 | Hand-authored FHIR bundles for a smaller cohort (§3) |

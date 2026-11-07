@@ -28,9 +28,18 @@ class Proportion:
         return f"{self.point:.3f} {interval} ({self.successes}/{self.n}, {self.confidence:.0%} CI)"
 
 
+# The 97.5th percentile of the standard normal, correctly rounded to a double. NormalDist's
+# inv_cdf leans on the platform's math library and lands a few units in the last place off,
+# differently per machine (1.9599639845400536 on the Track C machine, ...534 on another), so
+# the same counts gave intervals that differed in the 16th digit. Every 95% interval uses this.
+Z_95 = 1.9599639845400543
+
+
 def z_for(confidence: float) -> float:
     if not 0 < confidence < 1:
         raise ValueError(f"confidence must lie in (0, 1), not {confidence}")
+    if confidence == 0.95:
+        return Z_95
     return NormalDist().inv_cdf(0.5 + confidence / 2)
 
 

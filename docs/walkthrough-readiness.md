@@ -9,7 +9,11 @@ The course's Modeling and Code Walkthrough asks whether someone outside the team
 - **How to use this file:** when you finish an item, set its status to `done` with the commit that did it, in your next push.
 - **IDs:** items are prefixed W (WA, WB, WC, WT) so they don't collide with the criterion IDs (C1–C15) or the baselines (B0, B1).
 
-## Where we stand (cold run, Nov 3, main `cceb21b`)
+## Where we stand
+
+**Nov 4.** Track C's items are done (below). The README's one command rebuilds B0, B1 and the pipeline on the smoke subset from the committed files, in about 5 seconds with no GPU and no key, and matches every logged decision and number. Linux CI matches it bit for bit (CI run 41755408680). Still open: the items owned by Tracks A and B and the whole team, plus WC12, after the gold settle.
+
+### The cold run that started this (Nov 3, main `cceb21b`)
 
 A fresh clone of `main`, following the README:
 - **Worked:**
@@ -37,13 +41,13 @@ A fresh clone of `main`, following the README:
 | Checklist item | Now | Closed by |
 |---|---|---|
 | Instructor has read access to the repository | no | WA2, WT1 |
-| README states one command that runs the baseline on the smoke-test subset | no | WC1, WC10 |
-| Environment is a committed file | yes: `pyproject.toml`, `uv.lock`, `.python-version`. Hardware: one GPU check in `evals/results/env/`, and no run records Python, OS or hardware | WC1 (records and checks them on every run) |
-| Seeds are set in code that runs every time | partly: all randomness uses seeded local generators (splits, injections, extraction samples), and `assignment.v1.json` and pipeline configs record their seeds; they're not set or recorded in one place per run | WC3 |
-| Data version recorded: source, retrieval date, file hashes | partly: the policy manifest, the holdout hashes and each run's input hashes; no file covers all committed data | WC4, WB3, WA3 |
-| Split definition committed | yes: `data/splits/assignment.v1.json`, made by `assign` in `policylens/data/splits.py` (seeded, patient-level) | WC1 (checked during the run) |
-| Baseline result logged with commit, config and data hash | partly: every run's `config.json` has all three, but B0's and B1's inputs are uncommitted subsets | WC2 |
-| Smoke subset runs in under 5 min with no GPU and no credentials | the pipeline's replayed gate does; the baselines have no such command | WC1, WC7 |
+| README states one command that runs the baseline on the smoke-test subset | yes: `uv run python scripts/reproduce.py` | WC1, WC10 |
+| Environment is a committed file | yes: `pyproject.toml`, `uv.lock`, `.python-version`. Every run records Python, OS, machine and the `uv.lock` hash; the command checks the Python version | WC1 (records and checks them on every run) |
+| Seeds are set in code that runs every time | yes: `repro.seed_everything` at the start of every run, recorded in `config.json`; every random draw that can change a result has its own seeded generator | WC3 |
+| Data version recorded: source, retrieval date, file hashes | yes: `data/data_version.json`, checked in CI and by the command. The policy page itself can't be restored from a fresh clone yet | WC4, WB3, WA3 |
+| Split definition committed | yes: `data/splits/assignment.v1.json`, made by `assign` in `policylens/data/splits.py` (seeded, patient-level); the command checks every smoke-subset case against it | WC1 (checked during the run) |
+| Baseline result logged with commit, config and data hash | yes: `evals/results/2026-11-04-*-validation-silver`, from committed files, at `7f52078` on a clean tree; B1's and the pipeline's name the recording they replayed | WC2 |
+| Smoke subset runs in under 5 min with no GPU and no credentials | yes: about 5 s on this machine, 1 s in Linux CI, for all three systems | WC1, WC7 |
 | No secrets, credentials or restricted data in the repository or its history | the OpenRouter key pattern: clean; the rest: to confirm | WA5 |
 | A teammate who didn't write the pipeline cloned fresh and ran the README command | no | WA6, WB6 |
 
@@ -53,26 +57,26 @@ In build order: the one command (WC1) needs WC2 to WC7, so they come first.
 
 | # | What | Due | Status |
 |---|---|---|---|
-| WC2 | **Baselines from committed inputs:** the runner takes a pool's cases from the committed split files, so no `.cache/` subset is needed. The test that refuses labels from the wrong pool still passes. Then B0, B1 and the pipeline are re-logged on validation's silver pool, all three on the same case and label files, and their hashes are checked equal | Thu Nov 5 | open |
-| WC3 | **Seeds:** one place sets them at the start of every run, and `config.json` records them | Thu Nov 5 | open |
-| WC4 | **Data version check:** `data/data_version.json` gives each committed data file's SHA-256, source and date, and a check runs in WC1 and CI. Holdout paths are never read: they're covered by `data/splits/holdout_hashes.v1.json` and the freeze record (D-008). Track B owns the file (WB3), and Track C owns the check | Fri Nov 6 | open |
-| WC5 | **Shorter recording paths:** only the recording's layout changes, not the live cache's. The files are moved with `git mv` in one commit, and the gate must still give identical numbers. A Windows clone then works in folders up to about 180 characters | Fri Nov 6 | open |
-| WC6 | **Identical results on every machine:** fix z at its source (`wilson.py`), so a rerun anywhere writes the same bytes. Stored results aren't rounded or rewritten | Fri Nov 6 | open |
-| WC7 | **B1 and the pipeline replayable on the smoke subset:** record their model outputs for validation's silver pool, so both run with no GPU and no key | Fri Nov 6 | open |
-| WC1 | **One command:** `uv run python scripts/reproduce.py`. It's a CI step, and it runs in under a minute with no GPU and no key. It:<ul><li>checks and records the environment (Python, OS, hardware, the `uv.lock` hash), the data version (WC4) and the split;</li><li>regenerates the logged B0 number exactly, and B1 and the pipeline from their recordings, all on validation's silver pool;</li><li>writes to a git-ignored folder, so a second run works and reports the same bytes, and compares the result with the committed expected numbers;</li><li>writes a new folder under `evals/results/` only with `--log`.</li></ul> | Fri Nov 6 | open |
-| WC13 | **`docs/leakage.md`, linked from the README:** each place where test information could reach training or tuning, with its guard and the test or record that shows it. It covers: validation as the tuning set (B0's rules were revised on it, so its numbers are optimistic); D-028; D-033; D-042; the per-partition templates and wording banks (D-034, the disjointness check); the patient-level split; and the holdout guards (the hook, the runner's `refuse_holdout`, the read-1 loader). Track B checks it against the datasheet | Fri Nov 6 | open |
-| WC8 | **`docs/reproducing.md`:** raw data to logged number, with the file and function for each step: environment, data loading and versions, split, baseline code, metrics, results log. Tracks A and B check their steps | Sat Nov 7 | open |
-| WC9 | **Housekeeping:** `docs/README.md`, a map of the docs (start here, contracts, decisions, specs), and `evals/results/README.md`. The results index names the one current set of B0, B1 and pipeline runs (same cases, same labels) and marks superseded runs. No result is deleted. Also delete Track C's merged branches; `labels/*`, `audit/*` and open PR branches stay | Sat Nov 7 | open |
-| WC10 | **README rewrite** (Tracks A and B review). It covers:<ul><li>current status;</li><li>what the baseline and the metric are, and the current numbers with their run folders;</li><li>setup: installing uv (the version CI pins, 0.8.13); that `uv sync --locked` needs the network; that `.env` isn't needed for the command; that Windows needs a short clone path or `core.longpaths`;</li><li>the one command and what it prints, with `uv run pytest -m "not slow"` as in CI;</li><li>where the data, split, results and leakage page live;</li><li>data sources and their terms (Synthea, the CMS LCD and its CPT notice, the model licenses);</li><li>a repo map, with the four `scripts/*_smoke.py` model checks listed as what they are.</li></ul> | Sat Nov 7 | open |
-| WC11 | **PLAN.md:** add this walkthrough as task E9.3 and refresh the status line ("Oct 21 … no code yet"), in one PLAN PR all three approve | Sat Nov 7 | open |
+| WC2 | **Baselines from committed inputs:** the runner takes a pool's cases from the committed split files, so no `.cache/` subset is needed. The test that refuses labels from the wrong pool still passes. Then B0, B1 and the pipeline are re-logged on validation's silver pool, all three on the same case and label files, and their hashes are checked equal | Thu Nov 5 | done: `c891d63` (`--pool`); the runs at `7f52078`, clean, logged by `--log`. The command compares each with the current inputs, so the three share their case and label hashes |
+| WC3 | **Seeds:** one place sets them at the start of every run, and `config.json` records them | Thu Nov 5 | done: `c891d63` |
+| WC4 | **Data version check:** `data/data_version.json` gives each committed data file's SHA-256, source and date, and a check runs in WC1 and CI. Holdout paths are never read: they're covered by `data/splits/holdout_hashes.v1.json` and the freeze record (D-008). Track B owns the file (WB3), and Track C owns the check | Fri Nov 6 | done: `b87c574` |
+| WC5 | **Shorter recording paths:** only the recording's layout changes, not the live cache's. The files are moved with `git mv` in one commit, and the gate must still give identical numbers. A Windows clone then works in folders up to about 150 characters (the virtual environment's own paths reach about 105) | Fri Nov 6 | done: `c647617` (139 → 74 characters; the gate's numbers unchanged) |
+| WC6 | **Identical results on every machine:** fix z at its source (`wilson.py`), so a rerun anywhere writes the same bytes. Stored results aren't rounded or rewritten | Fri Nov 6 | done: `edf4bed` (z one unit in the last place apart on two machines; Linux CI now matches bit for bit) |
+| WC7 | **B1 and the pipeline replayable on the smoke subset:** record their model outputs for validation's silver pool, so both run with no GPU and no key | Fri Nov 6 | done: `669eac5` (no API call: every answer came from the cache) |
+| WC1 | **One command:** `uv run python scripts/reproduce.py`. It's a CI step, and it runs in under a minute with no GPU and no key. It:<ul><li>checks the Python version, the data version (WC4) and the split, and records Python, OS, machine and the `uv.lock` hash;</li><li>runs B0 as it is, and B1 and the pipeline from their recording, all on validation's silver pool;</li><li>writes to a git-ignored folder, so a second run works;</li><li>compares each run with its logged run: inputs, models, prompts, recording, `uv.lock`, every decision and every number but the timing;</li><li>with `--log`, logs new runs (clean tree only) and rewrites the README's table and the results index, which a test holds to them.</li></ul> | Fri Nov 6 | done: `4d5ba26`, `efa842f`, `7f52078` (a few seconds; CI runs it, e.g. run 41755408680) |
+| WC13 | **`docs/leakage.md`, linked from the README:** each place where test information could reach training or tuning, with its guard and the test or record that shows it. It covers: validation as the tuning set (B0's rules were revised on it, so its numbers are optimistic); D-028; D-033; D-042; the per-partition templates and wording banks (D-034, the disjointness check); the patient-level split; and the holdout guards (the hook, the runner's `refuse_holdout`, the read-1 loader). Track B checks it against the datasheet | Fri Nov 6 | done: `536a2b6`, with D-033's effect on B0 added in `7f52078`; Track B to check it against the datasheet |
+| WC8 | **`docs/reproducing.md`:** raw data to logged number, with the file and function for each step: environment, data loading and versions, split, baseline code, metrics, results log. Tracks A and B check their steps | Sat Nov 7 | done: `669eac5`; Tracks A and B to check their steps |
+| WC9 | **Housekeeping:** `docs/README.md`, a map of the docs (start here, contracts, decisions, specs), and `evals/results/README.md`. The results index names the one current set of B0, B1 and pipeline runs (same cases, same labels) and marks superseded runs. No result is deleted. Also delete Track C's merged branches; `labels/*`, `audit/*` and open PR branches stay | Sat Nov 7 | done: `34bae1b`. No Track C branch is merged and stale: `track-c` lives on, `c/C9.4-…` is PR #11 |
+| WC10 | **README rewrite** (Tracks A and B review). It covers:<ul><li>current status;</li><li>what the baseline and the metric are, and the current numbers with their run folders;</li><li>setup: installing uv (the version CI pins, 0.8.13); that `uv sync --locked` needs the network; that `.env` isn't needed for the command; that Windows needs a short clone path or `core.longpaths`;</li><li>the one command and what it prints, with `uv run pytest -m "not slow"` as in CI;</li><li>where the data, split, results and leakage page live;</li><li>data sources and their terms (Synthea, the CMS LCD and its CPT notice, the model licenses);</li><li>a repo map, with the four `scripts/*_smoke.py` model checks listed as what they are.</li></ul> | Sat Nov 7 | done: `34bae1b`; Tracks A and B to review |
+| WC11 | **PLAN.md:** add this walkthrough as task E9.3 and refresh the status line ("Oct 21 … no code yet"), in one PLAN PR all three approve | Sat Nov 7 | PR #13, waiting for Tracks A and B to approve |
 | WC12 | **Gold baselines,** once the gold settle lands (WT2): re-log B0, B1 and the pipeline on validation's gold pool, and update WC1's expected numbers | Mon Nov 9 | open |
 
 ## Track B (data and labels)
 
 | # | What | Due | Status |
 |---|---|---|---|
-| WB1 | Merge PR #12 (silver update and round 2a) once Track A has reviewed it | Wed Nov 4 | open |
-| WB2 | Send the gold settle sheets (WT2) | Wed Nov 4 | open |
+| WB1 | **Merge PR #12** (silver update and round 2a) once Track A has reviewed it. Main now checks the data version and the logged baselines, so first merge main into the branch, then:<ul><li>`uv run python scripts/data_version.py write`, and commit;</li><li>`uv run python scripts/reproduce.py --log --suffix -nov3-silver`, and commit everything it changed. This logs B0, B1 and the pipeline on the updated silver, and rewrites the README's table and the results index. No GPU or key is needed.</li></ul>CI then passes. Track C can run these instead if you prefer | Wed Nov 4 | done: PR #12 merged Nov 5; main's CI was red until PR #14 (the data version and the baselines on the Nov 3 silver) merged as `da9c3f4` |
+| WB2 | Send the gold settle sheets (WT2) | Wed Nov 4 | done: sent Nov 4 (4 status disagreements, 179 span differences) |
 | WB3 | Review `data/data_version.json` (WC4): each file's source and date. Update it in any later PR that changes data, so CI's check stays green | Sat Nov 7 | open |
 | WB4 | **`data/README.md`:** what each folder holds and where it comes from: the Synthea seed and run, the note generator, the silver rules, the hand labels. Say what is committed or git-ignored, how to get each file back, and how the holdout is held: hashes until the freeze, then the files themselves (D-031) | Sat Nov 7 | open |
 | WB5 | **Housekeeping:** delete the merged `b/phase-0` branch, decide on the unmerged `b/B6.4-first-20-cases` (Oct 30), and bring Track B's spec status lines and the datasheet up to date | Sat Nov 7 | open |
@@ -82,8 +86,8 @@ In build order: the one command (WC1) needs WC2 to WC7, so they come first.
 
 | # | What | Due | Status |
 |---|---|---|---|
-| WA1 | Review PR #12 | Wed Nov 4 | open |
-| WA2 | **Logistics, as the originator:** book the Nov 11 slot, and ask for the instructor's GitHub username. Confirm that adding them as a read-only collaborator is covered by the NDA. §3 "Access" lets the instructor see the confidential material for grading, while §3 "Storage" names the three of us as the repository's only collaborators. The repository stays private until Week 14 (NDA item C3, §5) | Wed Nov 4 | open |
+| WA1 | Review PR #12 | Wed Nov 4 | done: Track A approved PR #12 (Nov 4), with two regex fixes for Track B before the holdout freeze |
+| WA2 | **Logistics, as the originator:** book the Nov 11 slot, and ask for the instructor's GitHub username. Confirm that adding them as a read-only collaborator is covered by the NDA. §3 "Access" lets the instructor see the confidential material for grading, while §3 "Storage" names the three of us as the repository's only collaborators. The repository stays private until Week 14 (NDA item C3, §5) | Wed Nov 4 | in progress: Track A books Nov 11 and asks for the username. A one-line NDA amendment for all three to sign: "The course instructor and teaching assistants may be added as read-only collaborators, for grading." |
 | WA3 | **The policy page from a fresh clone:** record the policy text's full SHA-256 with the pin, and let the fetch accept a page whose policy text matches when the old page isn't on disk. Update D-038 to match. Adding a field to `PolicyManifest` is a schema change: its own `schema/` PR, reviewed by Track C | Fri Nov 6 | open |
 | WA4 | **Housekeeping:** `web/README.md` and Track A's specs (`criteria`, `ingest`) say what is built and what is planned | Sat Nov 7 | open |
 | WA5 | **The policy steward's scrub check, early:** no commercial guideline, ACR or AMA CPT text anywhere in the repository or its history. Also no token of any kind (OpenRouter, Hugging Face, GitHub) in any branch or PR ref (D-014, D-020, NDA C4 and C5) | Sat Nov 7 | open |
@@ -93,9 +97,9 @@ In build order: the one command (WC1) needs WC2 to WC7, so they come first.
 
 | # | What | Owner | Due | Status |
 |---|---|---|---|---|
-| WT1 | Give the instructor read access, once WA2 has the username and the NDA answer | Track C (repository owner) | Mon Nov 9 | open |
-| WT2 | **Gold settle:** settle round 1's disagreements, so gold-scored numbers can be computed (WC12). Its PR also rewrites the gate's baseline and updates the data version file, in the same change. If it isn't done in time, the walkthrough's number is silver validation's, and the gate is shown as a regression check | all three | Fri Nov 6 | open |
-| WT3 | **Who leads which part** (the handout ties each part to the record its member owned in Week 8). Proposed: Member 1, the environment: Track A. Member 2, the data and model version: Track B. Member 3, the baseline run: Track C | all three | Wed Nov 4 | proposed |
+| WT1 | Give the instructor read access, once WA2 has the username and the NDA answer | Track C (repository owner) | Mon Nov 9 | waits on WA2's amendment and username |
+| WT2 | **Gold settle:** settle round 1's disagreements, so gold-scored numbers can be computed (WC12). Its PR also rewrites the gate's baseline and updates the data version file, in the same change. If it isn't done in time, the walkthrough's number is silver validation's, and the gate is shown as a regression check | all three | Fri Nov 6 | in progress: on Part A's 4 status disagreements, Tracks A and C give the same positions (Nov 6). Next, Track B records them as adjudicated and splits Part B's 179 span differences |
+| WT3 | **Who leads which part** (the handout ties each part to the record its member owned in Week 8). Proposed: Member 1, the environment: Track A. Member 2, the data and model version: Track B. Member 3, the baseline run: Track C | all three | Wed Nov 4 | agreed by Track A (the environment); Track B to confirm |
 | WT4 | **After the meeting:** one of us writes down each agreed fix as it is agreed. Then we commit the fixes and write `WALKTHROUGH.md` (each fix with its commit), tag `walkthrough-v1`, and send the repository link and the tag within 24 hours | all three | Thu Nov 12 | open |
 
 ## Fresh-clone runs
@@ -103,5 +107,6 @@ In build order: the one command (WC1) needs WC2 to WC7, so they come first.
 | Who | Date | OS | Commit | Minutes | Steps the README didn't state |
 |---|---|---|---|---|---|
 | Track C (Nov 3, before the fixes) | Nov 3 | Windows 11 | `cceb21b` | — | no baseline command; a deep clone folder fails on long paths |
+| Track C (Nov 4, after the fixes; the author, so it doesn't count for WA6 and WB6) | Nov 4 | Windows 11, a 123-character folder, no torch, no `.env` | `fc64405` | under 1 (clone, `uv sync --locked` from a warm uv cache, the command: 12 s) | none: `Reproduced`, and 1,497 tests pass |
 | Track A | | | | | |
 | Track B | | | | | |

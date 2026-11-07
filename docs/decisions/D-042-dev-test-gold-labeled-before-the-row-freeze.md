@@ -1,8 +1,8 @@
 # D-042: Round 1 labeled 20 dev-test gold cases before any row was frozen; it is disclosed, checked at the freeze, and no more dev-test is labeled until then
 
-- **Status:** Proposed
+- **Status:** Accepted (Nov 3)
 - **Date:** 2026-11-02
-- **Decided by:** Track B (data steward), with the team's OK on Nov 2. Track C agreed on Nov 3; Track A's agreement is pending.
+- **Decided by:** Track B (data steward), with the team's OK on Nov 2. Track C and Track A agreed on Nov 3.
 
 ## Context
 - **The rule.** The experiment cards (§2.2, "By people") say each row owner freezes their rules, features and prompts before labeling any dev-test case. Dev-test is opened only after every configuration is frozen (the partition table; PLAN.md §9.5).
@@ -37,6 +37,6 @@
 
 ## Consequences
 - **Datasheet:** a disclosure row (`docs/datasheet.md`). Read #1 pre-registration notes it beside D-028 and D-033.
-- **PLAN.md §9.5** says when dev-test gold is labeled (this PR).
+- **PLAN.md** says when dev-test gold is labeled (§9.5 step 4), and that after the row freeze a leaf still below 0.70 is reported as a limitation (§9.5 step 3, B7.2 and the risk table).
 - **Round 2b's κ** arrives after the freeze. If a leaf is still below 0.70 on the 15, it is reported as a limitation, not rewritten: a rubric change then would change silver, which is training data.
 - **The row freeze record** is Track C's `evals/row_freeze.json` (Nov 3), and 2b's gate reads `row_freeze.complete()`. Every row owner runs the leak check on their frozen files before dev-test is scored.

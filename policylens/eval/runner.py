@@ -39,7 +39,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from policylens import config as paths
-from policylens import decide
+from policylens import decide, repro
 from policylens.baselines import b0_keywords, b1_naive, git_sha
 from policylens.config import REPO_ROOT, RESULTS_DIR
 from policylens.eval import metrics
@@ -77,6 +77,10 @@ class Inputs:
     frozen: Path = FROZEN
     # Track B's injection manifests, for the near-miss catch rate on the silver pool (C9.1)
     manifests: Path | None = None
+    # Run only these pools' cases, and keep each label file to the run's cases (E9.3, WC2). So
+    # a committed partition file and a committed label file are passed as they are, with no
+    # hand-made subset: `--cases validation.jsonl --pool silver --silver silver_dev.jsonl`.
+    pools: Sequence[str] = ()
 
 
 def _same_file(a: Path, b: Path) -> bool:
@@ -152,8 +156,19 @@ def load(
     """The tree, cases and labels, after every guard. `decides=False` is for a run that
     decides no outcome (the retrieval ablation), whose red flags aren't checked against the
     freeze."""
+    tree, cases, labels, _ = _load(inputs, decides=decides)
+    return tree, cases, labels
+
+
+def _load(inputs: Inputs, *, decides: bool = True):
+    """`load`, plus each label file's (kept, read) counts when `inputs.pools` selects cases."""
     if unknown := sorted(set(inputs.labels) - set(POOLS)):
         raise ValueError(f"label pools must be among {POOLS}, not {unknown}")
+    if isinstance(inputs.pools, str) or (unknown := sorted(set(inputs.pools) - set(POOLS))):
+        raise ValueError(f"pools must be a list among {POOLS}, not {inputs.pools!r}")
+    if inputs.pools and (extra := sorted(set(inputs.labels) - set(inputs.pools))):
+        raise ValueError(f"{extra} labels were passed, but the run keeps only the "
+                         f"{sorted(inputs.pools)} pool's cases")  # fmt: skip
     flags = inputs.red_flags
     if isinstance(flags, str) or not all(isinstance(f, str) and f for f in flags):
         raise TypeError(f"red_flags must be a list of leaf IDs, not {flags!r}")
@@ -163,18 +178,30 @@ def load(
     decide.check_red_flags(tree, flags)  # before any case is decided or any LLM call made
     check_frozen(tree, flags if decides else None, inputs.frozen)
     cases = [c for path in inputs.cases for c in _read_jsonl(path, PARequest)]
-    if not cases:
-        raise ValueError("no cases to run")
     if wrong := sorted(c.case_id for c in cases if c.split != "dev"):
         raise PermissionError(f"cases outside the dev split, e.g. {wrong[:3]}: refused (D-008)")
+    if inputs.pools:
+        cases = [c for c in cases if c.pool in inputs.pools]
+    if not cases:
+        where = f" in pools {list(inputs.pools)}" if inputs.pools else ""
+        raise ValueError(f"no cases to run{where}")
     ids = [c.case_id for c in cases]
     if dupes := sorted({i for i in ids if ids.count(i) > 1}):
         raise ValueError(f"case IDs appear twice: {dupes[:3]}")
     labels = {pool: _read_jsonl(path, GoldLabel) for pool, path in inputs.labels.items()}
+    kept = None
+    if inputs.pools:
+        # Labels for cases outside this run (other partitions, other pools' files) are left
+        # out, and counted. A label for a case in the run still has to match its pool: score()
+        # refuses gold labels for a silver-pool case.
+        run_ids = set(ids)
+        kept = {pool: [sum(g.case_id in run_ids for g in rows), len(rows)]
+                for pool, rows in labels.items()}  # fmt: skip
+        labels = {pool: [g for g in rows if g.case_id in run_ids] for pool, rows in labels.items()}
     annotators = {g.annotator for rows in labels.values() for g in rows}
     if unknown := sorted(set(inputs.unblinded) - annotators):
         raise ValueError(f"unblinded annotators who labeled nothing here: {unknown}")
-    return tree, cases, labels
+    return tree, cases, labels, kept
 
 
 def default_pipeline(inputs: Inputs, client=None):
@@ -371,22 +398,27 @@ def run(
     commit: str | None = None,
     now: datetime | None = None,
     pipeline=None,
+    replay: Mapping | None = None,
 ) -> Path:
     """Decide every case, score every label pool, and write the run. Returns its folder.
 
-    `pipeline` replaces PolicyLens's real models (tests pass fakes); B0 and B1 ignore it."""
+    `pipeline` replaces PolicyLens's real models (tests pass fakes); B0 and B1 ignore it.
+    `replay` says the model outputs came from a recording, not the models: the recording's
+    folder and digest go into config.json, so the run says what it was, and its
+    `cost_and_latency` is the replay's, not the models'."""
     if not _NAME.fullmatch(name) or ".." in name:
         raise ValueError(f"run name {name!r}: letters, digits, '.', '_' and '-' only")
     now = now or datetime.now(UTC)
     out = refuse_holdout(Path(out_root) / f"{now.date().isoformat()}-{name}")
     if out.exists():
         raise FileExistsError(f"{out} exists; a run is never overwritten. Pick another name.")
-    tree, cases, labels = load(inputs)
+    tree, cases, labels, kept = _load(inputs)
     manifests = _read_jsonl(inputs.manifests, InjectionManifest) if inputs.manifests else []
     frozen = check_frozen(tree, inputs.red_flags, inputs.frozen)  # load() refused a bad one
     commit = commit or git_sha()
     if system not in SYSTEMS:
         raise ValueError(f"unknown system {system!r}; the systems are {SYSTEMS}")
+    seed = repro.seed_everything()
     decisions, trace = decide_all(system, cases, tree, inputs, client=client, commit=commit,
                                   pipeline=pipeline)  # fmt: skip
     files = [inputs.tree, *inputs.cases, *inputs.labels.values()]
@@ -407,6 +439,11 @@ def run(
         "models": decisions[0].provenance.models,
         "prompt_versions": decisions[0].provenance.prompt_versions,
         "cases": len(cases),
+        "pools": sorted(inputs.pools),
+        "labels_kept": kept,  # per label pool: [labels for the run's cases, labels in the file]
+        "seed": seed,
+        "environment": repro.environment(),
+        "replay": dict(replay) if replay else None,
     }
     result = {
         "system": system,

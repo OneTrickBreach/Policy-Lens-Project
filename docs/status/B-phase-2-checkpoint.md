@@ -192,6 +192,19 @@ The sheets are exported once tree v1 is frozen, because labels name tree v1's le
   - **2b**, after the row freeze: the dev-test singles, and the 20 unused dev-test gold cases labeled in full, 15 by all three for a κ the call didn't see.
 - **Dev-test labeled before the freeze (D-042).** Round 1's 20 dev-test singles broke the cards' "By people" rule. It is disclosed in the datasheet. Each row's frozen files are leak-checked against those charts (`docs/specs/dev-test-exposure.md`; clean on Nov 2), and Week 9 reports exposed and unexposed cases apart.
 
+## Round 2a hand-in (Nov 3)
+
+- **All three sealed files are in** `data/gold/labels/round2a/`, each matching its posted hash. Teja's is her D-044 re-seal. Collect's checks pass: one annotator per file, all complete on the 30 shared cases.
+- **Relabel κ (C2, C10, C15, `--part relabel --unblinded ishan`):** 1.0 on every pair for all three leaves, with 0 status disagreements and 72 span differences to reconcile. The settle call discussed these cases, so this shows the team now reads D-040 and D-044 alike, not that the rubric alone gets a new reader there. Round 2b's fresh cases measure that.
+- **Not merged into `dev.jsonl` yet:** collect waits for D-044's record to merge.
+
+## Silver update after Track A's part 2 (Nov 3)
+
+- **One update** (`docs/specs/silver-labels.md`, "Nov 3 update"): Track A's part-2 items 1 to 7, the audit's C8 finding (the ordering-provider line), and D-040's C2 and C10.
+- **Silver dev:** 62 status changes and 282 evidence-only changes. The outcome mix goes from 61/70/69 to 46/70/84; all 15 changed outcomes are approvals that become records requests, from C2.
+- **Holdout silver** is regenerated and re-hashed by a person (D-031): items 1, 4, 5 and 7 and the C8 fix apply to it.
+- **The re-audit** covers every label the update changed on the 80 audit cases, plus every C2, C10 and C15 label: 332 labels on all 80 cases.
+
 ## Order of the remaining Phase 2 steps
 
 1. **Done:**

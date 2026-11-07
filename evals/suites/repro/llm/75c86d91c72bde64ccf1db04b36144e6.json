@@ -1,0 +1,85 @@
+{
+ "created_at": "2026-11-03T01:38:10.903929+00:00",
+ "request": {
+  "criteria_hash": "c1bdb2801804616143473b4fe88c792ac7bb73311ff3a8e27f64446d6e1faf62",
+  "document_hashes": [
+   "0f7f443cec61b114cc3d5c6d30ed199d85bb8dd738e368ef7d7ba6443515936f",
+   "1071904466f4e19a0681c765270922f22028658c7d56fa1addccff1b1c1fd851",
+   "2edff9789c038ea854849d3fd6f4f751839af1b11b2d98034cb16aded23fbac6",
+   "30a83c74d0bc3246b351d9a8ed8d4e14764fa4e1d4404050ba7cacfe0fbe7136",
+   "37141f3dcdaaca30b7ed7ed806eaa1113747387616778c1a290eea6f3120dfc3",
+   "3afecf4ea16a1d528b5c43e1888acbbc8399e3fea74ef8d1e48282f9444f8065",
+   "3cd56418eb2df661d60f3fdce13505f051c2b9055bcd390b5704f11b605d0f26",
+   "408c18a16a5d06af5e1c58caddd52b87259a115f8b7a23e2663798a014ec4341",
+   "4ef8eb3483fc719e00cd561c5d8c2a64a2c0d88b0ba16774ff6c62dde40d4ef7",
+   "52100870ba7ff90b77237082dd975ad2938038f2bd6244a994eefe670d465ea0",
+   "55b5f44549a953f65f16b847f76d4be255648fb29f9e40433133f165daa11aea",
+   "5e561ffbccd9b885c8514a4e4ddb59db07f3aaeab7bf26874b98e57ffa5206a7",
+   "601e90f78062f50638e180ad59d24bbcd7d63f20b9bc0b3cd3c18c0969cfb60f",
+   "681ee57bc78fd495e81b6577a1dcdbe1cc3e869330b6407ee01524a9a1f4d650",
+   "6ac469c34e9eb38ffc422798d6ec8811f3f9b15ac2dc401dcaca1cf5bf78ab08",
+   "8ab153b1c58fa87e1aec784263c08f4ace85346f0058f79a4541af3185fb1349",
+   "8dfe9d1a8ddc2490f7672c8c84c91914fbc24ab5df35931fd810c9e585bf24c7",
+   "90901c3a461eec5d4d21c905e2229adb88c6bebcfc2be07ba8adfcbd968fc3db",
+   "9593b4db9ca3b2c8d056c309f2a424963f7f5366fff5aa886eef30dc17e3ab43",
+   "a0d37fbce66e109dc964eae65d5d89fbbe56f7e3529377a3c49bffead6bb7274",
+   "b69f21ce5ffce662346fb3a1255dc219e0c1b7b16e6e8fd436812bfeb8fd254f",
+   "b7f5f133bee3df9fb1537aa16cbe0d0d3a924aa5a5720b3056e7106ac48c3b3d",
+   "c89b91ac87c6b38917511bb160360c3444943564d1b851803fe9a16527b1a425",
+   "d10bd6f1699d52278b9550fb5b8686f6767e0170ccb546ac8774e5c35a38c054",
+   "dbfa7ea31148bec936bae45e72d8a390b619c82303a04a18e1639cee8e8b82a1",
+   "e3f3a2dee328bcb1a6fd5c64bb76832c2bf5b17a1f76381cdebac2fd6a8b9e59",
+   "e9f64200361150f0ce7b68c1f71b287a280ed42ac407aec791e45bf15520a704",
+   "f24af2a1b39dea2cc65456cc212b27157b8fbe6e4f3029a9a6c8820fc774fd64"
+  ],
+  "messages": [
+   {
+    "content": "You help a utilization-review nurse check a prior-authorization request against coverage criteria. You read passages from one patient's chart and point to the exact text that shows whether each criterion holds.\n\nRules:\n1. Quote exactly. Copy each quote character for character from a single passage: the same words, spelling, punctuation and capitals. Never paraphrase, never shorten with \"...\", never join text from two places.\n2. Quote the shortest complete sentence or phrase that shows the point.\n3. \"stance\" is \"SUPPORTS\" if the quote shows the criterion's claim is true for this patient, and \"REFUTES\" if it shows the claim is false.\n4. Silence is not refutation. If the passages say nothing about a criterion, give nothing for it. Never cite text just because it mentions the topic.\n5. Use only the passages given.\n6. Each item cites one passage. To cite the same point in two places, give two items.\n7. Read every date and duration as of the request date.\n\nAnswer with JSON only, in exactly this shape:\n{\"evidence\": [{\"criterion_id\": \"<id>\", \"passage\": \"<one passage ID, such as P3>\", \"quote\": \"<exact text>\", \"stance\": \"SUPPORTS\"}]}",
+    "role": "system"
+   },
+   {
+    "content": "Request date: 2026-07-31\n\nCriteria:\n- C2.conservative_mgmt: The patient's symptoms persisted through at least four weeks of conservative management, such as physical therapy, medication or home exercise. (policy text: \"the patient has not responded to a reasonable trial of conservative management lasting at least four weeks\")\n  Passages to check first: P1, P2, P3, P4, P5\n- C15.aggressive_treatment: Either the MRI is not being used to evaluate uncomplicated degenerative disc disease or a herniated disc, or a surgical intervention or other aggressive treatment, such as an intervertebral joint injection, is under consideration. (policy text: \"A lumbar MRI used to evaluate uncomplicated degenerative disc disease or herniated nucleus pulposus is not considered medically necessary when a surgical intervention or other aggressive treatment (e.g. intervertebral joint injection) is not under consideration.\")\n  Passages to check first: P6, P7, P3, P4, P8\n- C4.rf_trauma: The patient has had major trauma, or minor trauma while potentially osteoporotic. (policy text: \"Major trauma\nMinor trauma in a potentially osteoporotic patient\")\n  Passages to check first: P1, P3, P4, P9, P7\n- C5.rf_cancer_infection: The patient has at least one of these: a history of cancer, a suspected tumor, fever, chills, unexplained weight loss, a recent bacterial infection, IV drug abuse, immune suppression, or pain that worsens when supine or at night. (policy text: \"History of cancer\nFever\nChills\nUnexplained weight loss\nRecent bacterial infection\nIV drug abuse\nImmune suppression\nPain that worsens when supine or at night\")\n  Passages to check first: P8, P10, P4, P11, P7\n- C6.rf_neurologic: The patient has at least one of these: saddle anesthesia, recent onset of bladder dysfunction, a clinically significant or progressive neurologic deficit in the lower extremity, unexpected laxity of the anal sphincter, perianal or perineal sensory loss, clinically significant motor weakness, or other nerve root compromise. (policy text: \"Saddle anesthesia\nRecent onset of bladder dysfunction\nClinically significant or progressive neurologic deficit in the lower extremity\nUnexpected laxity of the anal sphincter\nPerianal or perineal sensory loss,\nClinically significant motor weakness, or\nOther nerve root compromise\")\n  Passages to check first: P10, P8, P4, P11, P7\n- C8.signed_order: The MRI order is signed and dated by the physician who ordered it. (policy text: \"An attending/treating physician’s order is required for each test. The order must be properly signed and dated.\")\n  Passages to check first: P6, P12, P7, P3, P13\n- C9.findings_documented: A clinician has documented an examination finding or a neurologic deficit for the patient's back condition. (policy text: \"The clinical findings and relevant prior treatment that support the need for the MRI must be documented in the MRI report or clinical record\")\n  Passages to check first: P6, P12, P7, P14, P15\n- C10.treatment_change: The referring physician's record documents a diagnosis or treatment change under consideration that depends on the MRI findings. (policy text: \"The medical record of the referring physician must support a contemplated diagnosis or treatment change derived from the MRI findings.\")\n  Passages to check first: P6, P10, P7, P3, P4\n- C12.first_lumbar_mri: The patient has not had a previous lumbar MRI. (policy text: \"Normally only one lumbar MRI is sufficient to diagnose the patient's condition.\")\n  Passages to check first: P6, P7, P8, P3, P4\n- C13.repeat_mri_needed: The documentation shows that comparing a new lumbar MRI with the previous one is needed to make a more definitive treatment decision. (policy text: \"a second lumbar MRI, for the same patient, may be allowed providing the documentation indicates that comparative test results were needed to make a more definitive treatment decision\")\n  Passages to check first: P6, P3, P7, P12, P15\n\nPassages:\n[P1]\nPatient: 72-year-old male.\n\n[P2]\nPT for low back pain: 15 sessions, May 22 to Jul 10, 2026, 7 weeks\nCare plan: Physiotherapy care plan (SNOMED 773513001).\nStarted: 2026-05-22.\nEnded: 2026-07-10.\nActivities: Physical therapy procedure; Home exercise program.\nReason: Low back pain.\n\n[P3]\nPhysical Therapy Progress Note\n\nPatient presents for the 15th and final session of the current care plan. He has been compliant with the home exercise program and clinic visits since May. He reports that his low back pain is currently managed, though he continues to experience intermittent stiffness during daily activities. Range of motion in the lumbar spine has improved. Patient is discharged from this episode of PT today.\n\n[P4]\nHe reports a current pain level of 7/10. He works part-time in a library and reports adequate sleep. He denies fever, bowel/bladder dysfunction, or saddle anesthesia.\n\nPast Medical History (carried forward from 2026-05-22)\nHypertension (2015)\n\nMedications (carried forward from 2026-05-22)\nIbuprofen 600 MG\n\nInterval update: The patient finished a 7-week course of physical therapy, during which symptoms improved temporarily before recurring.\n\n--- \nHistory of Present Illness (carried forward from 2026-05-22)\n72-year-old male presenting for evaluation of low back pain that began on 2026-05-17.\n\n[P5]\nProcedure: Physical therapy procedure (SNOMED 91251008).\nDate: 2026-05-22.\nReason: Low back pain.\n\n[P6]\nMRI order\nModality: MRI. Body part: lumbar spine. Contrast: none. Indication: low back pain. Ordered by: treating primary care physician. Clinical question: Plan an epidural steroid injection: findings will guide the level. Warning signs of serious spinal pathology: none. Prior imaging of the lumbar spine: none on file.\nPhysician signature on file, dated 2026-07-31.\n\n[P7]\nLumbar spine shows tenderness to palpation. Neurological exam reveals intact motor strength, sensation, and deep tendon reflexes in the lower extremities.\n\nAssessment and Plan\nLow back pain. He mentions a transient period of paresthesia in his feet last month that has resolved. Plan is to refer to the back pain clinic for possible epidural steroid injection following MRI results. Lumbar MRI ordered today.\n\n--- \nHistory of Present Illness (carried forward from 2026-05-22)\n72-year-old male presenting for evaluation of low back pain that began on 2026-05-17.\n\n[P8]\nHistory of Present Illness\n72-year-old male presenting for evaluation of subacute low back pain that began on 2026-05-17. He reports a current pain level of 6/10. He works part-time in a library and reports adequate sleep. He denies fever, bowel/bladder dysfunction, or saddle anesthesia.\n\nPast Medical History\nHypertension (2015)\n\nMedications\nIbuprofen 600 MG\n\nReview of Systems\nPatient reports occasional fatigue. No chest pain or shortness of breath.\n\nExam\nVital signs are within normal limits. Lumbar spine shows tenderness to palpation.\n\n[P9]\nProcedure: Physical therapy procedure (SNOMED 91251008).\nDate: 2026-06-08.\nReason: Low back pain.\n\n[P10]\n72-year-old male presenting for evaluation of low back pain that began on 2026-05-17. He reports a current pain level of 7/10. He works part-time in a library and reports adequate sleep. He denies fever, bowel/bladder dysfunction, or saddle anesthesia.\n\nPast Medical History (carried forward from 2026-05-22)\nHypertension (2015)\n\nMedications (carried forward from 2026-05-22)\nIbuprofen 600 MG\n\n--- \nHistory of Present Illness (carried forward from 2026-05-22)\n72-year-old male presenting for evaluation of low back pain that began on 2026-05-17. He reports a current pain level of 7/10.\n\n[P11]\n72-year-old male presenting for evaluation of low back pain that began on 2026-05-17. He reports a current pain level of 7/10. He works part-time in a library and reports adequate sleep. He denies fever, bowel/bladder dysfunction, or saddle anesthesia.\n\nPast Medical History (carried forward from 2026-05-22)\nHypertension (2015)\n\nMedications (carried forward from 2026-05-22)\nIbuprofen 600 MG\n\n[P12]\nProcedure: Referral for magnetic resonance imaging (SNOMED 183832000).\nDate: 2026-07-31.\nReason: Low back pain.\n\n[P13]\nMedication: ibuprofen 600 MG Oral Tablet (RxNorm 197806).\nPrescribed: 2026-05-22.\nDosage: twice daily.\nReason: Low back pain.\n\n[P14]\nProcedure: Referral to back pain clinic (SNOMED 183868005).\nDate: 2026-07-28.\nReason: Low back pain.\n\n[P15]\nProcedure: Referral to physiotherapist (SNOMED 308447003).\nDate: 2026-05-22.\nReason: Low back pain.\n",
+    "role": "user"
+   }
+  ],
+  "model": "nvidia/nemotron-3.5-lightning:free",
+  "params": {
+   "max_tokens": 8192,
+   "reasoning": {
+    "max_tokens": 3000
+   }
+  },
+  "prompt_version": "extract-v3",
+  "sample_index": 0
+ },
+ "response": {
+  "finish_reason": "stop",
+  "model": "nvidia/nemotron-3.5-lightning:free",
+  "model_served": "nvidia/nemotron-3.5-lightning:free",
+  "provider": "Nvidia",
+  "text": "{\n  \"evidence\": [\n    {\n      \"criterion_id\": \"C2\",\n      \"passage\": \"P4\",\n      \"quote\": \"The patient finished a 7-week course of physical therapy, during which symptoms improved temporarily before recurring.\",\n      \"stance\": \"REFUTES\"\n    }\n  ]\n}",
+  "usage": {
+   "completion_tokens": 3067,
+   "completion_tokens_details": {
+    "audio_tokens": 0,
+    "image_tokens": 0,
+    "reasoning_tokens": 2999
+   },
+   "cost": 0,
+   "cost_details": {
+    "upstream_inference_completions_cost": 0,
+    "upstream_inference_cost": 0,
+    "upstream_inference_prompt_cost": 0
+   },
+   "is_byok": false,
+   "prompt_tokens": 2616,
+   "prompt_tokens_details": {
+    "audio_tokens": 0,
+    "cache_write_tokens": 0,
+    "cached_tokens": 0,
+    "video_tokens": 0
+   },
+   "total_tokens": 5683
+  }
+ }
+}

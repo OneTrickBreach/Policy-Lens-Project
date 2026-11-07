@@ -1,0 +1,80 @@
+{
+ "created_at": "2026-11-03T01:56:46.851544+00:00",
+ "request": {
+  "criteria_hash": "c1bdb2801804616143473b4fe88c792ac7bb73311ff3a8e27f64446d6e1faf62",
+  "document_hashes": [
+   "20b1f85a1755d199cec09cc696a63460bf49791208408f49d1c573fe77627668",
+   "2c7d116a06bd4af4f41b9a6749b74b69a885452219bcd050411baf070b1346b7",
+   "2fe734b52dd1864b4b581c3b5ed76f0490a7283d77234a16d9f060b229e1b046",
+   "3d8256495a2ffab268e8b4a56312dab65127adc678c60ab5b24d3c3765a12ab2",
+   "493e74d97bc2b40364c5c33655afbb3ac753e75c112401d43935e9056a227d97",
+   "4b65a200813c3ee56ad5a16afbd1948c9c58e6918c9a82a92d5d02cae48c0b76",
+   "4dc8747d60d461eb92d550b6b4f13bb5e2c41522460844cb4a1f6cc478601872",
+   "4fa65833880551dd61f6232ae721510736410b961f44e8d8278055d0c2c39b09",
+   "56c49d2fdd3d9d1e3380cb96984173591cf48a1f6f193ee0d50856c64cb4235e",
+   "5a6c2f94c674c1f6e0f53baef1e5c28196ee19c3bf5f105675f4d6345abe86c3",
+   "6c92f351248446b88798b9398ef0d0c023b4bf6b3d7e3d2302b06c30051c6a0f",
+   "746c2b8c4a8a302eaa664050b4ac5d971946931fbb18bd59a06c4d1b16b18334",
+   "7af1219a2aa5befa191a5e1a6c81a652ac0ece75c084dd9307093a127aa44ae2",
+   "a0ea6c41ba7b26af224a35f9ecad8e95a07186ebc2530ecff614c9b1c0cf250b",
+   "a4b49c1ca7030dd2f06b917642270f490efe3729b2ecb995374a764c842addd1",
+   "ad018ab680df539e7cf7e52fd678409e48323fc624857d3c52f5e119535cd94c",
+   "ba3e5341e246e6d2c10580d17e0c6a3d0344c447bb71b9e9336284d63a31ff9c",
+   "d741cbed0b113cb7588a38ddb920b221847be34d259fcc7809f662bd27e03de7",
+   "dcfb533162bcf05208c5079e9bb76d7ed2ee450820709ef092870a18869dda0f",
+   "ee4868595e8b170b137e1ed21dce98c0fe4961ebb35491a6ad367788b970e855",
+   "f05e0c7d557894c0525d2fe5754ae857e2a28b2d987588e63d94abe406ebdc75"
+  ],
+  "messages": [
+   {
+    "content": "You help a utilization-review nurse check a prior-authorization request against coverage criteria. You read passages from one patient's chart and point to the exact text that shows whether each criterion holds.\n\nRules:\n1. Quote exactly. Copy each quote character for character from a single passage: the same words, spelling, punctuation and capitals. Never paraphrase, never shorten with \"...\", never join text from two places.\n2. Quote the shortest complete sentence or phrase that shows the point.\n3. \"stance\" is \"SUPPORTS\" if the quote shows the criterion's claim is true for this patient, and \"REFUTES\" if it shows the claim is false.\n4. Silence is not refutation. If the passages say nothing about a criterion, give nothing for it. Never cite text just because it mentions the topic.\n5. Use only the passages given.\n6. Each item cites one passage. To cite the same point in two places, give two items.\n7. Read every date and duration as of the request date.\n\nAnswer with JSON only, in exactly this shape:\n{\"evidence\": [{\"criterion_id\": \"<id>\", \"passage\": \"<one passage ID, such as P3>\", \"quote\": \"<exact text>\", \"stance\": \"SUPPORTS\"}]}",
+    "role": "system"
+   },
+   {
+    "content": "Request date: 2026-04-26\n\nCriteria:\n- C2.conservative_mgmt: The patient's symptoms persisted through at least four weeks of conservative management, such as physical therapy, medication or home exercise. (policy text: \"the patient has not responded to a reasonable trial of conservative management lasting at least four weeks\")\n  Passages to check first: P1, P2, P3, P4, P5\n- C15.aggressive_treatment: Either the MRI is not being used to evaluate uncomplicated degenerative disc disease or a herniated disc, or a surgical intervention or other aggressive treatment, such as an intervertebral joint injection, is under consideration. (policy text: \"A lumbar MRI used to evaluate uncomplicated degenerative disc disease or herniated nucleus pulposus is not considered medically necessary when a surgical intervention or other aggressive treatment (e.g. intervertebral joint injection) is not under consideration.\")\n  Passages to check first: P6, P7, P5, P8, P3\n- C4.rf_trauma: The patient has had major trauma, or minor trauma while potentially osteoporotic. (policy text: \"Major trauma\nMinor trauma in a potentially osteoporotic patient\")\n  Passages to check first: P2, P9, P5, P3, P6\n- C5.rf_cancer_infection: The patient has at least one of these: a history of cancer, a suspected tumor, fever, chills, unexplained weight loss, a recent bacterial infection, IV drug abuse, immune suppression, or pain that worsens when supine or at night. (policy text: \"History of cancer\nFever\nChills\nUnexplained weight loss\nRecent bacterial infection\nIV drug abuse\nImmune suppression\nPain that worsens when supine or at night\")\n  Passages to check first: P10, P3, P8, P6, P5\n- C6.rf_neurologic: The patient has at least one of these: saddle anesthesia, recent onset of bladder dysfunction, a clinically significant or progressive neurologic deficit in the lower extremity, unexpected laxity of the anal sphincter, perianal or perineal sensory loss, clinically significant motor weakness, or other nerve root compromise. (policy text: \"Saddle anesthesia\nRecent onset of bladder dysfunction\nClinically significant or progressive neurologic deficit in the lower extremity\nUnexpected laxity of the anal sphincter\nPerianal or perineal sensory loss,\nClinically significant motor weakness, or\nOther nerve root compromise\")\n  Passages to check first: P2, P11, P6, P3, P5\n- C8.signed_order: The MRI order is signed and dated by the physician who ordered it. (policy text: \"An attending/treating physician’s order is required for each test. The order must be properly signed and dated.\")\n  Passages to check first: P6, P12, P5, P3, P13\n- C9.findings_documented: A clinician has documented an examination finding or a neurologic deficit for the patient's back condition. (policy text: \"The clinical findings and relevant prior treatment that support the need for the MRI must be documented in the MRI report or clinical record\")\n  Passages to check first: P12, P5, P6, P8, P7\n- C10.treatment_change: The referring physician's record documents a diagnosis or treatment change under consideration that depends on the MRI findings. (policy text: \"The medical record of the referring physician must support a contemplated diagnosis or treatment change derived from the MRI findings.\")\n  Passages to check first: P12, P6, P8, P5, P3\n- C12.first_lumbar_mri: The patient has not had a previous lumbar MRI. (policy text: \"Normally only one lumbar MRI is sufficient to diagnose the patient's condition.\")\n  Passages to check first: P6, P5, P3, P11, P7\n- C13.repeat_mri_needed: The documentation shows that comparing a new lumbar MRI with the previous one is needed to make a more definitive treatment decision. (policy text: \"a second lumbar MRI, for the same patient, may be allowed providing the documentation indicates that comparative test results were needed to make a more definitive treatment decision\")\n  Passages to check first: P6, P5, P3, P12, P7\n\nPassages:\n[P1]\nPT for low back pain: 9 sessions, Mar 18 to Apr 15, 2026, 4 weeks\nCare plan: Physiotherapy care plan (SNOMED 773513001).\nStarted: 2026-03-18.\nEnded: 2026-04-15.\nActivities: Physical therapy procedure; Home exercise program.\nReason: Low back pain.\n\n[P2]\nPatient: 48-year-old female.\n\n[P3]\nHistory of Present Illness\nPatient is a 48-year-old female presenting for follow-up of subacute low back pain. She reports that her symptoms began on 2026-03-10. She has completed a four-week course of physical therapy, which provided temporary relief before the pain returned to previous levels. She currently reports a pain score of 7/10. She continues to work full-time and reports adequate sleep.\n\nPast Medical History\nLow back pain (2026)\n\nMedications\nIbuprofen 600 MG\n\nReview of Systems\nPatient reports localized lumbar pain. No cough or shortness of breath. No nausea.\n\nExam\n\n[P4]\nProcedure: Physical therapy procedure (SNOMED 91251008).\nDate: 2026-03-21.\nReason: Low back pain.\n\n[P5]\nExam\nVital signs are within normal limits. On examination, there is tenderness in the lumbar paraspinal muscles and decreased range of motion, though gait remains normal. \n\nAssessment and Plan\nLow back pain. The patient will be referred to the back pain clinic for evaluation for a possible epidural steroid injection, pending the results of an MRI. Lumbar MRI requested today.\n\n[P6]\nRadiology order\nModality: MRI. Body part: lumbar spine. Contrast: none.\nIndication: low back pain.\nQuestion to be answered: Plan an epidural steroid injection: findings will guide the level.\nPrevious lumbar MRI: none.\nOrdering physician: primary care (treating physician).\nOrdering physician signature: 2026-04-26.\n\n[P7]\nProcedure: Referral to physiotherapist (SNOMED 308447003).\nDate: 2026-03-18.\nReason: Low back pain.\n\n[P8]\nProcedure: Referral to back pain clinic (SNOMED 183868005).\nDate: 2026-04-24.\nReason: Low back pain.\n\n[P9]\nProcedure: Physical therapy procedure (SNOMED 91251008).\nDate: 2026-04-11.\nReason: Low back pain.\n\n[P10]\nPain severity, 0-10 (reported): 1.\nDate: 2026-03-21.\n\n[P11]\nCondition: Low back pain (SNOMED 279039007).\nOnset: 2026-03-10.\nStatus: active.\n\n[P12]\nProcedure: Referral for magnetic resonance imaging (SNOMED 183832000).\nDate: 2026-04-26.\nReason: Low back pain.\n\n[P13]\nMedication: ibuprofen 600 MG Oral Tablet (RxNorm 197806).\nPrescribed: 2026-03-18.\nDosage: twice daily.\nReason: Low back pain.\n",
+    "role": "user"
+   }
+  ],
+  "model": "nvidia/nemotron-3.5-lightning:free",
+  "params": {
+   "max_tokens": 8192,
+   "reasoning": {
+    "max_tokens": 3000
+   },
+   "seed": 2,
+   "temperature": 0.7
+  },
+  "prompt_version": "extract-v3",
+  "sample_index": 2
+ },
+ "response": {
+  "finish_reason": "stop",
+  "model": "nvidia/nemotron-3.5-lightning:free",
+  "model_served": "nvidia/nemotron-3.5-lightning:free",
+  "provider": "Nvidia",
+  "text": "{\"evidence\": [{\"criterion_id\": \"C2\", \"passage\": \"P3\", \"quote\": \"She has completed a four-week course of physical therapy, which provided temporary relief before the pain returned to previous levels.\", \"stance\": \"SUPPORTS\"}, {\"criterion_id\": \"C15\", \"passage\": \"P6\", \"quote\": \"Question to be answered: Plan an epidural steroid injection: findings will guide the level.\", \"stance\": \"SUPPORTS\"}, {\"criterion_id\": \"C4\", \"passage\": \"P2\", \"quote\": \"Patient: 48-year-old female.\", \"stance\": \"REFUTES\"}, {\"criterion_id\": \"C5\", \"passage\": \"P10\", \"quote\": \"Pain severity, 0-10 (reported): 1.\", \"stance\": \"REFUTES\"}, {\"criterion_id\": \"C6\", \"passage\": \"P11\", \"quote\": \"Condition: Low back pain (SNOMED 279039007). Onset: 2026-03-10. Status: active.\", \"stance\": \"REFUTES\"}, {\"criterion_id\": \"C8\", \"passage\": \"P6\", \"quote\": \"Ordering physician signature: 2026-04-26.\", \"stance\": \"SUPPORTS\"}, {\"criterion_id\": \"C9\", \"passage\": \"P5\", \"quote\": \"On examination, there is tenderness in the lumbar paraspinal muscles and decreased range of motion, though gait remains normal.\", \"stance\": \"SUPPORTS\"}, {\"criterion_id\": \"C10\", \"passage\": \"P5\", \"quote\": \"The patient will be referred to the back pain clinic for evaluation for a possible epidural steroid injection, pending the results of an MRI.\", \"stance\": \"SUPPORTS\"}, {\"criterion_id\": \"C12\", \"passage\": \"P6\", \"quote\": \"Previous lumbar MRI: none.\", \"stance\": \"SUPPORTS\"}, {\"criterion_id\": \"C13\", \"passage\": \"P6\", \"quote\": \"Previous lumbar MRI: none.\", \"stance\": \"REFUTES\"}",
+  "usage": {
+   "completion_tokens": 3489,
+   "completion_tokens_details": {
+    "audio_tokens": 0,
+    "image_tokens": 0,
+    "reasoning_tokens": 2999
+   },
+   "cost": 0,
+   "cost_details": {
+    "upstream_inference_completions_cost": 0,
+    "upstream_inference_cost": 0,
+    "upstream_inference_prompt_cost": 0
+   },
+   "is_byok": false,
+   "prompt_tokens": 2041,
+   "prompt_tokens_details": {
+    "audio_tokens": 0,
+    "cache_write_tokens": 0,
+    "cached_tokens": 0,
+    "video_tokens": 0
+   },
+   "total_tokens": 5530
+  }
+ }
+}

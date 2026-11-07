@@ -1,0 +1,74 @@
+{
+ "created_at": "2026-11-03T02:08:08.710645+00:00",
+ "request": {
+  "criteria_hash": "c1bdb2801804616143473b4fe88c792ac7bb73311ff3a8e27f64446d6e1faf62",
+  "document_hashes": [
+   "03485fd4957bc226c343b7aa6da27e4d7fc3f1b81a383f2c1cfa67fc85719230",
+   "1bf2b4f528ae42f0ecf6e5d8824fb549fd8fa5021ec7dd897c0768d3c1505628",
+   "3fecffb3c00fa9c5bfe3a3cbd8388f57a7ec924de6d77d56b3515677ea44e8c4",
+   "4ada10891659ab6c8f8aedaae6485aefcd489472670963a43eab178a0ea56501",
+   "6614040550613083c1afb1ae7410fc321407eb8c25b27fb6bed43b67ba610603",
+   "81fdd297064794ea0801d4665a491d87ac9a5749351dd0229be7109a1a0115fb",
+   "8f437944a9f7ff89f1a45de3d7704b2c927211fa0353bf16e424f6261739f333",
+   "a6fc33aaf1e7881aa0954578297f7478c1f5574ad2b0b5f38516ec1ebdb16f24",
+   "c2760d7cf067086e68e1795916975b2604f0429cf5f6af30181fd3aae95e1376",
+   "d7291a80da1e2dcb7af448fa6935ae7f1561022a5b607582e652c3c346dbc402",
+   "e152dd2541b414607be94b19319545cd5848c6ebe00cee1e7381e1bc6b44389d",
+   "e9fcb54a618f71153f98c84de844476c6d10da4a1105586d73a5ed7c506ad127",
+   "eee68fc74028f75252171fb4087c2d3ed84b591297c8cd693e0db1b30efc4a73",
+   "fa264a5d967dee43c191d402c1094afe3e507e35897e5d3f24233af9ed4b1060",
+   "faf3df05e0c4abd272f2f396e4ad5d3c9b9ef179898a0aee2a098ea0791e34a2",
+   "fe0b8bcab3b39164534fcf666bbd846c5577a23a899830d6c1ef59f191e30db9"
+  ],
+  "messages": [
+   {
+    "content": "You help a utilization-review nurse check a prior-authorization request against coverage criteria. You read passages from one patient's chart and point to the exact text that shows whether each criterion holds.\n\nRules:\n1. Quote exactly. Copy each quote character for character from a single passage: the same words, spelling, punctuation and capitals. Never paraphrase, never shorten with \"...\", never join text from two places.\n2. Quote the shortest complete sentence or phrase that shows the point.\n3. \"stance\" is \"SUPPORTS\" if the quote shows the criterion's claim is true for this patient, and \"REFUTES\" if it shows the claim is false.\n4. Silence is not refutation. If the passages say nothing about a criterion, give nothing for it. Never cite text just because it mentions the topic.\n5. Use only the passages given.\n6. Each item cites one passage. To cite the same point in two places, give two items.\n7. Read every date and duration as of the request date.\n\nAnswer with JSON only, in exactly this shape:\n{\"evidence\": [{\"criterion_id\": \"<id>\", \"passage\": \"<one passage ID, such as P3>\", \"quote\": \"<exact text>\", \"stance\": \"SUPPORTS\"}]}",
+    "role": "system"
+   },
+   {
+    "content": "Request date: 2026-04-13\n\nCriteria:\n- C2.conservative_mgmt: The patient's symptoms persisted through at least four weeks of conservative management, such as physical therapy, medication or home exercise. (policy text: \"the patient has not responded to a reasonable trial of conservative management lasting at least four weeks\")\n  Passages to check first: P1, P2, P3, P4, P5\n- C15.aggressive_treatment: Either the MRI is not being used to evaluate uncomplicated degenerative disc disease or a herniated disc, or a surgical intervention or other aggressive treatment, such as an intervertebral joint injection, is under consideration. (policy text: \"A lumbar MRI used to evaluate uncomplicated degenerative disc disease or herniated nucleus pulposus is not considered medically necessary when a surgical intervention or other aggressive treatment (e.g. intervertebral joint injection) is not under consideration.\")\n  Passages to check first: P5, P3, P1, P6, P4\n- C4.rf_trauma: The patient has had major trauma, or minor trauma while potentially osteoporotic. (policy text: \"Major trauma\nMinor trauma in a potentially osteoporotic patient\")\n  Passages to check first: P3, P1, P5, P7, P6\n- C5.rf_cancer_infection: The patient has at least one of these: a history of cancer, a suspected tumor, fever, chills, unexplained weight loss, a recent bacterial infection, IV drug abuse, immune suppression, or pain that worsens when supine or at night. (policy text: \"History of cancer\nFever\nChills\nUnexplained weight loss\nRecent bacterial infection\nIV drug abuse\nImmune suppression\nPain that worsens when supine or at night\")\n  Passages to check first: P1, P3, P5, P6, P7\n- C6.rf_neurologic: The patient has at least one of these: saddle anesthesia, recent onset of bladder dysfunction, a clinically significant or progressive neurologic deficit in the lower extremity, unexpected laxity of the anal sphincter, perianal or perineal sensory loss, clinically significant motor weakness, or other nerve root compromise. (policy text: \"Saddle anesthesia\nRecent onset of bladder dysfunction\nClinically significant or progressive neurologic deficit in the lower extremity\nUnexpected laxity of the anal sphincter\nPerianal or perineal sensory loss,\nClinically significant motor weakness, or\nOther nerve root compromise\")\n  Passages to check first: P1, P3, P5, P8, P6\n- C8.signed_order: The MRI order is signed and dated by the physician who ordered it. (policy text: \"An attending/treating physician’s order is required for each test. The order must be properly signed and dated.\")\n  Passages to check first: P5, P3, P1, P6, P9\n- C9.findings_documented: A clinician has documented an examination finding or a neurologic deficit for the patient's back condition. (policy text: \"The clinical findings and relevant prior treatment that support the need for the MRI must be documented in the MRI report or clinical record\")\n  Passages to check first: P3, P5, P1, P10, P6\n- C10.treatment_change: The referring physician's record documents a diagnosis or treatment change under consideration that depends on the MRI findings. (policy text: \"The medical record of the referring physician must support a contemplated diagnosis or treatment change derived from the MRI findings.\")\n  Passages to check first: P5, P1, P3, P11, P10\n- C12.first_lumbar_mri: The patient has not had a previous lumbar MRI. (policy text: \"Normally only one lumbar MRI is sufficient to diagnose the patient's condition.\")\n  Passages to check first: P3, P5, P1, P6, P7\n- C13.repeat_mri_needed: The documentation shows that comparing a new lumbar MRI with the previous one is needed to make a more definitive treatment decision. (policy text: \"a second lumbar MRI, for the same patient, may be allowed providing the documentation indicates that comparative test results were needed to make a more definitive treatment decision\")\n  Passages to check first: P3, P5, P1, P6, P4\n\nPassages:\n[P1]\nHistory of Present Illness: The patient returns for follow-up of acute sciatica and lower extremity weakness. He reports using a warm compress during the evening hours. Meloxicam was initiated one week ago. No attempts at home stretching or formal physical therapy have been made for this episode. \n\nPast Medical History: Knee injury (2023), Low back pain (2023). \n\nMedications: Acetaminophen 325 mg, Meloxicam 7.5 mg. \n\nReview of Systems: Patient reports lower limb weakness. No bowel or bladder incontinence. \n\nExam: Vital signs are stable.\n\n[P2]\nPT for injury of knee: 2 sessions, Jul 30 to Aug 27, 2023, 4 weeks\nCare plan: Physiotherapy care plan (SNOMED 773513001).\nStarted: 2023-07-30.\nEnded: 2023-08-27.\nActivities: Physical therapy procedure.\nReason: Injury of knee.\n\n[P3]\nExam: Vital signs are stable. He exhibits decreased muscle strength in the lower extremity and a positive straight-leg raise test. \n\nAssessment and Plan: Sciatica. The patient presents with lower limb muscle weakness. Order lumbar spine MRI.\n\n[P4]\nMedication: acetaminophen 325 MG Oral Tablet (RxNorm 313782).\nPrescribed: 2023-06-10.\nDosage: as needed.\n\n[P5]\nImaging requisition\nOrdering provider: treating primary care physician. Exam: MRI L-spine without contrast. Presenting problem: sciatica. Question to be answered: Assess the cause of new motor weakness in the leg. Prior lumbar MRI: none.\nPhysician signature on file, dated 2026-04-13.\n\n[P6]\nSubjective: 86-year-old male presents with acute onset of sciatica. Patient reports pain severity as 7/10. He is retired and reports normal sleep patterns. \n\nObjective: Vital signs are within normal limits. \n\nAssessment: Sciatica with associated lower limb muscle weakness. \n\nPlan: Start meloxicam 7.5 mg twice daily.\n\n[P7]\nPatient: 86-year-old male.\n\n[P8]\nCondition: Weakness of muscle of lower limb (SNOMED 1137412000).\nOnset: 2026-04-06.\nStatus: active.\n\n[P9]\nProcedure: Referral for magnetic resonance imaging (SNOMED 183832000).\nDate: 2026-04-13.\nReason: Sciatica.\n\n[P10]\nCondition: Low back pain (SNOMED 279039007).\nOnset: 2023-10-03.\nStatus: resolved on 2023-11-14.\n\n[P11]\nCondition: Injury of knee (SNOMED 125601008).\nOnset: 2023-07-30.\nStatus: resolved on 2023-08-27.\n",
+    "role": "user"
+   }
+  ],
+  "model": "nvidia/nemotron-3.5-lightning:free",
+  "params": {
+   "max_tokens": 8192,
+   "reasoning": {
+    "max_tokens": 3000
+   },
+   "seed": 1000
+  },
+  "prompt_version": "extract-v3",
+  "sample_index": 0
+ },
+ "response": {
+  "finish_reason": "stop",
+  "model": "nvidia/nemotron-3.5-lightning:free",
+  "model_served": "nvidia/nemotron-3.5-lightning:free",
+  "provider": "Nvidia",
+  "text": "{\n  \"evidence\": [\n    {\n      \"criterion_id\": \"C2\",\n      \"passage\": \"P1\",\n      \"quote\": \"No attempts at home stretching or formal physical therapy have been made for this episode.\",\n      \"stance\": \"REFUTES\"\n    }\n  ]\n}",
+  "usage": {
+   "completion_tokens": 3063,
+   "completion_tokens_details": {
+    "audio_tokens": 0,
+    "image_tokens": 0,
+    "reasoning_tokens": 2999
+   },
+   "cost": 0,
+   "cost_details": {
+    "upstream_inference_completions_cost": 0,
+    "upstream_inference_cost": 0,
+    "upstream_inference_prompt_cost": 0
+   },
+   "is_byok": false,
+   "prompt_tokens": 1961,
+   "prompt_tokens_details": {
+    "audio_tokens": 0,
+    "cache_write_tokens": 0,
+    "cached_tokens": 0,
+    "video_tokens": 0
+   },
+   "total_tokens": 5024
+  }
+ }
+}

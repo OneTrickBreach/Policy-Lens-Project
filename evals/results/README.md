@@ -1,0 +1,53 @@
+# Logged runs
+
+Each folder is one run, `<date>-<name>/`. Its `config.json` holds:
+- the commit, and whether the tree was clean;
+- every input file's SHA-256;
+- the models, the prompt versions, the seed and the environment.
+
+`metrics.json` holds the numbers, with a Wilson 95% interval on every proportion. A logged run isn't overwritten or deleted: the runner refuses an existing folder, and a newer run gets a new name, with this index marking the old one superseded. Validation numbers are tuning numbers ([`docs/leakage.md`](../../docs/leakage.md)).
+
+**One exception, before these runs reached `main`.** While the tooling was being fixed on Nov 4, on `track-c` only, the three B0, B1 and pipeline runs were logged three times under the same names. Each time, the earlier set was removed:
+- at `85b9dc9`, B1's and the pipeline's runs recorded a dirty tree, because each saw the run before it already moved into this folder (fixed: `reproduce.py log` runs all three before moving any);
+- at `536a2b6`, the runs didn't say which recording they replayed (fixed: a replayed run names its recording and digest);
+- at `7f52078`, the current set.
+
+**Replayed runs.** B1's and the pipeline's current runs replayed every model output from `evals/suites/repro/`. Their `config.json` says so under `replay`, and their `cost_and_latency` is the replay's timing, not the models'. The recording replaced the last one only after its replay gave the live run's decisions and numbers exactly.
+
+## Current
+
+**The baselines and the pipeline**, which `scripts/reproduce.py` rebuilds and must match. `reproduce.py --log` writes this table, and a test holds it to `evals/suites/reproduce.json`:
+
+<!-- BEGIN CURRENT RUNS -->
+| Run | System | Logged at | Replayed from |
+|---|---|---|---|
+| `2026-11-05-b0-validation-silver-nov3-silver` | **B0**, keyword rules, no model | `2157969`, clean | (no model to replay) |
+| `2026-11-05-b1-validation-silver-nov3-silver` | **B1**, BM25 and one LLM call | `2157969`, clean | `evals/suites/repro` |
+| `2026-11-05-pipeline-validation-silver-nov3-silver` | **PolicyLens** | `2157969`, clean | `evals/suites/repro` |
+<!-- END CURRENT RUNS -->
+
+**Other current runs:**
+
+| Run | What it is |
+|---|---|
+| `2026-11-03-stage2-validation-gold-round1`, `2026-11-03-stage2-validation-silver` | C9.3: stage 2 against gold and silver support labels (D-047). Gold is round 1, provisional until the settle |
+| `2026-11-02-retrieval-ablation-v1-silver-train-validation-ordered`, `…-ordered-k7` | C8.4: the retrieval ablation after D-039 (the reranker orders fusion's passages) |
+| `env/` | The Track C machine's checks: the local models on the GPU (C5.5), the LLM endpoints, the pipeline on fixtures, the judge |
+
+**Silver labels.** The current runs score on `data/gold/silver_dev.jsonl` after Track B's Nov 3 silver update (PR #12, merged Nov 5), logged by PR #14. Gold-scored runs follow the gold settle (WC12 in `docs/walkthrough-readiness.md`).
+
+## Superseded
+
+Kept as the record of how the numbers moved. Those before Nov 4 read case and label subsets from the git-ignored `.cache/`, so a fresh clone can't rebuild them. The current runs above replace them.
+
+| Runs | Why they were superseded |
+|---|---|
+| `2026-11-04-b0-validation-silver`, `2026-11-04-b1-validation-silver`, `2026-11-04-pipeline-validation-silver` | the same three, from the committed files, on the silver labels before the Nov 3 update (logged at `7f52078`) |
+| `2026-11-03-b0-v2-validation-silver`, `…-d044`, `…-part2` | B0 v2 on the silver labels before, during and after the Nov 3 silver update (the `-part2` labels are PR #12's) |
+| `2026-11-03-b1-v1-validation-silver-extract-v3`, `…-part2` | B1 with extraction prompt v3, before and after the silver update |
+| `2026-11-03-pipeline-v1-validation-silver-advisory` | pipeline-v3, stage 2 advisory (D-047), on the updated silver labels |
+| `2026-11-03-pipeline-v1-validation-silver-extract-v3`, `…-onset`, `…-onset-cited`, `…-onset-cited-part2` | the onset-date check's steps (D-043) |
+| `2026-11-02-b0-v1-validation-silver`, `2026-11-02-pipeline-v1-validation-silver-reordered` | B0 v1; the pipeline after D-039 |
+| `2026-11-01-b1-v1-validation-silver`, `…-retry`<br>`2026-11-01-pipeline-v1-validation-silver`, `…-retry` | the first validation runs |
+| `2026-11-01-retrieval-ablation-v1-silver-train-validation`, `…-k7` | the ablation before D-039 |
+| `2026-11-01-b0-v0-train5-a8.2`, `2026-11-01-pipeline-v0-train5-a8.2`, `2026-11-01-pipeline-v1-train5-a8.2`, `2026-11-01-pipeline-v1-train5-extract-v2` | five train cases, for Track A's review wireframe (A8.2) and the prompt's first fixes |

@@ -25,6 +25,7 @@ It calls no model: stage 1 is a string check. Labels follow rubric v1 with D-040
 """
 
 import argparse
+import json
 import os
 from collections.abc import Mapping, Sequence
 from datetime import date
@@ -39,6 +40,7 @@ GOLD_CASES = 40  # the contract's gold holdout (specification §3)
 LABEL_DIR = config.CASES_HOLDOUT_DIR / "labeling"  # under the guarded, git-ignored holdout tree
 WINDOW_ENDS = date(2026, 11, 10)  # one labeling window, ending with read 1 (Track A, Nov 4)
 RUBRIC = ("D-040", "D-044")  # rubric v1 with these (labeling guide §6)
+FREEZE_RECORD = config.DATA_DIR / "splits" / "holdout_hashes.v1.json"  # B9.3
 
 
 class HoldoutLabelError(ValueError):
@@ -52,6 +54,17 @@ def _opened(read) -> list[PARequest]:
     if len(gold) != GOLD_CASES:
         raise HoldoutLabelError(f"{len(gold)} gold holdout cases, not {GOLD_CASES}")
     return gold
+
+
+def _frozen(record: Path | None = None) -> str:
+    """The freeze date. Export and seal wait for B9.3 (Track C, PR #18 review), so labeling
+    can't start before the freeze and the cases labeled are the frozen ones."""
+    record = record or FREEZE_RECORD
+    data = json.loads(record.read_text(encoding="utf-8")) if record.exists() else {}
+    if not data.get("frozen_on"):
+        raise HoldoutLabelError("the holdout isn't frozen yet: run freeze-holdout and merge the "
+                                "freeze first (B9.3)")  # fmt: skip
+    return data["frozen_on"]
 
 
 def _window(today: date) -> None:
@@ -136,6 +149,7 @@ def main(argv: Sequence[str] | None = None, environ: Mapping[str, str] = os.envi
         flags = sheets.require_frozen(tree)
         _rubric_merged(config.REPO_ROOT / "docs" / "decisions")
         read = HoldoutRead(READ, environ=environ)  # every refusal before any holdout file
+        _frozen()
         if a.cmd == "export":
             n = export(read, tree, a.annotator)
             print(f"{n} gold holdout cases exported to {LABEL_DIR / a.annotator}")

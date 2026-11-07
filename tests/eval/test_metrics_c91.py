@@ -201,3 +201,10 @@ def test_a_decision_outside_the_scored_cases_is_refused_by_routing_metrics():
     with pytest.raises(KeyError, match="c9"):
         metrics.red_flag_false_holds([*decisions, decided("c9", "ESCALATE")], gold, fx.TREE,
                                      red_flags=fx.RED_FLAGS)  # fmt: skip
+
+
+def test_span_validity_refuses_a_repeated_decision():
+    decisions, _, cases = fixture_run()
+    assert proportion(metrics.span_validity(decisions, cases)) == (18, 18)
+    with pytest.raises(ValueError, match="two decisions for case fx-01-clean"):
+        metrics.span_validity([*decisions, decisions[0]], cases)

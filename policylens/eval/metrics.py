@@ -219,12 +219,17 @@ def retrieval_recall(
 
 def span_validity(decisions: Sequence[Decision], cases: Sequence[PARequest]) -> Proportion:
     """Of every span the decisions cite, the share that stage 1 confirms again: verbatim at
-    its offsets, in a document of its own case. 1.00 by construction."""
+    its offsets, in a document of its own case. 1.00 by construction. One decision per case:
+    a repeated one would count its spans twice."""
     by_id = {c.case_id: c for c in cases}
+    seen: set[str] = set()
     valid = total = 0
     for d in decisions:
         if d.case_id not in by_id:
             raise KeyError(f"no case {d.case_id} to check its spans against")
+        if d.case_id in seen:
+            raise ValueError(f"two decisions for case {d.case_id}")
+        seen.add(d.case_id)
         documents = by_id[d.case_id].documents
         for r in d.criterion_results:
             for e in r.evidence:

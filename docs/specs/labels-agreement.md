@@ -43,8 +43,25 @@ The run omits the flag only if D-033 is superseded.
 - **Status disagreements.** These are the units where annotators gave different statuses and no label is `adjudicated`. Each is listed with every annotator's status. It is settled by a rubric fix and a relabel, or by adjudication (guide §7). `derive.py` refuses the labels until then.
 - **Span differences.** These are the units where every status agrees but the evidence differs. Evidence is compared as the set of (document, start, end, stance, support).
   - The list names the annotator whose spans `derive.py` will use (`docs/specs/eval.md`, C7.2): the first blind handle in sort order. With `--unblinded`, an unblinded annotator's spans are used only where no blind annotator labeled the unit, and such an entry is marked `used_unblinded`.
-  - The team agrees the spans, and **that annotator re-imports** their sheet with the agreed spans (`labels/sheets.py`). The import replaces only their labels.
+  - The team agrees the spans, and they are written as **one adjudicated label per unit** (Part B, below), so every labeler's own label stays as they gave it. (Before the Nov 7 settle, the plan was for that annotator to re-import their sheet.)
   - A unit with an adjudicated label is skipped, because the adjudicated label wins.
+
+## Settling span differences (Part B, `labels/span_settle.py`)
+
+The units are split by leaf between two proposers. Each fills a sheet, and the other two OK it. The Track C labeler confirms but doesn't propose, because their validation labels are unblinded (D-033).
+- **`sheet --proposer <handle> --leaves C2 C6 ...`** writes one row per pending span difference on those leaves, with `--reopen <case>:<criterion>` adding an adjudicated unit whose spans are still open.
+  - Columns: `case_id`, `criterion`, `status` (agreed), `kind` (`contained`: every agreeing labeler's spans fall within one of theirs; `differing`; `adjudicated` for a reopened unit), `used_now`, each labeler's numbered spans (quote, stance/support, document and offsets).
+  - Then the proposer's three columns: `final_spans` (`union`, a labeler's handle, or `custom`), `custom_spans` (`deva:2, ishan:1`, or a new span as `<document_id> <start>-<end> <STANCE>/<SUPPORT>`), and `note`.
+- **`import --settled-on <date> <sheets>...`** reads every sheet together and writes one adjudicated label per unit into `data/gold/dev.jsonl` (annotator and adjudicator `team`, a note naming the three, the choice and the proposer's note). It writes nothing if any row is refused:
+  - an empty or unknown `final_spans`, or `custom_spans` beside another choice;
+  - a status that differs from the agreed one: a span settle never changes a status;
+  - a handle whose label gave another status;
+  - a `union` holding one span with two stances or supports;
+  - a custom reference to no span, or a new span outside its document;
+  - evidence that breaks the guide's §3 rules for the status (`sheets._status_rules`);
+  - a unit that is neither a pending span difference nor adjudicated, or one on two rows.
+- **Union and handles** take only the labelers who gave the agreed status. A new span's quote is cut from the document at its offsets, so it is verbatim by construction.
+- **Afterwards,** in the same change: the data version and the fast-gate baseline are rewritten (the labels hash changes, D-046), and κ is unchanged, since adjudicated labels never enter it.
 
 ## Refusals
 
@@ -61,5 +78,6 @@ The run omits the flag only if D-033 is superseded.
 - A criterion under 0.70 is flagged; one at 0.70 is not.
 - Status disagreements are listed; an adjudicated unit isn't.
 - A span difference names the first-sorting annotator; identical spans give no entry.
+- Part B (`tests/labels/test_span_settle.py`): the sheet numbers each labeler's spans and marks the kind; every choice gives one adjudicated `team` label, after which the unit is settled and κ unchanged; each refusal above is raised with its line, and one bad row writes nothing; a reopened adjudicated unit unions only the labelers who agreed.
 - A holdout-named path is refused.
 - An unblinded annotator's pairs are marked and left out of the blind mean; the settle entries involving them name them, and the summary stars them and cites D-033.

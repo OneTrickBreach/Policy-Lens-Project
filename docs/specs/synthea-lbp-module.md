@@ -1,5 +1,7 @@
 # Synthea low-back-pain module (B5.1)
 
+**Status (Nov 7):** Built (B6.1): 600 patients from Synthea v4.0.0 (pinned jar), seeds 20261030 and 20261031 (Oct 30); all 19 rates fall inside their intervals.
+
 Stock Synthea has chronic low back pain only inside its opioid module and generates no lumbar imaging (PLAN.md §9.2). We add one small module, `policylens/data/synthea/lbp_mri.json` (Generic Module Framework JSON), that gives every patient exactly one LBP episode ending in a lumbar MRI order. The order becomes the case's `PARequest` (B6.4). Raw Synthea output goes to `data/synthea/` (git-ignored) and is regenerated from the recorded seed (D-019). B6.1 builds the module; this page fixes what it must produce.
 
 ## What the module records

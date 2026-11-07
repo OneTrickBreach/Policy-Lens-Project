@@ -1,5 +1,7 @@
 # Dev-test exposure check (D-042)
 
+**Status (Nov 7):** Built (D-042). The Nov 2 baseline is clean. Each row owner runs it on their frozen files at the row freeze (from Nov 17), before dev-test is scored.
+
 `policylens/labels/exposure.py` checks whether a row's frozen files carry a phrase that only the dev-test charts read before the row freeze contain.
 
 ```bash

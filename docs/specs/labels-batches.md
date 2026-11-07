@@ -1,5 +1,7 @@
 # Labeling batches (B7.3)
 
+**Status (Nov 7):** Round 1 (60 gold dev cases) and round 2a collected. Round 2b opens after the row freeze (D-042).
+
 `policylens/labels/batches.py` decides which gold dev cases each person labels, exports their sheets, and reports progress toward the 60 (PLAN.md §9.5, B7.3). It never shows or suggests a label.
 
 ```bash

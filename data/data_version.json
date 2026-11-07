@@ -1,6 +1,12 @@
 {
  "description": "Every committed data file's SHA-256, source and date, plus the pins of what isn't committed. Checked by scripts/data_version.py check (CI) and scripts/reproduce.py; rewritten with `write` in any change that changes data.",
  "files": {
+  "data/README.md": {
+   "sha256": "63b0042d9c73bcc678bfafaabd3af71629751df11fe17526e5a9a5b9243ac31e",
+   "bytes": 6562,
+   "source": "What each data folder holds, where it comes from and how to get it back (Track B, WB4)",
+   "changed_on": "2026-11-07"
+  },
   "data/audit/silver_audit.jsonl": {
    "sha256": "04e4cbcc6d238c0fc3b4b367d4f9f9a588515e6c1668bbb0383854d301a94c00",
    "bytes": 346226,
@@ -327,6 +333,7 @@
    "release": "v4.0.0",
    "jar_sha256": "ed43c20ad40ba5c3bc724503a5af032715fe3c491620b766148e7c2361e6ecc1",
    "reference_date": "20261015",
+   "retrieved_on": "2026-10-30",
    "runs": [
     {
      "folder": "age_66_90",
@@ -346,27 +353,34 @@
   "local_models": {
    "embedder": {
     "model": "BAAI/bge-m3@5617a9f61b028005a4858fdac845db406aefb181",
-    "license": "MIT"
+    "license": "MIT",
+    "retrieved_on": "2026-10-28"
    },
    "nli_base": {
     "model": "MoritzLaurer/DeBERTa-v3-base-mnli-fever-anli@6f5cf0a2b59cabb106aca4c287eed12e357e90eb",
-    "license": "MIT"
+    "license": "MIT",
+    "retrieved_on": "2026-10-28"
    },
    "nli_large": {
     "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli@b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
-    "license": "MIT"
+    "license": "MIT",
+    "retrieved_on": "2026-10-28"
    },
    "reranker": {
     "model": "BAAI/bge-reranker-v2-m3@953dc6f6f85a1b2dbfca4c34a2796e7dde08d41e",
-    "license": "Apache-2.0"
+    "license": "Apache-2.0",
+    "retrieved_on": "2026-10-28"
    }
   },
   "llm_models": {
-   "extraction": "nvidia/nemotron-3-super-120b-a12b",
-   "extraction_fast": "nvidia/nemotron-3.5-lightning:free",
-   "extraction_free_candidate": "nvidia/nemotron-3.5-super-vl:free",
-   "generator": "google/gemma-4-31b-it",
-   "judge": "thinkingmachines/inkling-small"
+   "pinned_on": "2026-11-02",
+   "roles": {
+    "extraction": "nvidia/nemotron-3-super-120b-a12b",
+    "extraction_fast": "nvidia/nemotron-3.5-lightning:free",
+    "extraction_free_candidate": "nvidia/nemotron-3.5-super-vl:free",
+    "generator": "google/gemma-4-31b-it",
+    "judge": "thinkingmachines/inkling-small"
+   }
   },
   "holdout": "never read here; data/splits/holdout_hashes.v1.json and the freeze record cover it (D-008, D-031)"
  }

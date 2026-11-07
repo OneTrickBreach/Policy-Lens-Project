@@ -1,5 +1,7 @@
 # Labeling sheets (B6.5)
 
+**Status (Nov 7):** Done. Used for every gold round, and by the holdout labeling tool (`split="holdout"`, D-048).
+
 `policylens/labels/sheets.py` exports what a person needs to label a case against the tree, and imports the filled sheet as `GoldLabel`s. Labels come from people (D-007, D-020): nothing here suggests, pre-fills or checks a label's judgment, only its form.
 
 ```bash

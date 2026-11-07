@@ -62,6 +62,21 @@ def test_every_external_pin_has_its_date():
     assert "retrieved_on" not in ext["llm_models"]
 
 
+def test_a_role_change_moves_the_roles_pin_date():
+    """The roles as pinned on LLM_ROLES_PINNED_ON. A changed role fails here until its pin date
+    and this snapshot change with it, so the record never pairs new roles with an old date."""
+    from policylens.llm import models
+
+    assert dv.LLM_ROLES_PINNED_ON == "2026-11-02"
+    assert dict(models.ROLES) == {
+        "extraction": "nvidia/nemotron-3-super-120b-a12b",
+        "extraction_fast": "nvidia/nemotron-3.5-lightning:free",
+        "extraction_free_candidate": "nvidia/nemotron-3.5-super-vl:free",
+        "generator": "google/gemma-4-31b-it",
+        "judge": "thinkingmachines/inkling-small",
+    }
+
+
 def test_the_data_readme_has_a_source():
     assert dv._source("data/README.md") != "unlisted"
 

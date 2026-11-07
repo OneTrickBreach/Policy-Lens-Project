@@ -11,9 +11,9 @@ The course's Modeling and Code Walkthrough asks whether someone outside the team
 
 ## Where we stand
 
-**Nov 7.** Track C's items are done (below) except WC12, which waits on gold settle Part B. The README's one command rebuilds B0, B1 and the pipeline on the smoke subset from the committed files, in about 5 seconds with no GPU and no key, and matches every logged decision and number. Linux CI matches it bit for bit (CI run 41755408680). WA1, WB1 and WB2 are done, and PLAN's status is merged (WC11, PR #13). Still open:
+**Nov 7.** Track C's items are done (below) except WC12, which waits on gold settle Part B. The README's one command rebuilds B0, B1 and the pipeline on the smoke subset from the committed files, in about 5 seconds with no GPU and no key, and matches every logged decision and number. Linux CI matches it bit for bit (CI run 41755408680). WA1 and WB1 to WB5 are done, and PLAN's status is merged (WC11, PR #13). Still open:
 - Track A: WA2 (the amendment and the username), WA3 to WA5, and its fresh-clone run, WA6;
-- Track B: WB3 to WB5, and its fresh-clone run, WB6;
+- Track B: its fresh-clone run, WB6 (Sun Nov 8);
 - the whole team: WT1, WT2 and WT4 (WT3, the roles, is agreed).
 
 ### The cold run that started this (Nov 3, main `cceb21b`)
@@ -80,9 +80,9 @@ In build order: the one command (WC1) needs WC2 to WC7, so they come first.
 |---|---|---|---|
 | WB1 | **Merge PR #12** (silver update and round 2a) once Track A has reviewed it. Main now checks the data version and the logged baselines, so first merge main into the branch, then:<ul><li>`uv run python scripts/data_version.py write`, and commit;</li><li>`uv run python scripts/reproduce.py --log --suffix -nov3-silver`, and commit everything it changed. This logs B0, B1 and the pipeline on the updated silver, and rewrites the README's table and the results index. No GPU or key is needed.</li></ul>CI then passes. Track C can run these instead if you prefer | Wed Nov 4 | done: PR #12 merged Nov 5; main's CI was red until PR #14 (the data version and the baselines on the Nov 3 silver) merged as `da9c3f4` |
 | WB2 | Send the gold settle sheets (WT2) | Wed Nov 4 | done: sent Nov 4 (4 status disagreements, 179 span differences) |
-| WB3 | Review `data/data_version.json` (WC4): each file's source and date. Update it in any later PR that changes data, so CI's check stays green | Sat Nov 7 | open |
-| WB4 | **`data/README.md`:** what each folder holds and where it comes from: the Synthea seed and run, the note generator, the silver rules, the hand labels. Say what is committed or git-ignored, how to get each file back, and how the holdout is held: hashes until the freeze, then the files themselves (D-031) | Sat Nov 7 | open |
-| WB5 | **Housekeeping:** delete the merged `b/phase-0` branch, decide on the unmerged `b/B6.4-first-20-cases` (Oct 30), and bring Track B's spec status lines and the datasheet up to date | Sat Nov 7 | open |
+| WB3 | Review `data/data_version.json` (WC4): each file's source and date. Update it in any later PR that changes data, so CI's check stays green | Sat Nov 7 | done: PR #19 (`b116bbb`). Every file has its source and date, `data/README.md` has its own source, and each external pin has its date (the jar Oct 30, the local models Oct 28, the OpenRouter roles pinned Nov 2) |
+| WB4 | **`data/README.md`:** what each folder holds and where it comes from: the Synthea seed and run, the note generator, the silver rules, the hand labels. Say what is committed or git-ignored, how to get each file back, and how the holdout is held: hashes until the freeze, then the files themselves (D-031) | Sat Nov 7 | done: PR #19 (`b116bbb`), [`data/README.md`](../data/README.md) |
+| WB5 | **Housekeeping:** delete the merged `b/phase-0` branch, decide on the unmerged `b/B6.4-first-20-cases` (Oct 30), and bring Track B's spec status lines and the datasheet up to date | Sat Nov 7 | done: PR #19 (`b116bbb`). Each of the 15 Track B specs has a status line; `b/B6.4-first-20-cases` was deleted (replaced by the 280 dev cases), and `b/phase-0` was already gone |
 | WB6 | **Fresh clone on your own laptop, running the README command (WC1).** Record your OS, the commit, the minutes it took, and any step the README doesn't state, in the "Fresh-clone runs" table below | Sun Nov 8 | open |
 
 ## Track A (policy and serving)

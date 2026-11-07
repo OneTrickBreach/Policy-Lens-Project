@@ -3,6 +3,7 @@ holdout-shaped cases and tmp_path only. No real holdout file is ever touched."""
 
 import csv
 import io
+import json
 from datetime import date
 
 import pytest
@@ -125,3 +126,64 @@ def test_hash_holdout_adds_the_gold_labels_once_they_exist(tmp_path):
     assert names == ["holdout.jsonl", "generation.jsonl", "manifests.jsonl", "silver.jsonl"]
     gold.write_text("{}\n")
     assert case_io.holdout_files(hold, silver, gold)[-1] == gold
+
+
+def _frozen_tree(tmp_path):
+    """Four synthetic holdout-shaped files, hashed, then frozen; and the record."""
+    hold, silver, gold = tmp_path / "hold", tmp_path / "silver.jsonl", tmp_path / "gold.jsonl"
+    hold.mkdir()
+    for p in (hold / "holdout.jsonl", hold / "generation.jsonl", hold / "manifests.jsonl", silver):
+        p.write_text(f"{p.name}\n")
+    out = tmp_path / "hashes.json"
+
+    def write(**kw):
+        files = case_io.holdout_files(hold, silver, gold)
+        return case_io.write_holdout_hashes(files, out, tmp_path, gold=gold, **kw)
+
+    write()
+    write(freeze_on=date(2026, 11, 8))
+    return hold, silver, gold, out, write
+
+
+def test_the_freeze_stamps_the_record_once_and_needs_every_file_unchanged(tmp_path):
+    hold, _, _, out, write = _frozen_tree(tmp_path)
+    record = json.loads(out.read_text())
+    assert record["frozen_on"] == "2026-11-08" and len(record["files"]) == 4
+    with pytest.raises(SystemExit, match="frozen on 2026-11-08 already"):
+        write(freeze_on=date(2026, 11, 9))
+    # A fresh record whose files changed since they were hashed can't be frozen.
+    out.unlink()
+    write()
+    (hold / "manifests.jsonl").write_text("changed\n")
+    with pytest.raises(SystemExit, match="no longer match"):
+        write(freeze_on=date(2026, 11, 8))
+
+
+def test_after_the_freeze_hash_holdout_only_adds_the_sealed_gold_labels(tmp_path):
+    hold, silver, gold, out, write = _frozen_tree(tmp_path)
+    before = json.loads(out.read_text())["files"]
+    write()  # nothing new: the record is unchanged
+    assert json.loads(out.read_text())["files"] == before
+    gold.write_text("{}\n")
+    hashes = write()
+    record = json.loads(out.read_text())
+    assert len(hashes) == 5 and record["frozen_on"] == "2026-11-08"
+    assert {k: v for k, v in record["files"].items() if k in before} == before
+    # Re-sealing different gold labels, or changing a frozen file, is refused.
+    gold.write_text("{}\n{}\n")
+    with pytest.raises(SystemExit, match="no longer match"):
+        write()
+    gold.write_text("{}\n")
+    silver.write_text("regenerated\n")
+    with pytest.raises(SystemExit, match="no longer match"):
+        write()
+    assert json.loads(out.read_text()) == record  # a refusal leaves the record as it was
+
+
+def test_after_the_freeze_no_other_file_is_added(tmp_path):
+    hold, silver, gold, out, write = _frozen_tree(tmp_path)
+    extra = hold / "extra.jsonl"
+    extra.write_text("x\n")
+    files = [*case_io.holdout_files(hold, silver, gold), extra]
+    with pytest.raises(SystemExit, match="only the sealed gold labels"):
+        case_io.write_holdout_hashes(files, out, tmp_path, gold=gold)

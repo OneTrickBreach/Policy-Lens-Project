@@ -146,8 +146,9 @@ def main(argv: Sequence[str] | None = None, environ: Mapping[str, str] = os.envi
             print(f"{len(labels)} gold holdout labels sealed into "
                   f"{config.GOLD_HOLDOUT.relative_to(config.REPO_ROOT)}")  # fmt: skip
             print(f"sha256 {digest}")
-            print("Next: uv run python -m policylens.data.cases hash-holdout, and commit only "
-                  "the hash file, before any read 1 metric runs.")  # fmt: skip
+            print("Next: uv run python -m policylens.data.cases hash-holdout, then commit the "
+                  "labels with the hash file and the data version, before any read 1 metric "
+                  "runs (docs/specs/holdout-labels.md, step 4).")  # fmt: skip
     except (HoldoutRefused, HoldoutLabelError, ValueError) as e:
         raise SystemExit(f"refused: {e}") from None
 

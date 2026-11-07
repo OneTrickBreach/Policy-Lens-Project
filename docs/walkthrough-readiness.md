@@ -5,7 +5,7 @@ The course's Modeling and Code Walkthrough asks whether someone outside the team
 - **Meeting:** Wed Nov 11, time to be confirmed. It's the last day of the instructor's window, so the slot is booked first (WA2). All three attend.
 - **Targets:** the repository work by **Sat Nov 7**. Fresh-clone runs by Tracks A and B on **Sun Nov 8**, and anything they find fixed by **Tue Nov 10**.
 - **Due after the meeting:** within 24 hours, the agreed fixes are committed, and `WALKTHROUGH.md` lists each fix with its commit (WT4).
-- **Same week:** the holdout freeze (B9.3), holdout read 1 (by Nov 10) and the ethics and impact milestone (E9.1, Nov 10).
+- **Same week:** the holdout freeze (B9.3) and holdout read 1 (by Nov 10). The ethics and impact deliverable (E9.1) moves to a later week, since the course hasn't handed it out yet.
 - **How to use this file:** when you finish an item, set its status to `done` with the commit that did it, in your next push.
 - **IDs:** items are prefixed W (WA, WB, WC, WT) so they don't collide with the criterion IDs (C1–C15) or the baselines (B0, B1).
 

@@ -145,10 +145,12 @@ def _status_rules(status: str, spans: list[LabeledSpan], red_flag: bool = False)
 
 def import_sheet(text: str, cases: Sequence[PARequest], tree: CriteriaTree, annotator: str,
                  labeled_on: date, red_flags: Collection[str] = (),
-                 only: Collection[str] | None = None) -> list[GoldLabel]:  # fmt: skip
+                 only: Collection[str] | None = None,
+                 split: str = "dev") -> list[GoldLabel]:  # fmt: skip
     """The sheet's labels, or SheetError listing every problem with its row number. `red_flags`
     is the tree's red-flag leaves (`red_flags_for`). With `only` (a relabel round's leaves),
-    the sheet holds those leaves, each once, and no other."""
+    the sheet holds those leaves, each once, and no other. `split` is the cases' split: only
+    the holdout-labeling tool (`labels/holdout_labels.py`, D-048) passes "holdout"."""
     if not annotator or len(annotator) > 16 or " " in annotator:
         raise SheetError([f"annotator {annotator!r}: use a short team handle, not a name"])
     by_case = {c.case_id: c for c in cases}
@@ -168,8 +170,8 @@ def import_sheet(text: str, cases: Sequence[PARequest], tree: CriteriaTree, anno
         if case is None:
             problems.append(f"{where0}: unknown case {cid!r}")
             continue
-        if case.split != "dev":
-            problems.append(f"{where0}: {cid} is a holdout case; never imported from here")
+        if case.split != split:
+            problems.append(f"{where0}: {cid} is a {case.split} case; never imported from here")
             continue
         seen_cases.add(cid)
         leaf = leaves.get(crit)

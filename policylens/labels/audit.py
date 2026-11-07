@@ -17,6 +17,10 @@ The any-error case rate is reported beside them.
     uv run python -m policylens.labels.audit import-settled --tree <tree.json> <settle.csv>
     uv run python -m policylens.labels.audit report --tree <tree.json>
 
+The re-audit after a silver update (`reaudit-plan`, then `--round reaudit` on export, seal,
+collect, settle, import-settled and report) re-checks only the labels the update changed, and
+named leaves, on the same 80 cases and pairs; its verdicts replace round 1's on those units.
+
 Dev silver only (team decision, Nov 1): auditing holdout silver would mean people reading
 holdout text outside the scheduled reads (D-008). The cases come from silver train by default:
 dev-test stays unread until every configuration is frozen (experiment cards, Week 9), and
@@ -31,7 +35,7 @@ import hashlib
 import io
 import json
 from collections import Counter, defaultdict
-from collections.abc import Mapping, Sequence
+from collections.abc import Collection, Mapping, Sequence
 from datetime import date
 from itertools import combinations
 from pathlib import Path
@@ -56,6 +60,10 @@ SAMPLE = 80  # 20% of all ~400 silver; 73 is the least that can bound 0 errors w
 SAMPLE_FROM = ("train",)
 SEED = "silver-audit-v1"
 THRESHOLD = 0.05  # for the outcome-change rate (headline) and the per-label rate (generator)
+# The re-audit of the Nov 3 silver update (Track A's part 2, the C8 finding, D-040): every label
+# the update changed on the audit cases, plus every label of these leaves.
+REAUDIT_PLAN = config.DATA_DIR / "splits" / "silver_audit.v1.reaudit.json"
+REAUDIT_ALWAYS = ("C2.conservative_mgmt", "C10.treatment_change", "C15.aggressive_treatment")
 VERDICT_VALUES = ("OK", "WRONG_STATUS", "WRONG_EVIDENCE", "MISSED_EVIDENCE")
 COLUMNS = ("case_id", "criterion_id", "claim", "silver_status", "silver_evidence", "verdict",
            "correct_status", "note")  # fmt: skip
@@ -129,6 +137,76 @@ def assigned(plan: Mapping, checker: str) -> list[str]:
     return [x["case_id"] for x in plan["cases"] if checker in x["checkers"]]
 
 
+def make_reaudit(base: Mapping, before: Sequence[GoldLabel], after: Sequence[GoldLabel],
+                 always: Sequence[str] = REAUDIT_ALWAYS, before_rev: str = "",
+                 after_rev: str = "") -> dict:  # fmt: skip
+    """The re-audit after a silver update: on each of `base`'s cases, with its pair, the leaves
+    whose silver status or evidence changed between `before` and `after`, plus `always`."""
+
+    def key(x):
+        return (x.status, sorted((e.span.document_id, e.span.start_char, e.span.end_char,
+                                  e.stance, e.support) for e in x.evidence))  # fmt: skip
+
+    old, new = _silver_by_case(before), _silver_by_case(after)
+    cases = []
+    for x in base["cases"]:
+        cid = x["case_id"]
+        if set(old.get(cid, {})) != set(new.get(cid, {})):
+            raise AuditError([f"{cid}: the two silver versions label different leaves"])
+        changed = {
+            leaf for leaf, lab in new.get(cid, {}).items() if key(lab) != key(old[cid][leaf])
+        }
+        leaves = sorted(changed | (set(always) & set(new.get(cid, {}))))
+        cases.append({**x, "leaves": leaves})
+    return {
+        "version": 1,
+        "round": "reaudit",
+        "base": PLAN.name,
+        "scope": base["scope"],
+        "rule": "each audit case with its pair: every leaf whose silver status or evidence the "
+        f"update changed, plus {', '.join(always)}",
+        "silver_before": before_rev,
+        "silver_after": after_rev,
+        "always": list(always),
+        "checkers": list(base["checkers"]),
+        "cases": cases,
+    }
+
+
+def case_leaves(plan: Mapping, tree: CriteriaTree, case_id: str) -> list[str]:
+    """The leaves audited on a case, in tree order: every leaf, or the re-audit's."""
+    ids = [lf.id for lf in tree.leaves()]
+    entry = next((x for x in plan["cases"] if x["case_id"] == case_id), None)
+    if entry is None or "leaves" not in entry:
+        return ids
+    return [x for x in ids if x in entry["leaves"]]
+
+
+def round_paths(plan: Mapping) -> dict[str, Path]:
+    """Where a round's sheets, sealed and shared files, verdicts and settled units live; round
+    1 keeps its paths."""
+    if plan.get("round") != "reaudit":
+        return {"sheets": EXPORT_DIR / "round1", "sealed": SEALED_DIR, "shared": SHARED_DIR,
+                "verdicts": VERDICTS, "settled": SETTLED,
+                "settle_sheet": EXPORT_DIR / "settle.csv"}  # fmt: skip
+    return {"sheets": EXPORT_DIR / "reaudit", "sealed": SEALED_DIR / "reaudit",
+            "shared": AUDIT_DIR / "reaudit" / "verdicts",
+            "verdicts": AUDIT_DIR / "silver_reaudit.jsonl",
+            "settled": AUDIT_DIR / "silver_reaudit_settled.jsonl",
+            "settle_sheet": EXPORT_DIR / "settle.reaudit.csv"}  # fmt: skip
+
+
+def combine(base_rows: Sequence[Mapping], re_rows: Sequence[Mapping], re_plan: Mapping,
+            tree: CriteriaTree) -> list[Mapping]:  # fmt: skip
+    """Round 1's rows (verdicts or settled units) with the re-audit's in place of every unit
+    the re-audit covers."""
+    covered = {(x["case_id"], leaf) for x in re_plan["cases"]
+               for leaf in case_leaves(re_plan, tree, x["case_id"])}  # fmt: skip
+    return [r for r in base_rows if (r["case_id"], r["criterion_id"]) not in covered] + list(
+        re_rows
+    )
+
+
 # --- export --------------------------------------------------------------------------------
 
 
@@ -145,12 +223,16 @@ def evidence_text(label: GoldLabel) -> str:
                        f"{e.span.quote}" for e in label.evidence)  # fmt: skip
 
 
-def audit_sheet(case: PARequest, silver: Mapping[str, GoldLabel], tree: CriteriaTree) -> str:
-    """One row per leaf: the claim, silver's status and evidence, and blank verdict columns."""
+def audit_sheet(case: PARequest, silver: Mapping[str, GoldLabel], tree: CriteriaTree,
+                only: Collection[str] | None = None) -> str:  # fmt: skip
+    """One row per leaf (or per leaf in `only`): the claim, silver's status and evidence, and
+    blank verdict columns."""
     buf = io.StringIO()
     w = csv.writer(buf, lineterminator="\n")
     w.writerow(COLUMNS)
     for leaf in tree.leaves():
+        if only is not None and leaf.id not in only:
+            continue
         x = silver[leaf.id]
         w.writerow([case.case_id, leaf.id, leaf.claim, x.status, evidence_text(x), "", "", ""])
     return buf.getvalue()
@@ -190,10 +272,10 @@ def export(plan: Mapping, cases: Sequence[PARequest], labels: Sequence[GoldLabel
     silver label on a leaf."""
     by_id = {c.case_id: c for c in cases}
     silver = _silver_by_case(labels)
-    leaves = [leaf.id for leaf in tree.leaves()]
     problems = []
     for x in plan["cases"]:
         c = by_id.get(x["case_id"])
+        leaves = case_leaves(plan, tree, x["case_id"])
         if c is None:
             problems.append(f"{x['case_id']}: not in the dev case files")
         elif c.split != "dev" or c.pool != "silver":
@@ -212,8 +294,8 @@ def export(plan: Mapping, cases: Sequence[PARequest], labels: Sequence[GoldLabel
         for cid in mine:
             c = by_id[cid]
             (d / f"{cid}.md").write_text(sheets.chart_markdown(c), encoding="utf-8", newline="\n")
-            (d / f"{cid}.audit.csv").write_text(audit_sheet(c, silver[cid], tree),
-                                                encoding="utf-8", newline="\n")  # fmt: skip
+            sheet = audit_sheet(c, silver[cid], tree, case_leaves(plan, tree, cid))
+            (d / f"{cid}.audit.csv").write_text(sheet, encoding="utf-8", newline="\n")
         counts[h] = len(mine)
     return counts
 
@@ -252,7 +334,7 @@ def import_sheet(text: str, plan: Mapping, checker: str, labels: Sequence[GoldLa
         raise AuditError([f"{checker} is not a checker in the plan"])
     rows = _rows(text, COLUMNS, problems)
     mine, silver = set(assigned(plan, checker)), _silver_by_case(labels)
-    leaves = [leaf.id for leaf in tree.leaves()]
+    tree_leaves = {leaf.id for leaf in tree.leaves()}
     seen: dict[str, list[str]] = defaultdict(list)
     out = []
     for i, row in enumerate(rows, start=2):
@@ -261,8 +343,11 @@ def import_sheet(text: str, plan: Mapping, checker: str, labels: Sequence[GoldLa
         if cid not in mine:
             problems.append(f"{where}: not one of {checker}'s audit cases")
             continue
-        if crit not in leaves:
+        if crit not in tree_leaves:
             problems.append(f"{where}: not a leaf of the tree")
+            continue
+        if crit not in case_leaves(plan, tree, cid):
+            problems.append(f"{where}: not audited in this round")
             continue
         seen[cid].append(crit)
         current = silver.get(cid, {}).get(crit)
@@ -276,8 +361,8 @@ def import_sheet(text: str, plan: Mapping, checker: str, labels: Sequence[GoldLa
                     "note": row["note"].strip(),
                     "audited_on": (on or date.today()).isoformat()})  # fmt: skip
     for cid, crits in seen.items():
-        if sorted(crits) != sorted(leaves):
-            problems.append(f"{cid}: every leaf exactly once")
+        if sorted(crits) != sorted(case_leaves(plan, tree, cid)):
+            problems.append(f"{cid}: every audited leaf exactly once")
     if problems:
         raise AuditError(problems)
     return out
@@ -346,13 +431,12 @@ def sha256(text: str) -> str:
 
 
 def complete(plan: Mapping, checker: str, rows: Sequence[Mapping], tree: CriteriaTree) -> int:
-    """How many of the checker's audit cases have a verdict on every leaf."""
-    leaves = {lf.id for lf in tree.leaves()}
+    """How many of the checker's audit cases have a verdict on every audited leaf."""
     done: dict[str, set[str]] = defaultdict(set)
     for r in rows:
         if r["checker"] == checker:
             done[r["case_id"]].add(r["criterion_id"])
-    return sum(leaves <= done[c] for c in assigned(plan, checker))
+    return sum(set(case_leaves(plan, tree, c)) <= done[c] for c in assigned(plan, checker))
 
 
 def collect(plan: Mapping, texts: Mapping[str, str], tree: CriteriaTree,
@@ -598,20 +682,29 @@ def main(argv: list[str] | None = None) -> None:
     )
     p.add_argument("--n", type=int, default=SAMPLE)
     p.add_argument("--replace", action="store_true")
+    rp = sub.add_parser("reaudit-plan", help="the re-audit after a silver update")
+    rp.add_argument("--before", type=Path, required=True,
+                    help="silver dev before the update, e.g. from git show <rev>:data/gold/"
+                    "silver_dev.jsonl")  # fmt: skip
+    rp.add_argument("--before-rev", default="", help="the commit `--before` came from")
+    rp.add_argument("--replace", action="store_true")
     for name in ("export", "seal", "collect", "settle", "import-settled", "report"):
         s = sub.add_parser(name)
         s.add_argument("--tree", type=Path, required=True)
+        s.add_argument("--round", choices=("1", "reaudit"), default="1")
         if name == "export":
-            s.add_argument("--out", type=Path, default=EXPORT_DIR / "round1")
+            s.add_argument("--out", type=Path, help="default: .cache/audit/round1 or reaudit")
             s.add_argument("--checker", required=True, help="your handle: export only yours")
             s.add_argument(
                 "--seal-hash",
                 required=True,
-                help="the hash you posted when you sealed your gold labels",
+                help="the hash you posted when you sealed your gold labels (round 1) or "
+                "your round-2a gold labels (reaudit)",
             )
         if name == "seal":
             s.add_argument("--checker", required=True)
-            s.add_argument("--sheets", type=Path, help="default: .cache/audit/round1/<checker>")
+            s.add_argument("--sheets", type=Path,
+                           help="default: .cache/audit/<round1|reaudit>/<checker>")  # fmt: skip
         if name == "collect":
             s.add_argument(
                 "--expect", nargs="+", required=True, help="<handle>=<sha256>, as posted"
@@ -620,12 +713,12 @@ def main(argv: list[str] | None = None) -> None:
                 "--verdicts",
                 type=Path,
                 nargs="+",
-                help="default: data/audit/verdicts/<handle>.jsonl for each checker",
+                help="default: data/audit[/reaudit]/verdicts/<handle>.jsonl for each checker",
             )
         if name == "import-settled":
             s.add_argument("sheets", type=Path, nargs="+")
         if name == "settle":
-            s.add_argument("--out", type=Path, default=EXPORT_DIR / "settle.csv")
+            s.add_argument("--out", type=Path, help="default: .cache/audit/settle[.reaudit].csv")
     a = ap.parse_args(argv)
     try:
         if a.cmd == "sample":
@@ -634,27 +727,44 @@ def main(argv: list[str] | None = None) -> None:
                              n=a.n, partitions=a.partitions)  # fmt: skip
             print(f"{write_plan(plan, replace=a.replace)}: {len(plan['cases'])} cases")
             return
-        plan = json.loads(PLAN.read_text(encoding="utf-8"))
+        if a.cmd == "reaudit-plan":
+            base = json.loads(PLAN.read_text(encoding="utf-8"))
+            after = read_labels(config.SILVER_DEV)
+            re_plan = make_reaudit(base, read_labels(a.before), after, before_rev=a.before_rev,
+                                   after_rev=sha256(config.SILVER_DEV.read_text(
+                                       encoding="utf-8")))  # fmt: skip
+            n = sum(len(x["leaves"]) for x in re_plan["cases"])
+            print(f"{write_plan(re_plan, REAUDIT_PLAN, replace=a.replace)}: {n} labels on "
+                  f"{sum(bool(x['leaves']) for x in re_plan['cases'])} cases")  # fmt: skip
+            return
+        base_plan = json.loads(PLAN.read_text(encoding="utf-8"))
+        plan = (json.loads(REAUDIT_PLAN.read_text(encoding="utf-8")) if a.round == "reaudit"
+                else base_plan)  # fmt: skip
+        paths = round_paths(plan)
         tree = CriteriaTree.model_validate_json(a.tree.read_text(encoding="utf-8"))
         try:
             flags = sheets.require_frozen(tree)  # D-032
         except ValueError as e:
             raise AuditError([str(e)]) from None
         labels = read_labels(config.SILVER_DEV)
-        verdicts = _read(VERDICTS)
+        verdicts = _read(paths["verdicts"])
         if a.cmd == "export":
             from policylens.labels import batches
 
-            batch_plan = json.loads(batches.PLAN.read_text(encoding="utf-8"))
-            check_sealed(a.checker, a.seal_hash, batch_plan, tree, batches.SEALED_DIR)
+            if a.round == "reaudit":  # after sealing round 2a, the latest gold round
+                gold_plan = json.loads(batches.ROUND_PLANS["2a"].read_text(encoding="utf-8"))
+            else:
+                gold_plan = json.loads(batches.PLAN.read_text(encoding="utf-8"))
+            check_sealed(a.checker, a.seal_hash, gold_plan, tree,
+                         batches.round_dirs(gold_plan)[1])  # fmt: skip
             cases = [c for cs in _dev_silver_cases().values() for c in cs]
-            for h, n in export(plan, cases, labels, tree, a.out, only=[a.checker]).items():
-                print(f"{h}: {n} cases in {a.out / h}")
+            out_dir = a.out or paths["sheets"]
+            for h, n in export(plan, cases, labels, tree, out_dir, only=[a.checker]).items():
+                print(f"{h}: {n} cases in {out_dir / h}")
         elif a.cmd == "seal":
-            rows = seal(plan, a.checker, a.sheets or EXPORT_DIR / "round1" / a.checker, labels,
-                        tree)  # fmt: skip
+            rows = seal(plan, a.checker, a.sheets or paths["sheets"] / a.checker, labels, tree)
             text = sealed_text(rows)
-            out = SEALED_DIR / f"{a.checker}.jsonl"
+            out = paths["sealed"] / f"{a.checker}.jsonl"
             out.parent.mkdir(parents=True, exist_ok=True)
             out.write_text(text, encoding="utf-8", newline="\n")
             n, total = complete(plan, a.checker, rows, tree), len(assigned(plan, a.checker))
@@ -663,16 +773,17 @@ def main(argv: list[str] | None = None) -> None:
             print("Post only this hash. Share the file once all three hashes are posted.")
         elif a.cmd == "collect":
             expect = dict(x.split("=", 1) for x in a.expect)
-            paths = a.verdicts or [SHARED_DIR / f"{h}.jsonl" for h in plan["checkers"]]
-            texts = {p_.name: p_.read_text(encoding="utf-8") for p_ in paths}
+            files = a.verdicts or [paths["shared"] / f"{h}.jsonl" for h in plan["checkers"]]
+            texts = {p_.name: p_.read_text(encoding="utf-8") for p_ in files}
             rows = collect(plan, texts, tree, expect)
-            print(f"{merge(VERDICTS, rows, ('case_id', 'criterion_id', 'checker'))}: "
+            print(f"{merge(paths['verdicts'], rows, ('case_id', 'criterion_id', 'checker'))}: "
                   f"{len(rows)} verdicts from {len(texts)} sealed files; hashes match")  # fmt: skip
         elif a.cmd == "settle":
-            a.out.parent.mkdir(parents=True, exist_ok=True)
-            a.out.write_text(settle_sheet(plan, verdicts, labels, tree), encoding="utf-8",
-                             newline="\n")  # fmt: skip
-            print(f"{a.out}: {len(disagreements(plan, verdicts))} units to settle")
+            out = a.out or paths["settle_sheet"]
+            out.parent.mkdir(parents=True, exist_ok=True)
+            out.write_text(settle_sheet(plan, verdicts, labels, tree), encoding="utf-8",
+                           newline="\n")  # fmt: skip
+            print(f"{out}: {len(disagreements(plan, verdicts))} units to settle")
         elif a.cmd == "import-settled":
             rows = [
                 r
@@ -681,13 +792,21 @@ def main(argv: list[str] | None = None) -> None:
                     s.read_text(encoding=sheets.SHEET_ENCODING), plan, verdicts, labels
                 )
             ]
-            print(f"{merge(SETTLED, rows, ('case_id', 'criterion_id'))}: {len(rows)} settled")
+            print(f"{merge(paths['settled'], rows, ('case_id', 'criterion_id'))}: "
+                  f"{len(rows)} settled")  # fmt: skip
         else:
             silver = defaultdict(dict)
             for x in labels:
                 silver[x.case_id][x.criterion_id] = x.status
-            r = report(plan, verdicts, _read(SETTLED), tree, silver, flags)
-            out = AUDIT_DIR / "silver_audit_report.json"
+            if a.round == "reaudit":  # round 1's verdicts, the re-audit's on its units
+                base = round_paths(base_plan)
+                all_verdicts = combine(_read(base["verdicts"]), verdicts, plan, tree)
+                settled = combine(_read(base["settled"]), _read(paths["settled"]), plan, tree)
+                r = report(base_plan, all_verdicts, settled, tree, silver, flags)
+                out = AUDIT_DIR / "silver_audit_report.reaudit.json"
+            else:
+                r = report(plan, verdicts, _read(SETTLED), tree, silver, flags)
+                out = AUDIT_DIR / "silver_audit_report.json"
             out.write_text(json.dumps(r, indent=2) + "\n", encoding="utf-8", newline="\n")
             print(summary(r))
     except AuditError as err:

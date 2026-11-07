@@ -196,7 +196,7 @@ def test_a_case_that_isnt_the_checkers_or_a_missing_leaf_is_refused(tmp_path):
     with pytest.raises(au.AuditError, match="not a checker"):
         au.import_sheet(_filled(tmp_path, "ta"), _plan(), "zz", _silver(), fx.TREE)
     short = "\n".join(_filled(tmp_path, "ta").splitlines()[:-1]) + "\n"
-    with pytest.raises(au.AuditError, match="every leaf exactly once"):
+    with pytest.raises(au.AuditError, match="every audited leaf exactly once"):
         au.import_sheet(short, _plan(), "ta", _silver(), fx.TREE)
 
 
@@ -440,3 +440,72 @@ def test_collect_needs_all_three_complete_with_their_posted_hashes(tmp_path):
 def test_there_is_no_unsealed_import_command():
     with pytest.raises(SystemExit):
         au.main(["import", "--tree", "t.json", "--checker", "ta", "x.csv"])
+
+
+# --- the re-audit after a silver update -------------------------------------------------------
+
+
+def _updated(change):
+    """The fixture silver with `change` applied to one (case, leaf): the silver update."""
+    cid = _plan()["cases"][0]["case_id"]
+    return [x.model_copy(update=change) if (x.case_id, x.criterion_id) == (cid, fx.RED) else x
+            for x in _silver()]  # fmt: skip
+
+
+def test_the_reaudit_covers_every_changed_label_plus_the_named_leaves():
+    after = _updated({"status": "NEEDS_JUDGMENT"})
+    plan = au.make_reaudit(_plan(), _silver(), after, always=(fx.CONSERVATIVE,),
+                           before_rev="abc", after_rev="def")  # fmt: skip
+    first, second = (x["case_id"] for x in _plan()["cases"])
+    leaves = {x["case_id"]: x["leaves"] for x in plan["cases"]}
+    assert leaves[first] == sorted([fx.RED, fx.CONSERVATIVE]) and leaves[second] == [
+        fx.CONSERVATIVE
+    ]
+    assert [x["checkers"] for x in plan["cases"]] == [x["checkers"] for x in _plan()["cases"]]
+    assert plan["round"] == "reaudit" and plan["silver_before"] == "abc"
+    ev = _updated({"evidence": []})  # an evidence change alone counts too
+    assert fx.RED in {x["case_id"]: x["leaves"] for x in au.make_reaudit(
+        _plan(), _silver(), ev, always=())["cases"]}[first]  # fmt: skip
+
+
+def test_reaudit_sheets_hold_their_leaves_and_import_needs_exactly_those(tmp_path):
+    after = _updated({"status": "NEEDS_JUDGMENT"})
+    plan = au.make_reaudit(_plan(), _silver(), after, always=(fx.CONSERVATIVE,))
+    au.export(plan, _cases(), after, fx.TREE, tmp_path, only=["ta"])
+    first = plan["cases"][0]["case_id"]
+    rows = list(csv.DictReader(io.StringIO((tmp_path / "ta" / f"{first}.audit.csv").read_text())))
+    assert [r["criterion_id"] for r in rows] == au.case_leaves(plan, fx.TREE, first)
+    text = ""
+    for cid in au.assigned(plan, "ta"):
+        rs = list(csv.DictReader(io.StringIO((tmp_path / "ta" / f"{cid}.audit.csv").read_text())))
+        for r in rs:
+            r["verdict"] = "OK"
+        buf = io.StringIO()
+        w = csv.DictWriter(buf, au.COLUMNS, lineterminator="\n")
+        if not text:
+            w.writeheader()
+        w.writerows(rs)
+        text += buf.getvalue()
+    got = au.import_sheet(text, plan, "ta", after, fx.TREE, on=DAY)
+    assert len(got) == 3 and au.complete(plan, "ta", got, fx.TREE) == 2
+    full = _filled(tmp_path / "full", "ta")  # a round-1 sheet: every leaf
+    with pytest.raises(au.AuditError, match="not audited in this round"):
+        au.import_sheet(full.replace("NEEDS_JUDGMENT", "x"), plan, "ta", after, fx.TREE)
+    assert au.round_paths(plan)["verdicts"].name == "silver_reaudit.jsonl"
+    assert au.round_paths(_plan())["verdicts"] == au.VERDICTS  # round 1 keeps its paths
+
+
+def test_the_reaudits_verdicts_replace_round_1s_on_its_units_only():
+    after = _updated({"status": "NEEDS_JUDGMENT"})
+    plan = au.make_reaudit(_plan(), _silver(), after, always=())
+    first = plan["cases"][0]["case_id"]
+    base = [{"case_id": x["case_id"], "criterion_id": lf.id, "checker": h, "verdict": "OK"}
+            for x in _plan()["cases"] for lf in fx.TREE.leaves()
+            for h in x["checkers"]]  # fmt: skip
+    new = [{"case_id": first, "criterion_id": fx.RED, "checker": h, "verdict": "WRONG_STATUS"}
+           for h in ("ta", "tb")]  # fmt: skip
+    rows = au.combine(base, new, plan, fx.TREE)
+    assert len(rows) == len(base)
+    assert {r["verdict"] for r in rows if (r["case_id"], r["criterion_id"]) == (first, fx.RED)} == {
+        "WRONG_STATUS"}  # fmt: skip
+    assert {r["verdict"] for r in rows if r["criterion_id"] != fx.RED} == {"OK"}

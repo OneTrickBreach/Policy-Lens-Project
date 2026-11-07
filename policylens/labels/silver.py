@@ -88,19 +88,40 @@ NEURO_FLAGS = {"neuro_deficit", "cauda_equina"}  # C9: a deficit the record code
 # C4 (rubric v1 rule 1, Q7, Q17): minor trauma settles it only in a quote that also shows the
 # bone risk; major trauma settles it alone. A trauma quote with neither is doubtful.
 BONE_RISK = re.compile(
-    r"osteopor|osteopen|steroid|prednis|glucocorticoid|fragility|bone "
-    r"(density|loss)|\bdexa\b|\bdxa\b",
+    r"osteopor|osteopen|(?<!non)(?<!non-)steroid(?!al)(?!s? injection)|prednis|glucocorticoid|"
+    r"fragility|bone (density|loss)|\bdexa\b|\bdxa\b",
+    re.I,
+)
+# Q7, Q17: a bone risk the same passage rules out ("no history of osteoporosis", "DEXA last
+# year was normal") refutes C4, beside minor trauma.
+RULED_OUT_RISK = re.compile(
+    r"\b(no|denies|without|negative for)\s+(\w+\s+){0,3}(osteopor|osteopen|fragility|"
+    r"steroid|prednis)|\bnot\s+osteopor|(dexa|dxa|bone density)[^.;\n]{0,30}\b(normal|"
+    r"negative|unremarkable)|(osteopor|osteopen)[^.;\n]{0,20}(ruled out|excluded)",
     re.I,
 )
 MAJOR_TRAUMA = re.compile(
-    r"collision|motor vehicle|car accident|from (a )?height|ladder|"
-    r"high[- ](energy|speed)|\b\d+ (feet|meters)\b",
+    r"collision|motor vehicle|car accident|from (a )?height|ladder|roof|balcony|"
+    r"high[- ](energy|speed)",
     re.I,
 )
 # C6 (Q18): an exam naming normal strength, sensation or reflexes is a screen of the leaf.
 NORMAL_EXAM = re.compile(
-    r"(normal|intact|5/5|symmetric)[^.\n]*(strength|sensation|reflex)|"
-    r"(strength|sensation|reflexes?)[^.\n]*(normal|intact|5/5|symmetric)",
+    r"(\bnormal|intact|5/5|symmetric)[^.\n]*(strength|sensation|reflex)|"
+    r"(strength|sensation|reflexes?)[^.\n]*(\bnormal|intact|5/5|symmetric)",
+    re.I,
+)
+# A deficit beside a normal item ("decreased sensation in the left L5 dermatome; reflexes
+# symmetric") makes the line no screen: it doesn't name C6's items as absent.
+EXAM_DEFICIT = re.compile(
+    r"abnormal|decreas|diminish|reduc|absent|weak|\b[0-4](\+)?/5|\bloss\b|impair|numb|"
+    r"asymmetr|hyporeflex|hyperreflex|deficit",
+    re.I,
+)
+# A denied deficit ("no focal neurological deficits") is part of a normal exam, not a deficit.
+NEGATED_DEFICIT = re.compile(
+    r"\b(no|without|denies)\s+(\w+\s+){0,3}(deficits?|weakness|numbness|loss|"
+    r"abnormalit(y|ies))\b",
     re.I,
 )
 # A near-miss template's gold treatment (taxonomy): R refutes its leaf, N is a near-miss.
@@ -210,7 +231,8 @@ def _red_flag_screen(record: Mapping, cid: str, r: Rule, templates: Mapping[str,
     spans = _of(record, "RF")
     if r.group == "neurologic":  # Q18: a normal exam screens C6, though EXAM planted it
         spans += [dict(p, role="REFUTING", item="EXAM-screen") for p in _of(record, "EXAM")
-                  if NORMAL_EXAM.search(p["quote"])]  # fmt: skip
+                  if NORMAL_EXAM.search(p["quote"])
+                  and not EXAM_DEFICIT.search(NEGATED_DEFICIT.sub("", p["quote"]))]  # fmt: skip
     for p in spans:
         t = p["template_id"]
         own = False
@@ -225,7 +247,9 @@ def _red_flag_screen(record: Mapping, cid: str, r: Rule, templates: Mapping[str,
             own = True  # R: the template refutes its leaf, as a screen of it (taxonomy)
         if p["role"] == "SUPPORTING" and mine:
             if r.group == "trauma" and p["injection"] != "CONTRADICTION":
-                if settles.search(p["quote"]) and (BONE_RISK.search(p["quote"])
+                if settles.search(p["quote"]) and RULED_OUT_RISK.search(p["quote"]):
+                    planted.append(dict(p, role="REFUTING"))  # minor trauma, risk ruled out
+                elif settles.search(p["quote"]) and (BONE_RISK.search(p["quote"])
                                                    or MAJOR_TRAUMA.search(p["quote"])):  # fmt: skip
                     planted.append(p)
                 elif settles.search(p["quote"]):
@@ -252,6 +276,11 @@ def _red_flag_screen(record: Mapping, cid: str, r: Rule, templates: Mapping[str,
                 unsettled.append(dict(p, support="ENTAILED"))
             elif screen:
                 planted.append(p)
+    if mine and not any(p["role"] == "SUPPORTING" for p in planted) and any(
+            p["role"] == "REFUTING" and r.group == "trauma" for p in planted):  # fmt: skip
+        # Q7, Q17: the trauma's own passage rules the bone risk out
+        return LeafPlan("NOT_MET", planted, unsettled + [dict(q, stance="SUPPORTS")
+                                                         for q in trauma])  # fmt: skip
     if mine and trauma and not any(p["role"] == "SUPPORTING" for p in planted):
         # Q7: minor trauma with the bone risk in no settling quote goes to the nurse (D-021)
         return LeafPlan("MET", trauma, unsettled, doubtful=True)
@@ -297,7 +326,8 @@ def _conservative_trial(record: Mapping) -> LeafPlan:
     return LeafPlan(st, spans)
 
 
-def _presumed_purpose(record: Mapping, r: Rule, settled: Sequence[Mapping] = ()) -> LeafPlan:
+def _presumed_purpose(record: Mapping, r: Rule, settled: Sequence[Mapping] = (),
+                      doubt: bool = True) -> LeafPlan:  # fmt: skip
     """Rubric v1's C15 (Q15): without a red flag the MRI is presumed to evaluate disc disease,
     and nothing is cited for that half, so C15 turns on TX. A documented red-flag condition is
     another purpose: MET, citing it. A doubtful flag (`doubtful`, a coded weakness alone) isn't
@@ -310,8 +340,8 @@ def _presumed_purpose(record: Mapping, r: Rule, settled: Sequence[Mapping] = ())
         near = [p for p in tx if p["role"] == "NEAR_MISS"]
         if settled:
             return LeafPlan("MET", [dict(p) for p in settled] + near)
-        if record["status"]["TX"] == "MET":
-            return LeafPlan("MET", tx)
+        if record["status"]["TX"] == "MET" or not doubt:
+            return LeafPlan(record["status"]["TX"], tx)  # no flag documented: TX decides
         rf = [p for p in _of(record, "RF") if p["role"] == "SUPPORTING"]
         return LeafPlan("MET", rf + near, doubtful=True)
     return LeafPlan(record["status"]["TX"], tx)
@@ -346,15 +376,18 @@ def _signed_order(record: Mapping) -> LeafPlan:
     rest = [p for p in spans if p not in by and p not in undated]
     loose = [dict(p, stance="SUPPORTS") for p in by] + [dict(p, stance="REFUTES")
                                                         for p in undated]  # fmt: skip
-    if undated:
-        return LeafPlan("NOT_DOCUMENTED", [p for p in rest if p["role"] == "NEAR_MISS"], loose)
+    if undated:  # nothing settles C8: any other ORD span is quoted, NOT_ENTAILED
+        other = [dict(p, stance="SUPPORTS" if p["role"] == "SUPPORTING" else "REFUTES")
+                 for p in rest if p["role"] in ("SUPPORTING", "REFUTING")]  # fmt: skip
+        return LeafPlan("NOT_DOCUMENTED", [p for p in rest if p["role"] == "NEAR_MISS"],
+                        loose + other)  # fmt: skip
     if st == "MET" and not any(p["role"] == "SUPPORTING" for p in rest):
         return LeafPlan("NOT_DOCUMENTED", rest, loose)
     return LeafPlan(st, rest, loose)
 
 
 def leaf_plan(record: Mapping, cid: str, r: Rule, templates: Mapping[str, str],
-              settled: Sequence[Mapping] = ()) -> LeafPlan:  # fmt: skip
+              settled: Sequence[Mapping] = (), doubt: bool = True) -> LeafPlan:  # fmt: skip
     status = record["status"]
     flags = set(record["facts"]["red_flags"])
     if r.rule == "red_flag_screen":
@@ -362,7 +395,7 @@ def leaf_plan(record: Mapping, cid: str, r: Rule, templates: Mapping[str, str],
     if r.rule == "conservative_trial":
         return _conservative_trial(record)
     if r.rule == "presumed_purpose":
-        return _presumed_purpose(record, r, settled)
+        return _presumed_purpose(record, r, settled, doubt)
     if r.rule == "clinical_question":
         return _clinical_question(record)
     if r.rule == "signed_order":
@@ -442,9 +475,10 @@ def plans(record: Mapping, leaf_map: Mapping[str, Rule],
         if (k := (p["document_id"], p["start_char"], p["end_char"])) not in seen:
             seen.add(k)
             uniq.append(p)
+    doubt = any(out[cid].doubtful for cid in flag_leaves)
     for cid in sorted(leaf_map):
         if cid not in out:
-            out[cid] = leaf_plan(record, cid, leaf_map[cid], templates, uniq)
+            out[cid] = leaf_plan(record, cid, leaf_map[cid], templates, uniq, doubt)
     return dict(sorted(out.items()))
 
 

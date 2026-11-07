@@ -90,11 +90,15 @@ def hash_files(paths: Sequence[Path], root: Path = config.REPO_ROOT) -> dict[str
             for p in paths}  # fmt: skip
 
 
-def holdout_files(hold: Path | None = None, silver: Path = config.SILVER_HOLDOUT) -> list[Path]:
+def holdout_files(hold: Path | None = None, silver: Path = config.SILVER_HOLDOUT,
+                  gold: Path = config.GOLD_HOLDOUT) -> list[Path]:  # fmt: skip
     """What `hash-holdout` covers: the holdout cases and generation records, and what is derived
-    from them, its manifests and silver labels. Paths come from config (D-008)."""
+    from them, its manifests and silver labels; and the gold holdout labels once the steward
+    has sealed them (D-048), since read 1 opens only files the record lists. Paths come from
+    config (D-008)."""
     hold = hold or holdout_path().parent
-    return [hold / "holdout.jsonl", hold / "generation.jsonl", hold / "manifests.jsonl", silver]
+    files = [hold / "holdout.jsonl", hold / "generation.jsonl", hold / "manifests.jsonl", silver]
+    return files + ([gold] if gold.exists() else [])
 
 
 def write_holdout_hashes(files: Sequence[Path], out: Path = HOLDOUT_HASHES,
@@ -117,8 +121,13 @@ def main() -> None:
     ap.parse_args()
     if os.environ.get("CLAUDECODE"):
         raise SystemExit("this reads the holdout: run it in your own terminal (D-031)")
-    hashes = write_holdout_hashes(holdout_files())
-    print(f"wrote {HOLDOUT_HASHES.relative_to(config.REPO_ROOT)} ({len(hashes)} files)")
+    files = holdout_files()
+    hashes = write_holdout_hashes(files)
+    gold = "with" if config.GOLD_HOLDOUT in files else "without"
+    print(
+        f"wrote {HOLDOUT_HASHES.relative_to(config.REPO_ROOT)} ({len(hashes)} files, "
+        f"{gold} the gold holdout labels)"
+    )
 
 
 if __name__ == "__main__":

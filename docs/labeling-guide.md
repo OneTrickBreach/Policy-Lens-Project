@@ -20,7 +20,7 @@ Labels come from people (D-007, D-020). No model drafts, pre-fills or checks a g
   - never open `data/manifests/`, or anything else that says what the generator planted;
   - don't read `docs/difficulty-taxonomy.md`, the generator's prompts or its templates before you have finished the labeling you're doing;
   - labeling sheets show none of it.
-- **Holdout sessions.** Label holdout cases only in a session reserved for them, and never debug or tune the system on what you saw there (PLAN.md §9.4–9.5).
+- **The holdout is the evaluation steward's alone** (NDA §3, D-048). The steward labels the 40 gold holdout cases by hand, as read 1's first step, through the read-1 loader (`docs/specs/holdout-labels.md`), and never debugs or tunes the system on what they saw there. Nobody else opens a holdout case.
 - **Read the whole chart first:** every note and every rendered FHIR document. The deciding sentence is often not in the first note.
 - **The request date.** Judge the chart as of the case's request date.
 

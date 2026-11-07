@@ -64,7 +64,9 @@ In the read clone:
 
 ```powershell
 git checkout -b c/C9.4-read-1-results
-git add evals/results/<date>-read-1 evals/holdout_reads.log
+git add evals/results/<date>-read-1
+git add -f evals/holdout_reads.log    # *.log is git-ignored, so -f; the log is the record of every open
+git status                            # only the results folder and the log
 git commit -m "C9.4 Holdout read #1"
 git push -u origin c/C9.4-read-1-results
 ```

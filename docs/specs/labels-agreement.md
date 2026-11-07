@@ -1,5 +1,7 @@
 # Inter-annotator agreement (B7.2)
 
+**Status (Nov 7):** Rounds 1 and 2a scored. Gold settle Part A adjudicated (Nov 6). Part B, the 179 span differences, is under way. Round 2b's κ follows the row freeze (D-042).
+
 `policylens/labels/agreement.py` reads people's `GoldLabel`s and reports how far the annotators agree. Silver labels (`silver:*` annotators) are ignored. It also lists what the team must settle before `eval/derive.py` can use the labels. It never changes a label.
 
 ```bash

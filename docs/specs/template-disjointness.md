@@ -1,5 +1,7 @@
 # Template disjointness (B8.2)
 
+**Status (Nov 7):** Done. The catalog is final. The person-run holdout check (Nov 1) found 0 exact duplicates and 3 close matches, disclosed in the datasheet.
+
 PLAN.md §9.4 asks that near-miss templates are disjoint between silver dev and silver holdout. C10.3 trains on train-partition silver, so the catalog keeps all four partitions disjoint, which covers that pair too.
 
 ## The final catalog

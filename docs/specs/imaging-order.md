@@ -1,5 +1,7 @@
 # The imaging order (B7.1, for tree v0's C8, C10, C12 and C15)
 
+**Status (Nov 7):** Done. The order's lines are dealt into a tuning bank (train, validation) and a scoring bank (dev-test, holdout) (D-034); C10's characterize wordings are in the tuning bank only.
+
 `policylens/data/notes/order.py` writes each case's imaging order with code, never with a model. Real prior-authorization requests carry these fields, and the draft criteria need them in the chart (`data/criteria/draft.md`, "Flags for Track B"):
 - an ordering physician and a dated signature (C8);
 - the clinical question (C10, and the first half of C15);

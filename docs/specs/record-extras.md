@@ -1,5 +1,7 @@
 # What code adds to the record after the notes (G3, D-037)
 
+**Status (Nov 7):** Done (D-037). Every dev case carries both additions.
+
 `policylens/data/notes/record_extras.py` adds two things to a case's record after its notes are written. No model is involved, and the prompts don't change, so cached notes still fit.
 
 ## The weakness exam result (rubric v1, Q8)

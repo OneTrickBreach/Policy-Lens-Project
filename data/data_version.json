@@ -1,6 +1,12 @@
 {
  "description": "Every committed data file's SHA-256, source and date, plus the pins of what isn't committed. Checked by scripts/data_version.py check (CI) and scripts/reproduce.py; rewritten with `write` in any change that changes data.",
  "files": {
+  "data/README.md": {
+   "sha256": "63b0042d9c73bcc678bfafaabd3af71629751df11fe17526e5a9a5b9243ac31e",
+   "bytes": 6562,
+   "source": "unlisted",
+   "changed_on": "2026-11-07"
+  },
   "data/audit/silver_audit.jsonl": {
    "sha256": "04e4cbcc6d238c0fc3b4b367d4f9f9a588515e6c1668bbb0383854d301a94c00",
    "bytes": 346226,

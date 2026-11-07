@@ -1,5 +1,7 @@
 # FHIR canonical renderer (B6.2)
 
+**Status (Nov 7):** Done. Renderer v2 (Oct 30) renders every case.
+
 `policylens/fhir/render.py` turns one patient's Synthea bundle into the case's `fhir_resource` documents: one `Document` per rendered resource, in canonical text (D-015). Stage 1, stage 2 and the review report cite these texts exactly as they cite notes, so the renderer is a contract:
 - **Deterministic.** The same bundle and request date always give byte-identical documents.
 - **Versioned.** `RENDERER_VERSION` is set on every document and goes into its owner ID, so a format change changes every `document_id` (D-015, D-016).

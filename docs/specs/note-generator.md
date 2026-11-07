@@ -1,5 +1,7 @@
 # Note generator v1 (B6.3)
 
+**Status (Nov 7):** Done. The dev cases' notes are notes-v6, except 20 validation cases on notes-v5 (the first 20), all from `google/gemma-4-31b-it`.
+
 `policylens/data/notes/` writes each case's 1–3 clinical notes with the paid Gemma 4 31B (`policylens.llm`, role `generator`, D-023). It plants the case's injections and records every planted span with exact offsets. One call per case; each answer is cached.
 
 ```bash

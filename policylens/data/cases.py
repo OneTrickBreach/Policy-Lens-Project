@@ -10,6 +10,7 @@ import hashlib
 import json
 import os
 from collections.abc import Sequence
+from datetime import date
 from pathlib import Path
 
 from policylens import config
@@ -102,30 +103,58 @@ def holdout_files(hold: Path | None = None, silver: Path = config.SILVER_HOLDOUT
 
 
 def write_holdout_hashes(files: Sequence[Path], out: Path = HOLDOUT_HASHES,
-                         root: Path = config.REPO_ROOT) -> dict[str, str]:  # fmt: skip
+                         root: Path = config.REPO_ROOT, *, gold: Path = config.GOLD_HOLDOUT,
+                         freeze_on: date | None = None) -> dict[str, str]:  # fmt: skip
+    """Before the freeze, rewrite the record. At the freeze (`freeze_on`, B9.3) every file must
+    match the record already, and the record gains the date. After it, the record only grows by
+    the sealed gold labels (D-048): every file it lists must still match, and nothing else is
+    added."""
     if missing := [p.name for p in files if not p.exists()]:
         raise SystemExit(f"no {missing} yet: rebuild the holdout and write its silver labels "
                          f"first")  # fmt: skip
     hashes = hash_files(files, root)
-    out.write_text(json.dumps({"files": hashes}, indent=2, sort_keys=True) + "\n",
+    record = json.loads(out.read_text(encoding="utf-8")) if out.exists() else {}
+    old, frozen_on = record.get("files", {}), record.get("frozen_on")
+    if freeze_on and frozen_on:
+        raise SystemExit(f"refused: the holdout was frozen on {frozen_on} already")
+    if freeze_on or frozen_on:
+        if changed := sorted(p for p in old if hashes.get(p) != old[p]):
+            raise SystemExit(f"refused: {changed} no longer match the freeze record; a frozen "
+                             f"holdout file never changes (B9.3)")  # fmt: skip
+        allowed = set() if freeze_on else {gold.relative_to(root).as_posix()}
+        if added := sorted(hashes.keys() - old.keys() - allowed):
+            raise SystemExit(
+                f"refused: {added} aren't in the record; "
+                + (
+                    "run hash-holdout first, then freeze"
+                    if freeze_on
+                    else "after the freeze only the sealed gold labels are added"
+                )
+            )
+        frozen_on = frozen_on or freeze_on.isoformat()
+    record = {"files": hashes, **({"frozen_on": frozen_on} if frozen_on else {})}
+    out.write_text(json.dumps(record, indent=2, sort_keys=True) + "\n",
                    encoding="utf-8", newline="\n")  # fmt: skip
     return hashes
 
 
 def main() -> None:
     """`hash-holdout`: write the SHA-256 of the holdout files and the silver labels and
-    manifests derived from them, for the commit that precedes the freeze (D-031). It reads the
-    holdout, so a person runs it in their own terminal."""
-    ap = argparse.ArgumentParser(description="Case files: hash the holdout (D-031)")
-    ap.add_argument("cmd", choices=["hash-holdout"])
-    ap.parse_args()
+    manifests derived from them (D-031); after the freeze, only add the sealed gold labels.
+    `freeze-holdout`: check every file against the record and stamp the freeze date (B9.3).
+    Both read the holdout, so a person runs them in their own terminal."""
+    ap = argparse.ArgumentParser(description="Case files: hash and freeze the holdout (D-031)")
+    ap.add_argument("cmd", choices=["hash-holdout", "freeze-holdout"])
+    a = ap.parse_args()
     if os.environ.get("CLAUDECODE"):
         raise SystemExit("this reads the holdout: run it in your own terminal (D-031)")
     files = holdout_files()
-    hashes = write_holdout_hashes(files)
+    freeze_on = date.today() if a.cmd == "freeze-holdout" else None
+    hashes = write_holdout_hashes(files, freeze_on=freeze_on)
     gold = "with" if config.GOLD_HOLDOUT in files else "without"
+    done = f"froze the holdout on {freeze_on}: " if freeze_on else ""
     print(
-        f"wrote {HOLDOUT_HASHES.relative_to(config.REPO_ROOT)} ({len(hashes)} files, "
+        f"{done}wrote {HOLDOUT_HASHES.relative_to(config.REPO_ROOT)} ({len(hashes)} files, "
         f"{gold} the gold holdout labels)"
     )
 

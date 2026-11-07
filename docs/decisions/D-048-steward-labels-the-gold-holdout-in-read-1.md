@@ -1,6 +1,6 @@
 # D-048: The evaluation steward labels the 40 gold holdout cases by hand, as read 1's first step
 
-- **Status:** Proposed. Track A confirmed it as originator on Nov 4, with the conditions below. It's accepted once Track C agrees to the tool calling `eval/holdout.py`.
+- **Status:** Accepted (Nov 7). Track A confirmed it as originator on Nov 4, with the conditions below. Track C agreed to the tool calling `eval/holdout.py` on Nov 7 (PR #16).
 - **Date:** 2026-11-04
 - **Decided by:** the team; Track A as originator (contract, "Confirmations")
 
@@ -31,7 +31,8 @@
 
 ## Consequences
 - **PLAN.md §9.5 step 4 and labeling guide §2** now say this (this change).
-- **`hash-holdout`** adds `data/gold/holdout.jsonl` to the freeze record once it exists.
+- **`hash-holdout`** adds `data/gold/holdout.jsonl` to the freeze record once it exists. After the freeze it adds nothing else, and refuses if any frozen file changed (B9.3).
+- **The sealed labels are committed with their hash,** in one commit with the record, as D-031 commits the frozen files. So read 2 can open them from a fresh read clone, and they don't depend on one laptop.
 - **Read 1's pre-registration** (PR #11) states the labeling step, NDA §3's allowance for the pinned OpenRouter models, and this exposure.
 - **No κ on the holdout:** it's single-labeled, as PLAN always planned. Agreement comes from the shared 30.
 - **The datasheet** states it with the disclosures.

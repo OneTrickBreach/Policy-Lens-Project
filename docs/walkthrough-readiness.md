@@ -11,7 +11,10 @@ The course's Modeling and Code Walkthrough asks whether someone outside the team
 
 ## Where we stand
 
-**Nov 4.** Track C's items are done (below). The README's one command rebuilds B0, B1 and the pipeline on the smoke subset from the committed files, in about 5 seconds with no GPU and no key, and matches every logged decision and number. Linux CI matches it bit for bit (CI run 41755408680). Still open: the items owned by Tracks A and B and the whole team, plus WC12, after the gold settle.
+**Nov 7.** Track C's items are done (below) except WC12, which waits on gold settle Part B. The README's one command rebuilds B0, B1 and the pipeline on the smoke subset from the committed files, in about 5 seconds with no GPU and no key, and matches every logged decision and number. Linux CI matches it bit for bit (CI run 41755408680). WA1, WB1 and WB2 are done, and PLAN's status is merged (WC11, PR #13). Still open:
+- Track A: WA2 (the amendment and the username), WA3 to WA5, and its fresh-clone run, WA6;
+- Track B: WB3 to WB5, and its fresh-clone run, WB6;
+- the whole team: WT1 to WT4.
 
 ### The cold run that started this (Nov 3, main `cceb21b`)
 

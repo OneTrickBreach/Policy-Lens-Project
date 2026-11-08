@@ -1,0 +1,387 @@
+{
+  "read": "read-1",
+  "pools": {
+    "gold": {
+      "cases": 40,
+      "evidence_recall": {
+        "C10.treatment_change": {
+          "successes": 20,
+          "n": 39,
+          "point": 0.5128205128205128,
+          "low": 0.36199362884457964,
+          "high": 0.6613482467013799,
+          "confidence": 0.95
+        },
+        "C12.first_lumbar_mri": {
+          "successes": 32,
+          "n": 36,
+          "point": 0.8888888888888888,
+          "low": 0.7468519140963513,
+          "high": 0.9559335969968435,
+          "confidence": 0.95
+        },
+        "C15.aggressive_treatment": {
+          "successes": 14,
+          "n": 49,
+          "point": 0.2857142857142857,
+          "low": 0.178495944588126,
+          "high": 0.42408883507780093,
+          "confidence": 0.95
+        },
+        "C2.conservative_mgmt": {
+          "successes": 29,
+          "n": 30,
+          "point": 0.9666666666666667,
+          "low": 0.8332960900859081,
+          "high": 0.9940914096183875,
+          "confidence": 0.95
+        },
+        "C4.rf_trauma": {
+          "successes": 3,
+          "n": 28,
+          "point": 0.10714285714285714,
+          "low": 0.037118366829299976,
+          "high": 0.27195851548672156,
+          "confidence": 0.95
+        },
+        "C5.rf_cancer_infection": {
+          "successes": 19,
+          "n": 38,
+          "point": 0.5,
+          "low": 0.34849928364395105,
+          "high": 0.6515007163560489,
+          "confidence": 0.95
+        },
+        "C6.rf_neurologic": {
+          "successes": 11,
+          "n": 44,
+          "point": 0.25,
+          "low": 0.14574213828964885,
+          "high": 0.3944056635895915,
+          "confidence": 0.95
+        },
+        "C8.signed_order": {
+          "successes": 27,
+          "n": 30,
+          "point": 0.9,
+          "low": 0.7437891742081592,
+          "high": 0.9654001112526659,
+          "confidence": 0.95
+        },
+        "C9.findings_documented": {
+          "successes": 28,
+          "n": 39,
+          "point": 0.717948717948718,
+          "low": 0.5622468051697918,
+          "high": 0.8345650791115233,
+          "confidence": 0.95
+        },
+        "overall": {
+          "successes": 183,
+          "n": 333,
+          "point": 0.5495495495495496,
+          "low": 0.4958487181443547,
+          "high": 0.6021202198703881,
+          "confidence": 0.95
+        }
+      },
+      "span_validity": {
+        "successes": 505,
+        "n": 505,
+        "point": 1.0,
+        "low": 0.9924505781631923,
+        "high": 1.0,
+        "confidence": 0.95
+      },
+      "support_precision": {
+        "successes": 100,
+        "n": 198,
+        "point": 0.5050505050505051,
+        "low": 0.4359794688269644,
+        "high": 0.5739292982404431,
+        "confidence": 0.95
+      },
+      "refuting_citation_precision": {
+        "successes": 45,
+        "n": 127,
+        "point": 0.3543307086614173,
+        "low": 0.27653921818992266,
+        "high": 0.44067579658070133,
+        "confidence": 0.95
+      },
+      "retrieval_recall": {
+        "C10.treatment_change": {
+          "successes": 39,
+          "n": 39,
+          "point": 1.0,
+          "low": 0.9103331462924285,
+          "high": 1.0,
+          "confidence": 0.95
+        },
+        "C12.first_lumbar_mri": {
+          "successes": 36,
+          "n": 36,
+          "point": 1.0,
+          "low": 0.9035813714055363,
+          "high": 1.0,
+          "confidence": 0.95
+        },
+        "C15.aggressive_treatment": {
+          "successes": 38,
+          "n": 49,
+          "point": 0.7755102040816326,
+          "low": 0.6412121276403999,
+          "high": 0.869750298503408,
+          "confidence": 0.95
+        },
+        "C2.conservative_mgmt": {
+          "successes": 16,
+          "n": 30,
+          "point": 0.5333333333333333,
+          "low": 0.36142299619873297,
+          "high": 0.6976761109230025,
+          "confidence": 0.95
+        },
+        "C4.rf_trauma": {
+          "successes": 18,
+          "n": 28,
+          "point": 0.6428571428571429,
+          "low": 0.4583030651442781,
+          "high": 0.7929417049226233,
+          "confidence": 0.95
+        },
+        "C5.rf_cancer_infection": {
+          "successes": 34,
+          "n": 38,
+          "point": 0.8947368421052632,
+          "low": 0.7586947827711268,
+          "high": 0.9582974265244648,
+          "confidence": 0.95
+        },
+        "C6.rf_neurologic": {
+          "successes": 41,
+          "n": 44,
+          "point": 0.9318181818181818,
+          "low": 0.8177495562977846,
+          "high": 0.9765406040926183,
+          "confidence": 0.95
+        },
+        "C8.signed_order": {
+          "successes": 30,
+          "n": 30,
+          "point": 1.0,
+          "low": 0.8864866068260312,
+          "high": 1.0,
+          "confidence": 0.95
+        },
+        "C9.findings_documented": {
+          "successes": 37,
+          "n": 39,
+          "point": 0.9487179487179487,
+          "low": 0.8311435995238637,
+          "high": 0.9858220445847258,
+          "confidence": 0.95
+        },
+        "overall": {
+          "successes": 289,
+          "n": 333,
+          "point": 0.8678678678678678,
+          "low": 0.8272668798747348,
+          "high": 0.9000782659922927,
+          "confidence": 0.95
+        }
+      }
+    },
+    "silver": {
+      "cases": 200,
+      "evidence_recall": {
+        "C10.treatment_change": {
+          "successes": 88,
+          "n": 189,
+          "point": 0.4656084656084656,
+          "low": 0.3958877179303746,
+          "high": 0.5366993923336713,
+          "confidence": 0.95
+        },
+        "C12.first_lumbar_mri": {
+          "successes": 159,
+          "n": 207,
+          "point": 0.7681159420289855,
+          "low": 0.7060554781912152,
+          "high": 0.8204064454781601,
+          "confidence": 0.95
+        },
+        "C15.aggressive_treatment": {
+          "successes": 69,
+          "n": 342,
+          "point": 0.20175438596491227,
+          "low": 0.16264260198281383,
+          "high": 0.24749173906573468,
+          "confidence": 0.95
+        },
+        "C2.conservative_mgmt": {
+          "successes": 244,
+          "n": 307,
+          "point": 0.7947882736156352,
+          "low": 0.7461018671838618,
+          "high": 0.8361885412021318,
+          "confidence": 0.95
+        },
+        "C4.rf_trauma": {
+          "successes": 9,
+          "n": 106,
+          "point": 0.08490566037735849,
+          "low": 0.0453115588541367,
+          "high": 0.1535337501502553,
+          "confidence": 0.95
+        },
+        "C5.rf_cancer_infection": {
+          "successes": 55,
+          "n": 205,
+          "point": 0.2682926829268293,
+          "low": 0.2123123111576313,
+          "high": 0.33279716788711844,
+          "confidence": 0.95
+        },
+        "C6.rf_neurologic": {
+          "successes": 123,
+          "n": 406,
+          "point": 0.30295566502463056,
+          "low": 0.2602745079994252,
+          "high": 0.3493306294105504,
+          "confidence": 0.95
+        },
+        "C8.signed_order": {
+          "successes": 157,
+          "n": 171,
+          "point": 0.9181286549707602,
+          "low": 0.8672774257867318,
+          "high": 0.950606392871241,
+          "confidence": 0.95
+        },
+        "C9.findings_documented": {
+          "successes": 111,
+          "n": 182,
+          "point": 0.6098901098901099,
+          "low": 0.5374530906263905,
+          "high": 0.6777841349842485,
+          "confidence": 0.95
+        },
+        "overall": {
+          "successes": 1015,
+          "n": 2115,
+          "point": 0.4799054373522459,
+          "low": 0.4586693709157265,
+          "high": 0.5012143666588115,
+          "confidence": 0.95
+        }
+      },
+      "span_validity": {
+        "successes": 2527,
+        "n": 2527,
+        "point": 1.0,
+        "low": 0.9984821416579434,
+        "high": 1.0,
+        "confidence": 0.95
+      },
+      "support_precision": {
+        "successes": 604,
+        "n": 965,
+        "point": 0.6259067357512953,
+        "low": 0.5949338442431656,
+        "high": 0.6558811862116495,
+        "confidence": 0.95
+      },
+      "refuting_citation_precision": {
+        "successes": 337,
+        "n": 605,
+        "point": 0.5570247933884298,
+        "low": 0.5172064580955932,
+        "high": 0.5961235377520134,
+        "confidence": 0.95
+      },
+      "retrieval_recall": {
+        "C10.treatment_change": {
+          "successes": 189,
+          "n": 189,
+          "point": 1.0,
+          "low": 0.9800797046227183,
+          "high": 1.0,
+          "confidence": 0.95
+        },
+        "C12.first_lumbar_mri": {
+          "successes": 207,
+          "n": 207,
+          "point": 1.0,
+          "low": 0.9817803441401861,
+          "high": 1.0,
+          "confidence": 0.95
+        },
+        "C15.aggressive_treatment": {
+          "successes": 248,
+          "n": 342,
+          "point": 0.7251461988304093,
+          "low": 0.6755274844444238,
+          "high": 0.769763258097358,
+          "confidence": 0.95
+        },
+        "C2.conservative_mgmt": {
+          "successes": 228,
+          "n": 307,
+          "point": 0.742671009771987,
+          "low": 0.6909812579090493,
+          "high": 0.7883627799335642,
+          "confidence": 0.95
+        },
+        "C4.rf_trauma": {
+          "successes": 65,
+          "n": 106,
+          "point": 0.6132075471698113,
+          "low": 0.5180855693317341,
+          "high": 0.7004111645761588,
+          "confidence": 0.95
+        },
+        "C5.rf_cancer_infection": {
+          "successes": 163,
+          "n": 205,
+          "point": 0.7951219512195122,
+          "low": 0.7346849848231402,
+          "high": 0.8447018892356523,
+          "confidence": 0.95
+        },
+        "C6.rf_neurologic": {
+          "successes": 396,
+          "n": 406,
+          "point": 0.9753694581280788,
+          "low": 0.9552603834728655,
+          "high": 0.9865672225255682,
+          "confidence": 0.95
+        },
+        "C8.signed_order": {
+          "successes": 171,
+          "n": 171,
+          "point": 1.0,
+          "low": 0.9780289020315618,
+          "high": 1.0,
+          "confidence": 0.95
+        },
+        "C9.findings_documented": {
+          "successes": 175,
+          "n": 182,
+          "point": 0.9615384615384616,
+          "low": 0.9227498708439823,
+          "high": 0.9812464767207012,
+          "confidence": 0.95
+        },
+        "overall": {
+          "successes": 1842,
+          "n": 2115,
+          "point": 0.8709219858156029,
+          "low": 0.8559574088069993,
+          "high": 0.8845415999641785,
+          "confidence": 0.95
+        }
+      }
+    }
+  }
+}

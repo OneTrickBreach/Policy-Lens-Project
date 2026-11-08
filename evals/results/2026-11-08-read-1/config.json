@@ -1,0 +1,37 @@
+{
+  "read": "read-1",
+  "system": "pipeline",
+  "created_at": "2026-11-08T03:56:32.376654+00:00",
+  "git_sha": "fd63047941e1f9a778383240cd682e11e6dfcf4e",
+  "tree_version": "v1",
+  "tree_sha256": "c1bdb2801804616143473b4fe88c792ac7bb73311ff3a8e27f64446d6e1faf62",
+  "tree_frozen_on": "2026-11-01",
+  "red_flags": [
+    "C4.rf_trauma",
+    "C5.rf_cancer_infection",
+    "C6.rf_neurologic"
+  ],
+  "holdout_files": {
+    "data/cases/holdout/generation.jsonl": "0d4f7b17e6120ef632ddbf6848e80bc13a61fbd09be0a3981f4daf2c5f94842b",
+    "data/cases/holdout/holdout.jsonl": "bc9a2fe64051249526aff0e61b193b1e21b6da6d075f6d0f22c28fc1dcf0e0b4",
+    "data/cases/holdout/manifests.jsonl": "f2d681da7155ff094787a8a2a3d59fe1d2c64d3e3f2597589cc675279ab9afd0",
+    "data/gold/holdout.jsonl": "b88e581c06321cb8bfc73faec394cc5acc404f8cee3065d971663f1d96ebae76",
+    "data/gold/silver_holdout.jsonl": "533083c46d4758c90c55e6db4548afae036d4b2db8b36000c85560e65fd6d3ef"
+  },
+  "models": {
+    "extraction": "nvidia/nemotron-3.5-lightning:free",
+    "retrieval": "hybrid_reordered k=5 pool=20 BAAI/bge-m3@5617a9f61b02:1024:bfloat16 BAAI/bge-reranker-v2-m3@953dc6f6f85a",
+    "stage2": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli@b3546ea6b034"
+  },
+  "prompt_versions": {
+    "extraction": "extract-v3",
+    "extraction_sampling": "3 samples: 0 at the model default, then temperature 0.7 with seeds 1-2",
+    "stage2": "support-v1",
+    "stage2_mode": "advisory",
+    "pipeline": "pipeline-v3"
+  },
+  "cases": {
+    "gold": 40,
+    "silver": 200
+  }
+}

@@ -283,7 +283,7 @@ def run(
     }
     result = {"read": hr.read, "pools": pools}
     if hr.read == "read-2":
-        result["cost_and_latency"] = metrics.cost_and_latency(trace)
+        result["cost_and_latency"] = metrics.cost_and_latency(trace, [c.case_id for c in cases])
     out.mkdir(parents=True)
     _write(out / "config.json", json.dumps(config, indent=2) + "\n")
     _write(out / "metrics.json", json.dumps(result, indent=2) + "\n")

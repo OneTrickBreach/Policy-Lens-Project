@@ -443,6 +443,7 @@ def test_every_section_11_1_metric_lands_in_the_run_with_each_cases_time_and_cos
     assert counts == {"support_precision": (0, 0), "refuting_citation_precision": (8, 8),
                       "escalation_precision": (2, 2), "red_flag_false_holds": (0, 1)}  # fmt: skip
     assert "near_miss_catch_rate" not in gold  # no manifests given
+    assert "near_misses_planted" not in gold
     trace = read(out, "trace.jsonl")
     assert all(t["cost_usd"] == 0 and t["seconds"] >= 0 for t in trace)
     assert result["cost_and_latency"]["cases"] == 7
@@ -463,5 +464,6 @@ def test_manifests_give_the_silver_pool_a_near_miss_catch_rate(files, tmp_path):
     pools = read(out, "metrics.json")["pools"]
     # B1 has no stage 2, so the near-miss it cites never reaches one.
     assert pools["silver"]["near_miss_catch_rate"]["n"] == 0
+    assert pools["silver"]["near_misses_planted"] == 1  # planted, so the 0 is visible
     assert "near_miss_catch_rate" not in pools["gold"]
     assert any(p.endswith("manifests.jsonl") for p in read(out, "config.json")["inputs"])

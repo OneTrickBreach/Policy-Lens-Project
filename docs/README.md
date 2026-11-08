@@ -12,7 +12,7 @@
 
 ## What we agreed to deliver
 
-- [`contract/`](contract/): the signed Development Contract and NDA. Its specification (`spec.tex`, Appendix A) fixes what is delivered and how it is accepted.
+- [`contract/`](contract/): the signed Development Contract and NDA. Its specification (`spec.tex`, Appendix A) fixes what is delivered and how it is accepted. Signed amendments are listed in [`contract/amendments.md`](contract/amendments.md).
 - [`decisions/`](decisions/): one record per non-obvious decision (D-001 onward), indexed in its README.
 
 ## The data and its labels

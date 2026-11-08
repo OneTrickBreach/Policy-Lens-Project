@@ -1,6 +1,6 @@
 # D-050: Amendment 2: after the row freeze, a criterion below κ 0.70 is reported, not rewritten
 
-- **Status:** Proposed. The instructor approved it in writing, by email, on Nov 7. Track A signs it as the originator by opening this record's pull request. Tracks B and C sign it by approving that pull request, and it is Accepted when both have (Contract Clause 6).
+- **Status:** Accepted (Nov 8). The instructor approved it in writing, by email, on Nov 7. Track A signed it as the originator by opening this record's pull request, and Tracks B and C signed it by approving that pull request on Nov 8 (Contract Clause 6).
 - **Date:** 2026-11-07
 - **Decided by:** the team: Track A (originator), Track B, Track C; approved by the instructor, since it changes a scoping condition
 

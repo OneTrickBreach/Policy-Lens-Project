@@ -43,7 +43,7 @@ Every non-obvious choice gets a short record: context, decision, alternatives, c
 | [D-047](D-047-stage-2-advisory-after-c9-3.md) | Stage 2 is advisory: it disagrees with gold support labels on 43% of spans (C9.3), so a case that would auto-approve goes to a nurse until a verifier passes on settled gold dev, in its own record | Accepted; Track A confirmed it Nov 4, with two additions |
 | [D-048](D-048-steward-labels-the-gold-holdout-in-read-1.md) | The evaluation steward labels the 40 gold holdout cases by hand, as read 1's first step, through the read-1 loader; sealed and hashed before any read 1 metric | Accepted |
 | [D-049](D-049-amendment-1-gold-count-and-instructor-access.md) | Amendment 1: 100 gold cases by Nov 10 and the last 20 dev-test cases by Nov 20; the instructor and teaching assistants as read-only collaborators; NDA §3's last sentence covers holdout material, not development data | Accepted |
-| [D-050](D-050-amendment-2-kappa-after-the-row-freeze.md) | Amendment 2: after the row freeze, a criterion below κ 0.70 is reported as a limitation, with its κ, instead of rewritten; the instructor approved it by email | Proposed: Tracks B and C sign by approving its PR |
+| [D-050](D-050-amendment-2-kappa-after-the-row-freeze.md) | Amendment 2: after the row freeze, a criterion below κ 0.70 is reported as a limitation, with its κ, instead of rewritten; the instructor approved it by email | Accepted |
 
 ## Adding a record
 

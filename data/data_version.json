@@ -284,8 +284,8 @@
    "changed_on": "2026-10-30"
   },
   "data/splits/holdout_hashes.v1.json": {
-   "sha256": "26856808f4d5654c1e1333097ebc3e44bee316abce0b7d7e4cf1ac205a931921",
-   "bytes": 484,
+   "sha256": "ab2530e282fc405864b47c5a5c6cad22716f52bd8c3eb317080dc7fdcd3acab3",
+   "bytes": 583,
    "source": "The seeded, patient-level split (data/splits.py, B6.4), the holdout's hashes, the labeling batches and the audit sample",
    "changed_on": "2026-11-07"
   },

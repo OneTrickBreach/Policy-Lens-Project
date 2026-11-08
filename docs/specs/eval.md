@@ -64,7 +64,7 @@ Labels are criterion-level only. A case's gold outcome is the §5 tree walk (`de
 | `false_approval_rate` | auto-approved cases whose gold outcome isn't `AUTO_APPROVE` ÷ auto-approved |
 | `decision_accuracy` | per gold outcome class (and overall): cases the system put in that class ÷ cases of that class |
 | `evidence_recall` | per criterion (and overall): gold spans recovered ÷ gold spans. See the matching rules below |
-| `span_validity` | cited spans that stage 1 confirms again, in their own case ÷ cited spans. 1.00 by construction |
+| `span_validity` | cited spans that stage 1 confirms again, in their own case ÷ cited spans. 1.00 by construction. A repeated decision for a case is refused, so its spans can't count twice |
 
 **What counts for `evidence_recall`.**
 - **Gold spans.** Only the spans labelled `ENTAILED`, on the resolved label of each (case, criterion). A near-miss isn't evidence, and three annotators count once.
@@ -84,6 +84,7 @@ Each pool's block also holds these, and the run holds cost and latency. Inter-an
 | `support_precision` | `ENTAILED` verdicts from a real stage-2 verifier that a gold span confirms ÷ those verdicts | ≥ 0.95 |
 | `refuting_citation_precision` | `REFUTES` spans shown to reviewers (verified and `ENTAILED`, whatever verified them) that a gold span confirms ÷ those spans | report |
 | `near_miss_catch_rate` | planted near-misses that reached stage 2 and weren't accepted ÷ those that reached it. Silver only, with `--manifests` | report |
+| `near_misses_planted` | every planted near-miss, reached or not, reported beside the catch rate, so a low citation rate isn't hidden by its denominator. Silver only, with `--manifests` | report |
 | `escalation_precision` | escalated cases whose gold-derived outcome is `ESCALATE` ÷ escalated cases | ≥ 0.70 |
 | `red_flag_false_holds` | clear red-flag cases the system didn't auto-approve ÷ clear red-flag cases | report |
 | `cost_and_latency` | per case: total and mean cost in dollars; mean, median and p95 (nearest rank) seconds | report |
@@ -94,7 +95,7 @@ Each pool's block also holds these, and the run holds cost and latency. Inter-an
 - **Escalation precision goes through the tree.** A nurse was needed when gold's own §5 walk escalates: every satisfying path is blocked by a `NOT_MET`, `NEEDS_JUDGMENT` or judgment-typed leaf (rule 2), or a red flag is in doubt (rule 3). Counting any such leaf anywhere would make the metric 1.0 by construction, since tree v1's judgment leaf C13 is in every case.
   - **So it is narrower than §11.1's wording** ("gold has an unmet, judgment, or conflicting criterion"). An escalated case whose gold outcome is `INSUFFICIENT_DOCUMENTATION` counts against it, even with a `NOT_MET` leaf on some path. Another path is still open, and only its missing records stop it (Track B's C9.1 review, issue #15).
 - **A clear red-flag case** is one where gold marks a red-flag leaf `MET` and gold's outcome is `AUTO_APPROVE` (D-021). A red flag with, say, no signed order should still be held, so holding it isn't a false hold.
-- **Cost and latency** come from the trace. Each case's line now records `seconds` (wall clock, cache hits included) and `cost_usd` (what its paid calls were charged; free calls cost $0).
+- **Cost and latency** come from the trace. Each case's line now records `seconds` (wall clock, cache hits included) and `cost_usd` (what its paid calls were charged; free calls cost $0). One line per case: a repeated case is refused. The runner and read 2 also pass their cases, so a case that crashed and wasn't logged is refused rather than dropping out of the mean.
 
 ## The CI gate, stage 2's check, and the holdout reads (Phase 4)
 

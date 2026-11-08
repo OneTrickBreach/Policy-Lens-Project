@@ -358,6 +358,7 @@ def score(
         block["near_miss_catch_rate"] = _proportion(
             metrics.near_miss_catch_rate(mine, planted, pool_cases)
         )
+        block["near_misses_planted"] = metrics.near_misses_planted(planted)
     if unblinded:
         resolved = resolve(labels, unblinded=unblinded).values()
         block["labels_from_unblinded"] = sum(g.annotator in unblinded for g in resolved)
@@ -467,7 +468,7 @@ def run(
             )
             for pool, rows in labels.items()
         },
-        "cost_and_latency": metrics.cost_and_latency(trace),
+        "cost_and_latency": metrics.cost_and_latency(trace, [c.case_id for c in cases]),
     }
     out.mkdir(parents=True)
     _write_jsonl(out / "config.json", [json.dumps(config, indent=2)])

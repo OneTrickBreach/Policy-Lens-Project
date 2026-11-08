@@ -222,12 +222,14 @@ def test_hashes_are_repo_relative_sha256(tmp_path):
 
 def test_hash_holdout_covers_the_cases_records_manifests_and_silver_labels(tmp_path):
     hold, silver = tmp_path / "hold", tmp_path / "gold" / "silver_holdout.jsonl"
-    files = case_io.holdout_files(hold, silver)
+    gold = tmp_path / "gold" / "holdout.jsonl"  # not sealed yet
+    files = case_io.holdout_files(hold, silver, gold)
     assert [p.name for p in files] == ["holdout.jsonl", "generation.jsonl", "manifests.jsonl",
                                        "silver_holdout.jsonl"]  # fmt: skip
-    # the real paths come from config, never retyped
-    assert case_io.holdout_files()[0] == case_io.holdout_path()
-    assert case_io.holdout_files()[-1] == config.SILVER_HOLDOUT
+    # the real paths come from config, never retyped; the gold labels join once sealed (D-048)
+    real = case_io.holdout_files()
+    assert real[0] == case_io.holdout_path() and real[3] == config.SILVER_HOLDOUT
+    assert real[4:] in ([], [config.GOLD_HOLDOUT])
     out = tmp_path / "hashes.json"
     hold.mkdir()
     for p in files[:3]:
@@ -241,6 +243,8 @@ def test_hash_holdout_covers_the_cases_records_manifests_and_silver_labels(tmp_p
     assert sorted(hashes) == ["gold/silver_holdout.jsonl", "hold/generation.jsonl",
                               "hold/holdout.jsonl", "hold/manifests.jsonl"]  # fmt: skip
     assert json.loads(out.read_text()) == {"files": hashes}
+    gold.write_text("{}\n")  # sealed: the record covers it too
+    assert case_io.holdout_files(hold, silver, gold) == [*files, gold]
 
 
 def test_hashing_the_holdout_refuses_inside_claude_code(monkeypatch):

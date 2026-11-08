@@ -64,15 +64,16 @@ In the read clone:
 
 ```powershell
 git checkout -b c/C9.4-read-1-results
-git add evals/results/<date>-read-1
+git add evals/results                 # the read's new folder; nothing else there is untracked
 git add -f evals/holdout_reads.log    # *.log is git-ignored, so -f; the log is the record of every open
-git status                            # only the results folder and the log
+git status                            # only the results folder (config, metrics, citations) and the log
 git commit -m "C9.4 Holdout read #1"
 git push -u origin c/C9.4-read-1-results
 ```
 
 - Open a PR. The results stay confidential under the NDA (item C2) until read #2 is reported. They aren't shown in class or outside the team.
 - Any later change to the system that read #1's results influenced is noted in the report (§11.3, step 4).
+- Read #2's pre-registration lists the changes merged after read #1, starting with Track B's three `metrics.py` fixes (#17), which waited so that read #1 ran the pre-registered code.
 
 ## Sending the holdout to the extraction model
 

@@ -509,29 +509,55 @@ def settle_sheet(plan: Mapping, verdicts: Sequence[Mapping], labels: Sequence[Go
     return buf.getvalue()
 
 
+def _agreed(plan: Mapping, verdicts: Sequence[Mapping]) -> dict[tuple[str, str], Mapping]:
+    """Units where both checkers are in and agree, with the agreed verdict."""
+    by: dict[tuple[str, str], dict[str, Mapping]] = defaultdict(dict)
+    for v in verdicts:
+        by[(v["case_id"], v["criterion_id"])][v["checker"]] = v
+    pairs = {x["case_id"]: x["checkers"] for x in plan["cases"]}
+    return {u: vs[pairs[u[0]][0]] for u, vs in by.items()
+            if all(h in vs for h in pairs[u[0]])
+            and _pair(vs[pairs[u[0]][0]]) == _pair(vs[pairs[u[0]][1]])}  # fmt: skip
+
+
 def import_settled(text: str, plan: Mapping, verdicts: Sequence[Mapping],
-                   labels: Sequence[GoldLabel], on: date | None = None) -> list[dict]:  # fmt: skip
-    """The pair's settled verdicts. Only disputed units may be settled, and each needs a note."""
+                   labels: Sequence[GoldLabel], on: date | None = None,
+                   ruling: str | None = None) -> list[dict]:  # fmt: skip
+    """The pair's settled verdicts. Only disputed units may be settled, and each needs a note.
+
+    With `ruling` (a reference to a recorded ruling), only agreed units, each overturned: the
+    ruling's verdict replaces the pair's agreed one in the report, and the row records it."""
     problems: list[str] = []
     rows = _rows(text, SETTLE_COLUMNS, problems)
+    if ruling is not None and not ruling.strip():
+        raise AuditError(["--ruling needs a reference to the ruling"])
     disputed = set(disagreements(plan, verdicts))
+    agreed = _agreed(plan, verdicts) if ruling else {}
     silver = _silver_by_case(labels)
     pairs = {x["case_id"]: x["checkers"] for x in plan["cases"]}
     out = []
     for i, row in enumerate(rows, start=2):
         unit = (row["case_id"], row["criterion_id"])
         where = f"line {i} ({unit[0]} {unit[1]})"
-        if unit not in disputed:
+        if ruling and unit not in agreed:
+            problems.append(f"{where}: not an agreed unit; a disputed one is settled without "
+                            f"--ruling")  # fmt: skip
+            continue
+        if not ruling and unit not in disputed:
             problems.append(f"{where}: not a disputed unit")
             continue
         _check_row(row, silver[unit[0]][unit[1]].status, where, problems)
         if not row["note"].strip():
             problems.append(f"{where}: a settled verdict needs a note")
-        out.append({"case_id": unit[0], "criterion_id": unit[1],
-                    "verdict": row["verdict"].strip(),
-                    "correct_status": row["correct_status"].strip() or None,
-                    "note": row["note"].strip(), "settled_by": list(pairs[unit[0]]),
-                    "settled_on": (on or date.today()).isoformat()})  # fmt: skip
+        given = (row["verdict"].strip(), row["correct_status"].strip() or None)
+        if ruling and given == _pair(agreed[unit]):
+            problems.append(f"{where}: the ruling gives the pair's agreed verdict; nothing to "
+                            f"overturn")  # fmt: skip
+        settled = {"case_id": unit[0], "criterion_id": unit[1], "verdict": given[0],
+                   "correct_status": given[1], "note": row["note"].strip(),
+                   "settled_by": list(pairs[unit[0]]),
+                   "settled_on": (on or date.today()).isoformat()}  # fmt: skip
+        out.append({**settled, "ruling": ruling.strip()} if ruling else settled)
     if problems:
         raise AuditError(problems)
     return out
@@ -576,7 +602,9 @@ def report(plan: Mapping, verdicts: Sequence[Mapping], settled: Sequence[Mapping
             first.append(vs[a]["verdict"])
             second.append(vs[b]["verdict"])
             if _pair(vs[a]) == _pair(vs[b]):
-                final[(x["case_id"], crit)] = vs[a]
+                # a recorded ruling overturns an agreed verdict (import-settled --ruling)
+                ruled = fixed.get((x["case_id"], crit), {})
+                final[(x["case_id"], crit)] = ruled if ruled.get("ruling") else vs[a]
             elif (x["case_id"], crit) in fixed:
                 final[(x["case_id"], crit)] = fixed[(x["case_id"], crit)]
             else:
@@ -717,6 +745,11 @@ def main(argv: list[str] | None = None) -> None:
             )
         if name == "import-settled":
             s.add_argument("sheets", type=Path, nargs="+")
+            s.add_argument(
+                "--ruling",
+                help="re-audit only: overturn agreed units by this "
+                "recorded ruling (a reference: who ruled, when, the rubric point)",
+            )
         if name == "settle":
             s.add_argument("--out", type=Path, help="default: .cache/audit/settle[.reaudit].csv")
     a = ap.parse_args(argv)
@@ -785,11 +818,17 @@ def main(argv: list[str] | None = None) -> None:
                            newline="\n")  # fmt: skip
             print(f"{out}: {len(disagreements(plan, verdicts))} units to settle")
         elif a.cmd == "import-settled":
+            if a.ruling is not None and a.round != "reaudit":
+                raise AuditError(["--ruling is for the re-audit (--round reaudit)"])
             rows = [
                 r
                 for s in a.sheets
                 for r in import_settled(
-                    s.read_text(encoding=sheets.SHEET_ENCODING), plan, verdicts, labels
+                    s.read_text(encoding=sheets.SHEET_ENCODING),
+                    plan,
+                    verdicts,
+                    labels,
+                    ruling=a.ruling,
                 )
             ]
             print(f"{merge(paths['settled'], rows, ('case_id', 'criterion_id'))}: "

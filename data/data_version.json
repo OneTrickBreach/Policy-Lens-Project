@@ -43,6 +43,12 @@
    "source": "The silver audit: its plan and each checker's sealed verdicts (labels/audit.py, B8.1)",
    "changed_on": "2026-11-09"
   },
+  "data/audit/silver_reaudit_settled.jsonl": {
+   "sha256": "dfdd060e44312abd48cd32ab52f002a5bac1539d158851573f97925042064d70",
+   "bytes": 708,
+   "source": "The silver audit: its plan and each checker's sealed verdicts (labels/audit.py, B8.1)",
+   "changed_on": "2026-11-09"
+  },
   "data/audit/verdicts/deva.jsonl": {
    "sha256": "a01835b5aff194df56504a1cc7a096a854d7f1302b88e5f7c344d7f5730ea533",
    "bytes": 115767,
@@ -296,10 +302,10 @@
    "changed_on": "2026-11-02"
   },
   "data/policies/manifest.json": {
-   "sha256": "6b984b5bebcbdbe1048c2f77b6f1954c3b5d2e2798ac4bf487a22adadf50695f",
-   "bytes": 248,
+   "sha256": "6cc1b0307b4e612e447f6c470c7bdea726811a1311ac11c0230a2dfe463cceda",
+   "bytes": 340,
    "source": "The LCD L34220 v40 pin: URL, version, page SHA-256 and retrieval date (A6.1)",
-   "changed_on": "2026-10-29"
+   "changed_on": "2026-11-09"
   },
   "data/splits/assignment.v1.json": {
    "sha256": "53d389c791abf22930f491761110598cad766a6c29cb1bc65355fef71acc1cf7",
@@ -350,6 +356,7 @@
    "url": "https://www.cms.gov/medicare-coverage-database/view/lcd.aspx?lcdid=34220&ver=40",
    "version": "40",
    "sha256": "4f6df116575331d2797ac2b597e3ac03886a535f1b6acf60c078e6fa64086781",
+   "policy_text_sha256": "f1e697369cd1a82105372c24bcfbe6781881dd7f7b7796df45fe44d85bda2482",
    "retrieved_on": "2026-10-29",
    "page": "git-ignored; python -m policylens.ingest.lcd fetches and checks it against this pin (D-038)"
   },

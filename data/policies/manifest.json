@@ -3,5 +3,6 @@
   "url": "https://www.cms.gov/medicare-coverage-database/view/lcd.aspx?lcdid=34220&ver=40",
   "version": "40",
   "sha256": "4f6df116575331d2797ac2b597e3ac03886a535f1b6acf60c078e6fa64086781",
+  "policy_text_sha256": "f1e697369cd1a82105372c24bcfbe6781881dd7f7b7796df45fe44d85bda2482",
   "retrieved_on": "2026-10-29"
 }

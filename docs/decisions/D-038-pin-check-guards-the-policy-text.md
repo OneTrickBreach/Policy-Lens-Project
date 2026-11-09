@@ -1,6 +1,6 @@
 # D-038: The pin check guards the policy text, not the page around it
 
-- **Status:** Accepted. Track C agreed, and Track B approved PR #7 (Nov 1).
+- **Status:** Accepted. Track C agreed, and Track B approved PR #7 (Nov 1). Amended by [D-052](D-052-policy-text-hash-restores-the-page.md) (Nov 9): the manifest records the policy text's full hash, so the text is compared without the pinned page, and a plain run passes an unchanged text, restoring the page in a fresh clone.
 - **Date:** 2026-11-01
 - **Decided by:** Track A (policy steward)
 

@@ -207,6 +207,13 @@ def test_only_the_pinned_page_is_parsed(pinned):
         parse.load_policy()
 
 
+def test_a_restored_page_with_the_pinned_text_is_parsed(pinned):
+    # A fresh clone's page: CMS changed the bytes around the policy, not its text (WA3, D-038).
+    lcd.PAGE_PATH.write_bytes(pinned.replace(b"Medicare Coverage Database", b"MCD"))
+    assert lcd.page_sha256(lcd.PAGE_PATH.read_bytes()) != lcd.load_manifest().sha256
+    assert parse.load_policy().text == EXPECTED
+
+
 def test_write_saves_the_document_and_its_offsets(pinned, tmp_path):
     doc, lines = parse.parse_page(pinned)
     doc_path, map_path = parse.write(doc, lines, out_dir=tmp_path / "out")

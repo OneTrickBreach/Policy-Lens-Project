@@ -1,6 +1,6 @@
 # D-051: The PAS-shaped response: a FHIR ClaimResponse with review actions A1 and A4 only
 
-- **Status:** Proposed. Track C reviews the schema (`policylens/schemas/pas.py`).
+- **Status:** Accepted (Nov 9). Track C approved the schema PR, and Track B the mapping PR.
 - **Date:** 2026-11-09
 - **Decided by:** Track A (policy steward)
 

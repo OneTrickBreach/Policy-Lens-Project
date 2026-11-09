@@ -237,6 +237,52 @@ def test_disputed_units_are_settled_by_the_pair(tmp_path):
         au.import_settled(other, _plan(), verdicts, _silver())
 
 
+def _ruling_sheet(rows):
+    buf = io.StringIO()
+    w = csv.DictWriter(buf, au.SETTLE_COLUMNS, lineterminator="\n", extrasaction="ignore")
+    w.writeheader()
+    w.writerows({c: "" for c in au.SETTLE_COLUMNS} | r for r in rows)
+    return buf.getvalue()
+
+
+def test_a_ruling_overturns_agreed_units_only_with_a_reference_and_a_note(tmp_path):
+    ta = au.import_sheet(_filled(tmp_path, "ta", edit=_wrong), _plan(), "ta", _silver(), fx.TREE)
+    tb = au.import_sheet(_filled(tmp_path, "tb", edit=_wrong), _plan(), "tb", _silver(), fx.TREE)
+    verdicts = ta + tb  # both say WRONG_STATUS on the red flag: agreed, not disputed
+    cid = _plan()["cases"][0]["case_id"]
+    status = {x.criterion_id: x.status for x in _silver() if x.case_id == cid}[fx.RED]
+    row = {"case_id": cid, "criterion_id": fx.RED, "silver_status": status, "verdict": "OK",
+           "note": "the ruling: this screen settles it"}  # fmt: skip
+    [s] = au.import_settled(_ruling_sheet([row]), _plan(), verdicts, _silver(), on=DAY,
+                            ruling="tc's ruling, Nov 1")  # fmt: skip
+    assert (s["verdict"], s["ruling"], s["settled_by"]) == ("OK", "tc's ruling, Nov 1",
+                                                             ["ta", "tb"])  # fmt: skip
+    # without --ruling an agreed unit is still refused, and a ruling needs a note and a reference
+    with pytest.raises(au.AuditError, match="not a disputed unit"):
+        au.import_settled(_ruling_sheet([row]), _plan(), verdicts, _silver())
+    with pytest.raises(au.AuditError, match="needs a note"):
+        au.import_settled(_ruling_sheet([row | {"note": ""}]), _plan(), verdicts, _silver(),
+                          ruling="tc's ruling")  # fmt: skip
+    with pytest.raises(au.AuditError, match="needs a reference"):
+        au.import_settled(_ruling_sheet([row]), _plan(), verdicts, _silver(), ruling=" ")
+    # a ruling can't settle a disputed unit, nor restate the agreed verdict
+    disputed = au.import_sheet(_filled(tmp_path, "tb"), _plan(), "tb", _silver(), fx.TREE)
+    with pytest.raises(au.AuditError, match="not an agreed unit"):
+        au.import_settled(_ruling_sheet([row]), _plan(), ta + disputed, _silver(), ruling="r")
+    [agreed] = [v for v in ta if v["criterion_id"] == fx.RED and v["case_id"] == cid]
+    same = row | {"verdict": agreed["verdict"], "correct_status": agreed["correct_status"]}
+    with pytest.raises(au.AuditError, match="nothing to overturn"):
+        au.import_settled(_ruling_sheet([same]), _plan(), verdicts, _silver(), ruling="r")
+
+
+def test_the_cli_takes_a_ruling_on_the_reaudit_only(tmp_path):
+    sheet = tmp_path / "s.csv"
+    sheet.write_text(_ruling_sheet([]))
+    with pytest.raises(SystemExit, match="--ruling is for the re-audit"):
+        au.main(["import-settled", "--tree", str(REPO_ROOT / "data" / "criteria" /
+                 "criteria_tree.v1.json"), "--ruling", "r", str(sheet)])  # fmt: skip
+
+
 # Silver for every case in the report tests: red flag NOT_MET, the other two MET, which
 # approves. Correcting conservative care to NOT_DOCUMENTED makes it a records request.
 SILVER = {fx.RED: "NOT_MET", fx.CONSERVATIVE: "MET", fx.RADICULAR: "MET"}
@@ -322,6 +368,18 @@ def test_the_report_waits_for_missing_verdicts_and_unsettled_units():
     plan, verdicts, silver = _big(errors=1, disagree=3)
     r = _report(plan, verdicts, silver)
     assert r["case_error_rate"] == {**r["case_error_rate"], "errors": 0, "n": 78}  # c00, c01 open
+
+
+def test_a_ruling_replaces_the_agreed_verdict_in_the_report():
+    # one agreed WRONG_STATUS that changes an outcome fails the headline; a ruling that it is
+    # OK restores the pass, and a settled row without a ruling on an agreed unit is ignored
+    plan, verdicts, silver = _big(status_fixes=1)
+    assert _report(plan, verdicts, silver)["line"].startswith("FAIL")
+    unit = {"case_id": "c00", "criterion_id": fx.CONSERVATIVE, "verdict": "OK",
+            "correct_status": None}  # fmt: skip
+    assert _report(plan, verdicts, silver, [unit])["line"].startswith("FAIL")
+    r = _report(plan, verdicts, silver, [unit | {"ruling": "tc's ruling, Nov 1"}])
+    assert r["line"].startswith("PASS") and r["label_error_rate"]["errors"] == 0
 
 
 def test_the_module_reads_dev_silver_only():

@@ -10,9 +10,11 @@ changed. The page itself stays local (git-ignored); only the manifest is committ
 A page that no longer matches the manifest is saved beside the pinned one as a candidate,
 and the pinned page is never overwritten until `--repin`, which keeps it as a backup.
 
-`--check` guards the policy text, not the page around it (D-038). When the hash differs, it
-parses both pages: the same policy text passes, printing both hashes, and the pin stands. A
-different policy text, or one that can't be compared, fails as before.
+The pin guards the policy text, not the page around it (D-038). The manifest records the text's
+full SHA-256 too, so when the page hash differs, the live page's text is compared with it:
+- **the same text passes,** printing both hashes, and the pin stands. In a fresh clone, where
+  the git-ignored page isn't on disk, a plain run saves this download as the page (WA3);
+- **a different text, or a page that doesn't parse, fails** as before, kept as a candidate.
 """
 
 import argparse
@@ -78,9 +80,10 @@ def fetch(url: str = URL) -> bytes:
 
 def pin(page: bytes, retrieved_on: date) -> PolicyManifest:
     check_page(page)
-    return PolicyManifest(
-        id=POLICY_ID, url=URL, version=VERSION, sha256=page_sha256(page), retrieved_on=retrieved_on
-    )
+    if (doc := _policy_text(page)) is None:
+        raise ValueError("the policy text can't be parsed from the page")
+    return PolicyManifest(id=POLICY_ID, url=URL, version=VERSION, sha256=page_sha256(page),
+                          policy_text_sha256=doc.sha256, retrieved_on=retrieved_on)  # fmt: skip
 
 
 def load_manifest() -> PolicyManifest:
@@ -101,21 +104,6 @@ def policy_text_id(page: bytes) -> str | None:
     """The `document_id` of the policy text on this page, or None if the page doesn't parse."""
     doc = _policy_text(page)
     return doc.document_id if doc else None
-
-
-def _same_policy_text(page: bytes, pinned: PolicyManifest) -> tuple[bool, str]:
-    """Whether this page carries the pinned page's policy text, and what to report if not.
-    The texts are compared by their full SHA-256, not the ID's 12-digit prefix."""
-    if not PAGE_PATH.exists() or page_sha256(PAGE_PATH.read_bytes()) != pinned.sha256:
-        return False, "The pinned page isn't here, so the policy text can't be compared."
-    live, kept = _policy_text(page), _policy_text(PAGE_PATH.read_bytes())
-    if live is None or kept is None:
-        return False, "The policy text couldn't be compared: a page doesn't parse."
-    if live.sha256 != kept.sha256:
-        return False, (f"The policy text changed: pinned {kept.document_id}, live "
-                       f"{live.document_id}. That is a policy revision: tell the policy "
-                       "steward.")  # fmt: skip
-    return True, live.document_id
 
 
 def _save_candidate(page: bytes) -> None:
@@ -167,19 +155,25 @@ def main(argv: list[str], today: date | None = None) -> int:
             print(f"Saved it to {CANDIDATE_PATH}; compare it as docs/specs/ingest.md says.")
             return 1
     elif changed:
-        same, detail = _same_policy_text(page, pinned) if args.check else (False, "")
-        if same:
+        # The texts are compared by their full SHA-256, not the ID's 12-digit prefix (D-038).
+        live = policy_text_id(page)
+        if manifest.policy_text_sha256 == pinned.policy_text_sha256:
             # Only the page around the policy changed: the pin stands (D-038).
             CANDIDATE_PATH.unlink(missing_ok=True)
-            print(f"OK: the page changed, but its policy text did not ({detail}).")
+            print(f"OK: the page changed, but its policy text did not ({live}).")
             print(f"The page hashes to {manifest.sha256}; the pin {pinned.sha256} stands.")
+            if not args.check and not PAGE_PATH.exists():
+                # A fresh clone: the page is git-ignored, so this download restores it (WA3).
+                PAGE_PATH.parent.mkdir(parents=True, exist_ok=True)
+                PAGE_PATH.write_bytes(page)
+                print(f"Restored {PAGE_PATH}: it carries the pinned policy text.")
             return 0
         # Keep the new page for the comparison; the pinned page is left exactly as it was.
         _save_candidate(page)
         print(f"{'MISMATCH' if args.check else 'REFUSED'}: the page hashes to {manifest.sha256}")
         print(f"the manifest pins {pinned.sha256}")
-        if detail:
-            print(detail)
+        print(f"The policy text changed: pinned {pinned.policy_text_sha256[:12]}, live {live}. "
+              "That is a policy revision: tell the policy steward.")  # fmt: skip
         print(f"Saved the new page to {CANDIDATE_PATH}; the pinned page is untouched.")
         print("Follow docs/specs/ingest.md before rerunning with --repin.")
         return 1

@@ -9,7 +9,7 @@ from hypothesis import strategies as st
 
 from policylens.config import REPO_ROOT
 from policylens.criteria import tree
-from policylens.ingest import lcd
+from policylens.ingest import lcd, parse
 from policylens.schemas import PolicyManifest
 from tests.ingest.test_parse import PAGE as PARSE_PAGE
 
@@ -19,11 +19,14 @@ BODY = "Imaging is covered after a trial of conservative management lasting four
 def page(nonce="MXUjS7F/Hc4XWJOA41k/rA==", token="CfDJ8HYSQNaOU1Z-a", version="40",
          document_id="34220", body=BODY, script="/js/a.js?v=8NPylCzD0S") -> bytes:  # fmt: skip
     """A small page shaped like the CMS one: nonces on script tags, the document and version
-    markers, policy text, a search field, and the anti-forgery token."""
+    markers, the two policy sections (`body` is in the policy text), a search field, and the
+    anti-forgery token."""
     return (
         f'<html><head><script src="{script}" nonce="{nonce}"></script>\n'
         f'<script type="text/javascript" nonce="{nonce}">documentId = {document_id};\n'
-        f"documentVersion = {version};</script></head><body>\n<p>{body}</p>\n"
+        f"documentVersion = {version};</script></head><body>\n"
+        f'<span id="lblCoverageIndication"><p>{body}</p></span>\n'
+        f'<span id="lblAssociatedInformation"><p>An order is required.</p></span>\n'
         f'<form><input name="q" type="text" value="lumbar mri" />\n'
         f'<input name="__RequestVerificationToken" type="hidden" value="{token}" />'
         f"</form></body></html>"
@@ -101,14 +104,22 @@ def test_pin_builds_a_valid_manifest():
     manifest = lcd.pin(page(), date(2026, 10, 29))
     assert manifest == PolicyManifest(
         id="LCD L34220", url=lcd.URL, version="40", sha256=lcd.page_sha256(page()),
-        retrieved_on=date(2026, 10, 29),
+        policy_text_sha256=parse.parse_page(page())[0].sha256, retrieved_on=date(2026, 10, 29),
     )  # fmt: skip
+
+
+def test_pin_refuses_a_page_whose_policy_text_doesnt_parse():
+    with pytest.raises(ValueError, match="can't be parsed"):
+        lcd.pin(page().replace(b'id="lblCoverageIndication"', b'id="moved"'), date(2026, 10, 29))
 
 
 def test_committed_manifest_pins_this_policy():
     manifest = lcd.load_manifest()
     assert (manifest.id, manifest.url, manifest.version) == (lcd.POLICY_ID, lcd.URL, lcd.VERSION)
     assert "lcdid=34220&ver=40" in manifest.url
+    # Its full text hash is the one every committed tree cites by its first 12 digits (WA3).
+    cited = {tree.load_tree(tree.paths(v)[1]).policy_document_id for v in ("v0", "v1")}
+    assert cited == {f"policy:L34220-v40:{manifest.policy_text_sha256[:12]}"}
 
 
 BACKUP_PATH = lcd.PAGE_PATH.with_name("L34220-v40.0123456789ab.html")
@@ -275,22 +286,62 @@ def test_check_fails_when_the_policy_text_changed(local, capsys):
     assert lcd.PAGE_PATH.read_bytes() == POLICY_PAGE
 
 
-def test_check_fails_when_the_text_cant_be_compared(local, capsys):
+def test_check_needs_no_pinned_page_on_disk(local, capsys):
+    # The manifest holds the text's full hash, so a fresh clone can check too (WA3).
     local[0] = POLICY_PAGE
     lcd.main([], today=date(2026, 10, 29))
-    lcd.PAGE_PATH.unlink()  # no pinned page to compare with
+    lcd.PAGE_PATH.unlink()
     local[0] = NEW_FOOTER
+    assert lcd.main(["--check"]) == 0
+    assert not lcd.PAGE_PATH.exists()  # --check never writes the page
+    local[0] = NEW_TEXT
     assert lcd.main(["--check"]) == 1
-    assert "The pinned page isn't here" in capsys.readouterr().out
+    assert "The policy text changed" in capsys.readouterr().out
 
 
-def test_a_plain_pin_still_refuses_a_changed_page(local):
-    # Only --check passes on an unchanged policy text; pinning never overwrites quietly.
+def test_a_page_that_doesnt_parse_is_refused(local, capsys):
     local[0] = POLICY_PAGE
     lcd.main([], today=date(2026, 10, 29))
+    before = lcd.MANIFEST_PATH.read_bytes()
+    local[0] = POLICY_PAGE.replace(b'id="lblCoverageIndication"', b'id="moved"')
+    assert lcd.main([]) == 1 and lcd.main(["--check"]) == 1
+    assert "can't be parsed" in capsys.readouterr().out
+    assert lcd.MANIFEST_PATH.read_bytes() == before and lcd.PAGE_PATH.read_bytes() == POLICY_PAGE
+
+
+def test_a_plain_run_never_repins_or_replaces_the_page_for_an_unchanged_text(local):
+    local[0] = POLICY_PAGE
+    lcd.main([], today=date(2026, 10, 29))
+    before = lcd.MANIFEST_PATH.read_bytes()
     local[0] = NEW_FOOTER
-    assert lcd.main([], today=date(2026, 11, 1)) == 1
-    assert lcd.PAGE_PATH.read_bytes() == POLICY_PAGE
+    assert lcd.main([], today=date(2026, 11, 1)) == 0
+    assert lcd.MANIFEST_PATH.read_bytes() == before  # the Oct 29 pin stands
+    assert lcd.PAGE_PATH.read_bytes() == POLICY_PAGE  # the pinned page is kept
+
+
+def test_a_fresh_clone_restores_the_page_from_a_download_of_the_pinned_text(local, capsys):
+    # A clone has only the manifest: the page is git-ignored (D-014). CMS's page bytes have
+    # changed since the pin, but its policy text hasn't, so this download restores it (WA3).
+    local[0] = POLICY_PAGE
+    lcd.main([], today=date(2026, 10, 29))
+    before = lcd.MANIFEST_PATH.read_bytes()
+    lcd.PAGE_PATH.unlink()
+    local[0] = NEW_FOOTER
+    assert lcd.main([], today=date(2026, 11, 9)) == 0
+    assert "Restored" in capsys.readouterr().out
+    assert lcd.PAGE_PATH.read_bytes() == NEW_FOOTER and lcd.MANIFEST_PATH.read_bytes() == before
+    assert not lcd.CANDIDATE_PATH.exists()
+    # ...and the trees rebuild from it: the same policy Document as the pinned page's.
+    assert parse.load_policy() == parse.parse_page(POLICY_PAGE)[0]
+
+
+def test_a_fresh_clone_never_restores_a_changed_text(local):
+    local[0] = POLICY_PAGE
+    lcd.main([], today=date(2026, 10, 29))
+    lcd.PAGE_PATH.unlink()
+    local[0] = NEW_TEXT
+    assert lcd.main([], today=date(2026, 11, 9)) == 1
+    assert not lcd.PAGE_PATH.exists() and lcd.CANDIDATE_PATH.read_bytes() == NEW_TEXT
 
 
 @pytest.mark.slow
@@ -303,3 +354,5 @@ def test_the_live_policy_text_is_the_frozen_trees():
     assert lcd.page_sha256(first) == lcd.page_sha256(second)
     cited = {tree.load_tree(tree.paths(v)[1]).policy_document_id for v in ("v0", "v1")}
     assert cited == {lcd.policy_text_id(first)}
+    # ...and the full hash, so a fresh clone restores the page from this download (WA3).
+    assert lcd.pin(first, date.today()).policy_text_sha256 == lcd.load_manifest().policy_text_sha256

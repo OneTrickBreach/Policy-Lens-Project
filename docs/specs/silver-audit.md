@@ -156,6 +156,7 @@ The Nov 3 update (Track A's part 2, the audit's C8 finding, D-040; `docs/specs/s
 
   Round 1's files stay as they are.
 - **Seal, post the hash, collect:** as in round 1. The pair settles its disagreements with `settle --round reaudit` and `import-settled --round reaudit`.
+- **A ruling that overturns an agreed verdict** (Nov 9): `import-settled --round reaudit --ruling "<who ruled, when, the rubric point>" <sheet>`. It takes agreed units only, each with a note and a verdict other than the pair's. The row records the ruling, and the report uses it in place of the agreed verdict. A disputed unit is still settled without `--ruling`, and an agreed one is still refused without it.
 - **The report** (`report --round reaudit`) scores round 1's verdicts with the re-audit's in place of every unit the re-audit covers, against the updated silver. It writes `data/audit/silver_audit_report.reaudit.json`. Round 1's settled units on those units are replaced too.
 
 ```bash
@@ -183,7 +184,7 @@ On fixture cases and `tmp_path` only:
 - `seal` imports started sheets only, with a stable hash, and refuses a bad sheet (naming it) and an unknown checker;
 - `collect` needs all three files, each one checker's, matching its posted hash and complete;
 - there is no unsealed `import` command;
-- **the re-audit:** its plan covers every changed label (status or evidence) plus the named leaves, with round 1's pairs; its sheets hold those leaves, and import needs exactly them and refuses another; its paths are its own and round 1 keeps its paths; its verdicts replace round 1's on its units only;
+- **the re-audit:** its plan covers every changed label (status or evidence) plus the named leaves, with round 1's pairs; its sheets hold those leaves, and import needs exactly them and refuses another; its paths are its own and round 1 keeps its paths; its verdicts replace round 1's on its units only; a ruling overturns agreed units only, with a reference and a note, never restating the agreed verdict, and replaces the agreed verdict in the report;
 - merging is keyed, sorted and idempotent;
 - disputed units are listed and settled, and only disputed units with a note are accepted;
 - **the headline:** 0 of 80 changed outcomes pass (4.6%) and one fails, and errors that change no outcome leave it passing;

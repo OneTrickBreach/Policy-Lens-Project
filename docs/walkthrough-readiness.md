@@ -5,14 +5,14 @@ The course's Modeling and Code Walkthrough asks whether someone outside the team
 - **Meeting:** Wed Nov 11, time to be confirmed. It's the last day of the instructor's window, so the slot is booked first (WA2). All three attend.
 - **Targets:** the repository work by **Sat Nov 7**. Fresh-clone runs by Tracks A and B on **Sun Nov 8**, and anything they find fixed by **Tue Nov 10**.
 - **Due after the meeting:** within 24 hours, the agreed fixes are committed, and `WALKTHROUGH.md` lists each fix with its commit (WT4).
-- **Same week:** the holdout freeze (B9.3: stamped Nov 7, PR #20) and holdout read 1 (by Nov 10). The ethics and impact deliverable (E9.1) moves to a later week, since the course hasn't handed it out yet.
+- **Same week:** the holdout freeze (B9.3: stamped Nov 7, PR #20) and holdout read 1 (run Nov 7–8, results in PR #26). The ethics and impact deliverable (E9.1) moves to a later week, since the course hasn't handed it out yet.
 - **How to use this file:** when you finish an item, set its status to `done` with the commit that did it, in your next push.
 - **IDs:** items are prefixed W (WA, WB, WC, WT) so they don't collide with the criterion IDs (C1–C15) or the baselines (B0, B1).
 
 ## Where we stand
 
-**Nov 7.** Track C's items are done (below) except WC12, which waits on gold settle Part B. The README's one command rebuilds B0, B1 and the pipeline on the smoke subset from the committed files, in about 5 seconds with no GPU and no key, and matches every logged decision and number. Linux CI matches it bit for bit (CI run 41755408680). WA1 and WB1 to WB6 are done, and PLAN's status is merged (WC11, PR #13). Still open:
-- Track A: WA2 (the amendment and the username), WA3 to WA5, and its fresh-clone run, WA6;
+**Nov 9.** The team's dry run is this afternoon. Track C's items are done (below) except WC12, which waits on gold settle Part B. The README's one command rebuilds B0, B1 and the pipeline on the smoke subset from the committed files, in about 5 seconds with no GPU and no key, and matches every logged decision and number. Linux CI matches it bit for bit (CI run 41755408680). WA1 and WB1 to WB6 are done, and PLAN's status is merged (WC11, PR #13). Still open:
+- Track A: WA2 (the slot's time and the instructor's username; Amendment 1 is recorded as D-049, PR #27), WA3 to WA5, and its fresh-clone run, WA6;
 - the whole team: WT1, WT2 and WT4 (WT3, the roles, is agreed).
 
 ### The cold run that started this (Nov 3, main `cceb21b`)
@@ -99,7 +99,7 @@ In build order: the one command (WC1) needs WC2 to WC7, so they come first.
 
 | # | What | Owner | Due | Status |
 |---|---|---|---|---|
-| WT1 | Give the instructor read access, once WA2 has the username and the NDA answer | Track C (repository owner) | Mon Nov 9 | waits on the username, and on Amendment 1 (#21) being recorded |
+| WT1 | Give the instructor read access, once WA2 has the username and the NDA answer | Track C (repository owner) | Mon Nov 9 | waits on the username only: Amendment 1 is recorded (D-049, PR #27) |
 | WT2 | **Gold settle:** settle round 1's disagreements, so gold-scored numbers can be computed (WC12). Its PR also rewrites the gate's baseline and updates the data version file, in the same change. If it isn't done in time, the walkthrough's number is silver validation's, and the gate is shown as a regression check | all three | Fri Nov 6 | in progress: Part A's 4 status disagreements are settled unanimously (Nov 6) and adjudicated in PR #16. For Part B's 179 span differences, Track B proposes C2, C6 and C9, and Track A the rest; each change needs the other two's OK |
 | WT3 | **Who leads which part** (the handout ties each part to the record its member owned in Week 8). Proposed: Member 1, the environment: Track A. Member 2, the data and model version: Track B. Member 3, the baseline run: Track C | all three | Wed Nov 4 | done: agreed by all three (Track B confirmed Nov 7) |
 | WT4 | **After the meeting:** one of us writes down each agreed fix as it is agreed. Then we commit the fixes and write `WALKTHROUGH.md` (each fix with its commit), tag `walkthrough-v1`, and send the repository link and the tag within 24 hours | all three | Thu Nov 12 | open |

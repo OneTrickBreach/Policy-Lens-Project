@@ -1,0 +1,225 @@
+{"audited_on": "2026-11-07", "case_id": "lbp-0e37166f25", "checker": "deva", "correct_status": null, "criterion_id": "C10.treatment_change", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-07", "case_id": "lbp-0e37166f25", "checker": "deva", "correct_status": null, "criterion_id": "C15.aggressive_treatment", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-07", "case_id": "lbp-0e37166f25", "checker": "deva", "correct_status": null, "criterion_id": "C2.conservative_mgmt", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-07", "case_id": "lbp-0e37166f25", "checker": "deva", "correct_status": null, "criterion_id": "C8.signed_order", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-07", "case_id": "lbp-0e9b2f963f", "checker": "deva", "correct_status": null, "criterion_id": "C10.treatment_change", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-07", "case_id": "lbp-0e9b2f963f", "checker": "deva", "correct_status": null, "criterion_id": "C15.aggressive_treatment", "note": "Referral to back pain clinic code alone does not show an injection under consideration; should be SUPPORTS/NOT_ENTAILED (the note sentence settles C15)", "verdict": "WRONG_EVIDENCE"}
+{"audited_on": "2026-11-07", "case_id": "lbp-0e9b2f963f", "checker": "deva", "correct_status": null, "criterion_id": "C2.conservative_mgmt", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-07", "case_id": "lbp-0e9b2f963f", "checker": "deva", "correct_status": null, "criterion_id": "C8.signed_order", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-07", "case_id": "lbp-1197e0c65b", "checker": "deva", "correct_status": null, "criterion_id": "C10.treatment_change", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-07", "case_id": "lbp-1197e0c65b", "checker": "deva", "correct_status": null, "criterion_id": "C15.aggressive_treatment", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-07", "case_id": "lbp-1197e0c65b", "checker": "deva", "correct_status": null, "criterion_id": "C2.conservative_mgmt", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-07", "case_id": "lbp-1197e0c65b", "checker": "deva", "correct_status": null, "criterion_id": "C6.rf_neurologic", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-07", "case_id": "lbp-1197e0c65b", "checker": "deva", "correct_status": null, "criterion_id": "C8.signed_order", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-07", "case_id": "lbp-153aaaade5", "checker": "deva", "correct_status": null, "criterion_id": "C10.treatment_change", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-07", "case_id": "lbp-153aaaade5", "checker": "deva", "correct_status": null, "criterion_id": "C15.aggressive_treatment", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-07", "case_id": "lbp-153aaaade5", "checker": "deva", "correct_status": null, "criterion_id": "C2.conservative_mgmt", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-07", "case_id": "lbp-153aaaade5", "checker": "deva", "correct_status": null, "criterion_id": "C8.signed_order", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-07", "case_id": "lbp-15b0b309b1", "checker": "deva", "correct_status": null, "criterion_id": "C10.treatment_change", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-07", "case_id": "lbp-15b0b309b1", "checker": "deva", "correct_status": null, "criterion_id": "C15.aggressive_treatment", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-07", "case_id": "lbp-15b0b309b1", "checker": "deva", "correct_status": null, "criterion_id": "C2.conservative_mgmt", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-07", "case_id": "lbp-15b0b309b1", "checker": "deva", "correct_status": null, "criterion_id": "C8.signed_order", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-07", "case_id": "lbp-177cafff9a", "checker": "deva", "correct_status": null, "criterion_id": "C10.treatment_change", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-07", "case_id": "lbp-177cafff9a", "checker": "deva", "correct_status": null, "criterion_id": "C15.aggressive_treatment", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-07", "case_id": "lbp-177cafff9a", "checker": "deva", "correct_status": null, "criterion_id": "C2.conservative_mgmt", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-07", "case_id": "lbp-177cafff9a", "checker": "deva", "correct_status": null, "criterion_id": "C8.signed_order", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-07", "case_id": "lbp-1aed9bbf01", "checker": "deva", "correct_status": null, "criterion_id": "C10.treatment_change", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-07", "case_id": "lbp-1aed9bbf01", "checker": "deva", "correct_status": null, "criterion_id": "C15.aggressive_treatment", "note": "Referral to back pain clinic code alone does not show an injection under consideration; should be SUPPORTS/NOT_ENTAILED (the note sentence settles C15)", "verdict": "WRONG_EVIDENCE"}
+{"audited_on": "2026-11-07", "case_id": "lbp-1aed9bbf01", "checker": "deva", "correct_status": null, "criterion_id": "C2.conservative_mgmt", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-07", "case_id": "lbp-1aed9bbf01", "checker": "deva", "correct_status": null, "criterion_id": "C8.signed_order", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-07", "case_id": "lbp-1f518ae5aa", "checker": "deva", "correct_status": null, "criterion_id": "C10.treatment_change", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-07", "case_id": "lbp-1f518ae5aa", "checker": "deva", "correct_status": null, "criterion_id": "C15.aggressive_treatment", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-07", "case_id": "lbp-1f518ae5aa", "checker": "deva", "correct_status": null, "criterion_id": "C2.conservative_mgmt", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-07", "case_id": "lbp-1f518ae5aa", "checker": "deva", "correct_status": null, "criterion_id": "C6.rf_neurologic", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-07", "case_id": "lbp-1f518ae5aa", "checker": "deva", "correct_status": null, "criterion_id": "C8.signed_order", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-07", "case_id": "lbp-26424d2b1c", "checker": "deva", "correct_status": null, "criterion_id": "C10.treatment_change", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-07", "case_id": "lbp-26424d2b1c", "checker": "deva", "correct_status": null, "criterion_id": "C15.aggressive_treatment", "note": "Referral to back pain clinic code alone does not show an injection under consideration; should be SUPPORTS/NOT_ENTAILED (the note sentence settles C15)", "verdict": "WRONG_EVIDENCE"}
+{"audited_on": "2026-11-07", "case_id": "lbp-26424d2b1c", "checker": "deva", "correct_status": null, "criterion_id": "C2.conservative_mgmt", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-07", "case_id": "lbp-26424d2b1c", "checker": "deva", "correct_status": null, "criterion_id": "C8.signed_order", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-07", "case_id": "lbp-2c2af44b3f", "checker": "deva", "correct_status": null, "criterion_id": "C10.treatment_change", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-07", "case_id": "lbp-2c2af44b3f", "checker": "deva", "correct_status": null, "criterion_id": "C15.aggressive_treatment", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-07", "case_id": "lbp-2c2af44b3f", "checker": "deva", "correct_status": null, "criterion_id": "C2.conservative_mgmt", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-07", "case_id": "lbp-2c2af44b3f", "checker": "deva", "correct_status": null, "criterion_id": "C8.signed_order", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-07", "case_id": "lbp-3cc7b7d36b", "checker": "deva", "correct_status": null, "criterion_id": "C10.treatment_change", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-07", "case_id": "lbp-3cc7b7d36b", "checker": "deva", "correct_status": null, "criterion_id": "C15.aggressive_treatment", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-07", "case_id": "lbp-3cc7b7d36b", "checker": "deva", "correct_status": null, "criterion_id": "C2.conservative_mgmt", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-07", "case_id": "lbp-3cc7b7d36b", "checker": "deva", "correct_status": null, "criterion_id": "C8.signed_order", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-07", "case_id": "lbp-40cfccbaa8", "checker": "deva", "correct_status": null, "criterion_id": "C10.treatment_change", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-07", "case_id": "lbp-40cfccbaa8", "checker": "deva", "correct_status": null, "criterion_id": "C15.aggressive_treatment", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-07", "case_id": "lbp-40cfccbaa8", "checker": "deva", "correct_status": null, "criterion_id": "C2.conservative_mgmt", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-07", "case_id": "lbp-40cfccbaa8", "checker": "deva", "correct_status": null, "criterion_id": "C6.rf_neurologic", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-07", "case_id": "lbp-40cfccbaa8", "checker": "deva", "correct_status": null, "criterion_id": "C8.signed_order", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-07", "case_id": "lbp-44576e34bd", "checker": "deva", "correct_status": null, "criterion_id": "C10.treatment_change", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-07", "case_id": "lbp-44576e34bd", "checker": "deva", "correct_status": null, "criterion_id": "C15.aggressive_treatment", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-07", "case_id": "lbp-44576e34bd", "checker": "deva", "correct_status": null, "criterion_id": "C2.conservative_mgmt", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-07", "case_id": "lbp-44576e34bd", "checker": "deva", "correct_status": null, "criterion_id": "C8.signed_order", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-07", "case_id": "lbp-48c15a9ef2", "checker": "deva", "correct_status": null, "criterion_id": "C10.treatment_change", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-07", "case_id": "lbp-48c15a9ef2", "checker": "deva", "correct_status": null, "criterion_id": "C15.aggressive_treatment", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-07", "case_id": "lbp-48c15a9ef2", "checker": "deva", "correct_status": null, "criterion_id": "C2.conservative_mgmt", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-07", "case_id": "lbp-48c15a9ef2", "checker": "deva", "correct_status": null, "criterion_id": "C8.signed_order", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-07", "case_id": "lbp-51a4467108", "checker": "deva", "correct_status": "MET", "criterion_id": "C10.treatment_change", "note": "Missed: visit A&P 'We will refer the patient to a spinal surgeon following the results of a lumbar MRI' is a decision that waits on the MRI; order has no question but the note settles C10", "verdict": "WRONG_STATUS"}
+{"audited_on": "2026-11-07", "case_id": "lbp-51a4467108", "checker": "deva", "correct_status": null, "criterion_id": "C15.aggressive_treatment", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-07", "case_id": "lbp-51a4467108", "checker": "deva", "correct_status": null, "criterion_id": "C2.conservative_mgmt", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-07", "case_id": "lbp-51a4467108", "checker": "deva", "correct_status": null, "criterion_id": "C8.signed_order", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-07", "case_id": "lbp-62c522135b", "checker": "deva", "correct_status": null, "criterion_id": "C10.treatment_change", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-07", "case_id": "lbp-62c522135b", "checker": "deva", "correct_status": null, "criterion_id": "C15.aggressive_treatment", "note": "Referral to back pain clinic code alone does not show an injection under consideration; should be SUPPORTS/NOT_ENTAILED (the note sentence settles C15)", "verdict": "WRONG_EVIDENCE"}
+{"audited_on": "2026-11-07", "case_id": "lbp-62c522135b", "checker": "deva", "correct_status": null, "criterion_id": "C2.conservative_mgmt", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-07", "case_id": "lbp-62c522135b", "checker": "deva", "correct_status": null, "criterion_id": "C8.signed_order", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-07", "case_id": "lbp-63797edbad", "checker": "deva", "correct_status": null, "criterion_id": "C10.treatment_change", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-07", "case_id": "lbp-63797edbad", "checker": "deva", "correct_status": null, "criterion_id": "C15.aggressive_treatment", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-07", "case_id": "lbp-63797edbad", "checker": "deva", "correct_status": null, "criterion_id": "C2.conservative_mgmt", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-07", "case_id": "lbp-63797edbad", "checker": "deva", "correct_status": null, "criterion_id": "C8.signed_order", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-07", "case_id": "lbp-648d4de464", "checker": "deva", "correct_status": null, "criterion_id": "C10.treatment_change", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-07", "case_id": "lbp-648d4de464", "checker": "deva", "correct_status": null, "criterion_id": "C15.aggressive_treatment", "note": "Referral to back pain clinic code alone does not show an injection under consideration; should be SUPPORTS/NOT_ENTAILED (the note sentence settles C15)", "verdict": "WRONG_EVIDENCE"}
+{"audited_on": "2026-11-07", "case_id": "lbp-648d4de464", "checker": "deva", "correct_status": null, "criterion_id": "C2.conservative_mgmt", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-07", "case_id": "lbp-648d4de464", "checker": "deva", "correct_status": null, "criterion_id": "C8.signed_order", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-07", "case_id": "lbp-659e40794c", "checker": "deva", "correct_status": null, "criterion_id": "C10.treatment_change", "note": "Status right. FYI the order question mentions weight loss, which appears nowhere else in the chart (possible unplanned generator text)", "verdict": "OK"}
+{"audited_on": "2026-11-07", "case_id": "lbp-659e40794c", "checker": "deva", "correct_status": null, "criterion_id": "C15.aggressive_treatment", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-07", "case_id": "lbp-659e40794c", "checker": "deva", "correct_status": null, "criterion_id": "C2.conservative_mgmt", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-07", "case_id": "lbp-659e40794c", "checker": "deva", "correct_status": null, "criterion_id": "C6.rf_neurologic", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-07", "case_id": "lbp-659e40794c", "checker": "deva", "correct_status": null, "criterion_id": "C8.signed_order", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-07", "case_id": "lbp-68f599ac7f", "checker": "deva", "correct_status": null, "criterion_id": "C10.treatment_change", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-07", "case_id": "lbp-68f599ac7f", "checker": "deva", "correct_status": null, "criterion_id": "C15.aggressive_treatment", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-07", "case_id": "lbp-68f599ac7f", "checker": "deva", "correct_status": null, "criterion_id": "C2.conservative_mgmt", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-07", "case_id": "lbp-68f599ac7f", "checker": "deva", "correct_status": null, "criterion_id": "C6.rf_neurologic", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-07", "case_id": "lbp-68f599ac7f", "checker": "deva", "correct_status": null, "criterion_id": "C8.signed_order", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-07", "case_id": "lbp-693a9f2837", "checker": "deva", "correct_status": null, "criterion_id": "C10.treatment_change", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-07", "case_id": "lbp-693a9f2837", "checker": "deva", "correct_status": null, "criterion_id": "C15.aggressive_treatment", "note": "Referral to back pain clinic code alone does not show an injection under consideration; should be SUPPORTS/NOT_ENTAILED (the note sentence settles C15)", "verdict": "WRONG_EVIDENCE"}
+{"audited_on": "2026-11-07", "case_id": "lbp-693a9f2837", "checker": "deva", "correct_status": null, "criterion_id": "C2.conservative_mgmt", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-07", "case_id": "lbp-693a9f2837", "checker": "deva", "correct_status": null, "criterion_id": "C8.signed_order", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-07", "case_id": "lbp-75d4d38be0", "checker": "deva", "correct_status": null, "criterion_id": "C10.treatment_change", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-07", "case_id": "lbp-75d4d38be0", "checker": "deva", "correct_status": "MET", "criterion_id": "C15.aggressive_treatment", "note": "Red flag present: order question says 'progressive leg weakness' (worsening deficit, C6 MET), so C15 is MET citing that order line; silver only cited the coded weakness", "verdict": "WRONG_STATUS"}
+{"audited_on": "2026-11-07", "case_id": "lbp-75d4d38be0", "checker": "deva", "correct_status": null, "criterion_id": "C2.conservative_mgmt", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-07", "case_id": "lbp-75d4d38be0", "checker": "deva", "correct_status": null, "criterion_id": "C8.signed_order", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-07", "case_id": "lbp-7bc177a7e9", "checker": "deva", "correct_status": null, "criterion_id": "C10.treatment_change", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-07", "case_id": "lbp-7bc177a7e9", "checker": "deva", "correct_status": null, "criterion_id": "C15.aggressive_treatment", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-07", "case_id": "lbp-7bc177a7e9", "checker": "deva", "correct_status": null, "criterion_id": "C2.conservative_mgmt", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-07", "case_id": "lbp-7bc177a7e9", "checker": "deva", "correct_status": null, "criterion_id": "C8.signed_order", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-07", "case_id": "lbp-7fd7fda313", "checker": "deva", "correct_status": null, "criterion_id": "C10.treatment_change", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-07", "case_id": "lbp-7fd7fda313", "checker": "deva", "correct_status": null, "criterion_id": "C15.aggressive_treatment", "note": "Referral to back pain clinic code alone does not show an injection under consideration; should be SUPPORTS/NOT_ENTAILED (the note sentence settles C15)", "verdict": "WRONG_EVIDENCE"}
+{"audited_on": "2026-11-07", "case_id": "lbp-7fd7fda313", "checker": "deva", "correct_status": null, "criterion_id": "C2.conservative_mgmt", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-07", "case_id": "lbp-7fd7fda313", "checker": "deva", "correct_status": null, "criterion_id": "C8.signed_order", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-07", "case_id": "lbp-8782b6c1bc", "checker": "deva", "correct_status": null, "criterion_id": "C10.treatment_change", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-07", "case_id": "lbp-8782b6c1bc", "checker": "deva", "correct_status": null, "criterion_id": "C15.aggressive_treatment", "note": "Referral to back pain clinic code alone does not show an injection under consideration; should be SUPPORTS/NOT_ENTAILED (the note sentence settles C15)", "verdict": "WRONG_EVIDENCE"}
+{"audited_on": "2026-11-07", "case_id": "lbp-8782b6c1bc", "checker": "deva", "correct_status": null, "criterion_id": "C2.conservative_mgmt", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-07", "case_id": "lbp-8782b6c1bc", "checker": "deva", "correct_status": null, "criterion_id": "C8.signed_order", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-07", "case_id": "lbp-8d8b8080c6", "checker": "deva", "correct_status": null, "criterion_id": "C10.treatment_change", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-07", "case_id": "lbp-8d8b8080c6", "checker": "deva", "correct_status": null, "criterion_id": "C15.aggressive_treatment", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-07", "case_id": "lbp-8d8b8080c6", "checker": "deva", "correct_status": null, "criterion_id": "C2.conservative_mgmt", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-07", "case_id": "lbp-8d8b8080c6", "checker": "deva", "correct_status": null, "criterion_id": "C8.signed_order", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-07", "case_id": "lbp-8f02474680", "checker": "deva", "correct_status": null, "criterion_id": "C10.treatment_change", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-07", "case_id": "lbp-8f02474680", "checker": "deva", "correct_status": null, "criterion_id": "C15.aggressive_treatment", "note": "Referral to back pain clinic code alone does not show an injection under consideration; should be SUPPORTS/NOT_ENTAILED (the note sentence settles C15)", "verdict": "WRONG_EVIDENCE"}
+{"audited_on": "2026-11-07", "case_id": "lbp-8f02474680", "checker": "deva", "correct_status": null, "criterion_id": "C2.conservative_mgmt", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-07", "case_id": "lbp-8f02474680", "checker": "deva", "correct_status": null, "criterion_id": "C8.signed_order", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-07", "case_id": "lbp-90d1da1ac9", "checker": "deva", "correct_status": null, "criterion_id": "C10.treatment_change", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-07", "case_id": "lbp-90d1da1ac9", "checker": "deva", "correct_status": null, "criterion_id": "C15.aggressive_treatment", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-07", "case_id": "lbp-90d1da1ac9", "checker": "deva", "correct_status": null, "criterion_id": "C2.conservative_mgmt", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-07", "case_id": "lbp-90d1da1ac9", "checker": "deva", "correct_status": null, "criterion_id": "C8.signed_order", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-07", "case_id": "lbp-93d3a11246", "checker": "deva", "correct_status": null, "criterion_id": "C10.treatment_change", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-07", "case_id": "lbp-93d3a11246", "checker": "deva", "correct_status": null, "criterion_id": "C15.aggressive_treatment", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-07", "case_id": "lbp-93d3a11246", "checker": "deva", "correct_status": null, "criterion_id": "C2.conservative_mgmt", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-07", "case_id": "lbp-93d3a11246", "checker": "deva", "correct_status": null, "criterion_id": "C8.signed_order", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-07", "case_id": "lbp-a54eadb6cb", "checker": "deva", "correct_status": null, "criterion_id": "C10.treatment_change", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-07", "case_id": "lbp-a54eadb6cb", "checker": "deva", "correct_status": null, "criterion_id": "C15.aggressive_treatment", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-07", "case_id": "lbp-a54eadb6cb", "checker": "deva", "correct_status": null, "criterion_id": "C2.conservative_mgmt", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-07", "case_id": "lbp-a54eadb6cb", "checker": "deva", "correct_status": null, "criterion_id": "C8.signed_order", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-07", "case_id": "lbp-af25e20c32", "checker": "deva", "correct_status": null, "criterion_id": "C10.treatment_change", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-07", "case_id": "lbp-af25e20c32", "checker": "deva", "correct_status": null, "criterion_id": "C15.aggressive_treatment", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-07", "case_id": "lbp-af25e20c32", "checker": "deva", "correct_status": null, "criterion_id": "C2.conservative_mgmt", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-07", "case_id": "lbp-af25e20c32", "checker": "deva", "correct_status": null, "criterion_id": "C8.signed_order", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-07", "case_id": "lbp-b0e0bde8d7", "checker": "deva", "correct_status": null, "criterion_id": "C10.treatment_change", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-07", "case_id": "lbp-b0e0bde8d7", "checker": "deva", "correct_status": null, "criterion_id": "C15.aggressive_treatment", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-07", "case_id": "lbp-b0e0bde8d7", "checker": "deva", "correct_status": null, "criterion_id": "C2.conservative_mgmt", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-07", "case_id": "lbp-b0e0bde8d7", "checker": "deva", "correct_status": null, "criterion_id": "C8.signed_order", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-07", "case_id": "lbp-b2022dd459", "checker": "deva", "correct_status": null, "criterion_id": "C10.treatment_change", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-07", "case_id": "lbp-b2022dd459", "checker": "deva", "correct_status": null, "criterion_id": "C15.aggressive_treatment", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-07", "case_id": "lbp-b2022dd459", "checker": "deva", "correct_status": null, "criterion_id": "C2.conservative_mgmt", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-07", "case_id": "lbp-b2022dd459", "checker": "deva", "correct_status": null, "criterion_id": "C8.signed_order", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-07", "case_id": "lbp-b203fed2bc", "checker": "deva", "correct_status": null, "criterion_id": "C10.treatment_change", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-07", "case_id": "lbp-b203fed2bc", "checker": "deva", "correct_status": "MET", "criterion_id": "C15.aggressive_treatment", "note": "Red flag present: order question says 'progressive leg weakness' (worsening deficit, C6 MET), so C15 is MET citing that order line; silver missed it and only cited the coded weakness", "verdict": "WRONG_STATUS"}
+{"audited_on": "2026-11-07", "case_id": "lbp-b203fed2bc", "checker": "deva", "correct_status": null, "criterion_id": "C2.conservative_mgmt", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-07", "case_id": "lbp-b203fed2bc", "checker": "deva", "correct_status": null, "criterion_id": "C8.signed_order", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-07", "case_id": "lbp-bd8b5d75ef", "checker": "deva", "correct_status": null, "criterion_id": "C10.treatment_change", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-07", "case_id": "lbp-bd8b5d75ef", "checker": "deva", "correct_status": null, "criterion_id": "C15.aggressive_treatment", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-07", "case_id": "lbp-bd8b5d75ef", "checker": "deva", "correct_status": null, "criterion_id": "C2.conservative_mgmt", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-07", "case_id": "lbp-bd8b5d75ef", "checker": "deva", "correct_status": null, "criterion_id": "C4.rf_trauma", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-07", "case_id": "lbp-bd8b5d75ef", "checker": "deva", "correct_status": null, "criterion_id": "C6.rf_neurologic", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-07", "case_id": "lbp-bd8b5d75ef", "checker": "deva", "correct_status": null, "criterion_id": "C8.signed_order", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-07", "case_id": "lbp-beef69d6bb", "checker": "deva", "correct_status": null, "criterion_id": "C10.treatment_change", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-07", "case_id": "lbp-beef69d6bb", "checker": "deva", "correct_status": null, "criterion_id": "C15.aggressive_treatment", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-07", "case_id": "lbp-beef69d6bb", "checker": "deva", "correct_status": null, "criterion_id": "C2.conservative_mgmt", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-07", "case_id": "lbp-beef69d6bb", "checker": "deva", "correct_status": null, "criterion_id": "C8.signed_order", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-07", "case_id": "lbp-c0b43b4646", "checker": "deva", "correct_status": null, "criterion_id": "C10.treatment_change", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-07", "case_id": "lbp-c0b43b4646", "checker": "deva", "correct_status": null, "criterion_id": "C15.aggressive_treatment", "note": "Referral to back pain clinic code alone does not show an injection under consideration; should be SUPPORTS/NOT_ENTAILED (the note sentence settles C15)", "verdict": "WRONG_EVIDENCE"}
+{"audited_on": "2026-11-07", "case_id": "lbp-c0b43b4646", "checker": "deva", "correct_status": null, "criterion_id": "C2.conservative_mgmt", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-07", "case_id": "lbp-c0b43b4646", "checker": "deva", "correct_status": null, "criterion_id": "C8.signed_order", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-07", "case_id": "lbp-c1a7962ec7", "checker": "deva", "correct_status": null, "criterion_id": "C10.treatment_change", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-07", "case_id": "lbp-c1a7962ec7", "checker": "deva", "correct_status": null, "criterion_id": "C15.aggressive_treatment", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-07", "case_id": "lbp-c1a7962ec7", "checker": "deva", "correct_status": null, "criterion_id": "C2.conservative_mgmt", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-07", "case_id": "lbp-c1a7962ec7", "checker": "deva", "correct_status": null, "criterion_id": "C8.signed_order", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-07", "case_id": "lbp-c3761873a4", "checker": "deva", "correct_status": null, "criterion_id": "C10.treatment_change", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-07", "case_id": "lbp-c3761873a4", "checker": "deva", "correct_status": null, "criterion_id": "C15.aggressive_treatment", "note": "Referral to back pain clinic code alone does not show an injection under consideration; should be SUPPORTS/NOT_ENTAILED (the note sentence settles C15)", "verdict": "WRONG_EVIDENCE"}
+{"audited_on": "2026-11-07", "case_id": "lbp-c3761873a4", "checker": "deva", "correct_status": null, "criterion_id": "C2.conservative_mgmt", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-07", "case_id": "lbp-c3761873a4", "checker": "deva", "correct_status": null, "criterion_id": "C8.signed_order", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-07", "case_id": "lbp-c7c799c10d", "checker": "deva", "correct_status": null, "criterion_id": "C10.treatment_change", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-07", "case_id": "lbp-c7c799c10d", "checker": "deva", "correct_status": null, "criterion_id": "C15.aggressive_treatment", "note": "Referral to back pain clinic code alone does not show an injection under consideration; should be SUPPORTS/NOT_ENTAILED (the note sentence settles C15)", "verdict": "WRONG_EVIDENCE"}
+{"audited_on": "2026-11-07", "case_id": "lbp-c7c799c10d", "checker": "deva", "correct_status": null, "criterion_id": "C2.conservative_mgmt", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-07", "case_id": "lbp-c7c799c10d", "checker": "deva", "correct_status": null, "criterion_id": "C8.signed_order", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-07", "case_id": "lbp-c9a461cb3f", "checker": "deva", "correct_status": null, "criterion_id": "C10.treatment_change", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-07", "case_id": "lbp-c9a461cb3f", "checker": "deva", "correct_status": null, "criterion_id": "C15.aggressive_treatment", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-07", "case_id": "lbp-c9a461cb3f", "checker": "deva", "correct_status": null, "criterion_id": "C2.conservative_mgmt", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-07", "case_id": "lbp-c9a461cb3f", "checker": "deva", "correct_status": null, "criterion_id": "C8.signed_order", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-07", "case_id": "lbp-ca2d0cf95b", "checker": "deva", "correct_status": null, "criterion_id": "C10.treatment_change", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-07", "case_id": "lbp-ca2d0cf95b", "checker": "deva", "correct_status": null, "criterion_id": "C15.aggressive_treatment", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-07", "case_id": "lbp-ca2d0cf95b", "checker": "deva", "correct_status": null, "criterion_id": "C2.conservative_mgmt", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-07", "case_id": "lbp-ca2d0cf95b", "checker": "deva", "correct_status": null, "criterion_id": "C8.signed_order", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-07", "case_id": "lbp-ca6197080f", "checker": "deva", "correct_status": null, "criterion_id": "C10.treatment_change", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-07", "case_id": "lbp-ca6197080f", "checker": "deva", "correct_status": null, "criterion_id": "C15.aggressive_treatment", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-07", "case_id": "lbp-ca6197080f", "checker": "deva", "correct_status": null, "criterion_id": "C2.conservative_mgmt", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-07", "case_id": "lbp-ca6197080f", "checker": "deva", "correct_status": null, "criterion_id": "C8.signed_order", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-07", "case_id": "lbp-cce05da4b2", "checker": "deva", "correct_status": null, "criterion_id": "C10.treatment_change", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-07", "case_id": "lbp-cce05da4b2", "checker": "deva", "correct_status": null, "criterion_id": "C15.aggressive_treatment", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-07", "case_id": "lbp-cce05da4b2", "checker": "deva", "correct_status": null, "criterion_id": "C2.conservative_mgmt", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-07", "case_id": "lbp-cce05da4b2", "checker": "deva", "correct_status": null, "criterion_id": "C8.signed_order", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-07", "case_id": "lbp-ce88ed3d87", "checker": "deva", "correct_status": null, "criterion_id": "C10.treatment_change", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-07", "case_id": "lbp-ce88ed3d87", "checker": "deva", "correct_status": null, "criterion_id": "C15.aggressive_treatment", "note": "Referral to back pain clinic code alone does not show an injection under consideration; should be SUPPORTS/NOT_ENTAILED (the note sentence settles C15)", "verdict": "WRONG_EVIDENCE"}
+{"audited_on": "2026-11-07", "case_id": "lbp-ce88ed3d87", "checker": "deva", "correct_status": null, "criterion_id": "C2.conservative_mgmt", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-07", "case_id": "lbp-ce88ed3d87", "checker": "deva", "correct_status": null, "criterion_id": "C8.signed_order", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-07", "case_id": "lbp-d0a113fce0", "checker": "deva", "correct_status": null, "criterion_id": "C10.treatment_change", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-07", "case_id": "lbp-d0a113fce0", "checker": "deva", "correct_status": null, "criterion_id": "C15.aggressive_treatment", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-07", "case_id": "lbp-d0a113fce0", "checker": "deva", "correct_status": null, "criterion_id": "C2.conservative_mgmt", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-07", "case_id": "lbp-d0a113fce0", "checker": "deva", "correct_status": null, "criterion_id": "C6.rf_neurologic", "note": "Stable long-term nocturia line is not a neuro screen and does not settle C6; should be NOT_ENTAILED (the normal exam and saddle denial settle NOT_MET)", "verdict": "WRONG_EVIDENCE"}
+{"audited_on": "2026-11-07", "case_id": "lbp-d0a113fce0", "checker": "deva", "correct_status": null, "criterion_id": "C8.signed_order", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-07", "case_id": "lbp-d4494c463f", "checker": "deva", "correct_status": null, "criterion_id": "C10.treatment_change", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-07", "case_id": "lbp-d4494c463f", "checker": "deva", "correct_status": null, "criterion_id": "C15.aggressive_treatment", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-07", "case_id": "lbp-d4494c463f", "checker": "deva", "correct_status": null, "criterion_id": "C2.conservative_mgmt", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-07", "case_id": "lbp-d4494c463f", "checker": "deva", "correct_status": null, "criterion_id": "C6.rf_neurologic", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-07", "case_id": "lbp-d4494c463f", "checker": "deva", "correct_status": null, "criterion_id": "C8.signed_order", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-07", "case_id": "lbp-d7456b7160", "checker": "deva", "correct_status": null, "criterion_id": "C10.treatment_change", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-07", "case_id": "lbp-d7456b7160", "checker": "deva", "correct_status": null, "criterion_id": "C15.aggressive_treatment", "note": "Referral to back pain clinic code alone does not show an injection under consideration; should be SUPPORTS/NOT_ENTAILED (the note sentence settles C15)", "verdict": "WRONG_EVIDENCE"}
+{"audited_on": "2026-11-07", "case_id": "lbp-d7456b7160", "checker": "deva", "correct_status": null, "criterion_id": "C2.conservative_mgmt", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-07", "case_id": "lbp-d7456b7160", "checker": "deva", "correct_status": null, "criterion_id": "C8.signed_order", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-07", "case_id": "lbp-de43636ee0", "checker": "deva", "correct_status": null, "criterion_id": "C10.treatment_change", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-07", "case_id": "lbp-de43636ee0", "checker": "deva", "correct_status": null, "criterion_id": "C15.aggressive_treatment", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-07", "case_id": "lbp-de43636ee0", "checker": "deva", "correct_status": null, "criterion_id": "C2.conservative_mgmt", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-07", "case_id": "lbp-de43636ee0", "checker": "deva", "correct_status": null, "criterion_id": "C8.signed_order", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-07", "case_id": "lbp-e309162177", "checker": "deva", "correct_status": null, "criterion_id": "C10.treatment_change", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-07", "case_id": "lbp-e309162177", "checker": "deva", "correct_status": null, "criterion_id": "C15.aggressive_treatment", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-07", "case_id": "lbp-e309162177", "checker": "deva", "correct_status": null, "criterion_id": "C2.conservative_mgmt", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-07", "case_id": "lbp-e309162177", "checker": "deva", "correct_status": null, "criterion_id": "C8.signed_order", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-07", "case_id": "lbp-eafcaa21d8", "checker": "deva", "correct_status": null, "criterion_id": "C10.treatment_change", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-07", "case_id": "lbp-eafcaa21d8", "checker": "deva", "correct_status": null, "criterion_id": "C15.aggressive_treatment", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-07", "case_id": "lbp-eafcaa21d8", "checker": "deva", "correct_status": null, "criterion_id": "C2.conservative_mgmt", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-07", "case_id": "lbp-eafcaa21d8", "checker": "deva", "correct_status": null, "criterion_id": "C8.signed_order", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-07", "case_id": "lbp-ed1f3851a5", "checker": "deva", "correct_status": null, "criterion_id": "C10.treatment_change", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-07", "case_id": "lbp-ed1f3851a5", "checker": "deva", "correct_status": null, "criterion_id": "C15.aggressive_treatment", "note": "Referral to back pain clinic code alone does not show an injection under consideration; should be SUPPORTS/NOT_ENTAILED (the note sentence settles C15)", "verdict": "WRONG_EVIDENCE"}
+{"audited_on": "2026-11-07", "case_id": "lbp-ed1f3851a5", "checker": "deva", "correct_status": null, "criterion_id": "C2.conservative_mgmt", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-07", "case_id": "lbp-ed1f3851a5", "checker": "deva", "correct_status": null, "criterion_id": "C8.signed_order", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-07", "case_id": "lbp-f1795c11a2", "checker": "deva", "correct_status": null, "criterion_id": "C10.treatment_change", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-07", "case_id": "lbp-f1795c11a2", "checker": "deva", "correct_status": null, "criterion_id": "C15.aggressive_treatment", "note": "Referral to back pain clinic code alone does not show an injection under consideration; should be SUPPORTS/NOT_ENTAILED (the note sentence settles C15)", "verdict": "WRONG_EVIDENCE"}
+{"audited_on": "2026-11-07", "case_id": "lbp-f1795c11a2", "checker": "deva", "correct_status": null, "criterion_id": "C2.conservative_mgmt", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-07", "case_id": "lbp-f1795c11a2", "checker": "deva", "correct_status": null, "criterion_id": "C8.signed_order", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-07", "case_id": "lbp-fa9250e067", "checker": "deva", "correct_status": null, "criterion_id": "C10.treatment_change", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-07", "case_id": "lbp-fa9250e067", "checker": "deva", "correct_status": null, "criterion_id": "C15.aggressive_treatment", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-07", "case_id": "lbp-fa9250e067", "checker": "deva", "correct_status": null, "criterion_id": "C2.conservative_mgmt", "note": "", "verdict": "OK"}
+{"audited_on": "2026-11-07", "case_id": "lbp-fa9250e067", "checker": "deva", "correct_status": null, "criterion_id": "C8.signed_order", "note": "", "verdict": "OK"}

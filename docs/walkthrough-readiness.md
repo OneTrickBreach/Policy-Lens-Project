@@ -11,9 +11,8 @@ The course's Modeling and Code Walkthrough asks whether someone outside the team
 
 ## Where we stand
 
-**Nov 7.** Track C's items are done (below) except WC12, which waits on gold settle Part B. The README's one command rebuilds B0, B1 and the pipeline on the smoke subset from the committed files, in about 5 seconds with no GPU and no key, and matches every logged decision and number. Linux CI matches it bit for bit (CI run 41755408680). WA1 and WB1 to WB5 are done, and PLAN's status is merged (WC11, PR #13). Still open:
+**Nov 7.** Track C's items are done (below) except WC12, which waits on gold settle Part B. The README's one command rebuilds B0, B1 and the pipeline on the smoke subset from the committed files, in about 5 seconds with no GPU and no key, and matches every logged decision and number. Linux CI matches it bit for bit (CI run 41755408680). WA1 and WB1 to WB6 are done, and PLAN's status is merged (WC11, PR #13). Still open:
 - Track A: WA2 (the amendment and the username), WA3 to WA5, and its fresh-clone run, WA6;
-- Track B: its fresh-clone run, WB6 (Sun Nov 8);
 - the whole team: WT1, WT2 and WT4 (WT3, the roles, is agreed).
 
 ### The cold run that started this (Nov 3, main `cceb21b`)
@@ -52,7 +51,7 @@ A fresh clone of `main`, following the README:
 | Baseline result logged with commit, config and data hash | yes: `evals/results/2026-11-04-*-validation-silver`, from committed files, at `7f52078` on a clean tree; B1's and the pipeline's name the recording they replayed | WC2 |
 | Smoke subset runs in under 5 min with no GPU and no credentials | yes: about 5 s on this machine, 1 s in Linux CI, for all three systems | WC1, WC7 |
 | No secrets, credentials or restricted data in the repository or its history | the OpenRouter key pattern: clean; the rest: to confirm | WA5 |
-| A teammate who didn't write the pipeline cloned fresh and ran the README command | no | WA6, WB6 |
+| A teammate who didn't write the pipeline cloned fresh and ran the README command | Track B: yes, `Reproduced` on macOS in about 10 minutes (WB6). Track A: to come (WA6) | WA6, WB6 |
 
 ## Track C (models and evaluation)
 
@@ -83,7 +82,7 @@ In build order: the one command (WC1) needs WC2 to WC7, so they come first.
 | WB3 | Review `data/data_version.json` (WC4): each file's source and date. Update it in any later PR that changes data, so CI's check stays green | Sat Nov 7 | done: PR #19 (`b116bbb`). Every file has its source and date, `data/README.md` has its own source, and each external pin has its date (the jar Oct 30, the local models Oct 28, the OpenRouter roles pinned Nov 2) |
 | WB4 | **`data/README.md`:** what each folder holds and where it comes from: the Synthea seed and run, the note generator, the silver rules, the hand labels. Say what is committed or git-ignored, how to get each file back, and how the holdout is held: hashes until the freeze, then the files themselves (D-031) | Sat Nov 7 | done: PR #19 (`b116bbb`), [`data/README.md`](../data/README.md) |
 | WB5 | **Housekeeping:** delete the merged `b/phase-0` branch, decide on the unmerged `b/B6.4-first-20-cases` (Oct 30), and bring Track B's spec status lines and the datasheet up to date | Sat Nov 7 | done: PR #19 (`b116bbb`). Each of the 15 Track B specs has a status line; `b/B6.4-first-20-cases` was deleted (replaced by the 280 dev cases), and `b/phase-0` was already gone |
-| WB6 | **Fresh clone on your own laptop, running the README command (WC1).** Record your OS, the commit, the minutes it took, and any step the README doesn't state, in the "Fresh-clone runs" table below | Sun Nov 8 | open |
+| WB6 | **Fresh clone on your own laptop, running the README command (WC1).** Record your OS, the commit, the minutes it took, and any step the README doesn't state, in the "Fresh-clone runs" table below | Sun Nov 8 | done: Nov 8, `1c6f6f8`, `Reproduced` in about 10 minutes (table below). Its two README fixes (the status box, and the holdout no longer listed as git-ignored) are in the same PR |
 
 ## Track A (policy and serving)
 
@@ -112,4 +111,4 @@ In build order: the one command (WC1) needs WC2 to WC7, so they come first.
 | Track C (Nov 3, before the fixes) | Nov 3 | Windows 11 | `cceb21b` | — | no baseline command; a deep clone folder fails on long paths |
 | Track C (Nov 4, after the fixes; the author, so it doesn't count for WA6 and WB6) | Nov 4 | Windows 11, a 123-character folder, no torch, no `.env` | `fc64405` | under 1 (clone, `uv sync --locked` from a warm uv cache, the command: 12 s) | none: `Reproduced`, and 1,497 tests pass |
 | Track A | | | | | |
-| Track B | | | | | |
+| Track B | Nov 8, 19:34–19:44 PST | macOS 15.6 (Darwin 24.6.0, arm64), Python 3.12.16 | `1c6f6f8` | about 10 (clone, `uv sync --locked`, the command: 6 s) | none (uv was already installed): `Reproduced`. README fixes: the status box still said Nov 4 with the freeze and read 1 to come, and the Data section still listed the holdout as git-ignored (committed since the freeze, D-031) |

@@ -13,9 +13,9 @@ The system returns one of three outcomes:
 
 CS6170 AI Capstone · Northeastern University · Fall 2026
 
-> **Status (Nov 4, 2026), Week 9 of 14.**
-> - **Built:** the criteria tree (frozen v1), the synthetic data, the gold and silver labels, both baselines, the full pipeline, the metric suite, and the CI gate.
-> - **Now:** the gold label settle, the holdout freeze and holdout read 1.
+> **Status (Nov 8, 2026), Week 9 of 14.**
+> - **Built:** the criteria tree (frozen v1), the synthetic data, the gold and silver labels, both baselines, the full pipeline, the metric suite, and the CI gate. The holdout is frozen (Nov 7) and holdout read 1 is done.
+> - **Now:** the gold label settle.
 > - **Next:** aggregation, confidence, the fine-tuned verifier and serving.
 >
 > [`PLAN.md`](PLAN.md) has the week-by-week plan and who does what.
@@ -91,7 +91,7 @@ Patient chart ─▶ ① Retrieval ─▶ ② Span extraction ─▶ ③ Stage 1
 - **Public policy text only:** Medicare's *Lumbar MRI* local coverage determination, LCD L34220 v40, from the CMS Medicare Coverage Database ([D-014](docs/decisions/D-014-policy-source-medicare-lcd.md)).
   - The page isn't committed: CMS publishes it under the AMA's CPT license terms. The repository quotes the policy only as cited clauses, verbatim with their offsets: in the criteria tree, its drafts and the rubric.
   - The commercial guidelines we checked forbid use by AI systems without permission, so none of them is ever fed to a model.
-- **The data version:** [`data/data_version.json`](data/data_version.json) records every committed data file's SHA-256, source and date, plus the policy pin, the Synthea seeds and every model pin. CI checks it. A committed file you change or delete comes back with `git checkout -- data`, and the check confirms it. Git-ignored files don't come back that way: raw Synthea output, and the holdout on the steward's machine.
+- **The data version:** [`data/data_version.json`](data/data_version.json) records every committed data file's SHA-256, source and date, plus the policy pin, the Synthea seeds and every model pin. CI checks it. A committed file you change or delete comes back with `git checkout -- data`, and the check confirms it. Git-ignored files, such as raw Synthea output, don't come back that way. The frozen holdout files are committed since the freeze (D-031), and nobody opens them outside the scheduled reads.
 - **The split** is seeded and patient-level, made at generation: `data/splits/assignment.v1.json`, by `assign` in `policylens/data/splits.py`. The holdout is opened twice, by a person, at pre-registered reads.
 
 ## Models

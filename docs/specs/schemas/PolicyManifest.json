@@ -7,6 +7,11 @@
       "title": "Id",
       "type": "string"
     },
+    "policy_text_sha256": {
+      "pattern": "^[0-9a-f]{64}$",
+      "title": "Policy Text Sha256",
+      "type": "string"
+    },
     "retrieved_on": {
       "format": "date",
       "title": "Retrieved On",
@@ -33,6 +38,7 @@
     "url",
     "version",
     "sha256",
+    "policy_text_sha256",
     "retrieved_on"
   ],
   "title": "PolicyManifest",

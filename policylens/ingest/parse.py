@@ -157,17 +157,28 @@ def parse_page(page: bytes, sections: tuple[str, ...] = SECTIONS) -> tuple[Docum
 
 
 def pinned_page() -> bytes:
-    """The saved page, refused unless it is the one the manifest pins."""
+    """The saved page, refused unless it is the one the manifest pins, or a later download
+    whose policy text is the pinned text, as a fresh clone restores it (D-038)."""
     page = lcd.PAGE_PATH.read_bytes()
     lcd.check_page(page)
-    if (got := lcd.page_sha256(page)) != (pinned := lcd.load_manifest().sha256):
-        raise ValueError(f"the saved page hashes to {got}, but the manifest pins {pinned}")
+    pinned = lcd.load_manifest()
+    if (got := lcd.page_sha256(page)) != pinned.sha256 and (
+        parse_page(page)[0].sha256 != pinned.policy_text_sha256
+    ):
+        raise ValueError(f"the saved page hashes to {got}, and its policy text isn't the one "
+                         "the manifest pins")  # fmt: skip
     return page
 
 
 def load_policy() -> Document:
-    """The policy Document, rebuilt from the pinned page (the saved JSON is only a copy)."""
-    return parse_page(pinned_page())[0]
+    """The policy Document, rebuilt from the pinned page (the saved JSON is only a copy). Its
+    text is always the one the manifest pins."""
+    doc = parse_page(pinned_page())[0]
+    if doc.sha256 != lcd.load_manifest().policy_text_sha256:
+        raise ValueError(
+            f"the page's policy text {doc.document_id} isn't the one the manifest pins"
+        )
+    return doc
 
 
 def write(doc: Document, lines: list[Line], out_dir: Path = OUT_DIR, stem: str = OWNER_ID):

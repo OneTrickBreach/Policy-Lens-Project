@@ -84,7 +84,8 @@ def test_the_claim_quotes_the_clause_whole_so_it_never_narrows_it():
 
 def test_the_draft_is_a_tree_stage_1_accepts():
     manifest = PolicyManifest(id="LCD L34220", url="https://example.invalid", version="40",
-                              sha256="0" * 64, retrieved_on=date(2026, 11, 3))  # fmt: skip
+                              sha256="0" * 64, policy_text_sha256=policy().sha256,
+                              retrieved_on=date(2026, 11, 3))  # fmt: skip
     d = rd.draft(policy(), 0, len(TEXT), manifest, RULES)
     assert d.problems == [] and d.tree is not None
     assert [c.operator for c in d.tree.root.children].count("OR") == 2

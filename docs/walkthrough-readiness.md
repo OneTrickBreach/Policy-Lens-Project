@@ -12,7 +12,7 @@ The course's Modeling and Code Walkthrough asks whether someone outside the team
 ## Where we stand
 
 **Nov 9.** The team's dry run is this afternoon. Track C's items are done (below) except WC12, which waits on gold settle Part B. The README's one command rebuilds B0, B1 and the pipeline on the smoke subset from the committed files, in about 5 seconds with no GPU and no key, and matches every logged decision and number. Linux CI matches it bit for bit (CI run 41755408680). WA1, WA2, WB1 to WB6 and WT1 are done: the instructor has read access. PLAN's status is merged (WC11, PR #13). Still open:
-- Track A: WA3 to WA5, and its fresh-clone run, WA6;
+- Track A: WA3 to WA5 (its fresh-clone run, WA6, is done: `Reproduced` on Windows 11);
 - the whole team: WT2 (Part B's last 26 rows, C13) and WT4 (WT3, the roles, is agreed).
 
 ### The cold run that started this (Nov 3, main `cceb21b`)
@@ -51,7 +51,7 @@ A fresh clone of `main`, following the README:
 | Baseline result logged with commit, config and data hash | yes: `evals/results/2026-11-04-*-validation-silver`, from committed files, at `7f52078` on a clean tree; B1's and the pipeline's name the recording they replayed | WC2 |
 | Smoke subset runs in under 5 min with no GPU and no credentials | yes: about 5 s on this machine, 1 s in Linux CI, for all three systems | WC1, WC7 |
 | No secrets, credentials or restricted data in the repository or its history | the OpenRouter key pattern: clean; the rest: to confirm | WA5 |
-| A teammate who didn't write the pipeline cloned fresh and ran the README command | Track B: yes, `Reproduced` on macOS in about 10 minutes (WB6). Track A: to come (WA6) | WA6, WB6 |
+| A teammate who didn't write the pipeline cloned fresh and ran the README command | yes, both: Track B `Reproduced` on macOS in about 10 minutes (WB6), Track A on Windows 11 in about 2 (WA6) | WA6, WB6 |
 
 ## Track C (models and evaluation)
 
@@ -93,7 +93,7 @@ In build order: the one command (WC1) needs WC2 to WC7, so they come first.
 | WA3 | **The policy page from a fresh clone:** record the policy text's full SHA-256 with the pin, and let the fetch accept a page whose policy text matches when the old page isn't on disk. Update D-038 to match. Adding a field to `PolicyManifest` is a schema change: its own `schema/` PR, reviewed by Track C | Fri Nov 6 | open |
 | WA4 | **Housekeeping:** `web/README.md` and Track A's specs (`criteria`, `ingest`) say what is built and what is planned | Sat Nov 7 | open |
 | WA5 | **The policy steward's scrub check, early:** no commercial guideline, ACR or AMA CPT text anywhere in the repository or its history. Also no token of any kind (OpenRouter, Hugging Face, GitHub) in any branch or PR ref (D-014, D-020, NDA C4 and C5) | Sat Nov 7 | open |
-| WA6 | **Fresh clone on your own laptop, running the README command (WC1).** Record your OS, the commit, the minutes it took, and any step the README doesn't state, in the "Fresh-clone runs" table below | Sun Nov 8 | open |
+| WA6 | **Fresh clone on your own laptop, running the README command (WC1).** Record your OS, the commit, the minutes it took, and any step the README doesn't state, in the "Fresh-clone runs" table below | Sun Nov 8 | done: Nov 9, `2500c25`, `Reproduced` on Windows 11 in about 2 minutes (table below) |
 
 ## The whole team
 
@@ -110,5 +110,5 @@ In build order: the one command (WC1) needs WC2 to WC7, so they come first.
 |---|---|---|---|---|---|
 | Track C (Nov 3, before the fixes) | Nov 3 | Windows 11 | `cceb21b` | — | no baseline command; a deep clone folder fails on long paths |
 | Track C (Nov 4, after the fixes; the author, so it doesn't count for WA6 and WB6) | Nov 4 | Windows 11, a 123-character folder, no torch, no `.env` | `fc64405` | under 1 (clone, `uv sync --locked` from a warm uv cache, the command: 12 s) | none: `Reproduced`, and 1,497 tests pass |
-| Track A | | | | | |
+| Track A | Nov 9, 15:23 | Windows 11 (AMD64), Python 3.12.16 | `2500c25` | about 2 (clone, `uv sync --locked`, the command: 9 s) | none (uv was already installed): `Reproduced` |
 | Track B | Nov 8, 19:34–19:44 PST | macOS 15.6 (Darwin 24.6.0, arm64), Python 3.12.16 | `1c6f6f8` | about 10 (clone, `uv sync --locked`, the command: 6 s) | none (uv was already installed): `Reproduced`. README fixes: the status box still said Nov 4 with the freeze and read 1 to come, and the Data section still listed the holdout as git-ignored (committed since the freeze, D-031) |

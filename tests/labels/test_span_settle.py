@@ -124,6 +124,25 @@ def test_the_evidence_rules_still_apply():
                   "custom_spans": f"{DOC.document_id} 30-40 SUPPORTS/NOT_ENTAILED"})  # fmt: skip
 
 
+def test_contradicted_is_refused_as_in_gold_v0():
+    with pytest.raises(ss.SpanSettleError, match="CONTRADICTED is not used in gold v0"):
+        imported({"final_spans": "custom",
+                  "custom_spans": f"{DOC.document_id} 30-40 REFUTES/CONTRADICTED"})  # fmt: skip
+
+
+def test_stage_1_checks_every_settled_span_against_the_case():
+    # deva's second span is from another case's document: stage 1 refuses it, whichever way
+    # it reaches the label (union, deva, or picked by number).
+    other = fx.cases()[1].documents[0]
+    stray = LabeledSpan(span=other.span(0, 10), stance="SUPPORTS", support="ENTAILED")
+    labels = [lab("deva", [A, stray]), lab("teja", [A]), lab("ishan", [A, C])]
+    for fill in ({"final_spans": "union"}, {"final_spans": "deva"},
+                 {"final_spans": "custom", "custom_spans": "deva:2"}):  # fmt: skip
+        with pytest.raises(ss.SpanSettleError, match="stage 1 refused a span"):
+            imported(fill, labels)
+    assert imported({"final_spans": "ishan"}, labels)[0].evidence == [A, C]
+
+
 def test_a_labeler_who_gave_another_status_cant_be_chosen():
     labels = [lab("deva", [A, B]), lab("teja", [A]), lab("ishan", [], status="NOT_DOCUMENTED")]
     adj = lab("team", [A], adjudicated=True, adjudicator="team")

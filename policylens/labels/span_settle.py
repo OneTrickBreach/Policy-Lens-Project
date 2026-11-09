@@ -26,6 +26,7 @@ from policylens.labels import agreement as ag
 from policylens.labels import sheets
 from policylens.labels.silver import DEV_PARTITIONS
 from policylens.schemas import CriteriaTree, GoldLabel, LabeledSpan, PARequest
+from policylens.verify.span import check_label
 
 LABELERS = ("deva", "teja", "ishan")
 TEAM = "team"
@@ -182,16 +183,23 @@ def import_sheets(texts: Sequence[str], labels: Sequence[GoldLabel],
                     problems.append(f"{where}: one span with two stances or supports; use custom")
                 by_key.setdefault(_key(e), e)
             evidence = [by_key[k] for k in sorted(by_key)]
+            if any(e.support == "CONTRADICTED" for e in evidence):
+                problems.append(f"{where}: CONTRADICTED is not used in gold v0 (guide §4)")
+                continue
             if rule := sheets._status_rules(status, evidence, unit_id[1] in red_flags):
                 problems.append(f"{where}: {rule}")
                 continue
             note = row["note"].strip()
-            out.append(GoldLabel(
+            label = GoldLabel(
                 case_id=unit_id[0], criterion_id=unit_id[1], status=status, evidence=evidence,
                 annotator=TEAM, labeled_on=on, adjudicated=True, adjudicator=TEAM,
                 notes=f"Gold settle Part B ({on.isoformat()}): spans settled by deva, teja and "
                       f"ishan (guide §7); {choice}." + (f" {note}" if note else ""),
-            ))  # fmt: skip
+            )  # fmt: skip
+            if reasons := check_label(label, cases[unit_id[0]]):  # stage 1, as sheets import
+                problems.append(f"{where}: stage 1 refused a span: {reasons}")
+                continue
+            out.append(label)
     problems += [f"{c} {k}: on {n} rows" for (c, k), n in sorted(seen.items()) if n > 1]
     if problems:
         raise SpanSettleError(problems)

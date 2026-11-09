@@ -59,6 +59,8 @@ The units are split by leaf between two proposers. Each fills a sheet, and the o
   - a `union` holding one span with two stances or supports;
   - a custom reference to no span, or a new span outside its document;
   - evidence that breaks the guide's §3 rules for the status (`sheets._status_rules`);
+  - a CONTRADICTED span, which gold v0 doesn't use (guide §4);
+  - a span that stage 1 refuses against its case (`verify.span.check_label`, as the sheet import runs it), whether it comes from a union, a handle or a custom pick;
   - a unit that is neither a pending span difference nor adjudicated, or one on two rows.
 - **Union and handles** take only the labelers who gave the agreed status. A new span's quote is cut from the document at its offsets, so it is verbatim by construction.
 - **Afterwards,** in the same change: the data version and the fast-gate baseline are rewritten (the labels hash changes, D-046), and κ is unchanged, since adjudicated labels never enter it.
@@ -78,6 +80,6 @@ The units are split by leaf between two proposers. Each fills a sheet, and the o
 - A criterion under 0.70 is flagged; one at 0.70 is not.
 - Status disagreements are listed; an adjudicated unit isn't.
 - A span difference names the first-sorting annotator; identical spans give no entry.
-- Part B (`tests/labels/test_span_settle.py`): the sheet numbers each labeler's spans and marks the kind; every choice gives one adjudicated `team` label, after which the unit is settled and κ unchanged; each refusal above is raised with its line, and one bad row writes nothing; a reopened adjudicated unit unions only the labelers who agreed.
+- Part B (`tests/labels/test_span_settle.py`): the sheet numbers each labeler's spans and marks the kind; every choice gives one adjudicated `team` label, after which the unit is settled and κ unchanged; each refusal above is raised with its line (CONTRADICTED and stage 1 included), and one bad row writes nothing; a reopened adjudicated unit unions only the labelers who agreed.
 - A holdout-named path is refused.
 - An unblinded annotator's pairs are marked and left out of the blind mean; the settle entries involving them name them, and the summary stars them and cites D-033.

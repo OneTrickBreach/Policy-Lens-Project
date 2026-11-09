@@ -1,0 +1,400 @@
+{
+  "$defs": {
+    "Adjudication": {
+      "additionalProperties": false,
+      "properties": {
+        "category": {
+          "$ref": "#/$defs/AdjudicationCategory"
+        },
+        "extension": {
+          "items": {
+            "$ref": "#/$defs/ReviewActionExtension"
+          },
+          "maxItems": 1,
+          "minItems": 1,
+          "title": "Extension",
+          "type": "array"
+        }
+      },
+      "required": [
+        "extension",
+        "category"
+      ],
+      "title": "Adjudication",
+      "type": "object"
+    },
+    "AdjudicationCategory": {
+      "additionalProperties": false,
+      "properties": {
+        "coding": {
+          "items": {
+            "$ref": "#/$defs/AdjudicationCategoryCoding"
+          },
+          "maxItems": 1,
+          "minItems": 1,
+          "title": "Coding",
+          "type": "array"
+        }
+      },
+      "required": [
+        "coding"
+      ],
+      "title": "AdjudicationCategory",
+      "type": "object"
+    },
+    "AdjudicationCategoryCoding": {
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "const": "submitted",
+          "title": "Code",
+          "type": "string"
+        },
+        "system": {
+          "const": "http://terminology.hl7.org/CodeSystem/adjudication",
+          "title": "System",
+          "type": "string"
+        }
+      },
+      "required": [
+        "system",
+        "code"
+      ],
+      "title": "AdjudicationCategoryCoding",
+      "type": "object"
+    },
+    "CodeableConcept": {
+      "additionalProperties": false,
+      "properties": {
+        "coding": {
+          "items": {
+            "$ref": "#/$defs/Coding"
+          },
+          "minItems": 1,
+          "title": "Coding",
+          "type": "array"
+        }
+      },
+      "required": [
+        "coding"
+      ],
+      "title": "CodeableConcept",
+      "type": "object"
+    },
+    "Coding": {
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "minLength": 1,
+          "title": "Code",
+          "type": "string"
+        },
+        "display": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Display"
+        },
+        "system": {
+          "minLength": 1,
+          "title": "System",
+          "type": "string"
+        }
+      },
+      "required": [
+        "system",
+        "code"
+      ],
+      "title": "Coding",
+      "type": "object"
+    },
+    "Identifier": {
+      "additionalProperties": false,
+      "properties": {
+        "system": {
+          "minLength": 1,
+          "title": "System",
+          "type": "string"
+        },
+        "value": {
+          "minLength": 1,
+          "title": "Value",
+          "type": "string"
+        }
+      },
+      "required": [
+        "system",
+        "value"
+      ],
+      "title": "Identifier",
+      "type": "object"
+    },
+    "ProcessNote": {
+      "additionalProperties": false,
+      "properties": {
+        "number": {
+          "minimum": 1,
+          "title": "Number",
+          "type": "integer"
+        },
+        "text": {
+          "minLength": 1,
+          "title": "Text",
+          "type": "string"
+        },
+        "type": {
+          "const": "display",
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "number",
+        "type",
+        "text"
+      ],
+      "title": "ProcessNote",
+      "type": "object"
+    },
+    "Reference": {
+      "additionalProperties": false,
+      "properties": {
+        "display": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Display"
+        },
+        "reference": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Reference"
+        }
+      },
+      "title": "Reference",
+      "type": "object"
+    },
+    "ResponseItem": {
+      "additionalProperties": false,
+      "properties": {
+        "adjudication": {
+          "items": {
+            "$ref": "#/$defs/Adjudication"
+          },
+          "minItems": 1,
+          "title": "Adjudication",
+          "type": "array"
+        },
+        "itemSequence": {
+          "minimum": 1,
+          "title": "Itemsequence",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "itemSequence",
+        "adjudication"
+      ],
+      "title": "ResponseItem",
+      "type": "object"
+    },
+    "ReviewActionCode": {
+      "additionalProperties": false,
+      "properties": {
+        "url": {
+          "const": "http://hl7.org/fhir/us/davinci-pas/StructureDefinition/extension-reviewActionCode",
+          "title": "Url",
+          "type": "string"
+        },
+        "valueCodeableConcept": {
+          "$ref": "#/$defs/ReviewActionConcept"
+        }
+      },
+      "required": [
+        "url",
+        "valueCodeableConcept"
+      ],
+      "title": "ReviewActionCode",
+      "type": "object"
+    },
+    "ReviewActionCoding": {
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "enum": [
+            "A1",
+            "A4"
+          ],
+          "title": "Code",
+          "type": "string"
+        },
+        "display": {
+          "minLength": 1,
+          "title": "Display",
+          "type": "string"
+        },
+        "system": {
+          "const": "https://codesystem.x12.org/005010/306",
+          "title": "System",
+          "type": "string"
+        }
+      },
+      "required": [
+        "system",
+        "code",
+        "display"
+      ],
+      "title": "ReviewActionCoding",
+      "type": "object"
+    },
+    "ReviewActionConcept": {
+      "additionalProperties": false,
+      "properties": {
+        "coding": {
+          "items": {
+            "$ref": "#/$defs/ReviewActionCoding"
+          },
+          "maxItems": 1,
+          "minItems": 1,
+          "title": "Coding",
+          "type": "array"
+        }
+      },
+      "required": [
+        "coding"
+      ],
+      "title": "ReviewActionConcept",
+      "type": "object"
+    },
+    "ReviewActionExtension": {
+      "additionalProperties": false,
+      "properties": {
+        "extension": {
+          "items": {
+            "$ref": "#/$defs/ReviewActionCode"
+          },
+          "maxItems": 1,
+          "minItems": 1,
+          "title": "Extension",
+          "type": "array"
+        },
+        "url": {
+          "const": "http://hl7.org/fhir/us/davinci-pas/StructureDefinition/extension-reviewAction",
+          "title": "Url",
+          "type": "string"
+        }
+      },
+      "required": [
+        "url",
+        "extension"
+      ],
+      "title": "ReviewActionExtension",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "One case's response. `outcome` is `complete` even when the item is pended: the PAS\nprofile allows only complete, error or partial, and the item's review action says pended.",
+  "properties": {
+    "created": {
+      "format": "date-time",
+      "title": "Created",
+      "type": "string"
+    },
+    "disposition": {
+      "minLength": 1,
+      "title": "Disposition",
+      "type": "string"
+    },
+    "identifier": {
+      "items": {
+        "$ref": "#/$defs/Identifier"
+      },
+      "minItems": 1,
+      "title": "Identifier",
+      "type": "array"
+    },
+    "insurer": {
+      "$ref": "#/$defs/Reference"
+    },
+    "item": {
+      "items": {
+        "$ref": "#/$defs/ResponseItem"
+      },
+      "minItems": 1,
+      "title": "Item",
+      "type": "array"
+    },
+    "outcome": {
+      "const": "complete",
+      "title": "Outcome",
+      "type": "string"
+    },
+    "patient": {
+      "$ref": "#/$defs/Reference"
+    },
+    "processNote": {
+      "items": {
+        "$ref": "#/$defs/ProcessNote"
+      },
+      "title": "Processnote",
+      "type": "array"
+    },
+    "request": {
+      "$ref": "#/$defs/Reference"
+    },
+    "resourceType": {
+      "const": "ClaimResponse",
+      "title": "Resourcetype",
+      "type": "string"
+    },
+    "status": {
+      "const": "active",
+      "title": "Status",
+      "type": "string"
+    },
+    "type": {
+      "$ref": "#/$defs/CodeableConcept"
+    },
+    "use": {
+      "const": "preauthorization",
+      "title": "Use",
+      "type": "string"
+    }
+  },
+  "required": [
+    "resourceType",
+    "identifier",
+    "status",
+    "type",
+    "use",
+    "patient",
+    "created",
+    "insurer",
+    "request",
+    "outcome",
+    "disposition",
+    "item"
+  ],
+  "title": "PasClaimResponse",
+  "type": "object",
+  "x-schema-version": "1.0.0"
+}

@@ -27,6 +27,7 @@ EXPORTED: tuple[type[BaseModel], ...] = (
     schemas.RejectedCandidate,
     schemas.CriterionResult,
     schemas.Decision,
+    schemas.PasClaimResponse,
 )
 
 

@@ -43,6 +43,12 @@
    "source": "The silver audit: its plan and each checker's sealed verdicts (labels/audit.py, B8.1)",
    "changed_on": "2026-11-09"
   },
+  "data/audit/silver_reaudit_settled.jsonl": {
+   "sha256": "dfdd060e44312abd48cd32ab52f002a5bac1539d158851573f97925042064d70",
+   "bytes": 708,
+   "source": "The silver audit: its plan and each checker's sealed verdicts (labels/audit.py, B8.1)",
+   "changed_on": "2026-11-09"
+  },
   "data/audit/verdicts/deva.jsonl": {
    "sha256": "a01835b5aff194df56504a1cc7a096a854d7f1302b88e5f7c344d7f5730ea533",
    "bytes": 115767,

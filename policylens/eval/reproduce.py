@@ -7,13 +7,14 @@
 3. **The split:** every case in the smoke subset's file is assigned to that partition in
    `data/splits/assignment.v1.json` (seeded, patient-level, `data/splits.py`), with its pool or
    as one of the partition's own spares.
-4. **The three systems on the smoke subset** (`evals/suites/reproduce.json`: validation's
-   silver pool, 40 cases), scored by the same runner and metrics:
+4. **The three systems on each smoke-subset suite**, scored by the same runner and metrics:
+   `evals/suites/reproduce.json`, validation's 40 silver-labeled cases, and
+   `evals/suites/reproduce_gold.json`, its 40 gold-labeled cases (WC12, after the gold settle):
    - **B0**, keyword rules: it calls no model, so it runs as it is;
    - **B1**, one LLM call per case, and **PolicyLens**, the pipeline: the real code, with every
-     model output replayed from `evals/suites/repro/` (eval/replay.py, D-046), recorded on
-     the Track C machine. Their runs say so: `config.json`'s `replay` names the recording and
-     its digest.
+     model output replayed from the suite's recording (`evals/suites/repro/`,
+     `evals/suites/repro-gold/`; eval/replay.py, D-046), recorded on the Track C machine.
+     Their runs say so: `config.json`'s `replay` names the recording and its digest.
 5. **The comparison:** each system's run must equal its logged run in `evals/results/`: the
    same input hashes, models, prompt versions, recording and lock file; every decision (but
    its timestamp and commit); and every number but the wall-clock timing.
@@ -40,12 +41,18 @@ from policylens.eval import data_version, gate, replay, runner
 from policylens.schemas import PARequest
 
 SUITE = config.EVALS_DIR / "suites" / "reproduce.json"
+GOLD_SUITE = config.EVALS_DIR / "suites" / "reproduce_gold.json"
+SUITES = (SUITE, GOLD_SUITE)  # what the one command checks, in this order
 RECORDED = config.EVALS_DIR / "suites" / "repro"
 WORK = config.CACHE_DIR / "reproduce"  # git-ignored
 SYSTEMS = ("b0", "b1", "pipeline")
 REPLAYED = ("b1", "pipeline")
 TITLES = {"b0": "B0, keyword rules", "b1": "B1, one LLM call per case (replayed)",
           "pipeline": "PolicyLens pipeline (replayed)"}  # fmt: skip
+POOL_NOTES = {
+    "silver": "validation's 40 silver cases, labeled from the generator",
+    "gold": "validation's 40 gold cases, labeled by people",
+}
 # What must match a logged run: everything metrics.json holds but cost and latency, which
 # are wall-clock seconds.
 NOT_COMPARED = ("cost_and_latency",)
@@ -64,6 +71,10 @@ class Suite:
     red_flags_file: Path
     b0_rules: Path
     logged: dict  # system -> its logged run folder (repo-relative), or None
+    recording: Path = RECORDED  # B1's and the pipeline's recorded model outputs
+    # Annotators who saw the generation manifests (D-033): a blind annotator's spans first
+    unblinded: tuple[str, ...] = ()
+    path: Path | None = None  # the suite file, which --log rewrites
 
     @classmethod
     def load(cls, path: Path = SUITE) -> "Suite":
@@ -72,14 +83,21 @@ class Suite:
         return cls(cases_file=root / d["cases_file"], pool=d["pool"],
                    labels_file=root / d["labels_file"], tree=root / d["tree"],
                    red_flags_file=root / d["red_flags_file"], b0_rules=root / d["b0_rules"],
-                   logged=d.get("logged", {}))  # fmt: skip
+                   logged=d.get("logged", {}),
+                   recording=root / d.get("recording", "evals/suites/repro"),
+                   unblinded=tuple(d.get("unblinded", ())), path=Path(path))  # fmt: skip
+
+
+def suites() -> list["Suite"]:
+    """Every suite the one command checks."""
+    return [Suite.load(p) for p in SUITES]
 
 
 def inputs(suite: Suite) -> runner.Inputs:
     flags = runner.red_flags_from_file(suite.red_flags_file, suite.tree)
     return runner.Inputs(tree=suite.tree, cases=[suite.cases_file], red_flags=flags,
                          labels={suite.pool: suite.labels_file}, b0_rules=suite.b0_rules,
-                         pools=[suite.pool])  # fmt: skip
+                         pools=[suite.pool], unblinded=list(suite.unblinded))  # fmt: skip
 
 
 def recording_digest(recorded: Path) -> str:
@@ -145,7 +163,7 @@ def run(system: str, suite: Suite, out_root: Path, *, name: str, recorded: Path 
         client=None, pipeline=None) -> Path:  # fmt: skip
     """One system on the smoke subset. B1 and the pipeline replay `recorded` unless a live
     client or pipeline is passed (record); a replayed run names its recording."""
-    recorded = Path(recorded or RECORDED)
+    recorded = Path(recorded or suite.recording)
     replayed = None
     if system == "b1" and client is None:
         client, replayed = gate.replay_client(recorded), recorded
@@ -215,29 +233,40 @@ def headline(folder: Path, pool: str) -> str:
             f"{_rate(m['support_precision']).replace('n/a', 'n/a (no stage 2)')}")  # fmt: skip
 
 
-def check(suite: Suite, *, work: Path | None = None, recorded: Path | None = None,
+def check(suite: "Suite | list[Suite]", *, work: Path | None = None,
+          recorded: Path | None = None,
           systems=SYSTEMS) -> tuple[list[str], list[str]]:  # fmt: skip
-    """Every check and every system, compared with its logged run. Returns (report lines,
-    problems)."""
+    """Every check and every system, on each suite, compared with its logged run. Returns
+    (report lines, problems). `recorded` overrides the recording (tests, one suite)."""
+    many = isinstance(suite, (list, tuple))
+    group = _group(suite)
     lines, problems = [], []
-    for title, (line, found) in (("Environment", check_environment()),
-                                 ("Data version", check_data()),
-                                 ("Split", check_split(suite))):  # fmt: skip
+    checks = [("Environment", check_environment()), ("Data version", check_data())]
+    split_files = []
+    for s in group:
+        if s.cases_file not in split_files:
+            split_files.append(s.cases_file)
+            checks.append(("Split", check_split(s)))
+    for title, (line, found) in checks:
         lines.append(f"{title}: {line}" + ("" if not found else "  FAILED"))
         problems += [f"{title}: {p}" for p in found]
     out_root = Path(work or WORK) / "check"
     shutil.rmtree(out_root, ignore_errors=True)
-    for system in systems:
-        folder = run(system, suite, out_root, name=system, recorded=recorded)
-        logged = suite.logged.get(system)
-        if not logged:
-            lines.append(f"{TITLES[system]}: {headline(folder, suite.pool)}  (no logged run)")
-            problems.append(f"{system}: the suite names no logged run to compare with")
-            continue
-        found = compare(folder, config.REPO_ROOT / logged)
-        mark = "matches" if not found else "DIFFERS from"
-        lines.append(f"{TITLES[system]}: {headline(folder, suite.pool)}\n    {mark} {logged}")
-        problems += [f"{system}: {p}" for p in found]
+    for n, s in enumerate(group):
+        if many:
+            lines.append(f"\n{s.pool.capitalize()} labels ({POOL_NOTES.get(s.pool, s.pool)}):")
+        tag = f"{s.pool}: " if many else ""
+        for system in systems:
+            folder = run(system, s, out_root / f"{n}-{s.pool}", name=system, recorded=recorded)
+            logged = s.logged.get(system)
+            if not logged:
+                lines.append(f"{TITLES[system]}: {headline(folder, s.pool)}  (no logged run)")
+                problems.append(f"{tag}{system}: the suite names no logged run to compare with")
+                continue
+            found = compare(folder, config.REPO_ROOT / logged)
+            mark = "matches" if not found else "DIFFERS from"
+            lines.append(f"{TITLES[system]}: {headline(folder, s.pool)}\n    {mark} {logged}")
+            problems += [f"{tag}{system}: {p}" for p in found]
     return lines, problems
 
 
@@ -276,31 +305,38 @@ ROW_TITLES = {"b0": "**B0**, keyword rules, no model", "b1": "**B1**, BM25 and o
               "pipeline": "**PolicyLens**"}  # fmt: skip
 
 
-def baseline_table(suite: Suite) -> str:
-    """The README's table of the logged runs' headline numbers."""
-    rows = ["| System | Coverage | Decision accuracy | Evidence recall | Support precision "
-            "| Logged run |", "|---|---|---|---|---|---|"]  # fmt: skip
-    for system in SYSTEMS:
-        folder = suite.logged[system]
-        m = _read(config.REPO_ROOT / folder, "metrics.json")["pools"][suite.pool]
-        support = _rate(m["support_precision"]).replace("n/a", "n/a (no stage 2)")
-        cells = [ROW_TITLES[system], _frac(m["coverage"]),
-                 _frac(m["decision_accuracy"]["overall"]),
-                 _rate(m["evidence_recall"]["overall"]), support, f"`{folder}`"]  # fmt: skip
-        rows.append("| " + " | ".join(cells) + " |")
+def _group(suite) -> list["Suite"]:
+    return list(suite) if isinstance(suite, (list, tuple)) else [suite]
+
+
+def baseline_table(suite: "Suite | list[Suite]") -> str:
+    """The README's table of the logged runs' headline numbers: per suite, per system."""
+    rows = ["| System | Labels | Coverage | Decision accuracy | Evidence recall "
+            "| Support precision | Logged run |", "|---|---|---|---|---|---|---|"]  # fmt: skip
+    for s in _group(suite):
+        for system in SYSTEMS:
+            folder = s.logged[system]
+            m = _read(config.REPO_ROOT / folder, "metrics.json")["pools"][s.pool]
+            support = _rate(m["support_precision"]).replace("n/a", "n/a (no stage 2)")
+            cells = [ROW_TITLES[system], s.pool, _frac(m["coverage"]),
+                     _frac(m["decision_accuracy"]["overall"]),
+                     _rate(m["evidence_recall"]["overall"]), support, f"`{folder}`"]  # fmt: skip
+            rows.append("| " + " | ".join(cells) + " |")
     return "\n".join(rows)
 
 
-def current_runs(suite: Suite) -> str:
+def current_runs(suite: "Suite | list[Suite]") -> str:
     """The results index's table of the current runs."""
-    rows = ["| Run | System | Logged at | Replayed from |", "|---|---|---|---|"]
-    for system in SYSTEMS:
-        c = _read(config.REPO_ROOT / suite.logged[system], "config.json")
-        source = f"`{c['replay']['recording']}`" if c.get("replay") else "(no model to replay)"
-        state = "dirty" if c["git_dirty"] else "clean"
-        cells = [f"`{Path(suite.logged[system]).name}`", ROW_TITLES[system],
-                 f"`{c['git_sha'][:7]}`, {state}", source]  # fmt: skip
-        rows.append("| " + " | ".join(cells) + " |")
+    rows = ["| Run | System | Labels | Logged at | Replayed from |", "|---|---|---|---|---|"]
+    for s in _group(suite):
+        for system in SYSTEMS:
+            c = _read(config.REPO_ROOT / s.logged[system], "config.json")
+            source = (f"`{c['replay']['recording']}`" if c.get("replay")
+                      else "(no model to replay)")  # fmt: skip
+            state = "dirty" if c["git_dirty"] else "clean"
+            cells = [f"`{Path(s.logged[system]).name}`", ROW_TITLES[system], s.pool,
+                     f"`{c['git_sha'][:7]}`, {state}", source]  # fmt: skip
+            rows.append("| " + " | ".join(cells) + " |")
     return "\n".join(rows)
 
 
@@ -323,7 +359,7 @@ def write_block(path: Path, name: str, text: str) -> None:
     Path(path).write_text(new, encoding="utf-8", newline="\n")
 
 
-def write_tables(suite: Suite) -> None:
+def write_tables(suite: "Suite | list[Suite]") -> None:
     """The README's baseline table and the results index's current runs, from the suite's
     logged runs. A test holds both to them, so a re-log can't leave the docs stale."""
     write_block(config.REPO_ROOT / "README.md", "BASELINES", baseline_table(suite))
@@ -354,7 +390,7 @@ def record(suite: Suite, *, work: Path | None = None, recorded: Path | None = No
         from policylens.verify.nli import DebertaNLI
 
         nli = DebertaNLI()
-    work, recorded = Path(work or WORK), Path(recorded or RECORDED)
+    work, recorded = Path(work or WORK), Path(recorded or suite.recording)
     fresh = recorded.with_name(recorded.name + ".new")
     shutil.rmtree(fresh, ignore_errors=True)
     store = replay.Store(fresh / "models.json")

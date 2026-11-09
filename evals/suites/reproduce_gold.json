@@ -1,0 +1,18 @@
+{
+ "description": "The gold smoke subset for scripts/reproduce.py (E9.3, WC12): validation's gold pool, 40 cases, from the committed files as they are, scored on the settled gold labels (B7.2). The unblinded annotator's spans come after a blind one's (D-033), as in the CI gate. B0 runs as it is; B1 and the pipeline replay evals/suites/repro-gold/. Each system's numbers must equal its logged run's.",
+ "cases_file": "data/cases/dev/validation.jsonl",
+ "pool": "gold",
+ "labels_file": "data/gold/dev.jsonl",
+ "unblinded": [
+  "ishan"
+ ],
+ "tree": "data/criteria/criteria_tree.v1.json",
+ "red_flags_file": "data/criteria/red_flags.v1.json",
+ "b0_rules": "policylens/baselines/rules/b0_rules.v2.json",
+ "recording": "evals/suites/repro-gold",
+ "logged": {
+  "b0": "evals/results/2026-11-09-b0-validation-gold",
+  "b1": "evals/results/2026-11-09-b1-validation-gold",
+  "pipeline": "evals/results/2026-11-09-pipeline-validation-gold"
+ }
+}

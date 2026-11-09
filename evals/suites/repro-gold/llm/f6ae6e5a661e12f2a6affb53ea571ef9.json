@@ -1,0 +1,78 @@
+{
+ "created_at": "2026-11-03T05:35:48.247134+00:00",
+ "request": {
+  "criteria_hash": "c1bdb2801804616143473b4fe88c792ac7bb73311ff3a8e27f64446d6e1faf62",
+  "document_hashes": [
+   "04e7ba571f480f4054109a4666206c9fca8384a52805ceb925474096a041db17",
+   "133e847ea0b5510d39aebebfb7d69be6b1968e3bd1231069adf29717a2dd2493",
+   "1649bfac854a2f60489092b1d9815c6da5c52c606e65ab53cf1a0b467b4f82a1",
+   "30ac6b6effda5596fa38f955332fbdeca4092d3747a705dbd1516c655158e3ab",
+   "35c4da73792e1143786f30f768ff5c7f99c5f6ef674d8738bc5ed1eed5be9ef4",
+   "49b0acd02f1f71601c8ae6d08d668c93966125f527c428aa8309b01ffeef82b3",
+   "4b56183ed46009e7b7766fa5783d5ee4d07ea16ea5a2de7affc783de062bf3d3",
+   "585367d9efd9732e7e2411c31d49f05d5f48d57a2cfac707921ba7525a796d67",
+   "6b4c170bf8bbd9bd235a387b3f6a7983ecf4a409cd667aa2191c2053d02b5548",
+   "73415931fb49bd85490364478269a18e08ca9d2a882734b2b4c67d237cf9065f",
+   "755cf9dd388af557bb9dddd589e47be8dae00967b3f9d1d43bc95c1de55d2dbf",
+   "786c2b2e74e15ac0f5c58894fa7ab9961701b9d30449da6877e624574705a7eb",
+   "79cf39d6b5cbff2bb7e107e40cc75d325f6645adc7f44777340f0b217feee30e",
+   "7bb7aa7d6b72e7d52522bc20aa9620978714abb436c273fca1ba48f53c5cc311",
+   "89e75069de86175764afa0e3834435f7d57d0478d3965d66c0723a06f879abac",
+   "ab6bf1651326c1b111895da5e0b5bb389e07f3527baad0e2d9641d7067c7e7cc",
+   "b009e1dfbf28f1ce6862580596e7906bab229e077b6e705913b586a8c9dc5ae7",
+   "b7c34dfac3c2f817ef6ee418e01162698749b58ad189030ed581def8e63549d1",
+   "c5f8e14a35881cf7d1cc34d7eb9078469721b99249de54934ccd7b2eef9397c8",
+   "f1c315ebd8c84dc5b131408276e6c8e0164befceea550d45f2e3df6e9a0d41b0",
+   "f23872c7a248718563ffb85d7372e7038b3585b1f6a8347833a847300d75a6a3"
+  ],
+  "messages": [
+   {
+    "content": "You help a utilization-review nurse check a prior-authorization request against coverage criteria. You read passages from one patient's chart and point to the exact text that shows whether each criterion holds.\n\nRules:\n1. Quote exactly. Copy each quote character for character from a single passage: the same words, spelling, punctuation and capitals. Never paraphrase, never shorten with \"...\", never join text from two places.\n2. Quote the shortest complete sentence or phrase that shows the point.\n3. \"stance\" is \"SUPPORTS\" if the quote shows the criterion's claim is true for this patient, and \"REFUTES\" if it shows the claim is false.\n4. Silence is not refutation. If the passages say nothing about a criterion, give nothing for it. Never cite text just because it mentions the topic.\n5. Use only the passages given.\n6. Each item cites one passage. To cite the same point in two places, give two items.\n7. Read every date and duration as of the request date.\n\nAnswer with JSON only, in exactly this shape:\n{\"evidence\": [{\"criterion_id\": \"<id>\", \"passage\": \"<one passage ID, such as P3>\", \"quote\": \"<exact text>\", \"stance\": \"SUPPORTS\"}]}",
+    "role": "system"
+   },
+   {
+    "content": "Request date: 2025-12-13\n\nCriteria:\n- C2.conservative_mgmt: The patient's symptoms persisted through at least four weeks of conservative management, such as physical therapy, medication or home exercise. (policy text: \"the patient has not responded to a reasonable trial of conservative management lasting at least four weeks\")\n  Passages to check first: P1, P2, P3, P4, P5\n- C15.aggressive_treatment: Either the MRI is not being used to evaluate uncomplicated degenerative disc disease or a herniated disc, or a surgical intervention or other aggressive treatment, such as an intervertebral joint injection, is under consideration. (policy text: \"A lumbar MRI used to evaluate uncomplicated degenerative disc disease or herniated nucleus pulposus is not considered medically necessary when a surgical intervention or other aggressive treatment (e.g. intervertebral joint injection) is not under consideration.\")\n  Passages to check first: P4, P1, P5, P6, P7\n- C4.rf_trauma: The patient has had major trauma, or minor trauma while potentially osteoporotic. (policy text: \"Major trauma\nMinor trauma in a potentially osteoporotic patient\")\n  Passages to check first: P4, P5, P1, P3, P6\n- C5.rf_cancer_infection: The patient has at least one of these: a history of cancer, a suspected tumor, fever, chills, unexplained weight loss, a recent bacterial infection, IV drug abuse, immune suppression, or pain that worsens when supine or at night. (policy text: \"History of cancer\nFever\nChills\nUnexplained weight loss\nRecent bacterial infection\nIV drug abuse\nImmune suppression\nPain that worsens when supine or at night\")\n  Passages to check first: P6, P3, P1, P5, P4\n- C6.rf_neurologic: The patient has at least one of these: saddle anesthesia, recent onset of bladder dysfunction, a clinically significant or progressive neurologic deficit in the lower extremity, unexpected laxity of the anal sphincter, perianal or perineal sensory loss, clinically significant motor weakness, or other nerve root compromise. (policy text: \"Saddle anesthesia\nRecent onset of bladder dysfunction\nClinically significant or progressive neurologic deficit in the lower extremity\nUnexpected laxity of the anal sphincter\nPerianal or perineal sensory loss,\nClinically significant motor weakness, or\nOther nerve root compromise\")\n  Passages to check first: P4, P5, P1, P3, P6\n- C8.signed_order: The MRI order is signed and dated by the physician who ordered it. (policy text: \"An attending/treating physician’s order is required for each test. The order must be properly signed and dated.\")\n  Passages to check first: P7, P4, P1, P6, P3\n- C9.findings_documented: A clinician has documented an examination finding or a neurologic deficit for the patient's back condition. (policy text: \"The clinical findings and relevant prior treatment that support the need for the MRI must be documented in the MRI report or clinical record\")\n  Passages to check first: P4, P1, P6, P3, P5\n- C10.treatment_change: The referring physician's record documents a diagnosis or treatment change under consideration that depends on the MRI findings. (policy text: \"The medical record of the referring physician must support a contemplated diagnosis or treatment change derived from the MRI findings.\")\n  Passages to check first: P7, P3, P6, P5, P4\n- C12.first_lumbar_mri: The patient has not had a previous lumbar MRI. (policy text: \"Normally only one lumbar MRI is sufficient to diagnose the patient's condition.\")\n  Passages to check first: P4, P7, P5, P1, P3\n- C13.repeat_mri_needed: The documentation shows that comparing a new lumbar MRI with the previous one is needed to make a more definitive treatment decision. (policy text: \"a second lumbar MRI, for the same patient, may be allowed providing the documentation indicates that comparative test results were needed to make a more definitive treatment decision\")\n  Passages to check first: P1, P4, P6, P3, P7\n\nPassages:\n[P1]\nChief Complaint: Low back pain.\n\nHistory of Present Illness: The patient is an 88-year-old female presenting with acute low back pain that began today. She reports a pain severity of 7/10. She is retired and reports normal sleep patterns.\n\nPhysical Exam: Vital signs are within normal limits. The patient is in no acute distress.\n\nAssessment and Plan: Low back pain. Start conservative management with acetaminophen as needed.\n\n[P2]\nPT for low back pain: 9 sessions, Nov 5 to Dec 3, 2025, 4 weeks\nCare plan: Physiotherapy care plan (SNOMED 773513001).\nStarted: 2025-11-05.\nEnded: 2025-12-03.\nActivities: Physical therapy procedure; Home exercise program.\nReason: Low back pain.\n\n[P3]\nShe reports a pain severity of 7/10. She is retired and reports normal sleep patterns. (carried forward from 2025-10-31)\n\nPast Medical History: Low back pain (2025). (carried forward from 2025-10-31)\n\nMedications: Acetaminophen 325 MG. (carried forward from 2025-10-31)\n\nInterval update: The patient finished a four-week course of physical therapy without any relief of symptoms.\n\nHistory of Present Illness: The patient is an 88-year-old female presenting with acute low back pain that began today. She reports a pain severity of 7/10.\n\n[P4]\nAssessment and Plan: Subacute low back pain. The patient is not interested in surgical options or spinal injections. Order lumbar spine MRI.\n\n[P5]\nShe reports a pain severity of 7/10. She is retired and reports normal sleep patterns. (carried forward from 2025-10-31)\n\nPast Medical History: Low back pain (2025). (carried forward from 2025-10-31)\n\nMedications: Acetaminophen 325 MG, Ibuprofen 600 MG. (carried forward from 2025-10-31)\n\nReview of Systems: The patient reports persistent lumbar pain. No cough or shortness of breath.\n\nExam: Vitals are stable. There is tenderness in the lumbar paraspinal muscles and decreased range of motion, although her gait remains normal.\n\nAssessment and Plan: Subacute low back pain.\n\n[P6]\nHistory of Present Illness: The patient is an 88-year-old female presenting with acute low back pain that began today. She reports a pain severity of 7/10. She is retired and reports normal sleep patterns. (carried forward from 2025-10-31)\n\nPast Medical History: Low back pain (2025). (carried forward from 2025-10-31)\n\nMedications: Acetaminophen 325 MG. (carried forward from 2025-10-31)\n\nHistory of Present Illness: The patient is an 88-year-old female presenting with acute low back pain that began today. She reports a pain severity of 7/10.\n\n[P7]\nImaging requisition\nModality: MRI. Body part: lumbar spine. Contrast: none.\nPresenting problem: low back pain.\nPrior imaging of the lumbar spine: none on file.\nOrdering provider: treating primary care physician.\nPhysician signature on file, dated 2025-12-13.\n",
+    "role": "user"
+   }
+  ],
+  "model": "nvidia/nemotron-3.5-lightning:free",
+  "params": {
+   "max_tokens": 8192,
+   "reasoning": {
+    "max_tokens": 3000
+   }
+  },
+  "prompt_version": "extract-v3",
+  "sample_index": 0
+ },
+ "response": {
+  "finish_reason": "stop",
+  "model": "nvidia/nemotron-3.5-lightning:free",
+  "model_served": "nvidia/nemotron-3.5-lightning:free",
+  "provider": "Nvidia",
+  "text": "{\"evidence\": [{\"criterion_id\": \"C2\", \"passage\": \"P3\", \"quote\": \"The patient finished a four-week course of physical therapy without any relief of symptoms.\", \"stance\": \"SUPPORTS\"}]}",
+  "usage": {
+   "completion_tokens": 3053,
+   "completion_tokens_details": {
+    "audio_tokens": 0,
+    "image_tokens": 0,
+    "reasoning_tokens": 2999
+   },
+   "cost": 0,
+   "cost_details": {
+    "upstream_inference_completions_cost": 0,
+    "upstream_inference_cost": 0,
+    "upstream_inference_prompt_cost": 0
+   },
+   "is_byok": false,
+   "prompt_tokens": 2034,
+   "prompt_tokens_details": {
+    "audio_tokens": 0,
+    "cache_write_tokens": 0,
+    "cached_tokens": 0,
+    "video_tokens": 0
+   },
+   "total_tokens": 5087
+  }
+ }
+}

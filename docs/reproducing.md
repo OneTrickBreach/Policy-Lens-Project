@@ -6,7 +6,7 @@ The one command:
 uv run python scripts/reproduce.py
 ```
 
-From a fresh clone it needs no GPU, no API key and no network after `uv sync --locked`, and takes a few seconds. It checks the Python version, the data version and the split. Then it runs B0, B1 and the PolicyLens pipeline on the smoke subset. It compares each run with its logged run in `evals/results/`: the same input hashes, models, prompt versions, recording and lock file, every decision, and every number but the timing. It prints each system's headline numbers, the run it matched, and `Reproduced`. It exits 1 if anything differs. Run it twice: it writes to the git-ignored `.cache/reproduce/`, and gives the same numbers.
+From a fresh clone it needs no GPU, no API key and no network after `uv sync --locked`, and takes a few seconds. It checks the Python version, the data version and the split. Then it runs B0, B1 and the PolicyLens pipeline on the smoke subset, silver then gold. It compares each run with its logged run in `evals/results/`: the same input hashes, models, prompt versions, recording and lock file, every decision, and every number but the timing. It prints each system's headline numbers, the run it matched, and `Reproduced`. It exits 1 if anything differs. Run it twice: it writes to the git-ignored `.cache/reproduce/`, and gives the same numbers.
 
 This page follows the path the number takes, file by file. The leakage risks along the way are in [`leakage.md`](leakage.md).
 
@@ -40,7 +40,11 @@ All data is synthetic. Committed text is never regenerated, because the notes ca
 
 ## 3. The smoke subset
 
-`evals/suites/reproduce.json`: validation's silver pool, the 40 silver-labeled cases of `data/cases/dev/validation.jsonl`. They are taken from the committed files as they are: the runner's `--pool silver` keeps that pool's cases, and keeps the label file to them. `reproduce.py` checks every case against the split: it must be in `assignment.v1.json` as validation, with its pool, or as one of validation's own spares. A rejected case's slot goes to the same partition's next spare: 1 of the 40 here.
+Two suites, on the same committed cases file, `data/cases/dev/validation.jsonl`:
+- `evals/suites/reproduce.json`: validation's silver pool, its 40 silver-labeled cases, scored on `data/gold/silver_dev.jsonl`;
+- `evals/suites/reproduce_gold.json`: validation's gold pool, its 40 gold-labeled cases, scored on the settled gold labels in `data/gold/dev.jsonl` (WC12). Where a criterion has no adjudicated label, a blind labeler's spans come before the unblinded one's (D-033), as in the CI gate.
+
+The cases are taken from the committed files as they are: the runner's pool selection keeps that pool's cases, and keeps the label file to them. `reproduce.py` checks every case against the split: it must be in `assignment.v1.json` as validation, with its pool, or as one of validation's own spares. A rejected case's slot goes to the same partition's next spare: 3 of validation's 80.
 
 ## 4. The systems
 
@@ -52,7 +56,7 @@ All three read the same cases, the same frozen tree and the same red flags, and 
 | **B1**, one LLM call | `baselines/b1_naive.py`, `decide_case` | BM25 retrieval, one extraction call covering every criterion, stage 1, a direct decision |
 | **PolicyLens** | `pipeline.py`, `Pipeline.decide_case` | hybrid retrieval (`retrieval/hybrid.py`: BM25 and BGE-M3, fused, reranked); three extraction samples (`extract/spans.py`, `extract_samples`); stage 1, the quote verbatim at its offsets (`verify/span.py`); stage 2, support (`verify/support.py`, advisory per D-047); the tree's rules (`decide/aggregate.py`) |
 
-**Replayed, not re-asked.** B1 and the pipeline call an API model and the GPU models. `evals/suites/repro/` holds every output they produced on the smoke subset, recorded on the Track C machine (`reproduce.py record`), and the replay serves them back (`eval/replay.py`, D-046). If the code asks anything new, the replay refuses instead of guessing. The recording replaced the old one only after its own replay gave the live run's decisions and numbers exactly. A replayed run says so in its `config.json` (`replay`: the recording and its digest), and its `cost_and_latency` is the replay's timing.
+**Replayed, not re-asked.** B1 and the pipeline call an API model and the GPU models. `evals/suites/repro/` (silver) and `evals/suites/repro-gold/` (gold) hold every output they produced on the smoke subset, recorded on the Track C machine (`reproduce.py record`), and the replay serves them back (`eval/replay.py`, D-046). If the code asks anything new, the replay refuses instead of guessing. The recording replaced the old one only after its own replay gave the live run's decisions and numbers exactly. A replayed run says so in its `config.json` (`replay`: the recording and its digest), and its `cost_and_latency` is the replay's timing.
 
 ## 5. The metric
 
@@ -86,6 +90,6 @@ All three read the same cases, the same frozen tree and the same red flags, and 
 ```bash
 uv sync --extra track-c                        # the GPU packages
 uv run python scripts/fetch_models.py          # the four pinned local models
-uv run python scripts/reproduce.py record      # B1 and the pipeline live, then the replay must match
-uv run python scripts/reproduce.py --log       # log the three runs and point the suite at them
+uv run python scripts/reproduce.py record --suite gold   # B1 and the pipeline live, then the replay must match
+uv run python scripts/reproduce.py --log --suite gold    # log the three runs and point the suite at them
 ```

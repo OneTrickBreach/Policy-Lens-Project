@@ -145,7 +145,7 @@ def test_logging_refuses_when_the_data_or_split_check_fails(suite, tmp_path, mon
 
 def test_the_readme_and_the_results_index_show_the_logged_runs():
     # `reproduce.py --log` writes both; a re-log that skips them fails here and in CI.
-    s = reproduce.Suite.load()
+    s = reproduce.suites()
     root = reproduce.config.REPO_ROOT
     assert reproduce.block(root / "README.md", "BASELINES") == reproduce.baseline_table(s)
     index = root / "evals" / "results" / "README.md"
@@ -178,3 +178,25 @@ def test_the_committed_suite_is_validations_silver_pool_from_committed_files():
         "validation.jsonl", "silver", "silver_dev.jsonl"
     )  # fmt: skip
     assert all(p.is_file() for p in (s.cases_file, s.labels_file, s.tree, s.b0_rules))
+    assert s.recording.name == "repro" and s.unblinded == ()
+
+
+def test_the_gold_suite_is_validations_gold_pool_with_the_unblinded_annotator_last():
+    # WC12: the same cases file and tree, the settled gold labels, its own recording; the
+    # unblinded annotator's spans come after a blind one's (D-033), as in the CI gate.
+    silver, gold = reproduce.suites()
+    assert (gold.cases_file, gold.tree, gold.b0_rules) == (silver.cases_file, silver.tree,
+                                                           silver.b0_rules)  # fmt: skip
+    assert (gold.pool, gold.labels_file.name, gold.unblinded) == ("gold", "dev.jsonl", ("ishan",))
+    assert gold.recording.name == "repro-gold" and gold.recording.is_dir()
+    assert reproduce.inputs(gold).unblinded == ["ishan"]
+    assert set(gold.logged) == set(reproduce.SYSTEMS)
+
+
+def test_checking_several_suites_runs_the_split_once_and_names_each_pool(
+    suite, tmp_path, offline_checks
+):
+    lines, problems = reproduce.check([suite, suite], work=tmp_path / "w", systems=("b0",))
+    assert sum(line.startswith("Split:") for line in lines) == 1
+    assert sum("Gold labels" in line for line in lines) == 2
+    assert problems == ["gold: b0: the suite names no logged run to compare with"] * 2

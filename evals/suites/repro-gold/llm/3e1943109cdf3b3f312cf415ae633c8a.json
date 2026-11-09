@@ -1,0 +1,76 @@
+{
+ "created_at": "2026-11-03T05:37:29.355021+00:00",
+ "request": {
+  "criteria_hash": "c1bdb2801804616143473b4fe88c792ac7bb73311ff3a8e27f64446d6e1faf62",
+  "document_hashes": [
+   "0c591b6d4123c60614543a71de35ff45d96ccf07824b35992cdad64419768e4e",
+   "16aca315c7771a068fa710c6e1b25dff11e5d3efa391d060840edd89512678d0",
+   "1e8f8ddaa9e4ca5fb35d880e97b1859646db4723bcaa8e7fad8eec9c3d68813f",
+   "20bc3fb8239743360b2f40260a333a819d8f279ede5a6ceb41bd3f97b2e69514",
+   "2716a9a97e39046b5d4510e1e3f3fc4085f93459a035c780e52bf63e87b9ce9a",
+   "31f910cba07a91df9aae1fe054f68d19dfd10a8938acc0783cfd16ddd17bbcf3",
+   "45e498c6722a1f2f45c26809efb88cb547ce6c47ad48f34acfe15b107ff8dae9",
+   "4707412500649a93396d391ff9762f7f77f962a0370107fd958757ce7f3054ba",
+   "4b526fdff376ce6c3d08cc942ca84a07fee0edbf342b7b2fa272bb03337b876b",
+   "5a3a312500ffe0b48ef6ad17c2e7027fd5d9996299658a0a537504468886ebaa",
+   "6e5389eee78e6e8bd9b45ecb3338a1b2a79513f3ce6d00116dad70370e081964",
+   "71fe80cda3f879be5567719e888e81bbbc568672698830c4e5e19ef5aa6254c5",
+   "85a4660d95552d072027e36a1ee08165260f510f97d5a77e6d035ae23012e754",
+   "9355674847bb7eca6c818cd0f425f644220abb2dc4a5c7ae1979a069bbccf1c1",
+   "a9efe3a31b8f5fd410b4e2e216ab86e0130e142f4c0db5d2063c47ad32082e20",
+   "af70d5d9064474947cd8245f551afda9e8838ed80964157a9a39d21e2d45623d",
+   "c50fda2b56e8f8ecc79ea7694f725295f17eeaa1bafdf975b68ea54d8d61d043",
+   "d31f78dca45be8bfca08d622aca829e7b5eeaf49f1b106085327b4651b3ec1db",
+   "d4cb8abcef02f4908a77270fa9684df47b3164e315a7cdd31dd35ab88523f65d"
+  ],
+  "messages": [
+   {
+    "content": "You help a utilization-review nurse check a prior-authorization request against coverage criteria. You read passages from one patient's chart and point to the exact text that shows whether each criterion holds.\n\nRules:\n1. Quote exactly. Copy each quote character for character from a single passage: the same words, spelling, punctuation and capitals. Never paraphrase, never shorten with \"...\", never join text from two places.\n2. Quote the shortest complete sentence or phrase that shows the point.\n3. \"stance\" is \"SUPPORTS\" if the quote shows the criterion's claim is true for this patient, and \"REFUTES\" if it shows the claim is false.\n4. Silence is not refutation. If the passages say nothing about a criterion, give nothing for it. Never cite text just because it mentions the topic.\n5. Use only the passages given.\n6. Each item cites one passage. To cite the same point in two places, give two items.\n7. Read every date and duration as of the request date.\n\nAnswer with JSON only, in exactly this shape:\n{\"evidence\": [{\"criterion_id\": \"<id>\", \"passage\": \"<one passage ID, such as P3>\", \"quote\": \"<exact text>\", \"stance\": \"SUPPORTS\"}]}",
+    "role": "system"
+   },
+   {
+    "content": "Request date: 2026-05-06\n\nCriteria:\n- C2.conservative_mgmt: The patient's symptoms persisted through at least four weeks of conservative management, such as physical therapy, medication or home exercise. (policy text: \"the patient has not responded to a reasonable trial of conservative management lasting at least four weeks\")\n  Passages to check first: P1, P2, P3, P4, P5\n- C15.aggressive_treatment: Either the MRI is not being used to evaluate uncomplicated degenerative disc disease or a herniated disc, or a surgical intervention or other aggressive treatment, such as an intervertebral joint injection, is under consideration. (policy text: \"A lumbar MRI used to evaluate uncomplicated degenerative disc disease or herniated nucleus pulposus is not considered medically necessary when a surgical intervention or other aggressive treatment (e.g. intervertebral joint injection) is not under consideration.\")\n  Passages to check first: P5, P6, P3, P2, P1\n- C4.rf_trauma: The patient has had major trauma, or minor trauma while potentially osteoporotic. (policy text: \"Major trauma\nMinor trauma in a potentially osteoporotic patient\")\n  Passages to check first: P3, P2, P5, P1, P7\n- C5.rf_cancer_infection: The patient has at least one of these: a history of cancer, a suspected tumor, fever, chills, unexplained weight loss, a recent bacterial infection, IV drug abuse, immune suppression, or pain that worsens when supine or at night. (policy text: \"History of cancer\nFever\nChills\nUnexplained weight loss\nRecent bacterial infection\nIV drug abuse\nImmune suppression\nPain that worsens when supine or at night\")\n  Passages to check first: P3, P1, P2, P5, P7\n- C6.rf_neurologic: The patient has at least one of these: saddle anesthesia, recent onset of bladder dysfunction, a clinically significant or progressive neurologic deficit in the lower extremity, unexpected laxity of the anal sphincter, perianal or perineal sensory loss, clinically significant motor weakness, or other nerve root compromise. (policy text: \"Saddle anesthesia\nRecent onset of bladder dysfunction\nClinically significant or progressive neurologic deficit in the lower extremity\nUnexpected laxity of the anal sphincter\nPerianal or perineal sensory loss,\nClinically significant motor weakness, or\nOther nerve root compromise\")\n  Passages to check first: P3, P2, P1, P5, P8\n- C8.signed_order: The MRI order is signed and dated by the physician who ordered it. (policy text: \"An attending/treating physician’s order is required for each test. The order must be properly signed and dated.\")\n  Passages to check first: P6, P5, P1, P3, P2\n- C9.findings_documented: A clinician has documented an examination finding or a neurologic deficit for the patient's back condition. (policy text: \"The clinical findings and relevant prior treatment that support the need for the MRI must be documented in the MRI report or clinical record\")\n  Passages to check first: P3, P5, P1, P6, P2\n- C10.treatment_change: The referring physician's record documents a diagnosis or treatment change under consideration that depends on the MRI findings. (policy text: \"The medical record of the referring physician must support a contemplated diagnosis or treatment change derived from the MRI findings.\")\n  Passages to check first: P5, P6, P3, P2, P1\n- C12.first_lumbar_mri: The patient has not had a previous lumbar MRI. (policy text: \"Normally only one lumbar MRI is sufficient to diagnose the patient's condition.\")\n  Passages to check first: P5, P6, P2, P3, P1\n- C13.repeat_mri_needed: The documentation shows that comparing a new lumbar MRI with the previous one is needed to make a more definitive treatment decision. (policy text: \"a second lumbar MRI, for the same patient, may be allowed providing the documentation indicates that comparative test results were needed to make a more definitive treatment decision\")\n  Passages to check first: P5, P6, P1, P2, P3\n\nPassages:\n[P1]\nSubjective: Patient presents with new onset of sciatica. She reports pain severity as 7/10. She notes that her sleep has been slightly interrupted due to discomfort. She remains active with light gardening at home. \n\nAssessment: Acute sciatica. \n\nPlan: Initiate conservative management. Patient to be referred for physical therapy and prescribed NSAIDs for symptom control.\n\n[P2]\nProgress Note: Patient has completed 6 sessions of physical therapy including a home exercise program. She reports continuing her daily walking routine. She has adhered to the prescribed stretching regimen. \n\nAssessment: Sciatica. \n\nPlan: Discharge from current PT course. Patient to follow up with primary care provider for further evaluation.\n\n[P3]\nHistory of Present Illness: 84-year-old female returns for evaluation of subacute sciatica. She mentions that she experienced some transient paresthesia in her foot last month which has now resolved. The patient reports that she has finished a six-week course of physical therapy. She continues to manage her household chores independently. \n\nPast Medical History: Sciatica (2026).\n\nMedications: Ibuprofen 600 MG.\n\nReview of Systems: Patient reports persistent lower back pain. She denies any fever, unintentional weight loss, or changes in bowel or bladder function. \n\nAssessment and Plan: Sciatica.\n\n[P4]\nPT for sciatica: 6 sessions, Apr 3 to Apr 20, 2026, 2 weeks\nCare plan: Physiotherapy care plan (SNOMED 773513001).\nStarted: 2026-04-03.\nEnded: 2026-04-20.\nActivities: Physical therapy procedure; Home exercise program.\nReason: Sciatica.\n\n[P5]\nAssessment and Plan: Sciatica. We will proceed with a referral to a spinal surgeon, pending the results of a lumbar MRI. MRI requested today.\n\n[P6]\nRadiology order\nModality: MRI. Body part: lumbar spine. Contrast: none. Presenting problem: sciatica. Ordered by: treating primary care physician. Clinical question: Inform the decision on referral for spine surgery. Screen for serious spinal pathology: negative. Previous lumbar MRI: none.\nSignature: ordering physician (2026-05-06).\n\n[P7]\nPatient: 84-year-old female.\n\n[P8]\nCondition: Sciatica (SNOMED 23056005).\nOnset: 2026-03-25.\nStatus: active.\n",
+    "role": "user"
+   }
+  ],
+  "model": "nvidia/nemotron-3.5-lightning:free",
+  "params": {
+   "max_tokens": 8192,
+   "reasoning": {
+    "max_tokens": 3000
+   }
+  },
+  "prompt_version": "extract-v3",
+  "sample_index": 0
+ },
+ "response": {
+  "finish_reason": "stop",
+  "model": "nvidia/nemotron-3.5-lightning:free",
+  "model_served": "nvidia/nemotron-3.5-lightning:free",
+  "provider": "Nvidia",
+  "text": "{\"evidence\": [{\"criterion_id\": \"C2.conservative_mgmt\", \"passage\": \"P3\", \"quote\": \"The patient reports that she has finished a six-week course of physical therapy.\", \"stance\": \"SUPPORTS\"}, {\"criterion_id\": \"C15.aggressive_treatment\", \"passage\": \"P5\", \"quote\": \"We will proceed with a referral to a spinal surgeon, pending the results of a lumbar MRI.\", \"stance\": \"SUPPORTS\"}, {\"criterion_id\": \"C4.rf_trauma\", \"passage\": \"P7\", \"quote\": \"Patient: 84-year-old female.\", \"stance\": \"REFUTES\"}, {\"criterion_id\": \"C5.rf_cancer_infection\", \"passage\": \"P3\", \"quote\": \"She denies any fever, unintentional weight loss, or changes in bowel or bladder function.\", \"stance\": \"REFUTES\"}, {\"criterion_id\": \"C6.rf_neurologic\", \"passage\": \"P3\", \"quote\": \"She denies any fever, unintentional weight loss, or changes in bowel or bladder function.\", \"stance\": \"REFUTES\"}, {\"criterion_id\": \"C8.signed_order\", \"passage\": \"P6\", \"quote\": \"Signature: ordering physician (2026-05-06).\", \"stance\": \"SUPPORTS\"}, {\"criterion_id\": \"C9.findings_documented\", \"passage\": \"P3\", \"quote\": \"She denies any fever, unintentional weight loss, or changes in bowel or bladder function.\", \"stance\": \"REFUTES\"}, {\"criterion_id\": \"C10.treatment_change\", \"passage\": \"P5\", \"quote\": \"We will proceed with a referral to a spinal surgeon, pending the results of a lumbar MRI.\", \"stance\": \"SUPPORTS\"}, {\"criterion_id\": \"C12.first_lumbar_mri\", \"passage\": \"P6\", \"quote\": \"Previous lumbar MRI: none.\", \"stance\": \"SUPPORTS\"}, {\"criterion_id\": \"C13.repeat_mri_needed\", \"passage\": \"P5\", \"quote\": \"We will proceed with a referral to a spinal surgeon, pending the results of a lumbar MRI.\", \"stance\": \"SUPPORTS\"}",
+  "usage": {
+   "completion_tokens": 3512,
+   "completion_tokens_details": {
+    "audio_tokens": 0,
+    "image_tokens": 0,
+    "reasoning_tokens": 2999
+   },
+   "cost": 0,
+   "cost_details": {
+    "upstream_inference_completions_cost": 0,
+    "upstream_inference_cost": 0,
+    "upstream_inference_prompt_cost": 0
+   },
+   "is_byok": false,
+   "prompt_tokens": 1797,
+   "prompt_tokens_details": {
+    "audio_tokens": 0,
+    "cache_write_tokens": 0,
+    "cached_tokens": 0,
+    "video_tokens": 0
+   },
+   "total_tokens": 5309
+  }
+ }
+}

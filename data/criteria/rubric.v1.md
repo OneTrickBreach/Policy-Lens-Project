@@ -4,6 +4,7 @@
 - **Who agreed it.** Track A drafted it. Tracks B and C reviewed it and agreed, with the changes below (Oct 31).
 - **Changed on Nov 2** (D-040), after gold round 1's settle call: one rule each for C10, C15 and C2, and the C6 exam-line example the guide's §6 already carries. The changes are marked "(Nov 2)".
 - **Changed on Nov 3** (D-044): C10 also counts a clinical question asking the cause of a red-flag finding it names. The change is marked "(Nov 3)".
+- **Changed on Nov 9**, after the silver re-audit's settle: the policy steward's rulings on a doubtful C6 flag and C15 (Q8), C2's short-care quotes, C5's "eases lying down", and C15's order questions. The changes are marked "(Nov 9)".
 - **How each answer is marked:**
   - **Decided:** the policy steward's call;
   - **Agreed:** proposed from the guide's defaults, or asked for by Track B or Track C, and accepted by all three tracks.
@@ -52,7 +53,7 @@
 | 5 | Saddle numbness | Denying it also denies perianal or perineal sensory loss | Agreed |
 | 6 | "no recent trauma" | Denies C4, minor trauma included; "recent" means this episode | Agreed |
 | 7 | "Potentially osteoporotic" | Minor trauma (a heavy lift the chart names counts) with a documented risk is `MET`: osteoporosis, osteopenia, long-term steroid use, a prior fragility fracture. A record that rules the risk out refutes. Otherwise `NEEDS_JUDGMENT`, including a patient over 65 with no documented risk, who goes to the nurse rather than being approved. Decided after the ACR check (Low Back Pain, Variant 6) | Decided |
-| 8 | Radicular symptoms | Not C6 on their own: radiating pain, a positive straight-leg raise, a reflex change, dermatomal numbness, or stable weakness in one leg take the four-week path. C6 needs a cauda-equina sign, or weakness or another deficit that is bilateral or documented as worsening. A deficit with no side, grade or course documented is `NEEDS_JUDGMENT`. Decided after the ACR check (Low Back Pain, Variant 4). **Open:** a severe one-sided deficit, such as foot drop, isn't C6 in v1 | Decided |
+| 8 | Radicular symptoms | Not C6 on their own: radiating pain, a positive straight-leg raise, a reflex change, dermatomal numbness, or stable weakness in one leg take the four-week path. C6 needs a cauda-equina sign, or weakness or another deficit that is bilateral or documented as worsening. A deficit with no side, grade or course documented is `NEEDS_JUDGMENT`. Decided after the ACR check (Low Back Pain, Variant 4). **Open:** a severe one-sided deficit, such as foot drop, isn't C6 in v1. **Nov 9:** an order's question or indication naming progressive leg weakness doesn't settle C6 when the record's deficit has no side, grade or course: C6 stays `NEEDS_JUDGMENT`, and C15 takes no red-flag `MET` from it | Decided |
 | 9 | Symptoms shorter than four weeks | C2 is `NOT_MET`, citing the symptom duration as `REFUTES`/`ENTAILED`. A dated onset less than four weeks before the request date counts the same way (Nov 2) | Agreed |
 | 10 | "The ordering physician" | Taken as the treating physician. No leaf checks who signs, because in this cohort the order comes from the treating visit. This is a reported limit | Decided |
 | 11 | Carried-forward negatives | Count, unless contradicted | Decided |
@@ -102,6 +103,7 @@
 - **NOT_MET when:**
   - the symptoms began less than four weeks before the request, so the care can't have lasted longer (Q9);
     - a dated onset counts, coded ("Onset: …") or written out, measured against the case's request date. An onset four weeks or more before the request settles nothing on its own (Nov 2);
+    - when the onset settles `NOT_MET`, a quote showing short care ("started physical therapy last week") is still `REFUTES`/`NOT_ENTAILED`: each quote is judged on its own, and only the onset settles the leaf (Q2, Nov 9);
   - a quote says the patient hasn't tried any conservative care (Track B);
   - a quote says the symptoms resolved.
 - **NOT_DOCUMENTED when:**
@@ -126,6 +128,7 @@
 - **MET when:**
   - the physician has surgery, or another aggressive treatment such as a spinal or epidural injection (Q14), under consideration: a referral, a plan, or a decision that waits on the MRI;
   - the chart documents a red-flag condition. Cite it. The red-flag path approves such a case on its own anyway.
+    - An order's question naming the red-flag condition is cited too, labeled on its own: `SUPPORTS`/`ENTAILED` only when it documents the flag itself, such as a clinician's suspected tumor (C5); otherwise `SUPPORTS`/`NOT_ENTAILED`, and the sign carries C15 (Q8, Nov 9).
 - **NOT_MET when:** there is no red flag, and a quote says surgery and injections aren't under consideration. That includes the patient declining them, or preferring to avoid them (Nov 2). This holds even if the patient's interest is also recorded.
 - **NOT_DOCUMENTED when:** there is no red flag, and one of these holds:
   - the chart doesn't say whether surgery or an injection is being considered;
@@ -172,6 +175,7 @@
   - "Reports unintentional weight loss of 12 pounds over two months." SUPPORTS/ENTAILED: `MET` (PC-03).
   - "Concern for metastatic disease." SUPPORTS/ENTAILED: `MET` (PC-03, a suspected tumor).
   - "PMH (carried forward): Hypertension. Hyperlipidemia. Osteoarthritis of both knees." REFUTES/NOT_ENTAILED. This is PC-09, the near-miss: a history that lists no cancer doesn't deny it.
+  - "Pain eases when lying down." REFUTES/NOT_ENTAILED (*illustrative*, Nov 9). It answers only the "supine" half of pain "worse when supine or at night", so it doesn't deny the item, and on its own C5 is `NOT_DOCUMENTED`.
 - **Authority:** LCD L34220, from "History of cancer" through "Pain that worsens when supine or at night", plus "suspected tumor" in the red-flag sentence. ACR: none needed; the LCD clause is explicit.
 
 ### C6.rf_neurologic: neurologic signs   (type: OBJECTIVE, red flag)

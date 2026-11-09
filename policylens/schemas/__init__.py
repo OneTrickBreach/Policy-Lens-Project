@@ -24,6 +24,7 @@ from policylens.schemas.evidence import (
 )
 from policylens.schemas.labels import GoldLabel, LabeledSpan
 from policylens.schemas.manifest import InjectionManifest, ManifestCriterion, PlantedSpan
+from policylens.schemas.pas import PasClaimResponse, ReviewAction
 from policylens.schemas.results import (
     ConfidenceComponents,
     CriterionResult,
@@ -58,10 +59,12 @@ __all__ = [
     "NodeSignoff",
     "Outcome",
     "PARequest",
+    "PasClaimResponse",
     "PlantedSpan",
     "PolicyManifest",
     "Provenance",
     "RejectedCandidate",
+    "ReviewAction",
     "SourceSpan",
     "Stance",
     "SupportVerdict",

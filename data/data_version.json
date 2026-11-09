@@ -32,8 +32,8 @@
    "changed_on": "2026-11-02"
   },
   "data/audit/silver_audit_settled.jsonl": {
-   "sha256": "17a9a159dc109f3dbf3c0520e4a140112b1407d050fa811c921d8577cfd2a3c2",
-   "bytes": 3758,
+   "sha256": "237dca205100478f8d0d9e7178c80ab7bcb69fc0b88dd0ff422506a48d361a37",
+   "bytes": 5245,
    "source": "The silver audit: its plan and each checker's sealed verdicts (labels/audit.py, B8.1)",
    "changed_on": "2026-11-07"
   },

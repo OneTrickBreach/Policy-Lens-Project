@@ -11,9 +11,9 @@ The course's Modeling and Code Walkthrough asks whether someone outside the team
 
 ## Where we stand
 
-**Nov 9.** The team's dry run is this afternoon. Track C's items are done (below) except WC12, which waits on gold settle Part B. The README's one command rebuilds B0, B1 and the pipeline on the smoke subset from the committed files, in about 5 seconds with no GPU and no key, and matches every logged decision and number. Linux CI matches it bit for bit (CI run 41755408680). WA1 and WB1 to WB6 are done, and PLAN's status is merged (WC11, PR #13). Still open:
-- Track A: WA2 (the slot's time and the instructor's username; Amendment 1 is recorded as D-049, PR #27), WA3 to WA5, and its fresh-clone run, WA6;
-- the whole team: WT1, WT2 and WT4 (WT3, the roles, is agreed).
+**Nov 9.** The team's dry run is this afternoon. Track C's items are done (below) except WC12, which waits on gold settle Part B. The README's one command rebuilds B0, B1 and the pipeline on the smoke subset from the committed files, in about 5 seconds with no GPU and no key, and matches every logged decision and number. Linux CI matches it bit for bit (CI run 41755408680). WA1, WA2, WB1 to WB6 and WT1 are done: the instructor has read access. PLAN's status is merged (WC11, PR #13). Still open:
+- Track A: WA3 to WA5 (its fresh-clone run, WA6, is done: `Reproduced` on Windows 11);
+- the whole team: WT2 (Part B's last 26 rows, C13) and WT4 (WT3, the roles, is agreed).
 
 ### The cold run that started this (Nov 3, main `cceb21b`)
 
@@ -42,7 +42,7 @@ A fresh clone of `main`, following the README:
 
 | Checklist item | Now | Closed by |
 |---|---|---|
-| Instructor has read access to the repository | no | WA2, WT1 |
+| Instructor has read access to the repository | yes (Nov 9) | WA2, WT1 |
 | README states one command that runs the baseline on the smoke-test subset | yes: `uv run python scripts/reproduce.py` | WC1, WC10 |
 | Environment is a committed file | yes: `pyproject.toml`, `uv.lock`, `.python-version`. Every run records Python, OS, machine and the `uv.lock` hash; the command checks the Python version | WC1 (records and checks them on every run) |
 | Seeds are set in code that runs every time | yes: `repro.seed_everything` at the start of every run, recorded in `config.json`; every random draw that can change a result has its own seeded generator | WC3 |
@@ -51,7 +51,7 @@ A fresh clone of `main`, following the README:
 | Baseline result logged with commit, config and data hash | yes: `evals/results/2026-11-04-*-validation-silver`, from committed files, at `7f52078` on a clean tree; B1's and the pipeline's name the recording they replayed | WC2 |
 | Smoke subset runs in under 5 min with no GPU and no credentials | yes: about 5 s on this machine, 1 s in Linux CI, for all three systems | WC1, WC7 |
 | No secrets, credentials or restricted data in the repository or its history | the OpenRouter key pattern: clean; the rest: to confirm | WA5 |
-| A teammate who didn't write the pipeline cloned fresh and ran the README command | Track B: yes, `Reproduced` on macOS in about 10 minutes (WB6). Track A: to come (WA6) | WA6, WB6 |
+| A teammate who didn't write the pipeline cloned fresh and ran the README command | yes, both: Track B `Reproduced` on macOS in about 10 minutes (WB6), Track A on Windows 11 in about 2 (WA6) | WA6, WB6 |
 
 ## Track C (models and evaluation)
 
@@ -89,18 +89,18 @@ In build order: the one command (WC1) needs WC2 to WC7, so they come first.
 | # | What | Due | Status |
 |---|---|---|---|
 | WA1 | Review PR #12 | Wed Nov 4 | done: Track A approved PR #12 (Nov 4), with two regex fixes for Track B before the holdout freeze |
-| WA2 | **Logistics, as the originator:** book the Nov 11 slot, and ask for the instructor's GitHub username. Confirm that adding them as a read-only collaborator is covered by the NDA. §3 "Access" lets the instructor see the confidential material for grading, while §3 "Storage" names the three of us as the repository's only collaborators. The repository stays private until Week 14 (NDA item C3, §5) | Wed Nov 4 | in progress: Track A books Nov 11 and asks for the username. The NDA change is Amendment 1 (#21): the instructor and teaching assistants as read-only collaborators, for grading. Tracks B and C signed it on Nov 7, and Track A records it as D-049. Amendment 2 (#22, scoping condition 3) waits on the instructor's approval and doesn't block access |
+| WA2 | **Logistics, as the originator:** book the Nov 11 slot, and ask for the instructor's GitHub username. Confirm that adding them as a read-only collaborator is covered by the NDA. §3 "Access" lets the instructor see the confidential material for grading, while §3 "Storage" names the three of us as the repository's only collaborators. The repository stays private until Week 14 (NDA item C3, §5) | Wed Nov 4 | done: the slot is Nov 11, and the instructor's username came on Nov 9 (kept out of the repository). The NDA change is Amendment 1 (#21): the instructor and teaching assistants as read-only collaborators, for grading, recorded as D-049 (PR #27). Amendment 2 (#22, scoping condition 3) waits on the instructor's approval and doesn't block access |
 | WA3 | **The policy page from a fresh clone:** record the policy text's full SHA-256 with the pin, and let the fetch accept a page whose policy text matches when the old page isn't on disk. Update D-038 to match. Adding a field to `PolicyManifest` is a schema change: its own `schema/` PR, reviewed by Track C | Fri Nov 6 | open |
 | WA4 | **Housekeeping:** `web/README.md` and Track A's specs (`criteria`, `ingest`) say what is built and what is planned | Sat Nov 7 | open |
 | WA5 | **The policy steward's scrub check, early:** no commercial guideline, ACR or AMA CPT text anywhere in the repository or its history. Also no token of any kind (OpenRouter, Hugging Face, GitHub) in any branch or PR ref (D-014, D-020, NDA C4 and C5) | Sat Nov 7 | open |
-| WA6 | **Fresh clone on your own laptop, running the README command (WC1).** Record your OS, the commit, the minutes it took, and any step the README doesn't state, in the "Fresh-clone runs" table below | Sun Nov 8 | open |
+| WA6 | **Fresh clone on your own laptop, running the README command (WC1).** Record your OS, the commit, the minutes it took, and any step the README doesn't state, in the "Fresh-clone runs" table below | Sun Nov 8 | done: Nov 9, `2500c25`, `Reproduced` on Windows 11 in about 2 minutes (table below) |
 
 ## The whole team
 
 | # | What | Owner | Due | Status |
 |---|---|---|---|---|
-| WT1 | Give the instructor read access, once WA2 has the username and the NDA answer | Track C (repository owner) | Mon Nov 9 | waits on the username only: Amendment 1 is recorded (D-049, PR #27) |
-| WT2 | **Gold settle:** settle round 1's disagreements, so gold-scored numbers can be computed (WC12). Its PR also rewrites the gate's baseline and updates the data version file, in the same change. If it isn't done in time, the walkthrough's number is silver validation's, and the gate is shown as a regression check | all three | Fri Nov 6 | in progress: Part A's 4 status disagreements are settled unanimously (Nov 6) and adjudicated in PR #16. For Part B's 179 span differences, Track B proposes C2, C6 and C9, and Track A the rest; each change needs the other two's OK |
+| WT1 | Give the instructor read access, once WA2 has the username and the NDA answer | Track C (repository owner) | Mon Nov 9 | done: Nov 9, read-only, under Amendment 1 (D-049) |
+| WT2 | **Gold settle:** settle round 1's disagreements, so gold-scored numbers can be computed (WC12). Its PR also rewrites the gate's baseline and updates the data version file, in the same change. If it isn't done in time, the walkthrough's number is silver validation's, and the gate is shown as a regression check | all three | Fri Nov 6 | in progress: Part A's 4 status disagreements are settled unanimously (Nov 6) and adjudicated in PR #16. For Part B's 179 span differences, Track B proposes C2, C6 and C9, and Track A the rest; each change needs the other two's OK. Track C OK'd Track A's 72 rows outside C13 with no change (Nov 9). Track A resent its 26 C13 rows on Nov 9 (each keeps Track B's spans, at Track B's request), now with Track C. Track B then records Part B, and WC12 follows |
 | WT3 | **Who leads which part** (the handout ties each part to the record its member owned in Week 8). Proposed: Member 1, the environment: Track A. Member 2, the data and model version: Track B. Member 3, the baseline run: Track C | all three | Wed Nov 4 | done: agreed by all three (Track B confirmed Nov 7) |
 | WT4 | **After the meeting:** one of us writes down each agreed fix as it is agreed. Then we commit the fixes and write `WALKTHROUGH.md` (each fix with its commit), tag `walkthrough-v1`, and send the repository link and the tag within 24 hours | all three | Thu Nov 12 | open |
 
@@ -110,5 +110,5 @@ In build order: the one command (WC1) needs WC2 to WC7, so they come first.
 |---|---|---|---|---|---|
 | Track C (Nov 3, before the fixes) | Nov 3 | Windows 11 | `cceb21b` | — | no baseline command; a deep clone folder fails on long paths |
 | Track C (Nov 4, after the fixes; the author, so it doesn't count for WA6 and WB6) | Nov 4 | Windows 11, a 123-character folder, no torch, no `.env` | `fc64405` | under 1 (clone, `uv sync --locked` from a warm uv cache, the command: 12 s) | none: `Reproduced`, and 1,497 tests pass |
-| Track A | | | | | |
+| Track A | Nov 9, 15:23 | Windows 11 (AMD64), Python 3.12.16 | `2500c25` | about 2 (clone, `uv sync --locked`, the command: 9 s) | none (uv was already installed): `Reproduced` |
 | Track B | Nov 8, 19:34–19:44 PST | macOS 15.6 (Darwin 24.6.0, arm64), Python 3.12.16 | `1c6f6f8` | about 10 (clone, `uv sync --locked`, the command: 6 s) | none (uv was already installed): `Reproduced`. README fixes: the status box still said Nov 4 with the freeze and read 1 to come, and the Data section still listed the holdout as git-ignored (committed since the freeze, D-031) |

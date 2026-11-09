@@ -39,10 +39,14 @@ git commit -m "B9.1 Gold holdout labels sealed (read 1, step 1)"
 git push -u origin b/B9.1-gold-holdout-sealed
 Remove-Item Env:POLICYLENS_HOLDOUT_READ
 
-# 5. Open the PR. Reviewers check its file list (exactly those 3 files) and the record's diff
-#    (one entry added), never the labels. Once it merges: git checkout main; git pull here,
-#    and only then read 1's metrics (docs/specs/holdout-read.md).
+# 5. Open the PR. Once it merges: git checkout main; git pull here, and only then read 1's
+#    metrics (docs/specs/holdout-read.md). How reviewers check it is below.
 ```
+
+**Reviewing the gold-labels PR (step 5)** without seeing a label (Track C, PR #18 review):
+- the file list, which must be exactly the 3 files: `gh pr view <n> --json files`;
+- the record's diff, which must add one entry and change none: `git diff origin/main...<branch> -- data/splits/holdout_hashes.v1.json`;
+- **never open the PR's "Files changed" tab:** it renders the labels.
 
 In bash, the variable is `export POLICYLENS_HOLDOUT_READ=read-1`, and `unset POLICYLENS_HOLDOUT_READ` afterwards.
 
@@ -51,6 +55,8 @@ In bash, the variable is `export POLICYLENS_HOLDOUT_READ=read-1`, and `unset POL
 - The cost is the same as the frozen files': the labels sit in the PR diff, so reviewers check the file list and the record only. The guarded-path hooks and the sparse checkouts keep them out of every Claude Code tree.
 
 ## What each command checks
+
+**Export and seal refuse until the record has `frozen_on`** (B9.3), so labeling can't start before the freeze and the cases labeled are the frozen ones.
 
 **Every frozen holdout file is opened through `HoldoutRead("read-1")`:** the cases, the generation records, the manifests and silver labels the tool needs. The sheets the steward fills aren't frozen files; the tool reads them from the guarded `labeling/` folder directly. So, before any frozen file is opened:
 - `read-1` is named twice: as the command's read, and in `POLICYLENS_HOLDOUT_READ`;
@@ -80,6 +86,7 @@ Every open appends a line to `evals/holdout_reads.log`.
 On synthetic holdout-shaped cases, a fake loader and `tmp_path`:
 - export writes the 40 gold cases' charts and blank sheets, skips silver holdout cases, and never overwrites a started folder;
 - export and seal refuse after the window, and without exactly 40 gold cases;
+- export and seal refuse until the freeze record has `frozen_on`;
 - seal needs every case complete and every sheet present, and writes sorted, LF-only labels whose hash it returns;
 - the dev sheet import still refuses holdout cases;
 - the command is refused by the loader before any holdout file, inside Claude Code and without read 1 named twice;

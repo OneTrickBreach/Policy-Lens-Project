@@ -112,6 +112,27 @@ def test_the_command_is_refused_by_the_loader_before_any_holdout_file(environ, m
         hl.main(["export", "--annotator", "tc", "--tree", str(REPO_TREE)], environ=environ)
 
 
+def test_export_and_seal_refuse_until_the_record_is_frozen(tmp_path, monkeypatch):
+    record = tmp_path / "hashes.json"
+    with pytest.raises(hl.HoldoutLabelError, match="isn't frozen yet"):
+        hl._frozen(record)  # no record
+    record.write_text(json.dumps({"files": {"a": "0" * 64}}))
+    with pytest.raises(hl.HoldoutLabelError, match="isn't frozen yet"):
+        hl._frozen(record)  # hashed, not frozen
+    record.write_text(json.dumps({"files": {"a": "0" * 64}, "frozen_on": "2026-11-08"}))
+    assert hl._frozen(record) == "2026-11-08"
+    # Through the command: past the loader, both refuse before opening anything.
+    from policylens.eval import holdout
+
+    monkeypatch.setattr(holdout, "HoldoutRead", lambda *a, **k: FakeRead(_holdout()))
+    monkeypatch.setattr(hl, "FREEZE_RECORD", tmp_path / "unfrozen.json")
+    monkeypatch.setattr(hl, "export", lambda *a, **k: pytest.fail("export ran"))
+    monkeypatch.setattr(hl, "seal", lambda *a, **k: pytest.fail("seal ran"))
+    for cmd in ("export", "seal"):
+        with pytest.raises(SystemExit, match="isn't frozen yet"):
+            hl.main([cmd, "--annotator", "tc", "--tree", str(REPO_TREE)], environ={})
+
+
 def test_the_tool_calls_no_model_and_names_holdout_paths_only_through_config():
     src = (config.REPO_ROOT / "policylens" / "labels" / "holdout_labels.py").read_text()
     for banned in ("policylens.llm", "openrouter", "verify.support", "retrieval", "extract"):

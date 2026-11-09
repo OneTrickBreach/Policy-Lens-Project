@@ -1,0 +1,69 @@
+{
+ "created_at": "2026-11-03T07:53:11.864373+00:00",
+ "request": {
+  "criteria_hash": "c1bdb2801804616143473b4fe88c792ac7bb73311ff3a8e27f64446d6e1faf62",
+  "document_hashes": [
+   "3cc7dab73658134ac6ac0af79e777ec9f53dbb1fb1dce00b878d183c11afea63",
+   "4985be9b37eab7063508e5a9df61a84df70e229866a0755453a1fd5fa466b700",
+   "546da526197abf663ae0b051e0a09e27d17884fd1bd10435da051f45761e4238",
+   "5d98ceba7533b27dea8b4399ca21e63da519abdee48494d16a88778d70e7975b",
+   "a3c400749c58e4493bec010bf8d5777c3d943604642994c6211706e4be27e279",
+   "b226d7a2fa7548fad484b7a30aaa12cc47425b3a87ae498a1783e9da0a2383cb",
+   "bc0682b798e71e513a23943358f7c88033a5a67d78c9d090d237a62145aaaecd",
+   "e2fd6ae9944b18e0c9920cc31c205beace94d7df0018aaba0aa378dc240d98c8",
+   "e52f2064c7c2c2aa32d6d2a6a5858174f4cacdd1f0751c63293fe3854b9827f8",
+   "e57d4db0e8b6e507f29dc94cde3e77ed4695b8ad08c330c9febf99a6d54f0515"
+  ],
+  "messages": [
+   {
+    "content": "You help a utilization-review nurse check a prior-authorization request against coverage criteria. You read passages from one patient's chart and point to the exact text that shows whether each criterion holds.\n\nRules:\n1. Quote exactly. Copy each quote character for character from a single passage: the same words, spelling, punctuation and capitals. Never paraphrase, never shorten with \"...\", never join text from two places.\n2. Quote the shortest complete sentence or phrase that shows the point.\n3. \"stance\" is \"SUPPORTS\" if the quote shows the criterion's claim is true for this patient, and \"REFUTES\" if it shows the claim is false.\n4. Silence is not refutation. If the passages say nothing about a criterion, give nothing for it. Never cite text just because it mentions the topic.\n5. Use only the passages given.\n6. Each item cites one passage. To cite the same point in two places, give two items.\n7. Read every date and duration as of the request date.\n\nAnswer with JSON only, in exactly this shape:\n{\"evidence\": [{\"criterion_id\": \"<id>\", \"passage\": \"<one passage ID, such as P3>\", \"quote\": \"<exact text>\", \"stance\": \"SUPPORTS\"}]}",
+    "role": "system"
+   },
+   {
+    "content": "Request date: 2026-05-15\n\nCriteria:\n- C2.conservative_mgmt: The patient's symptoms persisted through at least four weeks of conservative management, such as physical therapy, medication or home exercise. (policy text: \"the patient has not responded to a reasonable trial of conservative management lasting at least four weeks\")\n  Passages to check first: P1, P2, P3, P4, P5\n- C15.aggressive_treatment: Either the MRI is not being used to evaluate uncomplicated degenerative disc disease or a herniated disc, or a surgical intervention or other aggressive treatment, such as an intervertebral joint injection, is under consideration. (policy text: \"A lumbar MRI used to evaluate uncomplicated degenerative disc disease or herniated nucleus pulposus is not considered medically necessary when a surgical intervention or other aggressive treatment (e.g. intervertebral joint injection) is not under consideration.\")\n  Passages to check first: P6, P7, P4, P1, P3\n- C4.rf_trauma: The patient has had major trauma, or minor trauma while potentially osteoporotic. (policy text: \"Major trauma\nMinor trauma in a potentially osteoporotic patient\")\n  Passages to check first: P2, P8, P1, P3, P7\n- C5.rf_cancer_infection: The patient has at least one of these: a history of cancer, a suspected tumor, fever, chills, unexplained weight loss, a recent bacterial infection, IV drug abuse, immune suppression, or pain that worsens when supine or at night. (policy text: \"History of cancer\nFever\nChills\nUnexplained weight loss\nRecent bacterial infection\nIV drug abuse\nImmune suppression\nPain that worsens when supine or at night\")\n  Passages to check first: P2, P8, P1, P3, P7\n- C6.rf_neurologic: The patient has at least one of these: saddle anesthesia, recent onset of bladder dysfunction, a clinically significant or progressive neurologic deficit in the lower extremity, unexpected laxity of the anal sphincter, perianal or perineal sensory loss, clinically significant motor weakness, or other nerve root compromise. (policy text: \"Saddle anesthesia\nRecent onset of bladder dysfunction\nClinically significant or progressive neurologic deficit in the lower extremity\nUnexpected laxity of the anal sphincter\nPerianal or perineal sensory loss,\nClinically significant motor weakness, or\nOther nerve root compromise\")\n  Passages to check first: P9, P1, P10, P3, P4\n- C8.signed_order: The MRI order is signed and dated by the physician who ordered it. (policy text: \"An attending/treating physician’s order is required for each test. The order must be properly signed and dated.\")\n  Passages to check first: P7, P6, P11, P4, P3\n- C9.findings_documented: A clinician has documented an examination finding or a neurologic deficit for the patient's back condition. (policy text: \"The clinical findings and relevant prior treatment that support the need for the MRI must be documented in the MRI report or clinical record\")\n  Passages to check first: P11, P3, P1, P7, P4\n- C10.treatment_change: The referring physician's record documents a diagnosis or treatment change under consideration that depends on the MRI findings. (policy text: \"The medical record of the referring physician must support a contemplated diagnosis or treatment change derived from the MRI findings.\")\n  Passages to check first: P7, P6, P4, P1, P3\n- C12.first_lumbar_mri: The patient has not had a previous lumbar MRI. (policy text: \"Normally only one lumbar MRI is sufficient to diagnose the patient's condition.\")\n  Passages to check first: P6, P7, P1, P4, P3\n- C13.repeat_mri_needed: The documentation shows that comparing a new lumbar MRI with the previous one is needed to make a more definitive treatment decision. (policy text: \"a second lumbar MRI, for the same patient, may be allowed providing the documentation indicates that comparative test results were needed to make a more definitive treatment decision\")\n  Passages to check first: P6, P7, P4, P1, P3\n\nPassages:\n[P1]\nHistory of Present Illness: The patient returns for follow-up regarding acute low back pain that began approximately one week ago. She reports saddle anesthesia and urinary retention. No attempts at conservative management such as physical therapy or home exercise have been made. She uses a warm compress during the evening hours. She continues to work full-time.\n\nPast Medical History: None.\n\nMedications: None.\n\nReview of Systems: Low back pain, saddle numbness, urinary retention.\n\nExam: Vitals are within normal limits.\n\n[P2]\nPatient: 40-year-old female.\n\n[P3]\nChief Complaint: Low back pain.\n\nHistory of Present Illness: The patient is a 40-year-old female presenting with acute low back pain that began today. She reports a pain severity of 7/10. She also reports saddle anesthesia and an inability to void urine. She works as an accountant and reports normal sleep patterns.\n\nReview of Systems: Low back pain, saddle numbness, urinary retention.\n\nExam: Vitals are within normal limits. Patient is in mild distress due to pain.\n\nAssessment and Plan: Acute low back pain with associated neurological symptoms. Urgent evaluation required.\n\n[P4]\nExam: Vitals are within normal limits. Lower extremity strength, sensation, and deep tendon reflexes are intact bilaterally.\n\nAssessment and Plan: Low back pain with red-flag symptoms. Referral for lumbar spine MRI submitted today.\n\n[P5]\nCondition: Retention of urine (SNOMED 267064002).\nOnset: 2026-05-02.\nStatus: active.\n\n[P6]\nProcedure: MRI of lumbar spine (SNOMED 241648005).\nDate: 2025-02-02.\n\n[P7]\nRadiology order\nModality: MRI. Body part: lumbar spine. Contrast: none.\nIndication: low back pain.\nQuestion for radiology: Evaluate for cauda equina syndrome.\nLast lumbar MRI: February 2025.\nOrdered by: treating primary care physician.\nE-signed 05/15/2026 by the ordering physician.\n\n[P8]\nPain severity, 0-10 (reported): 7.\nDate: 2026-05-02.\n\n[P9]\nCondition: Numbness of saddle area (SNOMED 449813001).\nOnset: 2026-05-02.\nStatus: active.\n\n[P10]\nCondition: Low back pain (SNOMED 279039007).\nOnset: 2026-05-02.\nStatus: active.\n\n[P11]\nProcedure: Referral for magnetic resonance imaging (SNOMED 183832000).\nDate: 2026-05-15.\nReason: Low back pain.\n",
+    "role": "user"
+   }
+  ],
+  "model": "nvidia/nemotron-3.5-lightning:free",
+  "params": {
+   "max_tokens": 8192,
+   "reasoning": {
+    "max_tokens": 3000
+   },
+   "seed": 1002,
+   "temperature": 0.7
+  },
+  "prompt_version": "extract-v3",
+  "sample_index": 2
+ },
+ "response": {
+  "finish_reason": "stop",
+  "model": "nvidia/nemotron-3.5-lightning:free",
+  "model_served": "nvidia/nemotron-3.5-lightning:free",
+  "provider": "Nvidia",
+  "text": "{\"evidence\": [{\"criterion_id\": \"C2\", \"passage\": \"P1\", \"quote\": \"No attempts at conservative management such as physical therapy or home exercise have been made.\", \"stance\": \"REFUTES\"}, {\"criterion_id\": \"C15\", \"passage\": \"P7\", \"quote\": \"Question for radiology: Evaluate for cauda equina syndrome.\", \"stance\": \"SUPPORTS\"}, {\"criterion_id\": \"C4\", \"passage\": \"P1\", \"quote\": \"No attempts at conservative management such as physical therapy or home exercise have been made.\", \"stance\": \"REFUTES\"}, {\"criterion_id\": \"C5\", \"passage\": \"P2\", \"quote\": \"Patient: 40-year-old female.\", \"stance\": \"REFUTES\"}, {\"criterion_id\": \"C6\", \"passage\": \"P3\", \"quote\": \"She reports saddle anesthesia and an inability to void urine.\", \"stance\": \"SUPPORTS\"}, {\"criterion_id\": \"C8\", \"passage\": \"P7\", \"quote\": \"E-signed 05/15/2026 by the ordering physician.\", \"stance\": \"SUPPORTS\"}, {\"criterion_id\": \"C9\", \"passage\": \"P4\", \"quote\": \"Lower extremity strength, sensation, and deep tendon reflexes are intact bilaterally.\", \"stance\": \"SUPPORTS\"}, {\"criterion_id\": \"C10\", \"passage\": \"P7\", \"quote\": \"Indication: low back pain.\", \"stance\": \"SUPPORTS\"}, {\"criterion_id\": \"C12\", \"passage\": \"P7\", \"quote\": \"Last lumbar MRI: February 2025.\", \"stance\": \"SUPPORTS\"}, {\"criterion_id\": \"C13\", \"passage\": \"P7\", \"quote\": \"Last lumbar MRI: February 2025.\", \"stance\": \"SUPPORTS\"}",
+  "usage": {
+   "completion_tokens": 3434,
+   "completion_tokens_details": {
+    "audio_tokens": 0,
+    "image_tokens": 0,
+    "reasoning_tokens": 2999
+   },
+   "cost": 0,
+   "cost_details": {
+    "upstream_inference_completions_cost": 0,
+    "upstream_inference_cost": 0,
+    "upstream_inference_prompt_cost": 0
+   },
+   "is_byok": false,
+   "prompt_tokens": 1876,
+   "prompt_tokens_details": {
+    "audio_tokens": 0,
+    "cache_write_tokens": 0,
+    "cached_tokens": 0,
+    "video_tokens": 0
+   },
+   "total_tokens": 5310
+  }
+ }
+}

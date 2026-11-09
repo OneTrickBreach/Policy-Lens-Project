@@ -45,6 +45,47 @@ def test_replay_returns_each_recorded_output_bit_for_bit_and_refuses_the_rest(tm
         replay.ReplayNLI(back).probs([("premise", "another claim")])
 
 
+class Drifting:
+    """A model whose answer to the same input moves a little on each call, as a GPU's does
+    when the batch around it changes."""
+
+    name = "drifting-v1"
+
+    def __init__(self):
+        self.calls = 0
+
+    def _next(self) -> float:
+        self.calls += 1
+        return 0.5 + self.calls / 1000
+
+    def embed(self, texts):
+        return np.array([[self._next(), 0.0] for _ in texts], dtype=np.float32)
+
+    def scores(self, query, texts):
+        return [self._next() for _ in texts]
+
+    def probs(self, pairs):
+        return [{"entailment": self._next(), "neutral": 0.0} for _ in pairs]
+
+
+def test_while_recording_a_repeated_input_gets_its_first_answer_so_the_replay_agrees(tmp_path):
+    # WC12: stage 2 scored the same (premise, hypothesis) in two batches and got two floats;
+    # the recording kept one, so the replay differed from the live run.
+    store = replay.Store(tmp_path / "models.json")
+    emb = replay.RecordingEmbedder(Drifting(), store)
+    rr = replay.RecordingReranker(Drifting(), store)
+    nli = replay.RecordingNLI(Drifting(), store)
+    first = (emb.embed(["a"]), rr.scores("q", ["a"]), nli.probs([("p", "h")]))
+    again = (emb.embed(["b", "a"]), rr.scores("q", ["b", "a"]), nli.probs([("x", "y"), ("p", "h")]))
+    assert np.array_equal(again[0][1:], first[0]) and again[1][1] == first[1][0]
+    assert again[2][1] == first[2][0]
+    store.save()
+    back = replay.Store(tmp_path / "models.json")
+    assert np.array_equal(replay.ReplayEmbedder(back).embed(["b", "a"]), again[0])
+    assert replay.ReplayReranker(back).scores("q", ["b", "a"]) == again[1]
+    assert replay.ReplayNLI(back).probs([("x", "y"), ("p", "h")]) == again[2]
+
+
 def test_the_tee_caches_copy_every_entry_the_run_reads_or_writes(tmp_path):
     primary, copy = DiskCache(tmp_path / "a"), DiskCache(tmp_path / "b")
     primary.put("k1", {"response": 1})

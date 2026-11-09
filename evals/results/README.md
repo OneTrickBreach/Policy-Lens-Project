@@ -12,11 +12,11 @@ Each folder is one run, `<date>-<name>/`. Its `config.json` holds:
 - at `536a2b6`, the runs didn't say which recording they replayed (fixed: a replayed run names its recording and digest);
 - at `7f52078`, the current set.
 
-**Replayed runs.** B1's and the pipeline's current runs replayed every model output from `evals/suites/repro/`. Their `config.json` says so under `replay`, and their `cost_and_latency` is the replay's timing, not the models'. The recording replaced the last one only after its replay gave the live run's decisions and numbers exactly.
+**Replayed runs.** B1's and the pipeline's current runs replayed every model output from `evals/suites/repro/` (silver) or `evals/suites/repro-gold/` (gold). Their `config.json` says so under `replay`, and their `cost_and_latency` is the replay's timing, not the models'. The recording replaced the last one only after its replay gave the live run's decisions and numbers exactly.
 
 ## Current
 
-**The baselines and the pipeline**, which `scripts/reproduce.py` rebuilds and must match. `reproduce.py --log` writes this table, and a test holds it to `evals/suites/reproduce.json`:
+**The baselines and the pipeline**, which `scripts/reproduce.py` rebuilds and must match. `reproduce.py --log` writes this table, and a test holds it to `evals/suites/reproduce.json` and `reproduce_gold.json`:
 
 <!-- BEGIN CURRENT RUNS -->
 | Run | System | Logged at | Replayed from |
@@ -34,7 +34,7 @@ Each folder is one run, `<date>-<name>/`. Its `config.json` holds:
 | `2026-11-02-retrieval-ablation-v1-silver-train-validation-ordered`, `…-ordered-k7` | C8.4: the retrieval ablation after D-039 (the reranker orders fusion's passages) |
 | `env/` | The Track C machine's checks: the local models on the GPU (C5.5), the LLM endpoints, the pipeline on fixtures, the judge |
 
-**Silver labels.** The current runs score on `data/gold/silver_dev.jsonl` after Track B's Nov 3 silver update (PR #12, merged Nov 5), logged by PR #14. Gold-scored runs follow the gold settle (WC12 in `docs/walkthrough-readiness.md`).
+**The labels.** The silver runs score validation's 40 silver cases on `data/gold/silver_dev.jsonl` after Track B's Nov 3 silver update (PR #12, merged Nov 5), logged by PR #14. The gold runs score its 40 gold cases on `data/gold/dev.jsonl` after the gold settle (B7.2, PR #32, Nov 9), logged for WC12 in `docs/walkthrough-readiness.md`.
 
 ## Superseded
 

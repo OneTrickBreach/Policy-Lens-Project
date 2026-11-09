@@ -13,9 +13,9 @@ The system returns one of three outcomes:
 
 CS6170 AI Capstone · Northeastern University · Fall 2026
 
-> **Status (Nov 8, 2026), Week 9 of 14.**
-> - **Built:** the criteria tree (frozen v1), the synthetic data, the gold and silver labels, both baselines, the full pipeline, the metric suite, and the CI gate. The holdout is frozen (Nov 7) and holdout read 1 is done.
-> - **Now:** the gold label settle.
+> **Status (Nov 9, 2026), Week 9 of 14.**
+> - **Built:** the criteria tree (frozen v1), the synthetic data, the gold and silver labels, both baselines, the full pipeline, the metric suite, and the CI gate. The holdout is frozen (Nov 7), holdout read 1 is done, and the dev gold labels are settled (Nov 9).
+> - **Now:** the silver audit's settle.
 > - **Next:** aggregation, confidence, the fine-tuned verifier and serving.
 >
 > [`PLAN.md`](PLAN.md) has the week-by-week plan and who does what.
@@ -34,7 +34,7 @@ uv run python scripts/reproduce.py
 - **What it needs:** `uv sync --locked` downloads the pinned packages (the network, once). The command itself takes a few seconds, with no GPU, no API key and no `.env`.
 - **What it does:**
   - it checks the Python version, the data version and the split;
-  - it runs B0, B1 and the PolicyLens pipeline on the smoke subset, validation's 40 silver-labeled cases. B1 and the pipeline replay their recorded model outputs;
+  - it runs B0, B1 and the PolicyLens pipeline on the smoke subset: validation's 40 silver-labeled cases, then its 40 gold-labeled cases. B1 and the pipeline replay their recorded model outputs;
   - it compares each run with its logged run: the same inputs, models and lock file, every decision, and every number but the timing.
 - **What it prints:** one line per check, each system's headline numbers with the logged run they match, then `Reproduced`. It exits 1 if anything differs, and runs again the same way.
 - **On Windows:** clone into a folder whose path is under about 150 characters. Windows stops at 260, and the longest path in the repository and its virtual environment is about 105.
@@ -58,7 +58,7 @@ All three systems run on the same cases, labels, frozen tree and metrics, from t
 Every proportion in the run's `metrics.json` carries its Wilson 95% interval. How to read these numbers:
 - **Validation is the tuning set, and B0's author saw its answers.** B0's rules were revised on validation. While tuning them, Track C's session read validation's concept manifests, which hold the planned statuses silver labels are written from (D-033). So B0's numbers here are tuning numbers, and optimistic. That, and chart lines that code writes in a few fixed phrasings (D-034), is why plain keyword rules score above the pipeline on these cases ([`docs/leakage.md`](docs/leakage.md)).
 - **PolicyLens approves nothing yet,** by design. Its stage-2 verifier disagreed with gold on 43% of spans (C9.3), so stage 2 is advisory and every approvable case escalates (D-047) until the fine-tuned verifier passes.
-- **The labels:** silver labels come from the generator. Gold labels come from people and are reported apart, once the gold settle lands.
+- **The labels:** silver labels come from the generator. Gold labels come from people, settled between the labelers (B7.2), and are reported apart. Each pool has its own 40 cases.
 - **What the contract asks:**
   - **coverage at a false-approval ceiling:** the share auto-approved while the false-approval rate's 95% upper bound stays at or below 5%;
   - **evidence recall:** did it cite the chart sentence a label cites;

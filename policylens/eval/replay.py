@@ -16,6 +16,11 @@ outputs as if they were the new code's.
 
 Floats round-trip exactly: a float32 vector or score, as a Python float, is written to JSON
 and read back bit for bit.
+
+One answer per question. On the GPU, the same input can score a little differently in a
+different batch (the padding changes), and a replay can hold only one answer per input. So
+while recording, an input asked a second time gets the answer it got the first time, and the
+live run uses exactly what its replay will serve (WC12: the gold suite's stage-2 scores).
 """
 
 import hashlib
@@ -83,8 +88,13 @@ class RecordingEmbedder:
 
     def embed(self, texts: Sequence[str]) -> np.ndarray:
         vectors = np.asarray(self.inner.embed(texts), dtype=np.float32)
-        for text, v in zip(texts, vectors, strict=True):
-            self.store.entries["embedder"][key(text)] = [float(x) for x in v]
+        seen = self.store.entries["embedder"]
+        for i, (text, v) in enumerate(zip(texts, vectors, strict=True)):
+            k = key(text)
+            if k in seen:  # one answer per question (module docstring)
+                vectors[i] = np.asarray(seen[k], dtype=np.float32)
+            else:
+                seen[k] = [float(x) for x in v]
         return vectors
 
 
@@ -94,9 +104,10 @@ class RecordingReranker:
         store.names["reranker"] = inner.name
 
     def scores(self, query: str, texts: Sequence[str]) -> list[float]:
-        out = self.inner.scores(query, texts)
-        for text, s in zip(texts, out, strict=True):
-            self.store.entries["reranker"][key(query, text)] = float(s)
+        out = list(self.inner.scores(query, texts))
+        seen = self.store.entries["reranker"]
+        for i, (text, s) in enumerate(zip(texts, out, strict=True)):
+            out[i] = seen.setdefault(key(query, text), float(s))  # one answer per question
         return out
 
 
@@ -106,10 +117,13 @@ class RecordingNLI:
         store.names["nli"] = inner.name
 
     def probs(self, pairs: Sequence[tuple[str, str]]) -> list[dict[str, float]]:
-        out = self.inner.probs(pairs)
-        for (premise, hypothesis), p in zip(pairs, out, strict=True):
-            probs = {label: float(v) for label, v in p.items()}
-            self.store.entries["nli"][key(premise, hypothesis)] = probs
+        out = list(self.inner.probs(pairs))
+        seen = self.store.entries["nli"]
+        for i, ((premise, hypothesis), p) in enumerate(zip(pairs, out, strict=True)):
+            k = key(premise, hypothesis)
+            if k not in seen:
+                seen[k] = {label: float(v) for label, v in p.items()}
+            out[i] = dict(seen[k])  # one answer per question (module docstring)
         return out
 
 

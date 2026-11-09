@@ -1,0 +1,68 @@
+{
+ "created_at": "2026-11-03T06:33:52.413934+00:00",
+ "request": {
+  "criteria_hash": "c1bdb2801804616143473b4fe88c792ac7bb73311ff3a8e27f64446d6e1faf62",
+  "document_hashes": [
+   "25dd6feb8024ad91c1624982da2f0840fd4756a81ef2e8ff1075570003932212",
+   "3ea3cbe91e879ef9051972ae30e8320661207baa536fe4771d1ddb15ba792793",
+   "47ce4b2c899b182ae2abe7d5f90161444fc926ab43e0538b640a964652b2b689",
+   "4aa644228452390f904505d148460b69fa51eca84cade3d3a36a1040ce4dfc94",
+   "60ae26484819eff67a552d8bcb6305d5b1f168e800ae7253980ce4c2bb5d9d7e",
+   "6b994a3c59185a255024eefd83c650ab09f57e29d32cbd40d2160a08e409506e",
+   "6e62df10149990e2e3fd2b7a8b16d377bd3f53d615f5b2d85c82a7366d71e3db",
+   "7e48db9c622e33e6a9a769235c2ba5bab8b8c00b1c1792c4cc353881c24d2e87",
+   "ab2be934565a9c74c6deb7a1314e35a4e3614a6080d97f1ae453702db6940400",
+   "f09a8b810c292ee870e63cd7c663c618644101d03a0d9ebb1350f7346b328103",
+   "f50170f1a096a9fbd6104b0bf2bccb5fda565db2185a8da91423aeb316c16dad"
+  ],
+  "messages": [
+   {
+    "content": "You help a utilization-review nurse check a prior-authorization request against coverage criteria. You read passages from one patient's chart and point to the exact text that shows whether each criterion holds.\n\nRules:\n1. Quote exactly. Copy each quote character for character from a single passage: the same words, spelling, punctuation and capitals. Never paraphrase, never shorten with \"...\", never join text from two places.\n2. Quote the shortest complete sentence or phrase that shows the point.\n3. \"stance\" is \"SUPPORTS\" if the quote shows the criterion's claim is true for this patient, and \"REFUTES\" if it shows the claim is false.\n4. Silence is not refutation. If the passages say nothing about a criterion, give nothing for it. Never cite text just because it mentions the topic.\n5. Use only the passages given.\n6. Each item cites one passage. To cite the same point in two places, give two items.\n7. Read every date and duration as of the request date.\n\nAnswer with JSON only, in exactly this shape:\n{\"evidence\": [{\"criterion_id\": \"<id>\", \"passage\": \"<one passage ID, such as P3>\", \"quote\": \"<exact text>\", \"stance\": \"SUPPORTS\"}]}",
+    "role": "system"
+   },
+   {
+    "content": "Request date: 2025-11-17\n\nCriteria:\n- C2.conservative_mgmt: The patient's symptoms persisted through at least four weeks of conservative management, such as physical therapy, medication or home exercise. (policy text: \"the patient has not responded to a reasonable trial of conservative management lasting at least four weeks\")\n  Passages to check first: P1, P2, P3, P4, P5\n- C15.aggressive_treatment: Either the MRI is not being used to evaluate uncomplicated degenerative disc disease or a herniated disc, or a surgical intervention or other aggressive treatment, such as an intervertebral joint injection, is under consideration. (policy text: \"A lumbar MRI used to evaluate uncomplicated degenerative disc disease or herniated nucleus pulposus is not considered medically necessary when a surgical intervention or other aggressive treatment (e.g. intervertebral joint injection) is not under consideration.\")\n  Passages to check first: P2, P1, P4, P6, P3\n- C4.rf_trauma: The patient has had major trauma, or minor trauma while potentially osteoporotic. (policy text: \"Major trauma\nMinor trauma in a potentially osteoporotic patient\")\n  Passages to check first: P1, P4, P5, P2, P3\n- C5.rf_cancer_infection: The patient has at least one of these: a history of cancer, a suspected tumor, fever, chills, unexplained weight loss, a recent bacterial infection, IV drug abuse, immune suppression, or pain that worsens when supine or at night. (policy text: \"History of cancer\nFever\nChills\nUnexplained weight loss\nRecent bacterial infection\nIV drug abuse\nImmune suppression\nPain that worsens when supine or at night\")\n  Passages to check first: P1, P3, P2, P4, P7\n- C6.rf_neurologic: The patient has at least one of these: saddle anesthesia, recent onset of bladder dysfunction, a clinically significant or progressive neurologic deficit in the lower extremity, unexpected laxity of the anal sphincter, perianal or perineal sensory loss, clinically significant motor weakness, or other nerve root compromise. (policy text: \"Saddle anesthesia\nRecent onset of bladder dysfunction\nClinically significant or progressive neurologic deficit in the lower extremity\nUnexpected laxity of the anal sphincter\nPerianal or perineal sensory loss,\nClinically significant motor weakness, or\nOther nerve root compromise\")\n  Passages to check first: P4, P1, P8, P3, P2\n- C8.signed_order: The MRI order is signed and dated by the physician who ordered it. (policy text: \"An attending/treating physician’s order is required for each test. The order must be properly signed and dated.\")\n  Passages to check first: P2, P4, P1, P9, P3\n- C9.findings_documented: A clinician has documented an examination finding or a neurologic deficit for the patient's back condition. (policy text: \"The clinical findings and relevant prior treatment that support the need for the MRI must be documented in the MRI report or clinical record\")\n  Passages to check first: P2, P1, P4, P5, P10\n- C10.treatment_change: The referring physician's record documents a diagnosis or treatment change under consideration that depends on the MRI findings. (policy text: \"The medical record of the referring physician must support a contemplated diagnosis or treatment change derived from the MRI findings.\")\n  Passages to check first: P2, P1, P4, P11, P12\n- C12.first_lumbar_mri: The patient has not had a previous lumbar MRI. (policy text: \"Normally only one lumbar MRI is sufficient to diagnose the patient's condition.\")\n  Passages to check first: P2, P1, P4, P3, P5\n- C13.repeat_mri_needed: The documentation shows that comparing a new lumbar MRI with the previous one is needed to make a more definitive treatment decision. (policy text: \"a second lumbar MRI, for the same patient, may be allowed providing the documentation indicates that comparative test results were needed to make a more definitive treatment decision\")\n  Passages to check first: P2, P4, P1, P3, P5\n\nPassages:\n[P1]\nHistory of Present Illness\nPatient is a 49-year-old male presenting with acute sciatica that began on 2025-11-06. He reports pain severity of 7/10. He uses a warming pad during the evening hours. He notes that he is still able to work and sleep normally.\n\nPast Medical History\nUrinary tract infection (2023)\nBenign skin neoplasm (2023)\n\nMedications\nNone\n\nReview of Systems\nLower extremity weakness. No numbness, no tingling, no bowel or bladder incontinence. No physical therapy, medications, or home stretching have been attempted for this episode.\n\nExam\nVitals are within normal limits.\n\n[P2]\nRadiology order\nStudy requested: lumbar spine MRI without IV contrast.\nIndication: sciatica.\nQuestion to be answered: Evaluate for compression causing progressive leg weakness.\nPrior lumbar MRI: none.\nRequested by the patient's primary care physician.\nPhysician signature on file, dated 2025-11-17.\n\n[P3]\nMuscle strength, right lower limb (exam): 3/5, worse than at the previous visit.\nDate: 2025-11-17.\n\n[P4]\nVitals are within normal limits. Motor exam reveals weakness of the lower limb and a positive straight-leg raise test.\n\nAssessment and Plan\nSciatica with associated lower extremity muscle weakness. Lumbar spine MRI requested today for further evaluation.\n\n[P5]\nPatient: 49-year-old male.\n\n[P6]\nCondition: Urinary tract infectious disease (SNOMED 68566005).\nOnset: 2023-05-08.\nStatus: resolved on 2023-05-18.\n\n[P7]\nPain severity, 0-10 (reported): 7.\nDate: 2025-11-06.\n\n[P8]\nCondition: Weakness of muscle of lower limb (SNOMED 1137412000).\nOnset: 2025-11-06.\nStatus: active.\n\n[P9]\nProcedure: Referral for magnetic resonance imaging (SNOMED 183832000).\nDate: 2025-11-17.\nReason: Sciatica.\n\n[P10]\nCondition: Sciatica (SNOMED 23056005).\nOnset: 2025-11-06.\nStatus: active.\n\n[P11]\nCondition: Benign neoplasm of skin (SNOMED 92384009).\nOnset: 2023-07-16.\nStatus: resolved on 2023-07-16.\n\n[P12]\nProcedure: Excision of lesion of skin (SNOMED 35646002).\nDate: 2023-07-16.\nReason: Benign neoplasm of skin.\n",
+    "role": "user"
+   }
+  ],
+  "model": "nvidia/nemotron-3.5-lightning:free",
+  "params": {
+   "max_tokens": 8192,
+   "reasoning": {
+    "max_tokens": 3000
+   }
+  },
+  "prompt_version": "extract-v3",
+  "sample_index": 0
+ },
+ "response": {
+  "finish_reason": "stop",
+  "model": "nvidia/nemotron-3.5-lightning:free",
+  "model_served": "nvidia/nemotron-3.5-lightning:free",
+  "provider": "Nvidia",
+  "text": "{\"evidence\": [{\"criterion_id\": \"C2\", \"passage\": \"P1\", \"quote\": \"No physical therapy, medications, or home stretching have been attempted for this episode.\", \"stance\": \"REFUTES\"}, {\"criterion_id\": \"C15\", \"passage\": \"P2\", \"quote\": \"Indication: sciatica.\", \"stance\": \"REFUTES\"}, {\"criterion_id\": \"C4\", \"passage\": \"P1\", \"quote\": \"No physical therapy, medications, or home stretching have been attempted for this episode.\", \"stance\": \"REFUTES\"}, {\"criterion_id\": \"C5\", \"passage\": \"P1\", \"quote\": \"No physical therapy, medications, or home stretching have been attempted for this episode.\", \"stance\": \"REFUTES\"}, {\"criterion_id\": \"C6\", \"passage\": \"P1\", \"quote\": \"No numbness, no tingling, no bowel or bladder incontinence.\", \"stance\": \"REFUTES\"}, {\"criterion_id\": \"C8\", \"passage\": \"P2\", \"quote\": \"Physician signature on file, dated 2025-11-17.\", \"stance\": \"SUPPORTS\"}, {\"criterion_id\": \"C9\", \"passage\": \"P4\", \"quote\": \"Motor exam reveals weakness of the lower limb and a positive straight-leg raise test.\", \"stance\": \"SUPPORTS\"}, {\"criterion_id\": \"C10\", \"passage\": \"P2\", \"quote\": \"Question to be answered: Evaluate for compression causing progressive leg weakness.\", \"stance\": \"SUPPORTS\"}, {\"criterion_id\": \"C12\", \"passage\": \"P2\", \"quote\": \"Prior lumbar MRI: none.\", \"stance\": \"SUPPORTS\"}, {\"criterion_id\": \"C13\", \"passage\": \"P4\", \"quote\": \"Lumbar spine MRI requested today for further evaluation.\", \"stance\": \"REFUTES\"}]}",
+  "usage": {
+   "completion_tokens": 3434,
+   "completion_tokens_details": {
+    "audio_tokens": 0,
+    "image_tokens": 0,
+    "reasoning_tokens": 2999
+   },
+   "cost": 0,
+   "cost_details": {
+    "upstream_inference_completions_cost": 0,
+    "upstream_inference_cost": 0,
+    "upstream_inference_prompt_cost": 0
+   },
+   "is_byok": false,
+   "prompt_tokens": 1906,
+   "prompt_tokens_details": {
+    "audio_tokens": 0,
+    "cache_write_tokens": 0,
+    "cached_tokens": 0,
+    "video_tokens": 0
+   },
+   "total_tokens": 5340
+  }
+ }
+}

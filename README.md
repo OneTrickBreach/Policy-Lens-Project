@@ -123,6 +123,7 @@ Patient chart ─▶ ① Retrieval ─▶ ② Span extraction ─▶ ③ Stage 1
 
 ## Development setup
 
+- **The policy page,** to rebuild the criteria trees: `uv run python -m policylens.ingest.lcd` downloads it from CMS. In a fresh clone it restores the git-ignored page if its policy text still hashes to the pinned one, and changes nothing in git (D-052). The command above doesn't need it.
 - **Live LLM calls:** `cp .env.example .env` and add your own `OPENROUTER_API_KEY`. `.env` is git-ignored. Paid calls are capped per process (`POLICYLENS_MAX_SPEND_USD`, default $0.50, D-023) and must set `max_tokens`.
 - **The Track C machine** (GPU):
   - `uv sync --extra track-c` installs CUDA 12.8 torch. A plain `uv sync` removes it.

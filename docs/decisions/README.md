@@ -44,7 +44,8 @@ Every non-obvious choice gets a short record: context, decision, alternatives, c
 | [D-048](D-048-steward-labels-the-gold-holdout-in-read-1.md) | The evaluation steward labels the 40 gold holdout cases by hand, as read 1's first step, through the read-1 loader; sealed and hashed before any read 1 metric | Accepted |
 | [D-049](D-049-amendment-1-gold-count-and-instructor-access.md) | Amendment 1: 100 gold cases by Nov 10 and the last 20 dev-test cases by Nov 20; the instructor and teaching assistants as read-only collaborators; NDA §3's last sentence covers holdout material, not development data | Accepted |
 | [D-050](D-050-amendment-2-kappa-after-the-row-freeze.md) | Amendment 2: after the row freeze, a criterion below κ 0.70 is reported as a limitation, with its κ, instead of rewritten; the instructor approved it by email | Accepted |
-| [D-051](D-051-pas-shaped-response.md) | The PAS-shaped response: a FHIR ClaimResponse whose review action is typed A1 or A4 only, so A3 (not certified) can't be built; outcome always `complete`; no X12 reason codes; a decision-support notice on every response | Proposed |
+| [D-051](D-051-pas-shaped-response.md) | The PAS-shaped response: a FHIR ClaimResponse whose review action is typed A1 or A4 only, so A3 (not certified) can't be built; outcome always `complete`; no X12 reason codes; a decision-support notice on every response | Accepted |
+| [D-052](D-052-policy-text-hash-restores-the-page.md) | The manifest pins the policy text's full SHA-256, so the text is compared without the pinned page, and a fresh clone restores the git-ignored page from a download of the pinned text; amends D-038 | Proposed |
 
 ## Adding a record
 

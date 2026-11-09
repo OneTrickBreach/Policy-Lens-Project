@@ -15,6 +15,7 @@ TEXT = (
 )
 POLICY = Document.build(kind="policy", owner_id="L34220-v40", text=TEXT, source=lcd.URL)
 MANIFEST = PolicyManifest(id="LCD L34220", url=lcd.URL, version="40", sha256="0" * 64,
+                          policy_text_sha256=POLICY.sha256,
                           retrieved_on=date(2026, 10, 29))  # fmt: skip
 
 SOURCE = {

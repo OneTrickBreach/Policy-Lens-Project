@@ -1,5 +1,10 @@
 # Review report (A8.2 wireframe, A11.1 later)
 
+**Status (Nov 9):** The A8.2 wireframes (Nov 1, tree v0) are the only pages so far. Planned:
+- **A11.1:** the static review report, rendered from the pipeline's decisions on tree v1, with the reviewer's override and its reason logged (acceptance criterion 7);
+- **A11.2:** its deploy on Azure Container Apps, so that a stranger can open the URL and review a case (Nov 24);
+- **A10.1:** the FastAPI service (Nov 17), serving these pages and the PAS-shaped JSON for the same decisions (`policylens/api/pas.py`, A9.1, D-051).
+
 - `templates/review.html` and `static/review.css` are the page shell and its styles. `policylens/api/report.py` inlines both, so each page is one self-contained file.
 - `wireframe/` holds static mocks rendered from real `Decision`s (A8.2). They are synthetic data only, from silver train cases, which nobody gold-labels.
 

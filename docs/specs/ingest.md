@@ -1,5 +1,11 @@
 # Policy ingestion (A5.1, A5.3, A6.1)
 
+**Status (Nov 9):** Done.
+- The Oct 29 pin stands (A5.1, D-026). `--check` passes on the live page, whose policy text hasn't changed (D-038).
+- The parse (A6.1) gives one policy `Document`, with every line's offsets.
+- WA3 (D-052) adds restoring the git-ignored page in a fresh clone.
+- Nothing else is planned, unless `--check` reports a policy revision.
+
 `policylens/ingest/` turns Medicare LCD L34220 version 40 (D-014) into one policy `Document`. Every criterion's `policy_source` is a span into that document's text (PLAN.md §7.1, D-016). There are two steps: **pin** the page (A5.1), then **parse** it into text with offsets (A6.1).
 
 ## The source

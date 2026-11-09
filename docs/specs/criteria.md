@@ -1,5 +1,12 @@
 # Criteria tree (A6.2; A7.1 and A8.1 build on it)
 
+**Status (Nov 9):** Built.
+- Tree v0 (the steward's list, D-030) and the LLM draft (`criteria-draft-v3`, frozen) are done.
+- Tree v1 is signed off and frozen (Nov 1, D-035, `tree_sha256` `c1bdb2801804…`).
+- The records requests and routing (A8.1) are built.
+- The rubric is v1 with D-040 and D-044, plus the policy steward's re-audit rulings of Nov 9 as notes. After the row freeze (Nov 17) it is fixed (D-050).
+- Planned: Track C's pipeline takes its records requests from `routing.missing_item` (C10.1).
+
 `policylens/criteria/` turns the policy `Document` (`docs/specs/ingest.md`) into a `CriteriaTree` (PLAN.md §7.2), and keeps every node's `policy_source` verbatim at its offsets (D-016). There are two ways to make a tree. Tree v0 comes from the steward's list; the LLM drafts one alongside it, for the steward to check against (D-030).
 
 ## Files (`data/criteria/`)

@@ -19,11 +19,14 @@ Each folder is one run, `<date>-<name>/`. Its `config.json` holds:
 **The baselines and the pipeline**, which `scripts/reproduce.py` rebuilds and must match. `reproduce.py --log` writes this table, and a test holds it to `evals/suites/reproduce.json` and `reproduce_gold.json`:
 
 <!-- BEGIN CURRENT RUNS -->
-| Run | System | Logged at | Replayed from |
-|---|---|---|---|
-| `2026-11-05-b0-validation-silver-nov3-silver` | **B0**, keyword rules, no model | `2157969`, clean | (no model to replay) |
-| `2026-11-05-b1-validation-silver-nov3-silver` | **B1**, BM25 and one LLM call | `2157969`, clean | `evals/suites/repro` |
-| `2026-11-05-pipeline-validation-silver-nov3-silver` | **PolicyLens** | `2157969`, clean | `evals/suites/repro` |
+| Run | System | Labels | Logged at | Replayed from |
+|---|---|---|---|---|
+| `2026-11-05-b0-validation-silver-nov3-silver` | **B0**, keyword rules, no model | silver | `2157969`, clean | (no model to replay) |
+| `2026-11-05-b1-validation-silver-nov3-silver` | **B1**, BM25 and one LLM call | silver | `2157969`, clean | `evals/suites/repro` |
+| `2026-11-05-pipeline-validation-silver-nov3-silver` | **PolicyLens** | silver | `2157969`, clean | `evals/suites/repro` |
+| `2026-11-09-b0-validation-gold` | **B0**, keyword rules, no model | gold | `13cde10`, clean | (no model to replay) |
+| `2026-11-09-b1-validation-gold` | **B1**, BM25 and one LLM call | gold | `13cde10`, clean | `evals/suites/repro-gold` |
+| `2026-11-09-pipeline-validation-gold` | **PolicyLens** | gold | `13cde10`, clean | `evals/suites/repro-gold` |
 <!-- END CURRENT RUNS -->
 
 **Other current runs:**

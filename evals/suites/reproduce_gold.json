@@ -10,5 +10,9 @@
  "red_flags_file": "data/criteria/red_flags.v1.json",
  "b0_rules": "policylens/baselines/rules/b0_rules.v2.json",
  "recording": "evals/suites/repro-gold",
- "logged": {}
+ "logged": {
+  "b0": "evals/results/2026-11-09-b0-validation-gold",
+  "b1": "evals/results/2026-11-09-b1-validation-gold",
+  "pipeline": "evals/results/2026-11-09-pipeline-validation-gold"
+ }
 }

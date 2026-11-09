@@ -164,10 +164,10 @@
    "changed_on": "2026-11-01"
   },
   "data/gold/dev.jsonl": {
-   "sha256": "14c456ebc36c0e0383aaee11ca3d0f139e3baf21e64d509e4906c39f16d35cea",
-   "bytes": 593368,
+   "sha256": "bb7f7e15625dcc1a3a5b47b74183a0bc3824d56682e4fdb25a302472affbba05",
+   "bytes": 755789,
    "source": "Gold dev labels, collected from the sealed files (labels/batches.py, B7.2)",
-   "changed_on": "2026-11-06"
+   "changed_on": "2026-11-09"
   },
   "data/gold/labels/deva.jsonl": {
    "sha256": "3f0ec8443cac8d740617a2995c68bdcfe73456b7992b322e80b9d1056ff4b67d",

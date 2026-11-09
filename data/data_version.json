@@ -164,10 +164,10 @@
    "changed_on": "2026-11-01"
   },
   "data/criteria/rubric.v1.md": {
-   "sha256": "e6abe7a2945b0ef9cf0a82c7cbddd8e067236d50191e45ededa133eb60586f9e",
-   "bytes": 30609,
+   "sha256": "9b0307007917a6df412aabffe0fe177f8e69b0abcfb05a18e70795e500a09987",
+   "bytes": 31780,
    "source": "The criteria tree, its red flags, rubric, sign-offs, freeze record and drafts (Track A: A6.2, A7.1)",
-   "changed_on": "2026-11-03"
+   "changed_on": "2026-11-09"
   },
   "data/criteria/signoffs.v1.json": {
    "sha256": "13e18d68d325bf9d9a65be84bee0de702af00a4fbd654b220bf54435a36bc1e0",

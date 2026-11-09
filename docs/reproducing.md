@@ -26,7 +26,7 @@ All data is synthetic. Committed text is never regenerated, because the notes ca
 
 | Step | Code | Writes |
 |---|---|---|
-| The policy | `ingest/lcd.py` fetches LCD L34220 v40 and pins its hash. `ingest/parse.py` (`parse_page`) turns it into text with offsets (A6.1) | `data/policies/manifest.json` (URL, version, SHA-256, retrieval date). The page itself is git-ignored |
+| The policy | `ingest/lcd.py` fetches LCD L34220 v40 and pins its hash. `ingest/parse.py` (`parse_page`) turns it into text with offsets (A6.1) | `data/policies/manifest.json` (URL, version, SHA-256, the policy text's SHA-256, retrieval date). The page itself is git-ignored; `uv run python -m policylens.ingest.lcd` restores it in a fresh clone when its policy text hashes to the pin (D-052). The command above doesn't need it |
 | The criteria | `criteria/extract.py` drafts, `criteria/tree.py` builds, and Track A signs off and freezes the tree (A7.1, D-032) | `data/criteria/criteria_tree.v1.json`, `red_flags.v1.json`, `frozen.json`, `rubric.v1.md` |
 | Synthetic patients | `data/synthea/run.py` runs Synthea v4.0.0 with fixed seeds; `data/synthea/cohort.py` (`facts`) reads each patient back | raw output git-ignored, regenerated from the seeds |
 | **The split** | `data/splits.py`, `assign`: seeded (20261030), patient-level, stratified, made at generation before anyone reads a case | `data/splits/assignment.v1.json` |
@@ -36,7 +36,7 @@ All data is synthetic. Committed text is never regenerated, because the notes ca
 
 **The data version** is `data/data_version.json`: every committed data file's SHA-256, size, source and date, plus the policy pin, the Synthea release and seeds, and every model pin. `scripts/data_version.py check` compares it with the files, in CI and inside `reproduce.py`. A change that changes data rewrites it with `write`. If you delete `data/`, `git checkout -- data` brings back exactly these files, and the check confirms it.
 
-**The holdout** isn't in the repository until its freeze, only its hashes (`data/splits/holdout_hashes.v1.json`, D-031). It is opened twice, by a person, at the scheduled reads ([`specs/holdout-read.md`](specs/holdout-read.md)).
+**The holdout** was only hashes until its freeze (`data/splits/holdout_hashes.v1.json`, D-031). Since the freeze (Nov 7, B9.3), its files are committed with the freeze record, so they come back from git like the rest. Nobody opens them except the steward, twice, at the scheduled reads, through the logged loader ([`specs/holdout-read.md`](specs/holdout-read.md)). This command never reads them.
 
 ## 3. The smoke subset
 

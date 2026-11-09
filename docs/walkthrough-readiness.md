@@ -11,9 +11,7 @@ The course's Modeling and Code Walkthrough asks whether someone outside the team
 
 ## Where we stand
 
-**Nov 9.** The team's dry run is this afternoon. Track C's items are done (below), WC12 included: the gold settle landed (PR #32), so the README's one command rebuilds B0, B1 and the pipeline on validation's 40 silver cases and its 40 gold cases, from the committed files, in under 10 seconds with no GPU and no key, and matches every logged decision and number. Linux CI matches it bit for bit (CI run 41755408680). WA1 to WA3, WA6, WB1 to WB6, WT1 and WT2 are done: the instructor has read access, and a fresh clone restores the policy page. PLAN's status is merged (WC11, PR #13). Still open:
-- Track A: WA4 and WA5;
-- the whole team: WT4, after the meeting (WT3, the roles, is agreed).
+**Nov 9.** The team's dry run is this afternoon. Track C's items are done (below), WC12 included: the gold settle landed (PR #32), so the README's one command rebuilds B0, B1 and the pipeline on validation's 40 silver cases and its 40 gold cases, from the committed files, in under 10 seconds with no GPU and no key, and matches every logged decision and number. Linux CI matches it bit for bit (CI run 41755408680). Every readiness item is done: WA1 to WA6, WB1 to WB6, WC1 to WC13, and WT1 to WT3. The instructor has read access, a fresh clone restores the policy page, and the scrub check is clean. PLAN's status is merged (WC11, PR #13). Left: WT4, after the meeting.
 
 ### The cold run that started this (Nov 3, main `cceb21b`)
 
@@ -50,7 +48,7 @@ A fresh clone of `main`, following the README:
 | Split definition committed | yes: `data/splits/assignment.v1.json`, made by `assign` in `policylens/data/splits.py` (seeded, patient-level); the command checks every smoke-subset case against it | WC1 (checked during the run) |
 | Baseline result logged with commit, config and data hash | yes: silver `evals/results/2026-11-05-*-validation-silver-nov3-silver` and gold `evals/results/2026-11-09-*-validation-gold`, from committed files, on clean trees; B1's and the pipeline's name the recording they replayed | WC2, WC12 |
 | Smoke subset runs in under 5 min with no GPU and no credentials | yes: about 5 s on this machine, 1 s in Linux CI, for all three systems | WC1, WC7 |
-| No secrets, credentials or restricted data in the repository or its history | the OpenRouter key pattern: clean; the rest: to confirm | WA5 |
+| No secrets, credentials or restricted data in the repository or its history | yes: the scrub check (`scripts/scrub_check.py`, Nov 9) finds none in any branch, tag or PR ref | WA5 |
 | A teammate who didn't write the pipeline cloned fresh and ran the README command | yes, both: Track B `Reproduced` on macOS in about 10 minutes (WB6), Track A on Windows 11 in about 2 (WA6) | WA6, WB6 |
 
 ## Track C (models and evaluation)
@@ -91,8 +89,8 @@ In build order: the one command (WC1) needs WC2 to WC7, so they come first.
 | WA1 | Review PR #12 | Wed Nov 4 | done: Track A approved PR #12 (Nov 4), with two regex fixes for Track B before the holdout freeze |
 | WA2 | **Logistics, as the originator:** book the Nov 11 slot, and ask for the instructor's GitHub username. Confirm that adding them as a read-only collaborator is covered by the NDA. §3 "Access" lets the instructor see the confidential material for grading, while §3 "Storage" names the three of us as the repository's only collaborators. The repository stays private until Week 14 (NDA item C3, §5) | Wed Nov 4 | done: the slot is Nov 11, and the instructor's username came on Nov 9 (kept out of the repository). The NDA change is Amendment 1 (#21): the instructor and teaching assistants as read-only collaborators, for grading, recorded as D-049 (PR #27). Amendment 2 (#22, scoping condition 3) waits on the instructor's approval and doesn't block access |
 | WA3 | **The policy page from a fresh clone:** record the policy text's full SHA-256 with the pin, and let the fetch accept a page whose policy text matches when the old page isn't on disk. Update D-038 to match. Adding a field to `PolicyManifest` is a schema change: its own `schema/` PR, reviewed by Track C | Fri Nov 6 | done: PR #34 (`f2208fe`, D-052), reviewed by Track C |
-| WA4 | **Housekeeping:** `web/README.md` and Track A's specs (`criteria`, `ingest`) say what is built and what is planned | Sat Nov 7 | open |
-| WA5 | **The policy steward's scrub check, early:** no commercial guideline, ACR or AMA CPT text anywhere in the repository or its history. Also no token of any kind (OpenRouter, Hugging Face, GitHub) in any branch or PR ref (D-014, D-020, NDA C4 and C5) | Sat Nov 7 | open |
+| WA4 | **Housekeeping:** `web/README.md` and Track A's specs (`criteria`, `ingest`) say what is built and what is planned | Sat Nov 7 | done: PR #36 (`702c920`): status lines in `docs/specs/criteria.md`, `ingest.md` and `web/README.md`, and the new `docs/specs/pas.md` |
+| WA5 | **The policy steward's scrub check, early:** no commercial guideline, ACR or AMA CPT text anywhere in the repository or its history. Also no token of any kind (OpenRouter, Hugging Face, GitHub) in any branch or PR ref (D-014, D-020, NDA C4 and C5) | Sat Nov 7 | done: PR #36 (`702c920`): `scripts/scrub_check.py` over 72 refs, all 27 PR refs included: no token, no `.env`, no CPT notice, ACR table or commercial guideline text. Seven files listed for a person to look at, all fine |
 | WA6 | **Fresh clone on your own laptop, running the README command (WC1).** Record your OS, the commit, the minutes it took, and any step the README doesn't state, in the "Fresh-clone runs" table below | Sun Nov 8 | done: Nov 9, `2500c25`, `Reproduced` on Windows 11 in about 2 minutes (table below) |
 
 ## The whole team

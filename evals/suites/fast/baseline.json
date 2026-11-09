@@ -1,11 +1,11 @@
 {
  "cases": 20,
  "gated": {
-  "evidence_recall": 0.5019762845849802,
+  "evidence_recall": 0.49606299212598426,
   "span_validity": 1.0,
   "support_precision": 0.8552631578947368
  },
- "labels_sha256": "d8e8acf485091ddac3ca28508cf4014fba4c289ccea88cf2f6d06ddeeab6c24b",
+ "labels_sha256": "501e68b4f9f5ddd3d27c8e370d8c4beb7992c19f1b547e42f6dfb4480aa1cee0",
  "metrics": {
   "cases": 20,
   "coverage": {
@@ -85,18 +85,18 @@
    },
    "C15.aggressive_treatment": {
     "confidence": 0.95,
-    "high": 0.6206453443937836,
-    "low": 0.337549910322511,
-    "n": 44,
-    "point": 0.4772727272727273,
-    "successes": 21
+    "high": 0.6108435952768602,
+    "low": 0.32511057704121815,
+    "n": 43,
+    "point": 0.46511627906976744,
+    "successes": 20
    },
    "C2.conservative_mgmt": {
     "confidence": 0.95,
-    "high": 0.9565566591987655,
-    "low": 0.6899611872949993,
-    "n": 24,
-    "point": 0.875,
+    "high": 0.9758199955157797,
+    "low": 0.7320401892425633,
+    "n": 23,
+    "point": 0.9130434782608695,
     "successes": 21
    },
    "C4.rf_trauma": {
@@ -133,19 +133,19 @@
    },
    "C9.findings_documented": {
     "confidence": 0.95,
-    "high": 0.4659232933074993,
-    "low": 0.16095800156300616,
-    "n": 31,
-    "point": 0.2903225806451613,
+    "high": 0.43117141282944665,
+    "low": 0.14601190677211745,
+    "n": 34,
+    "point": 0.2647058823529412,
     "successes": 9
    },
    "overall": {
     "confidence": 0.95,
-    "high": 0.5630947167391966,
-    "low": 0.4407987356831325,
-    "n": 253,
-    "point": 0.5019762845849802,
-    "successes": 127
+    "high": 0.5571495521999791,
+    "low": 0.43509374331522815,
+    "n": 254,
+    "point": 0.49606299212598426,
+    "successes": 126
    }
   },
   "false_approval_rate": {

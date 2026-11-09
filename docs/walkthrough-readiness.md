@@ -11,7 +11,7 @@ The course's Modeling and Code Walkthrough asks whether someone outside the team
 
 ## Where we stand
 
-**Nov 9.** The team's dry run is this afternoon. Track C's items are done (below), WC12 included: the gold settle landed (PR #32), so the README's one command rebuilds B0, B1 and the pipeline on validation's 40 silver cases and its 40 gold cases, from the committed files, in under 10 seconds with no GPU and no key, and matches every logged decision and number. Linux CI matches it bit for bit (CI run 41755408680). Every readiness item is done: WA1 to WA6, WB1 to WB6, WC1 to WC13, and WT1 to WT3. The instructor has read access, a fresh clone restores the policy page, and the scrub check is clean. PLAN's status is merged (WC11, PR #13). Left: WT4, after the meeting.
+**Nov 9.** The team dry-ran the meeting on Nov 9. Track C's items are done (below), WC12 included: the gold settle landed (PR #32), so the README's one command rebuilds B0, B1 and the pipeline on validation's 40 silver cases and its 40 gold cases, from the committed files, in under 10 seconds with no GPU and no key, and matches every logged decision and number. Linux CI matches it bit for bit (CI run 41755408680). Every readiness item is done: WA1 to WA6, WB1 to WB6, WC1 to WC13, and WT1 to WT3. The instructor has read access, a fresh clone restores the policy page, and the scrub check is clean. PLAN's status is merged (WC11, PR #13). Left: WT4, after the meeting.
 
 ### The cold run that started this (Nov 3, main `cceb21b`)
 
@@ -47,7 +47,7 @@ A fresh clone of `main`, following the README:
 | Data version recorded: source, retrieval date, file hashes | yes: `data/data_version.json`, checked in CI and by the command. A fresh clone restores the policy page when its policy text hashes to the pin (D-052) | WC4, WB3, WA3 |
 | Split definition committed | yes: `data/splits/assignment.v1.json`, made by `assign` in `policylens/data/splits.py` (seeded, patient-level); the command checks every smoke-subset case against it | WC1 (checked during the run) |
 | Baseline result logged with commit, config and data hash | yes: silver `evals/results/2026-11-05-*-validation-silver-nov3-silver` and gold `evals/results/2026-11-09-*-validation-gold`, from committed files, on clean trees; B1's and the pipeline's name the recording they replayed | WC2, WC12 |
-| Smoke subset runs in under 5 min with no GPU and no credentials | yes: about 5 s on this machine, 1 s in Linux CI, for all three systems | WC1, WC7 |
+| Smoke subset runs in under 5 min with no GPU and no credentials | yes: all three systems on both suites (silver, then gold) in about 10 s on a laptop, from a fresh clone | WC1, WC7, WC12 |
 | No secrets, credentials or restricted data in the repository or its history | yes: the scrub check (`scripts/scrub_check.py`, Nov 9) finds none in any branch, tag or PR ref | WA5 |
 | A teammate who didn't write the pipeline cloned fresh and ran the README command | yes, both: Track B `Reproduced` on macOS in about 10 minutes (WB6), Track A on Windows 11 in about 2 (WA6) | WA6, WB6 |
 
@@ -108,5 +108,6 @@ In build order: the one command (WC1) needs WC2 to WC7, so they come first.
 |---|---|---|---|---|---|
 | Track C (Nov 3, before the fixes) | Nov 3 | Windows 11 | `cceb21b` | — | no baseline command; a deep clone folder fails on long paths |
 | Track C (Nov 4, after the fixes; the author, so it doesn't count for WA6 and WB6) | Nov 4 | Windows 11, a 123-character folder, no torch, no `.env` | `fc64405` | under 1 (clone, `uv sync --locked` from a warm uv cache, the command: 12 s) | none: `Reproduced`, and 1,497 tests pass |
+| Track C (Nov 9, after WC12, WA3 to WA5; the author again) | Nov 9 | Windows 11, no torch, no `.env` | `9331dbd` | under 1 (clone to `Reproduced`: 19 s, both suites) | none: `Reproduced` twice; 1,607 tests pass in 34 s; after deleting two `data/` folders, `git checkout -- data` and `data_version.py check` bring back all 58 files; `uv run python -m policylens.ingest.lcd` restores the policy page with git unchanged |
 | Track A | Nov 9, 15:23 | Windows 11 (AMD64), Python 3.12.16 | `2500c25` | about 2 (clone, `uv sync --locked`, the command: 9 s) | none (uv was already installed): `Reproduced` |
 | Track B | Nov 8, 19:34–19:44 PST | macOS 15.6 (Darwin 24.6.0, arm64), Python 3.12.16 | `1c6f6f8` | about 10 (clone, `uv sync --locked`, the command: 6 s) | none (uv was already installed): `Reproduced`. README fixes: the status box still said Nov 4 with the freeze and read 1 to come, and the Data section still listed the holdout as git-ignored (committed since the freeze, D-031) |

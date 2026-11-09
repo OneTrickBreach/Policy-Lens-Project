@@ -33,7 +33,7 @@ Each folder is one run, `<date>-<name>/`. Its `config.json` holds:
 
 | Run | What it is |
 |---|---|
-| `2026-11-03-stage2-validation-gold-round1`, `2026-11-03-stage2-validation-silver` | C9.3: stage 2 against gold and silver support labels (D-047). Gold is round 1, provisional until the settle |
+| `2026-11-03-stage2-validation-gold-round1`, `2026-11-03-stage2-validation-silver` | C9.3: stage 2 against gold and silver support labels (D-047). Its gold is round 1's labels, from before the gold settle (Nov 9) |
 | `2026-11-02-retrieval-ablation-v1-silver-train-validation-ordered`, `…-ordered-k7` | C8.4: the retrieval ablation after D-039 (the reranker orders fusion's passages) |
 | `env/` | The Track C machine's checks: the local models on the GPU (C5.5), the LLM endpoints, the pipeline on fixtures, the judge |
 

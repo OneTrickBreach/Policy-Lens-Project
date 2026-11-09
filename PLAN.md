@@ -10,7 +10,7 @@ Timeline: course Week 5 (Oct 7) to Week 14 (Dec 15, 2026)
 
 > **The Development Contract fixes what we deliver.** Its specification (Appendix A, in [`docs/contract/`](docs/contract/)) is what the originator agreed to on Oct 16 and checks at the showcase. This file stays the source of truth for *how* we build it, and must agree with the specification. A change to the specification needs a signed amendment first (Contract Clause 6); then this file changes to match.
 
-**Status (Nov 7, 2026):** Week 9, Phase 4.
+**Status (Nov 9, 2026):** Week 9, Phase 4.
 - **Done:**
   - the proposal (Oct 13), the NDA and Development Contract (Oct 19, [`docs/contract/`](docs/contract/)), the Interaction Walkthrough (Oct 20, [`docs/storyboards/`](docs/storyboards/)) and the Architecture Seminar (Oct 29);
   - criteria tree v1 frozen with its rubric (A7.1), the routing and the review wireframe (A8.1, A8.2);
@@ -24,12 +24,13 @@ Timeline: course Week 5 (Oct 7) to Week 14 (Dec 15, 2026)
   - C9.3's stage-2 check (stage 2 advisory, D-047);
   - the holdout read's loader;
   - read 1's pre-registration, merged Nov 7 with all three approving (PR #11);
-  - one command that rebuilds the logged baselines from a fresh clone (E9.3).
+  - the holdout freeze (B9.3, Nov 7), and the 40 gold holdout cases, labeled by the steward as read 1's first step (B9.1, D-048);
+  - holdout read 1 (C9.4, Nov 7–8; its results stay with the team until read 2);
+  - the gold settle: dev gold has no disagreements left (B7.2, Nov 9);
+  - the PAS mapping (A9.1, D-051);
+  - one command that rebuilds the logged baselines, silver and gold, from a fresh clone (E9.3).
 - **Now:**
-  - the gold settle, and the silver audit's settle and re-audit (B9.2);
-  - the holdout freeze (B9.3), then the 40 gold holdout cases, labeled by the steward as read 1's first step (B9.1, D-048, by Nov 10);
-  - holdout read 1, by Nov 10 (C9.4);
-  - the PAS mapping (A9.1);
+  - the silver audit's settle and re-audit (B9.2);
   - the Modeling and Code Walkthrough, Nov 11 (E9.3, [`docs/walkthrough-readiness.md`](docs/walkthrough-readiness.md)).
 - **Next:**
   - Phase 5, and the row freeze (Nov 17);

@@ -7,6 +7,24 @@
    "source": "What each data folder holds, where it comes from and how to get it back (Track B, WB4)",
    "changed_on": "2026-11-07"
   },
+  "data/audit/reaudit/verdicts/deva.jsonl": {
+   "sha256": "0b8f63a088311a6376bdd2d8835c846a1126b6c3810216a8f7c085a497183194",
+   "bytes": 41630,
+   "source": "The silver audit: its plan and each checker's sealed verdicts (labels/audit.py, B8.1)",
+   "changed_on": "2026-11-09"
+  },
+  "data/audit/reaudit/verdicts/ishan.jsonl": {
+   "sha256": "a6917e7b1aef9b91b770fb1cf68434cb7fbb0b49bb16a07842bea75a2bcde59c",
+   "bytes": 66792,
+   "source": "The silver audit: its plan and each checker's sealed verdicts (labels/audit.py, B8.1)",
+   "changed_on": "2026-11-09"
+  },
+  "data/audit/reaudit/verdicts/teja.jsonl": {
+   "sha256": "dc7528ee2383cf9dc08215cabdd4ab19e1a071f120051db6af5d4b056de1ce15",
+   "bytes": 50225,
+   "source": "The silver audit: its plan and each checker's sealed verdicts (labels/audit.py, B8.1)",
+   "changed_on": "2026-11-09"
+  },
   "data/audit/silver_audit.jsonl": {
    "sha256": "04e4cbcc6d238c0fc3b4b367d4f9f9a588515e6c1668bbb0383854d301a94c00",
    "bytes": 346226,
@@ -18,6 +36,12 @@
    "bytes": 5245,
    "source": "The silver audit: its plan and each checker's sealed verdicts (labels/audit.py, B8.1)",
    "changed_on": "2026-11-07"
+  },
+  "data/audit/silver_reaudit.jsonl": {
+   "sha256": "fb3ccef7493560f30f4a263acf7716ec03ad308bd5cef6fe7d43f451f271e0d6",
+   "bytes": 158647,
+   "source": "The silver audit: its plan and each checker's sealed verdicts (labels/audit.py, B8.1)",
+   "changed_on": "2026-11-09"
   },
   "data/audit/verdicts/deva.jsonl": {
    "sha256": "a01835b5aff194df56504a1cc7a096a854d7f1302b88e5f7c344d7f5730ea533",

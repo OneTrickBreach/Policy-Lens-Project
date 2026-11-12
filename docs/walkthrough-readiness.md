@@ -11,7 +11,9 @@ The course's Modeling and Code Walkthrough asks whether someone outside the team
 
 ## Where we stand
 
-**Nov 9.** The team dry-ran the meeting on Nov 9. Track C's items are done (below), WC12 included: the gold settle landed (PR #32), so the README's one command rebuilds B0, B1 and the pipeline on validation's 40 silver cases and its 40 gold cases, from the committed files, in under 10 seconds with no GPU and no key, and matches every logged decision and number. Linux CI matches it bit for bit (CI run 41755408680). Every readiness item is done: WA1 to WA6, WB1 to WB6, WC1 to WC13, and WT1 to WT3. The instructor has read access, a fresh clone restores the policy page, and the scrub check is clean. PLAN's status is merged (WC11, PR #13). Left: WT4, after the meeting.
+**Nov 9.** The team dry-ran the meeting on Nov 9. Track C's items are done (below), WC12 included: the gold settle landed (PR #32), so the README's one command rebuilds B0, B1 and the pipeline on validation's 40 silver cases and its 40 gold cases, from the committed files, in under 10 seconds with no GPU and no key, and matches every logged decision and number. Linux CI matches it bit for bit (CI run 41755408680). Every readiness item is done: WA1 to WA6, WB1 to WB6, WC1 to WC13, and WT1 to WT3. The instructor has read access, a fresh clone restores the policy page, and the scrub check is clean. PLAN's status is merged (WC11, PR #13).
+
+**Nov 11.** The walkthrough took place with all three of us, and the instructor asked for no fixes. WT4 is done, and so is every item in this tracker.
 
 ### The cold run that started this (Nov 3, main `cceb21b`)
 
@@ -100,7 +102,7 @@ In build order: the one command (WC1) needs WC2 to WC7, so they come first.
 | WT1 | Give the instructor read access, once WA2 has the username and the NDA answer | Track C (repository owner) | Mon Nov 9 | done: Nov 9, read-only, under Amendment 1 (D-049) |
 | WT2 | **Gold settle:** settle round 1's disagreements, so gold-scored numbers can be computed (WC12). Its PR also rewrites the gate's baseline and updates the data version file, in the same change. If it isn't done in time, the walkthrough's number is silver validation's, and the gate is shown as a regression check | all three | Fri Nov 6 | done: Part B imported in PR #32 (`0a69460`, Nov 9), so dev gold has no status disagreements or span differences left. Part A's 4 status disagreements are settled unanimously (Nov 6) and adjudicated in PR #16. For Part B's 179 span differences, Track B proposes C2, C6 and C9, and Track A the rest; each change needs the other two's OK. Track C OK'd Track A's 72 rows outside C13 with no change (Nov 9). Track A resent its 26 C13 rows on Nov 9 (each keeps Track B's spans, at Track B's request), which Track C OK'd too |
 | WT3 | **Who leads which part** (the handout ties each part to the record its member owned in Week 8). Proposed: Member 1, the environment: Track A. Member 2, the data and model version: Track B. Member 3, the baseline run: Track C | all three | Wed Nov 4 | done: agreed by all three (Track B confirmed Nov 7) |
-| WT4 | **After the meeting:** one of us writes down each agreed fix as it is agreed. Then we commit the fixes and write `WALKTHROUGH.md` (each fix with its commit), tag `walkthrough-v1`, and send the repository link and the tag within 24 hours | all three | Thu Nov 12 | open |
+| WT4 | **After the meeting:** one of us writes down each agreed fix as it is agreed. Then we commit the fixes and write `WALKTHROUGH.md` (each fix with its commit), tag `walkthrough-v1`, and send the repository link and the tag within 24 hours | all three | Thu Nov 12 | done: the meeting (Nov 11, main `87d4a46`) went through with no fixes requested, so there was nothing to commit, and the submission was sent |
 
 ## Fresh-clone runs
 

@@ -442,11 +442,12 @@ def test_silver_reads_bank_a_and_bank_b_orders_alike():
 # --- Track A's part-2 review of silver (PR #8) and D-040 --------------------------------------
 
 
-def test_an_r_near_miss_template_refutes_its_leaf_and_an_n_template_doesnt():
-    # item 1: NM-RF-05 (gold R) is a screen of C6; NM-RF-03 (gold N) stays a near-miss
+def test_nm_rf_05_and_an_n_near_miss_template_dont_settle_their_leaf():
+    # item 1 made NM-RF-05 (gold R) a screen of C6; Teja's V6a ruling (Nov 9, re-audit) makes
+    # it REFUTES/NOT_ENTAILED, so it settles nothing. NM-RF-03 (gold N) stays a near-miss.
     quote = "Strength was checked and is not reduced in either leg."
     case = _case(f"Seen for back pain. {quote}")
-    for t, status, ev in (("NM-RF-05", "NOT_MET", "REFUTES/ENTAILED"),
+    for t, status, ev in (("NM-RF-05", "NOT_DOCUMENTED", "REFUTES/NOT_ENTAILED"),
                           ("NM-RF-03", "NOT_DOCUMENTED", "SUPPORTS/NOT_ENTAILED")):  # fmt: skip
         role = "REFUTING" if t == "NM-RF-05" else "NEAR_MISS"
         rec = _rec(case, [_p(case, quote, "RF", role, "NEAR_MISS", t)], {"RF": "NOT_MET"})
@@ -607,3 +608,154 @@ def test_a_denied_deficit_beside_a_normal_exam_is_still_a_c6_screen():
     _, labels = _labels(case, rec)
     assert labels["T.neuro"].status == "NOT_MET"
     assert _ev(labels["T.neuro"]) == [(exam, "REFUTES", "ENTAILED")]
+
+
+# --- Teja's rulings on the re-audit (Nov 9; spec, Nov 12 update) ------------------------------
+
+
+def test_v1_a_record_line_naming_no_surgery_or_injection_doesnt_settle_c15():
+    referral = "Referral: Referral to orthopedic service (SNOMED 183545006)."
+    case = _case("Seen for back pain.", record_lines=[referral])
+    rec = _rec(case, [_p(case, referral, "TX", "SUPPORTING")], {"TX": "MET"})
+    m, labels = _labels(case, rec)
+    assert labels["T.aggressive"].status == "NOT_DOCUMENTED"
+    assert _ev(labels["T.aggressive"]) == [(referral, "SUPPORTS", "NOT_ENTAILED")]
+    assert next(c for c in m.criteria if c.criterion_id == "T.aggressive").planted == []
+    # one naming the procedure, or a note's plan beside the referral, still settles it
+    surgery = "Referral: Referral to spinal surgeon for lumbar decompression."
+    plan = "Plans epidural steroid injection at L5-S1."
+    case = _case(f"Seen for back pain. {plan}", record_lines=[referral, surgery])
+    rec = _rec(case, [_p(case, referral, "TX", "SUPPORTING"), _p(case, surgery, "TX",
+                                                                 "SUPPORTING"),
+                      _p(case, plan, "TX", "SUPPORTING")], {"TX": "MET"})  # fmt: skip
+    _, labels = _labels(case, rec)
+    assert labels["T.aggressive"].status == "MET"
+    assert _ev(labels["T.aggressive"]) == sorted([(referral, "SUPPORTS", "NOT_ENTAILED"),
+                                                  (surgery, "SUPPORTS", "ENTAILED"),
+                                                  (plan, "SUPPORTS", "ENTAILED")])  # fmt: skip
+
+
+def test_v4_c10_cites_the_plan_that_waits_on_the_mri():
+    plan = "Will decide on injection versus surgical referral once the MRI results are back."
+    other = "Continue home exercises."
+    q = "Clinical question: Assess for disc herniation."
+    # with the order's question: MET, both cited
+    case = _case(f"Seen for back pain. {plan} {other}", order=q)
+    rec = _rec(
+        case,
+        [
+            _p(case, plan, "TX", "SUPPORTING"),
+            _p(case, other, "TX", "SUPPORTING"),
+            _p(case, q, "PURPOSE", "SUPPORTING"),
+        ],
+        {"TX": "MET", "PURPOSE": "MET"},
+    )
+    _, labels = _labels(case, rec)
+    assert labels["T.question"].status == "MET"
+    assert _ev(labels["T.question"]) == sorted([(q, "SUPPORTS", "ENTAILED"),
+                                                (plan, "SUPPORTS", "ENTAILED")])  # fmt: skip
+    # the order has no question: the plan settles C10
+    case = _case(f"Seen for back pain. {plan}", order="Ordered by: treating physician.")
+    rec = _rec(case, [_p(case, plan, "TX", "SUPPORTING")],
+               {"TX": "MET", "PURPOSE": "NOT_DOCUMENTED"})  # fmt: skip
+    m, labels = _labels(case, rec)
+    assert labels["T.question"].status == "MET"
+    assert _ev(labels["T.question"]) == [(plan, "SUPPORTS", "ENTAILED")]
+    assert [p.role for c in m.criteria if c.criterion_id == "T.question"
+            for p in c.planted] == ["SUPPORTING"]  # fmt: skip
+    # a question that only characterizes an established diagnosis: still NOT_DOCUMENTED
+    # (D-040), the plan quoted NOT_ENTAILED; a plan that doesn't wait on the MRI isn't cited
+    est = "Clinical question: Characterize degenerative disc disease of the lumbar spine."
+    case = _case(f"Seen for back pain. {plan} {other}", order=est)
+    rec = _rec(
+        case,
+        [
+            _p(case, plan, "TX", "SUPPORTING"),
+            _p(case, other, "TX", "SUPPORTING"),
+            _p(case, est, "PURPOSE", "SUPPORTING"),
+        ],
+        {"TX": "MET", "PURPOSE": "MET"},
+    )
+    _, labels = _labels(case, rec)
+    assert labels["T.question"].status == "NOT_DOCUMENTED"
+    assert _ev(labels["T.question"]) == sorted([(est, "SUPPORTS", "NOT_ENTAILED"),
+                                                (plan, "SUPPORTS", "NOT_ENTAILED")])  # fmt: skip
+
+
+def test_v5_the_onset_alone_settles_c2_and_short_care_is_not_entailed():
+    pt = "PT for low back pain: 2 sessions, Oct 21 to Oct 28, 2026, 1 week"
+    case = _case("Seen for back pain.", record_lines=[ONSET, pt])
+    onset = dict(_p(case, ONSET, "CONS", "REFUTING"), item="CONS-onset")
+    rec = _rec(case, [onset, _p(case, pt, "CONS", "REFUTING")], {"CONS": "NOT_MET"},
+               care="under_4")  # fmt: skip
+    m, labels = _labels(case, rec)
+    assert labels["T.cons"].status == "NOT_MET"
+    assert _ev(labels["T.cons"]) == sorted([(ONSET, "REFUTES", "ENTAILED"),
+                                            (pt, "REFUTES", "NOT_ENTAILED")])  # fmt: skip
+    assert [p.span.quote for c in m.criteria if c.criterion_id == "T.cons"
+            for p in c.planted] == [ONSET]  # fmt: skip
+
+
+def test_v7_a_patients_report_beside_a_coded_condition_is_not_entailed_on_c6_and_c15():
+    coded, report = "Condition: Cauda equina syndrome.", "Reports new urinary retention."
+    case = _case(f"Seen for back pain. {report}", record_lines=[coded])
+    rec = _rec(case, [_p(case, coded, "RF", "SUPPORTING"), _p(case, report, "RF", "SUPPORTING")],
+               {"RF": "MET"}, flags=["cauda_equina"])  # fmt: skip
+    m, labels = _labels(case, rec)
+    for leaf in ("T.neuro", "T.aggressive"):
+        assert labels[leaf].status == "MET", leaf
+        assert _ev(labels[leaf]) == sorted(
+            [(coded, "SUPPORTS", "ENTAILED"), (report, "SUPPORTS", "NOT_ENTAILED")]
+        ), leaf
+    assert [p.span.quote for c in m.criteria if c.criterion_id == "T.neuro"
+            for p in c.planted] == [coded]  # fmt: skip
+    # with no coded condition or exam beside it, the report settles C6 as before
+    case = _case(f"Seen for back pain. {report}")
+    rec = _rec(case, [_p(case, report, "RF", "SUPPORTING")], {"RF": "MET"},
+               flags=["cauda_equina"])  # fmt: skip
+    _, labels = _labels(case, rec)
+    assert _ev(labels["T.neuro"]) == [(report, "SUPPORTS", "ENTAILED")]
+
+
+def test_c5_reads_a_review_of_systems_denial_as_a_screen():
+    ros = "Review of systems: denies fever, chills or unintentional weight loss."
+    case = _case(f"Seen for back pain. {ros}")
+    m, labels = _labels(case, _rec(case, [], {"RF": "NOT_DOCUMENTED"}))
+    assert labels["T.cancer"].status == "NOT_MET"
+    assert _ev(labels["T.cancer"]) == [(ros, "REFUTES", "ENTAILED")]
+    [c5] = [c for c in m.criteria if c.criterion_id == "T.cancer"]
+    assert [(p.role, p.injection, p.template_id) for p in c5.planted] == [
+        ("REFUTING", "NEGATION", None)
+    ]  # found by rule, not planted
+    # C5 only: the other groups' leaves stay silent
+    assert labels["T.trauma"].status == labels["T.neuro"].status == "NOT_DOCUMENTED"
+
+
+@pytest.mark.parametrize("sentence", [
+    "Review of systems negative.",  # names no C5 item
+    "Reports some weight loss but denies fever.",  # reports something present
+    "Denies saddle anesthesia.",  # no C5 item
+])  # fmt: skip
+def test_a_sentence_that_isnt_a_c5_denial_is_no_screen(sentence):
+    case = _case(f"Seen for back pain. {sentence}")
+    _, labels = _labels(case, _rec(case, [], {"RF": "NOT_DOCUMENTED"}))
+    assert labels["T.cancer"].status == "NOT_DOCUMENTED" and not labels["T.cancer"].evidence
+
+
+def test_the_ros_rule_skips_the_order_and_planted_sentences_and_a_present_flag_stays_met():
+    field = "Alarm features (cancer, infection, fracture, cauda equina): none."
+    case = _case("Seen for back pain.", order=field)
+    _, labels = _labels(case, _rec(case, [], {"RF": "NOT_DOCUMENTED"}))
+    assert labels["T.cancer"].status == "NOT_DOCUMENTED"  # the order's field is planted
+    ros = "Denies fever or night sweats."
+    case = _case(f"Seen for back pain. {ros}")
+    planted = dict(_p(case, ros, "RF", "REFUTING", "NEGATION"), item="RF-screen")
+    _, labels = _labels(case, _rec(case, [planted], {"RF": "NOT_MET"}))
+    assert _ev(labels["T.cancer"]) == [(ros, "REFUTES", "ENTAILED")]  # once, not twice
+    flag = "History of prostate cancer, treated 2019."
+    case = _case(f"Seen for back pain. {flag} {ros}")
+    rec = _rec(case, [_p(case, flag, "RF", "SUPPORTING")], {"RF": "MET"}, flags=["cancer"])
+    _, labels = _labels(case, rec)
+    assert labels["T.cancer"].status == "MET"
+    assert _ev(labels["T.cancer"]) == sorted([(flag, "SUPPORTS", "ENTAILED"),
+                                              (ros, "REFUTES", "ENTAILED")])  # fmt: skip

@@ -663,8 +663,13 @@ def test_v4_c10_cites_the_plan_that_waits_on_the_mri():
     assert _ev(labels["T.question"]) == [(plan, "SUPPORTS", "ENTAILED")]
     assert [p.role for c in m.criteria if c.criterion_id == "T.question"
             for p in c.planted] == ["SUPPORTING"]  # fmt: skip
-    # a question that only characterizes an established diagnosis: still NOT_DOCUMENTED
-    # (D-040), the plan quoted NOT_ENTAILED; a plan that doesn't wait on the MRI isn't cited
+
+
+def test_v4_a_plan_waiting_on_the_mri_settles_c10_beside_an_established_diagnosis_question():
+    # Teja, Nov 12: the plan is SUPPORTS/ENTAILED and C10 MET; the question that only
+    # characterizes an established diagnosis stays SUPPORTS/NOT_ENTAILED (D-040)
+    plan = "Will decide on injection versus surgical referral once the MRI results are back."
+    other = "Continue home exercises."
     est = "Clinical question: Characterize degenerative disc disease of the lumbar spine."
     case = _case(f"Seen for back pain. {plan} {other}", order=est)
     rec = _rec(
@@ -676,10 +681,19 @@ def test_v4_c10_cites_the_plan_that_waits_on_the_mri():
         ],
         {"TX": "MET", "PURPOSE": "MET"},
     )
+    m, labels = _labels(case, rec)
+    assert labels["T.question"].status == "MET"
+    assert _ev(labels["T.question"]) == sorted([(est, "SUPPORTS", "NOT_ENTAILED"),
+                                                (plan, "SUPPORTS", "ENTAILED")])  # fmt: skip
+    [c10] = [c for c in m.criteria if c.criterion_id == "T.question"]
+    assert [(p.span.quote, p.role) for p in c10.planted] == [(plan, "SUPPORTING")]
+    # with no such plan, the question alone leaves C10 NOT_DOCUMENTED
+    case = _case(f"Seen for back pain. {other}", order=est)
+    rec = _rec(case, [_p(case, other, "TX", "SUPPORTING"), _p(case, est, "PURPOSE", "SUPPORTING")],
+               {"TX": "MET", "PURPOSE": "MET"})  # fmt: skip
     _, labels = _labels(case, rec)
     assert labels["T.question"].status == "NOT_DOCUMENTED"
-    assert _ev(labels["T.question"]) == sorted([(est, "SUPPORTS", "NOT_ENTAILED"),
-                                                (plan, "SUPPORTS", "NOT_ENTAILED")])  # fmt: skip
+    assert _ev(labels["T.question"]) == [(est, "SUPPORTS", "NOT_ENTAILED")]
 
 
 def test_v5_the_onset_alone_settles_c2_and_short_care_is_not_entailed():

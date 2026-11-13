@@ -459,15 +459,20 @@ def _clinical_question(record: Mapping) -> LeafPlan:
         )
     ]
     # V4: the visit note's plan sentence whose decision waits on the MRI is a treatment decision
-    # (D-044). It is cited whenever C10 is open, and settles C10 when the order has no question.
+    # (D-044): cited SUPPORTS/ENTAILED, it settles C10 when the order has no question, and
+    # beside a question that only characterizes an established diagnosis (Teja, Nov 12), which
+    # stays SUPPORTS/NOT_ENTAILED.
     plan = [p for p in _of(record, "TX") if p["role"] == "SUPPORTING"
             and not p["document_id"].startswith("fhir_resource")
             and MRI_WAIT.search(p["quote"]) and not _clash([p])]  # fmt: skip
     if _clash(spans) or st == "NOT_MET":
         return LeafPlan(st, spans)
     if st == "MET" and est:
-        return LeafPlan("NOT_DOCUMENTED", [p for p in spans if p not in est],
-                        [dict(p, stance="SUPPORTS") for p in est + plan])  # fmt: skip
+        rest = [p for p in spans if p not in est]
+        loose = [dict(p, stance="SUPPORTS") for p in est]
+        if plan:
+            return LeafPlan("MET", rest + [_with(p, "SUPPORTING") for p in plan], loose)
+        return LeafPlan("NOT_DOCUMENTED", rest, loose)
     if st == "NOT_DOCUMENTED" and not spans and plan:  # the order has no question
         return LeafPlan("MET", [_with(p, "SUPPORTING") for p in plan])
     if st == "NOT_DOCUMENTED":

@@ -128,7 +128,7 @@ Evidence alone changed on 282 more: C8 195 (the ordering-provider line), C2 73 (
 
 **Nov 12 update** (B9.2: the re-audit's agreed and settled errors, 136 of 800 audited labels; Teja's rulings of Nov 9, Track A). Dev only: the holdout is untouched. One change per ruling, each in the function that owns its leaf:
 - **V1, C15** (`_treatment`): a record line under TX naming no surgery or injection (`AGGRESSIVE`), such as a referral code, is SUPPORTS/NOT_ENTAILED. Alone it settles nothing, so C15 is `NOT_DOCUMENTED`.
-- **V4, C10** (`_clinical_question`): the visit note's plan sentence whose decision waits on the MRI (`MRI_WAIT`) is cited SUPPORTS/ENTAILED. It settles C10 `MET` when the order has no question. Beside a question that only characterizes an established diagnosis (D-040), C10 stays `NOT_DOCUMENTED` and the plan is quoted NOT_ENTAILED.
+- **V4, C10** (`_clinical_question`): the visit note's plan sentence whose decision waits on the MRI (`MRI_WAIT`) is cited SUPPORTS/ENTAILED. It settles C10 `MET` when the order has no question. It also settles C10 `MET` beside a question that only characterizes an established diagnosis (Teja, Nov 12), and that question stays SUPPORTS/NOT_ENTAILED (D-040). This last case changes no dev label: `order.question()` writes such a question only when no surgery or injection is planned, so no dev case has the plan sentence too.
 - **V5, C2** (`_conservative_trial`): when a dated onset under four weeks settles `NOT_MET`, the onset is the settling quote, and the short care's quotes are REFUTES/NOT_ENTAILED.
 - **V6a, C6** (`NOT_SCREENS`): NM-RF-05 names an item without screening for it, so it is REFUTES/NOT_ENTAILED and never settles C6. This reverses item 1 of Track A's part-2 review. The template catalog still lists it as gold R.
 - **V7, C6 and C15** (`_red_flag_screen`, `plans`): the patient's report (`REPORT`) beside a coded condition or an exam that settles C6 is SUPPORTS/NOT_ENTAILED. That holds on C6 and on C15, which cites only the settling spans.
@@ -162,7 +162,7 @@ On the pipeline fixture's tree and cases, with generation records built from its
 - **Nov 4:** a fall with "no history of osteoporosis" or "DEXA last year was normal" refutes C4, and C15 then follows TX; an epidural steroid injection and NSAIDs aren't a bone risk, and long-term steroids are; a 2-foot fall off a curb isn't major trauma, and a ladder fall is; "Abnormal sensation…" and a deficit beside a normal item aren't C6 screens, and a denied deficit beside a normal exam is; an undated signature keeps the order's other spans, quoted `NOT_ENTAILED`.
 - **Nov 12:**
   - **V1:** a referral record line alone leaves C15 `NOT_DOCUMENTED`, while a line naming the procedure, or a note's plan, still settles it.
-  - **V4:** C10 cites the plan that waits on the MRI. With no question the plan settles C10; beside an established-diagnosis question C10 stays `NOT_DOCUMENTED`. A plan that doesn't wait on the MRI isn't cited.
+  - **V4:** C10 cites the plan that waits on the MRI. The plan settles C10 when there's no question, and beside an established-diagnosis question, which stays `NOT_ENTAILED`. Without the plan, that question leaves C10 `NOT_DOCUMENTED`. A plan that doesn't wait on the MRI isn't cited.
   - **V5:** the onset alone settles C2, and short care is `NOT_ENTAILED`.
   - **V6a:** NM-RF-05 doesn't settle C6, which replaces the Nov 3 R-template test.
   - **V7:** a report beside a coded condition is `NOT_ENTAILED` on C6 and C15, while a report alone still settles C6.

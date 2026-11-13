@@ -236,8 +236,8 @@
    "changed_on": "2026-11-02"
   },
   "data/gold/silver_dev.jsonl": {
-   "sha256": "50d37e89ba5283052e842268c7964835bec5d6c2dc60970d84d791486f4846bb",
-   "bytes": 1057423,
+   "sha256": "58cf251ab1c114b17091055d571e7bf24c1edcdb27641d7dcc961597d261432b",
+   "bytes": 1088587,
    "source": "Silver dev labels, written from the manifests by labels/silver.py (B7.1)",
    "changed_on": "2026-11-12"
   },
@@ -278,8 +278,8 @@
    "changed_on": "2026-11-02"
   },
   "data/manifests/dev-test.jsonl": {
-   "sha256": "0a988da004e0a258ffe7ea8f46e2f950cc540b8778b25d484a8657742ec5f7eb",
-   "bytes": 314701,
+   "sha256": "3b07792aaafe1ab40f73b16358c9361eeff1bad3be36283e8f8d09f03ffbf8fc",
+   "bytes": 327449,
    "source": "The generator's manifests: planned statuses and planted spans (B6.3, labels/silver.py)",
    "changed_on": "2026-11-12"
   },
@@ -290,14 +290,14 @@
    "changed_on": "2026-11-01"
   },
   "data/manifests/train.jsonl": {
-   "sha256": "a08c4b9727676a5f75448b350c2026911b1fab18c5ddf4f03d579f00c5e54063",
-   "bytes": 464303,
+   "sha256": "1993d8b7eb0bd2a5a706a397cad1e5a5943937c54b89d0f381e7fccc87cf800f",
+   "bytes": 480821,
    "source": "The generator's manifests: planned statuses and planted spans (B6.3, labels/silver.py)",
    "changed_on": "2026-11-12"
   },
   "data/manifests/validation.jsonl": {
-   "sha256": "8dbe6ef174222cca48744eb80a445b2d17dd6dc4fa8e0577725f53a9bb325826",
-   "bytes": 304837,
+   "sha256": "549133d39b688e2737722217f7e1e97540d10d834510098547d5f5d127d584f7",
+   "bytes": 316748,
    "source": "The generator's manifests: planned statuses and planted spans (B6.3, labels/silver.py)",
    "changed_on": "2026-11-12"
   },

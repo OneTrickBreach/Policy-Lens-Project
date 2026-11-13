@@ -136,6 +136,15 @@ MRI_WAIT = re.compile(r"(pending|following|after|once|until|depend\w*|based on|r
 REPORT = re.compile(r"\b(reports?|notes?|complains?|describes?|endorses?|states?)\b", re.I)
 # V6a, C6: a near-miss template that names a flag's item without screening for it.
 NOT_SCREENS = ("NM-RF-05",)
+# V2, C15 (Teja, Nov 12): the order's clinical question by kind. A suspected tumor or an active
+# treatment decision waiting on the MRI is ENTAILED; a rule-out documents no red flag, so it is
+# NOT_ENTAILED (V3: the chart decides C4-C6, and so C15); disc and degenerative questions are
+# Q15's presumption and aren't cited.
+QUESTION_SUPPORT = {"cancer": "ENTAILED", "weight_loss_night": "ENTAILED",
+                    "surgery": "ENTAILED", "injection": "ENTAILED",
+                    "infection": "NOT_ENTAILED", "neuro_deficit": "NOT_ENTAILED",
+                    "cauda_equina": "NOT_ENTAILED", "trauma_osteoporosis": "NOT_ENTAILED",
+                    "disc": None, "degenerative": None}  # fmt: skip
 # C5: a review-of-systems sentence naming at least one C5 item as absent is a screen of C5
 # (rubric v1 Q4, Q18). A bare "ROS negative" names no item, so it isn't. Found in the notes by
 # this rule, not planted: such a span is REFUTING with injection NEGATION in the manifest.
@@ -414,7 +423,13 @@ def _presumed_purpose(record: Mapping, r: Rule, settled: Sequence[Mapping] = (),
     a documented condition: unless TX settles C15, it is doubtful too, so NEEDS_JUDGMENT and
     the case goes to the nurse (D-021). `settled` holds the spans that settle a red-flag leaf
     (plans), and only those are cited for the condition; `reports`, the patient's reports
-    beside them (V7), are cited SUPPORTS/NOT_ENTAILED."""
+    beside them (V7), are cited SUPPORTS/NOT_ENTAILED. The order's clinical question is cited
+    by its kind (V2, _question)."""
+    return _question(record, _purpose(record, settled, doubt, reports))
+
+
+def _purpose(record: Mapping, settled: Sequence[Mapping], doubt: bool,
+             reports: Sequence[Mapping]) -> LeafPlan:  # fmt: skip
     tx = _of(record, "TX")
     flags = set(record["facts"]["red_flags"])
     reported = [dict(p, stance="SUPPORTS", support="NOT_ENTAILED") for p in reports]  # V7
@@ -427,6 +442,32 @@ def _presumed_purpose(record: Mapping, r: Rule, settled: Sequence[Mapping] = (),
         rf = [p for p in _of(record, "RF") if p["role"] == "SUPPORTING"]
         return LeafPlan("MET", rf + near, reported, doubtful=True)
     return _treatment(record, tx, reported)
+
+
+def _question_kind(quote: str) -> str | None:
+    """The kind of the order's clinical question (order.WORDINGS' `question:<kind>`), or None for
+    a wording not in the banks."""
+    q = quote.lower()
+    kinds = {slot.split(":", 1)[1] for slot, ws in order_notes.WORDINGS.items()
+             if slot.startswith("question:") for w in ws if w.rstrip(".").lower() in q}  # fmt: skip
+    return kinds.pop() if len(kinds) == 1 else None
+
+
+def _question(record: Mapping, lp: LeafPlan) -> LeafPlan:
+    """V2: C15 cites the order's clinical question by its kind (QUESTION_SUPPORT). ENTAILED, it
+    settles C15; NOT_ENTAILED, it is context. A question is never cited on a doubtful C15, and
+    never takes C15 from MET to NOT_DOCUMENTED."""
+    q = [p for p in _of(record, "PURPOSE") if p["role"] == "SUPPORTING"]
+    if not q or lp.doubtful or _clash(lp.planted):
+        return lp
+    support = QUESTION_SUPPORT.get(_question_kind(q[0]["quote"]))
+    if support is None:  # disc or degenerative (Q15's presumption), or not a bank wording
+        return lp
+    if support == "ENTAILED" and lp.status in ("MET", "NOT_DOCUMENTED"):
+        keep = lp.planted if lp.status == "MET" else [p for p in lp.planted
+                                                      if p["role"] == "NEAR_MISS"]  # fmt: skip
+        return LeafPlan("MET", keep + [_with(q[0], "SUPPORTING")], lp.unsettled)
+    return LeafPlan(lp.status, lp.planted, lp.unsettled + [dict(q[0], stance="SUPPORTS")])
 
 
 def _treatment(record: Mapping, tx: list[dict], loose: list[dict]) -> LeafPlan:

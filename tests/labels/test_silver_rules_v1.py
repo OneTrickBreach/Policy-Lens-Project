@@ -773,3 +773,90 @@ def test_the_ros_rule_skips_the_order_and_planted_sentences_and_a_present_flag_s
     assert labels["T.cancer"].status == "MET"
     assert _ev(labels["T.cancer"]) == sorted([(flag, "SUPPORTS", "ENTAILED"),
                                               (ros, "REFUTES", "ENTAILED")])  # fmt: skip
+
+
+# --- V2: C15 cites the order's clinical question by its kind (Teja, Nov 12) -------------------
+
+
+def _q(wording):
+    return f"Clinical question: {wording[0].upper()}{wording[1:]}"
+
+
+def test_v2_an_active_treatment_decision_or_a_suspected_tumor_is_entailed_on_c15():
+    plan = "Plans epidural steroid injection at L5-S1."
+    for wording in ("determine candidacy for an epidural injection.",
+                    "inform the decision on an epidural steroid injection."):  # fmt: skip
+        q = _q(wording)
+        case = _case(f"Seen for back pain. {plan}", order=q)
+        rec = _rec(
+            case,
+            [_p(case, plan, "TX", "SUPPORTING"), _p(case, q, "PURPOSE", "SUPPORTING")],
+            {"TX": "MET", "PURPOSE": "MET"},
+        )
+        m, labels = _labels(case, rec)
+        assert labels["T.aggressive"].status == "MET", wording
+        assert _ev(labels["T.aggressive"]) == sorted(
+            [(plan, "SUPPORTS", "ENTAILED"), (q, "SUPPORTS", "ENTAILED")]
+        ), wording
+        [c15] = [c for c in m.criteria if c.criterion_id == "T.aggressive"]
+        assert q in [p.span.quote for p in c15.planted if p.role == "SUPPORTING"], wording
+    flag = "History of prostate cancer, treated 2019."
+    q = _q("rule out metastatic disease given a history of cancer.")
+    case = _case(f"Seen for back pain. {flag}", order=q)
+    rec = _rec(case, [_p(case, flag, "RF", "SUPPORTING"), _p(case, q, "PURPOSE", "SUPPORTING")],
+               {"RF": "MET", "PURPOSE": "MET"}, flags=["cancer"])  # fmt: skip
+    _, labels = _labels(case, rec)
+    assert _ev(labels["T.aggressive"]) == sorted([(flag, "SUPPORTS", "ENTAILED"),
+                                                  (q, "SUPPORTS", "ENTAILED")])  # fmt: skip
+
+
+@pytest.mark.parametrize("wording", [
+    "rule out spinal infection.",
+    "evaluate for a vertebral fracture after a fall in a patient with osteoporosis.",
+    "exclude cauda equina syndrome.",
+])  # fmt: skip
+def test_v2_a_rule_out_question_is_context_and_the_chart_decides_c15(wording):
+    # Teja (V3, Nov 12): an order question doesn't establish a red flag
+    flag = "Condition: Cauda equina syndrome."
+    q = _q(wording)
+    case = _case("Seen for back pain.", order=q, record_lines=[flag])
+    rec = _rec(case, [_p(case, flag, "RF", "SUPPORTING"), _p(case, q, "PURPOSE", "SUPPORTING")],
+               {"RF": "MET", "PURPOSE": "MET"}, flags=["cauda_equina"])  # fmt: skip
+    m, labels = _labels(case, rec)
+    assert labels["T.aggressive"].status == "MET"
+    assert _ev(labels["T.aggressive"]) == sorted([(flag, "SUPPORTS", "ENTAILED"),
+                                                  (q, "SUPPORTS", "NOT_ENTAILED")])  # fmt: skip
+    [c15] = [c for c in m.criteria if c.criterion_id == "T.aggressive"]
+    assert [p.span.quote for p in c15.planted] == [flag]
+    # without a settling chart finding, the question settles nothing
+    case = _case("Seen for back pain.", order=q)
+    rec = _rec(case, [_p(case, q, "PURPOSE", "SUPPORTING")], {"PURPOSE": "MET"})
+    _, labels = _labels(case, rec)
+    assert labels["T.aggressive"].status == "NOT_DOCUMENTED"
+    assert _ev(labels["T.aggressive"]) == [(q, "SUPPORTS", "NOT_ENTAILED")]
+
+
+def test_v2_leaves_a_doubtful_c15_and_the_progressive_weakness_question_to_the_nurse():
+    q = _q("evaluate for compression causing progressive leg weakness.")
+    case = _case("Seen for back pain.", order=q, record_lines=[CODED])
+    rec = _rec(case, [_p(case, CODED, "RF", "SUPPORTING"), _p(case, q, "PURPOSE", "SUPPORTING")],
+               {"RF": "MET", "PURPOSE": "MET"}, flags=["neuro_deficit"])  # fmt: skip
+    _, labels = _labels(case, rec)
+    assert labels["T.neuro"].status == labels["T.aggressive"].status == "NEEDS_JUDGMENT"
+    assert all(e.span.quote != q for e in labels["T.aggressive"].evidence)
+    assert labels["T.question"].status == "MET"  # D-044: still S/E for C10
+    assert (q, "SUPPORTS", "ENTAILED") in _ev(labels["T.question"])
+
+
+def test_v2_doesnt_cite_disc_questions_or_unknown_wordings_or_flip_a_refuted_c15():
+    quote = "She does not want surgery or injections."
+    for q, cited in ((_q("assess for disc herniation with nerve root compression."), None),
+                     ("Clinical question: Guide surgical planning.", None),  # not a bank wording
+                     (_q("guide the spine surgery referral."), "NOT_ENTAILED")):  # fmt: skip
+        case = _case(f"Seen for back pain. {quote}", order=q)
+        rec = _rec(case, [_p(case, quote, "TX", "REFUTING"), _p(case, q, "PURPOSE", "SUPPORTING")],
+                   {"TX": "NOT_MET", "PURPOSE": "MET"})  # fmt: skip
+        _, labels = _labels(case, rec)
+        assert labels["T.aggressive"].status == "NOT_MET", q
+        want = [(quote, "REFUTES", "ENTAILED")] + ([(q, "SUPPORTS", cited)] if cited else [])
+        assert _ev(labels["T.aggressive"]) == sorted(want), q

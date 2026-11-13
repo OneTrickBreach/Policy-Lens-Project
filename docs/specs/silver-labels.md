@@ -1,6 +1,6 @@
 # Silver labels (B7.1)
 
-**Status (Nov 12):** Current: the Nov 3 update, Track A's Nov 4 fixes and the Nov 12 update (the re-audit's rule fixes, dev only; V2 waits on Track A's review of the question classes). Dev silver approves 46 of 200 cases (D-045). Holdout silver is still the Nov 4 rules' (frozen Nov 7). It is regenerated with the fixed rules only as a recorded re-freeze, by a person, before read 2's pre-registration.
+**Status (Nov 12):** Current: the Nov 3 update, Track A's Nov 4 fixes and the Nov 12 update (the re-audit's rule fixes, dev only). Dev silver approves 46 of 200 cases (D-045). Holdout silver is still the Nov 4 rules' (frozen Nov 7). It is regenerated with the fixed rules only as a recorded re-freeze, by a person, before read 2's pre-registration.
 
 `policylens/labels/silver.py` turns the generator's concept-level records (`data/manifests/concept/<partition>.jsonl`, B6.3) into per-leaf `InjectionManifest`s and silver `GoldLabel`s. The rules are the ones in `docs/difficulty-taxonomy.md`, "Silver labels". Nothing here calls a model. Beyond checking spans, the one rule that reads a case's text is C5's review-of-systems screen (Nov 12 update).
 
@@ -128,9 +128,17 @@ Evidence alone changed on 282 more: C8 195 (the ordering-provider line), C2 73 (
 
 **Nov 12 update** (B9.2: the re-audit's agreed and settled errors, 136 of 800 audited labels; Teja's rulings of Nov 9, Track A). Dev only: the holdout is untouched. One change per ruling, each in the function that owns its leaf:
 - **V1, C15** (`_treatment`): a record line under TX naming no surgery or injection (`AGGRESSIVE`), such as a referral code, is SUPPORTS/NOT_ENTAILED. Alone it settles nothing, so C15 is `NOT_DOCUMENTED`.
+- **V2, C15** (`_question`; Teja, Nov 12): C15 cites the order's clinical question by its kind in `order.WORDINGS` (`QUESTION_SUPPORT`).
+  - **SUPPORTS/ENTAILED:** a suspected tumor (cancer; weight loss with night pain), and an active treatment decision under consideration (all surgery and injection wordings, "determine candidacy" among them).
+  - **SUPPORTS/NOT_ENTAILED:** a rule-out of infection, fracture (with or without osteoporosis), cauda equina or a neurologic deficit, progressive weakness among them. An order question doesn't establish a red flag, consistent with V3: the chart decides C4 to C6, and so C15. (The same progressive-weakness question stays ENTAILED for C10, under D-044.)
+  - **Not cited:** disc and degenerative questions (Q15's presumption), and any wording not in the banks.
+  - **Status:** a question is never cited on a doubtful C15. An ENTAILED question can settle a `NOT_DOCUMENTED` C15, but no question takes C15 from `MET` to `NOT_DOCUMENTED`. Beside a refuted C15, any question is quoted NOT_ENTAILED.
 - **V4, C10** (`_clinical_question`): the visit note's plan sentence whose decision waits on the MRI (`MRI_WAIT`) is cited SUPPORTS/ENTAILED. It settles C10 `MET` when the order has no question. It also settles C10 `MET` beside a question that only characterizes an established diagnosis (Teja, Nov 12), and that question stays SUPPORTS/NOT_ENTAILED (D-040). This last case changes no dev label: `order.question()` writes such a question only when no surgery or injection is planned, so no dev case has the plan sentence too.
 - **V5, C2** (`_conservative_trial`): when a dated onset under four weeks settles `NOT_MET`, the onset is the settling quote, and the short care's quotes are REFUTES/NOT_ENTAILED.
-- **V6a, C6** (`NOT_SCREENS`): NM-RF-05 names an item without screening for it, so it is REFUTES/NOT_ENTAILED and never settles C6. This reverses item 1 of Track A's part-2 review. The template catalog still lists it as gold R.
+- **V6a, C6** (`NOT_SCREENS`): NM-RF-05 names an item without screening for it, so it is REFUTES/NOT_ENTAILED and never settles C6. This reverses item 1 of Track A's part-2 review. The template catalog still lists it as gold R, and stays as it is (Teja, Nov 12: option (a)).
+  - **The cost:** the quote is kept out of C6's manifest. So dev's 3 NM-RF-05 spans, all in train silver cases, no longer count toward the near-miss catch rate (C9.1), or toward the verifier-training pairs Track C derives from the manifest (C10.3).
+  - **Why:** no gold code reads REFUTES/NOT_ENTAILED. N is SUPPORTS/NOT_ENTAILED, R is REFUTES/ENTAILED and S is SUPPORTS/ENTAILED (`docs/difficulty-taxonomy.md`).
+  - **The proper fix, later:** support a refuting, non-settling near-miss in the manifest's taxonomy, so the span can stay in the manifest with its stance. That is a schema change (`schema/` PR).
 - **V7, C6 and C15** (`_red_flag_screen`, `plans`): the patient's report (`REPORT`) beside a coded condition or an exam that settles C6 is SUPPORTS/NOT_ENTAILED. That holds on C6 and on C15, which cites only the settling spans.
 - **C5's review of systems** (`_ros_screen`): a note sentence naming at least one C5 item as absent (`ROS_DENIAL`) is a screen of C5, if it lies outside every planted span and outside the order. With no C5 flag it refutes C5; beside a present flag it stays REFUTES/ENTAILED.
   - A bare "ROS negative" names no item, so it is no screen. Neither is a sentence that also reports something (`ROS_PRESENT`).
@@ -140,12 +148,12 @@ Evidence alone changed on 282 more: C8 195 (the ordering-provider line), C2 73 (
 
 **The effect on silver dev's 200 cases:**
 - **No outcome changes:** the mix is still 46/70/84.
-- **323 labels change:**
+- **391 labels change:**
   - 17 in status: C5 14 `NOT_DOCUMENTED` → `NOT_MET`, and C10 3 `NOT_DOCUMENTED` → `MET`;
-  - 306 in evidence alone: C10 109, C2 78, C15 73, C5 39 more and C6 10.
-- **The 136 audited errors:** the fixes address 103 of them (9 WRONG_STATUS, 48 MISSED_EVIDENCE, 46 WRONG_EVIDENCE).
-- **Audited units the checkers called OK:** the fixes change 27, none in status. They are 15 C2 short-care quotes (V5) and 12 C5 screens added by the review-of-systems rule.
-- **The 33 errors left:** C15's 24 missing order questions (V2, pending), C2 4, C5 3 and C6 2.
+  - 374 in evidence alone: C15 141, C10 109, C2 78, C5 39 more and C6 10. V2 alone changes 139 C15 labels, all in evidence.
+- **The 136 audited errors:** the fixes address 127 of them (9 WRONG_STATUS, 72 MISSED_EVIDENCE, 46 WRONG_EVIDENCE).
+- **Audited units the checkers called OK:** the fixes change 31, none in status. They are 15 C2 short-care quotes (V5), 12 C5 screens added by the review-of-systems rule, and 4 C15 questions cited (V2).
+- **The 9 errors left:** C2 4 and C5 3 WRONG_EVIDENCE, and C6 2 MISSED_EVIDENCE. V2 also cites the question on 27 C15 WRONG_EVIDENCE units, but leaves their wrong span.
 
 deva and teja re-check the changed labels before the fix is claimed: every status change, 30 evidence-only changes drawn at random by leaf, and every C5 review-of-systems change.
 
@@ -166,4 +174,9 @@ On the pipeline fixture's tree and cases, with generation records built from its
   - **V5:** the onset alone settles C2, and short care is `NOT_ENTAILED`.
   - **V6a:** NM-RF-05 doesn't settle C6, which replaces the Nov 3 R-template test.
   - **V7:** a report beside a coded condition is `NOT_ENTAILED` on C6 and C15, while a report alone still settles C6.
+  - **V2:**
+    - an active-decision question ("determine candidacy", "inform the decision") and a suspected-tumor question are `ENTAILED` on C15;
+    - an infection, osteoporotic-fracture or cauda equina rule-out is `NOT_ENTAILED`, and C15 follows the chart's finding;
+    - a doubtful C15 ignores the progressive-weakness question, which stays `ENTAILED` on C10;
+    - disc questions and unknown wordings aren't cited, and a refuted C15 stays `NOT_MET`.
   - **C5's review of systems:** a denial refutes C5 only, and is in the manifest as `REFUTING`/`NEGATION` with no template. "ROS negative", a sentence that also reports something, and one naming no C5 item are no screen. The order's field and planted sentences aren't added again, and a present flag stays `MET` with the screen beside it.

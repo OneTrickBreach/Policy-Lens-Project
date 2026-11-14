@@ -398,6 +398,11 @@ def _conservative_trial(record: Mapping) -> LeafPlan:
         # V5: the dated onset under four weeks settles NOT_MET on its own; the short care's
         # quotes are REFUTES/NOT_ENTAILED
         short = [p for p in spans if p["role"] == "REFUTING" and p["item"] != "CONS-onset"]
+        # A denial of all care settles it too and stays REFUTES/ENTAILED (Teja, Nov 13). With
+        # a drug started, the generator's denial leaves the drug out and sits beside its quote.
+        if record["facts"]["care_bucket"] == "none" and all(
+                p["injection"] == "NEGATION" for p in short):  # fmt: skip
+            return LeafPlan("NOT_MET", spans)
         return LeafPlan("NOT_MET", [p for p in spans if p not in short], short)
     if st == "NOT_MET" and record["facts"]["care_bucket"] == "under_4":
         return LeafPlan("NOT_DOCUMENTED", [p for p in spans if p["role"] != "REFUTING"],

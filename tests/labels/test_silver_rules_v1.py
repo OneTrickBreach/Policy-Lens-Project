@@ -710,6 +710,36 @@ def test_v5_the_onset_alone_settles_c2_and_short_care_is_not_entailed():
             for p in c.planted] == [ONSET]  # fmt: skip
 
 
+def test_v5_a_denial_of_all_care_stays_entailed_and_one_beside_a_started_drug_does_not():
+    # Teja, Nov 13: V5 covers the short-care quotes only
+    denial = "Has not tried physical therapy, medication or home exercises for this pain."
+    case = _case(f"Seen for back pain. {denial}", record_lines=[ONSET])
+    onset = dict(_p(case, ONSET, "CONS", "REFUTING"), item="CONS-onset")
+    rec = _rec(case, [onset, _p(case, denial, "CONS", "REFUTING", "NEGATION")],
+               {"CONS": "NOT_MET"}, care="none")  # fmt: skip
+    m, labels = _labels(case, rec)
+    assert labels["T.cons"].status == "NOT_MET"
+    assert _ev(labels["T.cons"]) == sorted([(ONSET, "REFUTES", "ENTAILED"),
+                                            (denial, "REFUTES", "ENTAILED")])  # fmt: skip
+    assert sorted(p.span.quote for c in m.criteria if c.criterion_id == "T.cons"
+                  for p in c.planted) == sorted([ONSET, denial])  # fmt: skip
+    # with a drug started, the denial leaves it out: both quotes are short care
+    partial, drug = (
+        "Has not tried physical therapy or home exercises.",
+        "Started naproxen 5 days ago.",
+    )
+    case = _case(f"Seen for back pain. {partial} {drug}", record_lines=[ONSET])
+    onset = dict(_p(case, ONSET, "CONS", "REFUTING"), item="CONS-onset")
+    rec = _rec(case, [onset, _p(case, partial, "CONS", "REFUTING", "NEGATION"),
+                      _p(case, drug, "CONS", "REFUTING")], {"CONS": "NOT_MET"},
+               care="none")  # fmt: skip
+    _, labels = _labels(case, rec)
+    assert labels["T.cons"].status == "NOT_MET"
+    assert _ev(labels["T.cons"]) == sorted([(ONSET, "REFUTES", "ENTAILED"),
+                                            (partial, "REFUTES", "NOT_ENTAILED"),
+                                            (drug, "REFUTES", "NOT_ENTAILED")])  # fmt: skip
+
+
 def test_v7_a_patients_report_beside_a_coded_condition_is_not_entailed_on_c6_and_c15():
     coded, report = "Condition: Cauda equina syndrome.", "Reports new urinary retention."
     case = _case(f"Seen for back pain. {report}", record_lines=[coded])

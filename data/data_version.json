@@ -236,10 +236,10 @@
    "changed_on": "2026-11-02"
   },
   "data/gold/silver_dev.jsonl": {
-   "sha256": "58cf251ab1c114b17091055d571e7bf24c1edcdb27641d7dcc961597d261432b",
-   "bytes": 1088587,
+   "sha256": "59730037d832a4d9f3cc6649abfb3cbe3cf6f8606a86b0c2089ec086ca838f84",
+   "bytes": 1088447,
    "source": "Silver dev labels, written from the manifests by labels/silver.py (B7.1)",
-   "changed_on": "2026-11-12"
+   "changed_on": "2026-11-13"
   },
   "data/manifests/concept/adversarial.jsonl": {
    "sha256": "354e37b23520fa82a70449a5021664d303e1f2e7d3636f19b5d5e4c33078821e",
@@ -278,10 +278,10 @@
    "changed_on": "2026-11-02"
   },
   "data/manifests/dev-test.jsonl": {
-   "sha256": "3b07792aaafe1ab40f73b16358c9361eeff1bad3be36283e8f8d09f03ffbf8fc",
-   "bytes": 327449,
+   "sha256": "6c57f58efe9302978b543a601370578e77bff858b4f57abfc78cadde97aaeb6a",
+   "bytes": 332433,
    "source": "The generator's manifests: planned statuses and planted spans (B6.3, labels/silver.py)",
-   "changed_on": "2026-11-12"
+   "changed_on": "2026-11-13"
   },
   "data/manifests/pt_missing_sources.jsonl": {
    "sha256": "544f3cd52f52049682e0413542d6c6f12478157e6afeec80bdc661b86025c86b",
@@ -290,16 +290,16 @@
    "changed_on": "2026-11-01"
   },
   "data/manifests/train.jsonl": {
-   "sha256": "1993d8b7eb0bd2a5a706a397cad1e5a5943937c54b89d0f381e7fccc87cf800f",
-   "bytes": 480821,
+   "sha256": "e239876fe357408d06cfa515e69d254f75e2d6378bd21a7c0ccd6ea8ee39b5d5",
+   "bytes": 487066,
    "source": "The generator's manifests: planned statuses and planted spans (B6.3, labels/silver.py)",
-   "changed_on": "2026-11-12"
+   "changed_on": "2026-11-13"
   },
   "data/manifests/validation.jsonl": {
-   "sha256": "549133d39b688e2737722217f7e1e97540d10d834510098547d5f5d127d584f7",
-   "bytes": 316748,
+   "sha256": "4afb8a73f777c67b89e08ef229c11c0ec6bfc4fcb69f900dcb4300e559e8b05e",
+   "bytes": 320077,
    "source": "The generator's manifests: planned statuses and planted spans (B6.3, labels/silver.py)",
-   "changed_on": "2026-11-12"
+   "changed_on": "2026-11-13"
   },
   "data/policies/manifest.json": {
    "sha256": "6cc1b0307b4e612e447f6c470c7bdea726811a1311ac11c0230a2dfe463cceda",

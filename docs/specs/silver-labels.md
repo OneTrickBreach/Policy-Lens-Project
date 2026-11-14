@@ -1,6 +1,6 @@
 # Silver labels (B7.1)
 
-**Status (Nov 12):** Current: the Nov 3 update, Track A's Nov 4 fixes and the Nov 12 update (the re-audit's rule fixes, dev only). Dev silver approves 46 of 200 cases (D-045). Holdout silver is still the Nov 4 rules' (frozen Nov 7). It is regenerated with the fixed rules only as a recorded re-freeze, by a person, before read 2's pre-registration.
+**Status (Nov 13):** Current: the Nov 3 update, Track A's Nov 4 fixes and the Nov 12 update (the re-audit's rule fixes, dev only; V5 narrowed Nov 13). Dev silver approves 46 of 200 cases (D-045). Holdout silver is still the Nov 4 rules' (frozen Nov 7). It is regenerated with the fixed rules only as a recorded re-freeze, by a person, before read 2's pre-registration.
 
 `policylens/labels/silver.py` turns the generator's concept-level records (`data/manifests/concept/<partition>.jsonl`, B6.3) into per-leaf `InjectionManifest`s and silver `GoldLabel`s. The rules are the ones in `docs/difficulty-taxonomy.md`, "Silver labels". Nothing here calls a model. Beyond checking spans, the one rule that reads a case's text is C5's review-of-systems screen (Nov 12 update).
 
@@ -134,7 +134,7 @@ Evidence alone changed on 282 more: C8 195 (the ordering-provider line), C2 73 (
   - **Not cited:** disc and degenerative questions (Q15's presumption), and any wording not in the banks.
   - **Status:** a question is never cited on a doubtful C15. An ENTAILED question can settle a `NOT_DOCUMENTED` C15, but no question takes C15 from `MET` to `NOT_DOCUMENTED`. Beside a refuted C15, any question is quoted NOT_ENTAILED.
 - **V4, C10** (`_clinical_question`): the visit note's plan sentence whose decision waits on the MRI (`MRI_WAIT`) is cited SUPPORTS/ENTAILED. It settles C10 `MET` when the order has no question. It also settles C10 `MET` beside a question that only characterizes an established diagnosis (Teja, Nov 12), and that question stays SUPPORTS/NOT_ENTAILED (D-040). This last case changes no dev label: `order.question()` writes such a question only when no surgery or injection is planned, so no dev case has the plan sentence too.
-- **V5, C2** (`_conservative_trial`): when a dated onset under four weeks settles `NOT_MET`, the onset is the settling quote, and the short care's quotes are REFUTES/NOT_ENTAILED.
+- **V5, C2** (`_conservative_trial`): when a dated onset under four weeks settles `NOT_MET`, the onset is the settling quote, and the short care's quotes are REFUTES/NOT_ENTAILED. A denial of all care settles `NOT_MET` too, so it stays REFUTES/ENTAILED (Teja, Nov 13, after the re-check). Where a drug was started, the generator's denial leaves the drug out and sits beside the drug's quote, so both quotes are short care.
 - **V6a, C6** (`NOT_SCREENS`): NM-RF-05 names an item without screening for it, so it is REFUTES/NOT_ENTAILED and never settles C6. This reverses item 1 of Track A's part-2 review. The template catalog still lists it as gold R, and stays as it is (Teja, Nov 12: option (a)).
   - **The cost:** the quote is kept out of C6's manifest. So dev's 3 NM-RF-05 spans, all in train silver cases, no longer count toward the near-miss catch rate (C9.1), or toward the verifier-training pairs Track C derives from the manifest (C10.3).
   - **Why:** no gold code reads REFUTES/NOT_ENTAILED. N is SUPPORTS/NOT_ENTAILED, R is REFUTES/ENTAILED and S is SUPPORTS/ENTAILED (`docs/difficulty-taxonomy.md`).
@@ -148,14 +148,14 @@ Evidence alone changed on 282 more: C8 195 (the ordering-provider line), C2 73 (
 
 **The effect on silver dev's 200 cases:**
 - **No outcome changes:** the mix is still 46/70/84.
-- **391 labels change:**
+- **356 labels change:**
   - 17 in status: C5 14 `NOT_DOCUMENTED` → `NOT_MET`, and C10 3 `NOT_DOCUMENTED` → `MET`;
-  - 374 in evidence alone: C15 141, C10 109, C2 78, C5 39 more and C6 10. V2 alone changes 139 C15 labels, all in evidence.
+  - 339 in evidence alone: C15 141, C10 109, C2 43, C5 39 more and C6 10. V2 alone changes 139 C15 labels, all in evidence.
 - **The 136 audited errors:** the fixes address 127 of them (9 WRONG_STATUS, 72 MISSED_EVIDENCE, 46 WRONG_EVIDENCE).
-- **Audited units the checkers called OK:** the fixes change 31, none in status. They are 15 C2 short-care quotes (V5), 12 C5 screens added by the review-of-systems rule, and 4 C15 questions cited (V2).
+- **Audited units the checkers called OK:** the fixes change 16, none in status. They are 12 C5 screens added by the review-of-systems rule and 4 C15 questions cited (V2).
 - **The 9 errors left:** C2 4 and C5 3 WRONG_EVIDENCE, and C6 2 MISSED_EVIDENCE. V2 also cites the question on 27 C15 WRONG_EVIDENCE units, but leaves their wrong span.
 
-deva and teja re-check the changed labels before the fix is claimed: every status change, 30 evidence-only changes drawn at random by leaf, and every C5 review-of-systems change.
+**The re-check (Nov 13):** deva and teja checked 58 changed labels: all 17 status changes, the 31 audited units the checkers had called OK, and 10 C5 review-of-systems changes drawn at random. 43 were right. The 15 wrong ones were all C2 complete denials that the first V5 had moved to `NOT_ENTAILED`. Narrowing V5 restores main's label on those 15 and on 20 more complete denials: 35 C2 labels in all, all in evidence. No other re-checked label changes, and neither do the audit counts above. A second sheet confirms the result: the 15 corrected rows, plus 10 evidence-only changes drawn at random across every fix.
 
 ## Tests
 
@@ -171,7 +171,7 @@ On the pipeline fixture's tree and cases, with generation records built from its
 - **Nov 12:**
   - **V1:** a referral record line alone leaves C15 `NOT_DOCUMENTED`, while a line naming the procedure, or a note's plan, still settles it.
   - **V4:** C10 cites the plan that waits on the MRI. The plan settles C10 when there's no question, and beside an established-diagnosis question, which stays `NOT_ENTAILED`. Without the plan, that question leaves C10 `NOT_DOCUMENTED`. A plan that doesn't wait on the MRI isn't cited.
-  - **V5:** the onset alone settles C2, and short care is `NOT_ENTAILED`.
+  - **V5:** the onset alone settles C2, and short care is `NOT_ENTAILED`. A denial of all care stays `ENTAILED`. A denial beside a started drug is `NOT_ENTAILED`, and so is the drug's quote (Nov 13).
   - **V6a:** NM-RF-05 doesn't settle C6, which replaces the Nov 3 R-template test.
   - **V7:** a report beside a coded condition is `NOT_ENTAILED` on C6 and C15, while a report alone still settles C6.
   - **V2:**

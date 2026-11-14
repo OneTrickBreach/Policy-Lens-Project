@@ -46,6 +46,7 @@ Every non-obvious choice gets a short record: context, decision, alternatives, c
 | [D-050](D-050-amendment-2-kappa-after-the-row-freeze.md) | Amendment 2: after the row freeze, a criterion below κ 0.70 is reported as a limitation, with its κ, instead of rewritten; the instructor approved it by email | Accepted |
 | [D-051](D-051-pas-shaped-response.md) | The PAS-shaped response: a FHIR ClaimResponse whose review action is typed A1 or A4 only, so A3 (not certified) can't be built; outcome always `complete`; no X12 reason codes; a decision-support notice on every response | Accepted |
 | [D-052](D-052-policy-text-hash-restores-the-page.md) | The manifest pins the policy text's full SHA-256, so the text is compared without the pinned page, and a fresh clone restores the git-ignored page from a download of the pinned text; amends D-038 | Proposed |
+| [D-053](D-053-holdout-silver-refreeze-b9-2-rules.md) | Re-freeze the holdout silver with the B9.2 rule fixes: a person regenerates the silver labels and manifests, and `refreeze-holdout` records their new hashes under this record, with every other frozen file unchanged | Proposed |
 
 ## Adding a record
 

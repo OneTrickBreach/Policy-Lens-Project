@@ -9,6 +9,7 @@ import argparse
 import hashlib
 import json
 import os
+import re
 from collections.abc import Sequence
 from datetime import date
 from pathlib import Path
@@ -132,23 +133,82 @@ def write_holdout_hashes(files: Sequence[Path], out: Path = HOLDOUT_HASHES,
                 )
             )
         frozen_on = frozen_on or freeze_on.isoformat()
-    record = {"files": hashes, **({"frozen_on": frozen_on} if frozen_on else {})}
+    record = {**record, "files": hashes, **({"frozen_on": frozen_on} if frozen_on else {})}
     out.write_text(json.dumps(record, indent=2, sort_keys=True) + "\n",
                    encoding="utf-8", newline="\n")  # fmt: skip
     return hashes
+
+
+# What a recorded re-freeze may change: the holdout silver labels and manifests, both derived
+# from the frozen cases by the silver rules (B9.2). The cases and generation records never change.
+REFREEZABLE = (config.SILVER_HOLDOUT, config.CASES_HOLDOUT_DIR / "manifests.jsonl")
+DECISIONS_DIR = config.REPO_ROOT / "docs" / "decisions"
+ACCEPTED = re.compile(r"^- \*\*Status:\*\* Accepted\b", re.M)
+
+
+def refreeze_holdout(files: Sequence[Path], decision: str, on: date, out: Path = HOLDOUT_HASHES,
+                     root: Path = config.REPO_ROOT, *, allowed: Sequence[Path] = REFREEZABLE,
+                     decisions: Path = DECISIONS_DIR) -> dict:  # fmt: skip
+    """A recorded re-freeze (B9.2, Track A Nov 7): after a person regenerates the holdout silver
+    with fixed rules, record the new hashes of the `allowed` files under an accepted decision
+    record. Every other frozen file must still match, nothing joins or leaves the record, and
+    the record keeps each re-freeze's number, date and old and new hashes."""
+    if not re.fullmatch(r"D-\d{3}", decision):
+        raise SystemExit(f"refused: {decision!r} isn't a decision record number (D-NNN)")
+    docs = sorted(decisions.glob(f"{decision}-*.md"))
+    if not docs:
+        raise SystemExit(f"refused: no decision record {decision} in {decisions.name}/")
+    if not ACCEPTED.search(docs[0].read_text(encoding="utf-8")):
+        raise SystemExit(f"refused: {docs[0].name} isn't Accepted")
+    record = json.loads(out.read_text(encoding="utf-8")) if out.exists() else {}
+    if not record.get("frozen_on"):
+        raise SystemExit("refused: the holdout isn't frozen yet; freeze-holdout comes first")
+    if any(r["decision"] == decision for r in record.get("refrozen", [])):
+        raise SystemExit(f"refused: {decision} re-froze the holdout already")
+    if missing := [p.name for p in files if not p.exists()]:
+        raise SystemExit(f"refused: no {missing}")
+    hashes, old = hash_files(files, root), record["files"]
+    allow = {p.relative_to(root).as_posix() for p in allowed}
+    if added := sorted(hashes.keys() - old.keys()):
+        raise SystemExit(f"refused: {added} aren't in the freeze record")
+    if gone := sorted(old.keys() - hashes.keys()):
+        raise SystemExit(f"refused: {gone} are in the freeze record but weren't hashed")
+    if changed := sorted(p for p in old if hashes[p] != old[p] and p not in allow):
+        raise SystemExit(f"refused: {changed} no longer match the freeze record; only "
+                         f"{sorted(allow)} may change in a re-freeze")  # fmt: skip
+    redone = sorted(p for p in allow & old.keys() if hashes[p] != old[p])
+    if not redone:
+        raise SystemExit("refused: nothing to re-freeze; regenerate the holdout silver first")
+    entry = {"decision": decision, "on": on.isoformat(),
+             "files": {p: {"old": old[p], "new": hashes[p]} for p in redone}}  # fmt: skip
+    record = {**record, "files": hashes, "refrozen": [*record.get("refrozen", []), entry]}
+    out.write_text(json.dumps(record, indent=2, sort_keys=True) + "\n",
+                   encoding="utf-8", newline="\n")  # fmt: skip
+    return entry
 
 
 def main() -> None:
     """`hash-holdout`: write the SHA-256 of the holdout files and the silver labels and
     manifests derived from them (D-031); after the freeze, only add the sealed gold labels.
     `freeze-holdout`: check every file against the record and stamp the freeze date (B9.3).
-    Both read the holdout, so a person runs them in their own terminal."""
+    `refreeze-holdout --decision D-NNN`: record the regenerated holdout silver's new hashes
+    under an accepted decision record (B9.2). All read the holdout, so a person runs them in
+    their own terminal."""
     ap = argparse.ArgumentParser(description="Case files: hash and freeze the holdout (D-031)")
-    ap.add_argument("cmd", choices=["hash-holdout", "freeze-holdout"])
+    ap.add_argument("cmd", choices=["hash-holdout", "freeze-holdout", "refreeze-holdout"])
+    ap.add_argument("--decision", help="refreeze-holdout: the accepted decision record, D-NNN")
     a = ap.parse_args()
     if os.environ.get("CLAUDECODE"):
         raise SystemExit("this reads the holdout: run it in your own terminal (D-031)")
+    if (a.cmd == "refreeze-holdout") != bool(a.decision):
+        raise SystemExit("--decision D-NNN goes with refreeze-holdout, and only with it")
     files = holdout_files()
+    if a.cmd == "refreeze-holdout":
+        entry = refreeze_holdout(files, a.decision, date.today())
+        print(f"re-froze the holdout under {a.decision} on {entry['on']}: "
+              f"{sorted(entry['files'])} changed; wrote "
+              f"{HOLDOUT_HASHES.relative_to(config.REPO_ROOT)}")  # fmt: skip
+        return
     freeze_on = date.today() if a.cmd == "freeze-holdout" else None
     hashes = write_holdout_hashes(files, freeze_on=freeze_on)
     gold = "with" if config.GOLD_HOLDOUT in files else "without"

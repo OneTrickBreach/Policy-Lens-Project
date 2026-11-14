@@ -160,6 +160,15 @@ ROS_DENIAL = re.compile(rf"\b(no|denies|denied|negative for|without|free of|abse
 ROS_PRESENT = re.compile(r"\b(reports?|endorses?|positive for|admits|complains? of|but|"
                          r"however|except)\b", re.I)  # fmt: skip
 ROS_SENTENCE = re.compile(r"[^.!?\n]+[.!?]?")
+# Ishan's guard: a denial naming the very item a settling quote reports present is a conflict,
+# so C5 goes to the nurse (NEEDS_JUDGMENT). Items by name, synonyms together.
+ROS_ITEM_NAMES = {
+    "fever": r"fevers?|febrile", "chills": r"chills", "rigors": r"rigors",
+    "night sweats": r"night sweats", "weight loss": r"weight loss",
+    "cancer": r"cancer|malignan\w*|tumou?rs?|neoplas\w*", "iv drug": r"(intravenous|iv) drug",
+    "immunosuppression": r"immunosuppress\w*", "infection": r"infections?",
+    "night pain": r"night pain|pain at night",
+}  # fmt: skip
 ROS_SKIP_SOURCES = ("imaging_order",)  # the order's red-flag field is planted already (D-036)
 # A near-miss template's gold treatment (taxonomy): R refutes its leaf, N is a near-miss.
 TEMPLATE_GOLD = {t.id: t.gold for t in CATALOG}
@@ -280,6 +289,10 @@ def _ros_screen(record: Mapping, case: PARequest) -> list[dict]:
     return out
 
 
+def _ros_items(quote: str) -> set[str]:
+    return {n for n, w in ROS_ITEM_NAMES.items() if re.search(rf"\b({w})\b", quote, re.I)}
+
+
 def _red_flag_screen(record: Mapping, cid: str, r: Rule, templates: Mapping[str, str],
                      case: PARequest | None = None) -> LeafPlan:  # fmt: skip
     """Rubric v1, Q4 and Q18: a screen refutes every leaf whose items it names, or every leaf
@@ -357,6 +370,13 @@ def _red_flag_screen(record: Mapping, cid: str, r: Rule, templates: Mapping[str,
         raise SilverError([f"{record['case_id']} {cid}: a flag of the leaf, but no quote "
                            f"settles it"])  # fmt: skip
     if mine:
+        present = set().union(*(_ros_items(p["quote"]) for p in planted
+                                if p["role"] == "SUPPORTING"))  # fmt: skip
+        if any(p["item"] == "ROS-rule" and _ros_items(p["quote"]) & present for p in unsettled):
+            # Ishan's guard: the review of systems denies an item the case reports present
+            return LeafPlan("MET", planted, [
+                dict(p, support="NOT_ENTAILED") if p["item"] == "ROS-rule" else p
+                for p in unsettled], doubtful=True)  # fmt: skip
         if r.doubtful and mine <= set(r.doubtful) and not _clash(planted):
             exam = [p for p in planted if p["item"] == "RF-exam"]
             others = [p for p in planted if p["item"] != "RF-exam"]

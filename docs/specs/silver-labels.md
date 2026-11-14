@@ -144,6 +144,7 @@ Evidence alone changed on 282 more: C8 195 (the ordering-provider line), C2 73 (
   - A bare "ROS negative" names no item, so it is no screen. Neither is a sentence that also reports something (`ROS_PRESENT`).
   - The generator didn't plant these sentences. This rule finds them; they aren't read from the generation record. The manifest lists them as `REFUTING`, with injection `NEGATION` and no template.
   - Track A reviews the regex.
+  - Ishan's guard (Nov 14): a denial that names the very item a settling quote reports present (`ROS_ITEM_NAMES`, synonyms together) is a conflict. C5 goes to `NEEDS_JUDGMENT`, and both quotes are `NOT_ENTAILED`. A denial of other items beside a present one still leaves C5 `MET`. No dev case has such a conflict, so no dev label changes.
 - **V6b** (NM-RF-07 stays a near-miss) and **V3** (Teja ruled no) change nothing.
 
 **The effect on silver dev's 200 cases:**
@@ -179,4 +180,4 @@ On the pipeline fixture's tree and cases, with generation records built from its
     - an infection, osteoporotic-fracture or cauda equina rule-out is `NOT_ENTAILED`, and C15 follows the chart's finding;
     - a doubtful C15 ignores the progressive-weakness question, which stays `ENTAILED` on C10;
     - disc questions and unknown wordings aren't cited, and a refuted C15 stays `NOT_MET`.
-  - **C5's review of systems:** a denial refutes C5 only, and is in the manifest as `REFUTING`/`NEGATION` with no template. "ROS negative", a sentence that also reports something, and one naming no C5 item are no screen. The order's field and planted sentences aren't added again, and a present flag stays `MET` with the screen beside it.
+  - **C5's review of systems:** a denial refutes C5 only, and is in the manifest as `REFUTING`/`NEGATION` with no template. "ROS negative", a sentence that also reports something, and one naming no C5 item are no screen. The order's field and planted sentences aren't added again, and a present flag stays `MET` with the screen beside it. A denial of the item reported present sends C5 to `NEEDS_JUDGMENT` (Nov 14).

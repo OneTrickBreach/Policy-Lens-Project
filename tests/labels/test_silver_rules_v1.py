@@ -805,6 +805,28 @@ def test_the_ros_rule_skips_the_order_and_planted_sentences_and_a_present_flag_s
                                               (ros, "REFUTES", "ENTAILED")])  # fmt: skip
 
 
+def test_a_ros_denial_of_the_item_the_case_reports_present_goes_to_the_nurse():
+    # Ishan's guard: the same C5 item reported and denied is a conflict, never settled
+    for flag, ros, name in (
+        ("Reports fevers to 101 F over the past week.", "Denies fever or night sweats.",
+         "infection"),
+        ("History of prostate cancer, treated 2019.", "No history of cancer.", "cancer"),
+    ):  # fmt: skip
+        case = _case(f"Seen for back pain. {flag} {ros}")
+        rec = _rec(case, [_p(case, flag, "RF", "SUPPORTING")], {"RF": "MET"}, flags=[name])
+        _, labels = _labels(case, rec)
+        assert labels["T.cancer"].status == "NEEDS_JUDGMENT", flag
+        assert _ev(labels["T.cancer"]) == sorted(
+            [(flag, "SUPPORTS", "NOT_ENTAILED"), (ros, "REFUTES", "NOT_ENTAILED")]
+        ), flag
+    # a denial of other items beside the present one leaves C5 MET (the test above)
+    flag, ros = "Reports fevers to 101 F over the past week.", "Denies weight loss or chills."
+    case = _case(f"Seen for back pain. {flag} {ros}")
+    rec = _rec(case, [_p(case, flag, "RF", "SUPPORTING")], {"RF": "MET"}, flags=["infection"])
+    _, labels = _labels(case, rec)
+    assert labels["T.cancer"].status == "MET"
+
+
 # --- V2: C15 cites the order's clinical question by its kind (Teja, Nov 12) -------------------
 
 

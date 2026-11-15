@@ -1,6 +1,8 @@
 # D-055: Confidence v1, rule 5 per verifier, and the operating point on dev (C10.2)
 
-- **Status:** Proposed (Nov 14) by Track C (C10.2). Tracks A and B review it. The operating point is recorded before holdout read #2, as PLAN.md §11.1 asks.
+- **Status:** Proposed (Nov 14) by Track C (C10.2).
+  - **Track B approved it on Nov 15,** asking for two additions, made the same day: the silver it used (the B9.2-fixed silver), and the freeze at the row freeze (Decision 6). Track A's review is open.
+  - The operating point is recorded before holdout read #2, as PLAN.md §11.1 asks, and frozen at the row freeze, before dev-test is scored.
 - **Date:** 2026-11-14
 - **Decided by:** Track C
 
@@ -9,6 +11,7 @@
 - **v0 had no threshold.** It took the weakest component and stopped there.
 - **The curve depends on the verifier.** The confidence includes the lowest stage-2 score on the approval path. Card F2's technical-debt note: "any verifier change forces F3's threshold to be chosen again."
 - **Dev is validation only.** It has 40 silver and 40 gold cases; dev-test waits for the row freeze (D-042).
+- **The silver is the B9.2-fixed silver** (PR #40, merged Nov 14). Every curve below ran after it merged, and each run's `config.json` records its hash (`data/gold/silver_dev.jsonl`, SHA-256 `59730037…`).
 
 ## Decision
 1. **Confidence v1** (`confidence-v1`, `decide/confidence.py`):
@@ -30,6 +33,9 @@
    | `policylens-verifier-v1/lr3e-05-won-e5-s20261030@6d3664b6333a` (C10.3, D-056) | 1 (12) | 0 (13) | 0 | **0.3161** |
 
 5. **The 2-of-3 sample rule (`MIN_MET_READINGS`, D-054) stays.** With it set to 1, the fine-tuned verifier would approve 2 silver cases and still no gold one, with no false approvals. That is too little gain to drop a safety rule.
+6. **The operating point freezes at the row freeze (Nov 17),** with card F3's PolicyLens row: before any dev-test case is scored, not only before read #2.
+   - `decide/thresholds.py` and `decide/confidence.py` join `F3/policylens`'s frozen files (`docs/specs/eval.md`), so CI fails if either changes without a recorded re-freeze.
+   - No threshold is chosen or moved on dev-test or the holdout.
 
 ## Alternatives considered
 - **A learned confidence** (logistic regression on the components): with 0 or 1 would-be approval per pool there is nothing to fit.
@@ -43,4 +49,5 @@
   - The blocked leaves are documentation leaves (C9, C10, C12, C8), which one sample reads `MET` and the other two don't (F-010).
   - That is C11.1's and card F3's problem to measure, not a reason to move this rule.
 - **0.3161 rests on one silver case.** The threshold binds on no dev case. A holdout approval below it escalates.
-- **The point must be chosen again** whenever the verifier, the confidence formula or the decision rules change, before read #2.
+- **The point is chosen again** whenever the verifier, the confidence formula or the decision rules change: on validation, by the same rule. After the row freeze that is a recorded re-freeze of `F3/policylens`, never a choice made with dev-test results in view.
+- **Validation's D-033 exposure.** Track C drew the curves and has read validation's concept manifests (D-033), and validation is the only dev partition the point can be chosen on. The effect is minor: the rule was fixed before any curve was drawn, and it reads the point off the curves with no judgment left to bias.

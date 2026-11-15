@@ -125,7 +125,7 @@ uv run python -m policylens.eval.row_freeze check
 - **`check()` runs in CI.** A frozen file that changes, or is deleted, fails the build until its owner re-freezes the row on purpose. So a row can't drift after the freeze.
 - **At the freeze, each owner also runs Track B's leak check** (`policylens/labels/exposure.py`) on the files they froze.
 
-**The files of the rows Track C built.** A row freezes once its settings are chosen on validation, and those settings' files join its list then. Shared plumbing (`schemas/`, `verify/span.py`, `decide/`, the LLM client and cache) isn't in any row: changing it changes every row, so it needs every owner's OK.
+**The files of the rows Track C built.** A row freezes once its settings are chosen on validation, and those settings' files join its list then. Shared plumbing (`schemas/`, `verify/span.py`, the LLM client and cache) isn't in any row: changing it changes every row, so it needs every owner's OK. `decide/` is in `F3/policylens`'s list: its confidence and operating point are PolicyLens's own (D-055), and its tree walk, which every system shares, can't then change without a re-freeze.
 
 | Row (owner) | Files (all under `policylens/`) | Freezes after |
 |---|---|---|
@@ -133,9 +133,9 @@ uv run python -m policylens.eval.row_freeze check
 | `F2/baseline` (A) | `verify/support.py`, `verify/nli.py`, `verify/temporal.py`, `local_models.py` | its 12 validation trials (C11.1) choose the hypothesis template, context width and verdict mapping |
 | `F2/foundation` (C) | `verify/judge.py`, `verify/support.py`, `llm/models.py` | its 12 prompt trials (C11.1) |
 | `F3/b1` (C) | `baselines/b1_naive.py`, `extract/spans.py`, `retrieval/bm25.py`, `retrieval/chunk.py`, `retrieval/hybrid.py`, `llm/models.py` | the extraction model is decided (D-017) |
-| `F3/policylens` (C) | `pipeline.py`, `retrieval/{chunk,bm25,dense,fuse,rerank,hybrid}.py`, `extract/spans.py`, `verify/{support,nli,temporal}.py`, `decide/aggregate.py`, `llm/models.py`, `local_models.py` | C10.1–C10.3 (aggregation, the operating point, the fine-tuned verifier) |
+| `F3/policylens` (C) | `pipeline.py`, `retrieval/{chunk,bm25,dense,fuse,rerank,hybrid}.py`, `extract/spans.py`, `verify/{support,nli,temporal}.py`, `decide/{aggregate,confidence,thresholds}.py`, `llm/models.py`, `local_models.py` | C10.1–C10.3 (aggregation, the operating point, the fine-tuned verifier), and Track A's call on stage 2's mode (D-056). The operating point freezes here, before dev-test is scored (D-055) |
 | `F1/rules` (C) | `criteria/rules_draft.py`, `criteria/rules/f1_rules.json` | **frozen Nov 3**, after 2 validation trials (`docs/specs/f1-rules.md`) |
-| `F2/deep` (C) | not built yet (C10.3) | |
+| `F2/deep` (C) | `train/{verifier_data,finetune}.py`, `verify/{support,nli}.py`; outside `policylens/`, `scripts/train_verifier.py` and the grid's `selection.json` (`evals/results/2026-11-15-c10.3-verifier-v1/`), which names the checkpoint by its weights' hash. The weights aren't in git (D-056) | C10.3's grid (done Nov 15), once the team has archived the checkpoint |
 
 For example, `F3/b0`, once Track A has reviewed B0 v2:
 

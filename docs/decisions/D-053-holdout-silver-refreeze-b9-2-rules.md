@@ -26,10 +26,12 @@ Regenerate `data/gold/silver_holdout.jsonl` and `data/cases/holdout/manifests.js
 | C5 guard | C5 | A denial of the very item reported present sends C5 to NEEDS_JUDGMENT | A conflict is never settled (Ishan, Nov 14) |
 
 **The procedure.** A person runs it in their own terminal, never in Claude Code (D-031). Both commands refuse when `CLAUDECODE` is set.
-1. Check out main at the B9.2 merge commit: `<commit>`.
-2. Regenerate the holdout silver. Pass the same `--generated-on` the Nov 4 holdout run used, `<date>`, so `labeled_on` doesn't change:
-   `uv run python -m policylens.labels.silver --tree data/criteria/criteria_tree.v1.json --concept-map data/manifests/concept_map.v1.json --generated-on <date> --partition holdout`
-   It prints counts only. If it stops, it shows no case detail: tell Track B, and nothing is written.
+1. Check out main at the B9.2 merge commit, `2bc032d297ee3c8f2a70f0d4cc2f63c06bba8651` (PR #40), or a later main that doesn't change `policylens/labels/silver.py`.
+2. Regenerate the holdout silver, without `--generated-on`:
+   `uv run python -m policylens.labels.silver --tree data/criteria/criteria_tree.v1.json --concept-map data/manifests/concept_map.v1.json --partition holdout`
+   - `labeled_on` comes from each generation record's `generated_on`. The flag is only a fallback for records without that field. The generator has written it since Oct 30 (`608c516`), before the holdout run (hashes committed Nov 1).
+   - If a record lacks it anyway, the run stops and writes nothing. Leaving the flag out means no date can be guessed into the labels.
+   - It prints counts only. If it stops, it shows no case detail: tell Track B, and nothing is written.
 3. Record the re-freeze: `uv run python -m policylens.data.cases refreeze-holdout --decision D-053`.
    - It refuses unless this record is Accepted, the holdout is frozen, and every other frozen file (the cases, the generation records and the sealed gold labels) still matches.
    - It refuses if a file joins or leaves the record, or if nothing changed.

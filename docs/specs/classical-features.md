@@ -1,7 +1,7 @@
 # Classical rows: shared features (cards F1, F2, F3; Track B)
 
 **Status (Nov 15):** The shared pieces are built and tested on data written for the tests (`policylens/classical/`, `tests/classical/`):
-- the numpy-only logistic regression, so `uv.lock` doesn't change;
+- the numpy-only logistic regression, so `uv.lock` doesn't change, and TF-IDF;
 - the negation module and the durations module.
 
 F2/classical and F3/classical build on them, each on its own branch. F1/classical waits on Track A's answer about the sentence labels.
@@ -22,6 +22,12 @@ F2/classical and F3/classical build on them, each on its own branch. F1/classica
   - a smaller C shrinks the weights, and more steps don't lower the objective.
 
 Both modules are rule-based: no model and no training. They read only the text they are given, and every result carries character offsets (D-016), so a feature traces back to its words.
+
+## TF-IDF: `tfidf.py`
+
+- **Smoothed IDF:** ln((1 + n) / (1 + df)) + 1, with rows scaled to unit length, as in scikit-learn's defaults.
+- **The vocabulary:** the n-grams in at least 2 documents, the 5,000 most frequent kept, with ties broken by the n-gram itself. The same text always gives the same vocabulary.
+- **Each row fits it on its own training text only.**
 
 ## Negation: `negex.py` (`negex-v1`)
 

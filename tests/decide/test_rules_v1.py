@@ -1,0 +1,177 @@
+"""The decision rules v1 (C10.1, D-054): readings, sample consensus, the stage-2 mode, the
+records request, and properties of the tree walk on the real tree v1."""
+
+import json
+from pathlib import Path
+
+import pytest
+from hypothesis import given, settings
+from hypothesis import strategies as st
+
+from policylens import decide
+from policylens.config import CRITERIA_DIR
+from policylens.schemas import CriteriaTree, CriterionType
+from tests.schemas.factories import evidence, leaf
+
+PT = "C2.conservative"
+TREE_V1 = CriteriaTree.model_validate_json(
+    (CRITERIA_DIR / "criteria_tree.v1.json").read_text(encoding="utf-8")
+)
+RED_V1 = json.loads(Path(CRITERIA_DIR / "red_flags.v1.json").read_text(encoding="utf-8"))[
+    "red_flags"
+]
+OUTCOMES = {"AUTO_APPROVE", "ESCALATE", "INSUFFICIENT_DOCUMENTATION"}
+
+
+# ---- One reading --------------------------------------------------------------------------
+
+
+def test_an_unusable_reading_needs_a_person_whatever_its_evidence():
+    l = leaf(PT, "at least four weeks")  # noqa: E741
+    assert decide.reading_status(l, [evidence(PT, "SUPPORTS")], unusable=True, lost=()) == (
+        "NEEDS_JUDGMENT"
+    )
+
+
+@pytest.mark.parametrize(
+    ("ev", "lost", "expected"),
+    [
+        ([], {"SUPPORTS"}, "NEEDS_JUDGMENT"),  # a paraphrased support is never silence
+        ([], {"REFUTES"}, "NEEDS_JUDGMENT"),  # nor a paraphrased refutation (D-002)
+        ([evidence(PT, "SUPPORTS")], {"REFUTES"}, "NEEDS_JUDGMENT"),  # can't approve past it
+        ([evidence(PT, "SUPPORTS")], {"SUPPORTS"}, "MET"),  # a lost duplicate support
+        ([evidence(PT, "REFUTES")], {"SUPPORTS"}, "NEEDS_JUDGMENT"),
+        ([evidence(PT, "REFUTES")], {"REFUTES"}, "NOT_MET"),
+        ([], set(), "NOT_DOCUMENTED"),
+    ],
+)
+def test_a_lost_citation_needs_a_person_only_where_it_could_change_the_status(ev, lost, expected):
+    l = leaf(PT, "at least four weeks")  # noqa: E741
+    assert decide.reading_status(l, ev, unusable=False, lost=lost) == expected
+
+
+# ---- The samples combined -----------------------------------------------------------------
+
+
+def test_with_no_usable_sample_nobody_has_read_the_chart():
+    assert decide.combined_status(None, [], red_flag=False) == "NEEDS_JUDGMENT"
+    with pytest.raises(ValueError, match="union"):
+        decide.combined_status(None, ["MET"], red_flag=False)
+
+
+@pytest.mark.parametrize(
+    ("union", "per_sample", "red_flag", "expected"),
+    [
+        ("MET", ["MET", "MET", "NOT_DOCUMENTED"], True, "NEEDS_JUDGMENT"),  # rule 3 (D-021)
+        ("MET", ["MET", "MET", "NOT_DOCUMENTED"], False, "MET"),  # not a red flag: 2 readings
+        ("NOT_MET", ["NOT_MET", "NOT_DOCUMENTED", "NOT_MET"], True, "NOT_MET"),  # refuted vs
+        # silent isn't a doubtful red flag
+        ("NOT_MET", ["NOT_MET", "NEEDS_JUDGMENT", "NOT_MET"], True, "NEEDS_JUDGMENT"),
+        ("MET", ["MET", "NOT_DOCUMENTED", "NOT_DOCUMENTED"], False, "NEEDS_JUDGMENT"),  # one
+        ("MET", ["MET", "MET"], False, "MET"),
+        ("MET", ["MET"], False, "NEEDS_JUDGMENT"),  # one working sample can't approve
+    ],
+)
+def test_sample_consensus(union, per_sample, red_flag, expected):
+    assert decide.combined_status(union, per_sample, red_flag=red_flag) == expected
+
+
+def test_consensus_never_turns_a_non_met_union_into_met():
+    for union in ("NOT_MET", "NOT_DOCUMENTED", "NEEDS_JUDGMENT"):
+        assert decide.combined_status(union, ["MET"] * 3, red_flag=False) == union
+
+
+# ---- The stage-2 mode and the records request ---------------------------------------------
+
+
+def _results(statuses):
+    from tests.decide.test_aggregate import results_of
+
+    return results_of(statuses)
+
+
+def _all(status):
+    return {leaf.id: ("NEEDS_JUDGMENT" if leaf.type == CriterionType.JUDGMENT else status)
+            for leaf in TREE_V1.leaves()}  # fmt: skip
+
+
+def test_advisory_mode_escalates_a_would_be_approval_and_changes_nothing_else():
+    approve = _all("MET")
+    assert decide.case_outcome(TREE_V1, _results(approve), red_flags=RED_V1, stage2="gate") == (
+        "AUTO_APPROVE", [])  # fmt: skip
+    assert decide.case_outcome(TREE_V1, _results(approve), red_flags=RED_V1,
+                               stage2="advisory") == ("ESCALATE", [])  # fmt: skip
+    silent = _all("NOT_DOCUMENTED")
+    for mode in decide.STAGE2_MODES:
+        got = decide.case_outcome(TREE_V1, _results(silent), red_flags=RED_V1, stage2=mode)
+        assert got == decide.outcome(TREE_V1, _results(silent), red_flags=RED_V1)
+
+
+def test_an_unknown_stage2_mode_is_refused():
+    with pytest.raises(ValueError, match="stage2 must be"):
+        decide.case_outcome(TREE_V1, _results(_all("MET")), red_flags=RED_V1, stage2="veto")
+
+
+def test_the_records_request_names_each_missing_leaf_and_its_claim():
+    items = decide.missing_items(TREE_V1, ["C2.conservative_mgmt", "C8.signed_order"])
+    assert [i.criterion_id for i in items] == ["C2.conservative_mgmt", "C8.signed_order"]
+    assert items[1].description == f"Records showing: {TREE_V1.node('C8.signed_order').claim}"
+
+
+# ---- Properties of the tree walk on tree v1 -----------------------------------------------
+
+LEAVES = list(TREE_V1.leaves())
+STATUS = st.sampled_from(["MET", "NOT_MET", "NOT_DOCUMENTED", "NEEDS_JUDGMENT"])
+
+
+@st.composite
+def statuses(draw):
+    """Any status per leaf, except that a JUDGMENT leaf is always NEEDS_JUDGMENT (§5)."""
+    return {leaf.id: ("NEEDS_JUDGMENT" if leaf.type in decide.ALWAYS_ESCALATE else draw(STATUS))
+            for leaf in LEAVES}  # fmt: skip
+
+
+@settings(max_examples=400, deadline=None)
+@given(statuses())
+def test_the_tree_walk_keeps_every_invariant(status):
+    result, missing = decide.status_outcome(TREE_V1, status, red_flags=RED_V1)
+    assert result in OUTCOMES  # no denial, ever (D-001)
+    assert (result == "AUTO_APPROVE") == decide.satisfied(TREE_V1.root, status)
+    if result == "INSUFFICIENT_DOCUMENTATION":
+        # D-002: the request names only NOT_DOCUMENTED leaves, and those records would
+        # complete a path.
+        assert missing and all(status[c] == "NOT_DOCUMENTED" for c in missing)
+        assert decide.satisfied(TREE_V1.root, {**status, **dict.fromkeys(missing, "MET")})
+        # D-021: never a records request while a red flag needs judgment.
+        assert not any(status[f] == "NEEDS_JUDGMENT" for f in RED_V1)
+    else:
+        assert missing == []
+
+
+@settings(max_examples=400, deadline=None)
+@given(statuses(), st.data())
+def test_refuting_a_silent_leaf_never_turns_an_escalation_into_a_records_request(status, data):
+    result, _ = decide.status_outcome(TREE_V1, status, red_flags=RED_V1)
+    silent = [c for c, s in status.items() if s == "NOT_DOCUMENTED"]
+    if result != "ESCALATE" or not silent:
+        return
+    c = data.draw(st.sampled_from(silent))
+    worse, _ = decide.status_outcome(TREE_V1, {**status, c: "NOT_MET"}, red_flags=RED_V1)
+    assert worse == "ESCALATE"  # NOT_MET is never read as "missing" (D-002)
+
+
+@settings(max_examples=300, deadline=None)
+@given(statuses())
+def test_a_doubtful_red_flag_never_asks_for_records(status):
+    for f in RED_V1:
+        doubted = {**status, f: "NEEDS_JUDGMENT"}
+        result, _ = decide.status_outcome(TREE_V1, doubted, red_flags=RED_V1)
+        assert result != "INSUFFICIENT_DOCUMENTATION"
+
+
+def test_a_clear_red_flag_approves_on_its_own_path_with_no_four_week_wait():
+    status = _all("NOT_DOCUMENTED")
+    status.update({"C5.rf_cancer_infection": "MET", "C8.signed_order": "MET",
+                   "C9.findings_documented": "MET", "C10.treatment_change": "MET",
+                   "C12.first_lumbar_mri": "MET", "C2.conservative_mgmt": "NOT_MET"})  # fmt: skip
+    assert decide.status_outcome(TREE_V1, status, red_flags=RED_V1) == ("AUTO_APPROVE", [])

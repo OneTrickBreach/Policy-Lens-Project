@@ -29,6 +29,7 @@ from datetime import UTC, datetime
 
 from policylens import decide
 from policylens.baselines import git_sha
+from policylens.decide import confidence
 from policylens.extract.spans import (
     PROMPT_VERSION,
     SAMPLE_TEMPERATURE,
@@ -40,7 +41,6 @@ from policylens.retrieval.chunk import units
 from policylens.retrieval.hybrid import HybridRetriever
 from policylens.schemas import (
     SCHEMA_VERSION,
-    ConfidenceComponents,
     CriteriaTree,
     CriterionResult,
     CriterionStatus,
@@ -48,7 +48,6 @@ from policylens.schemas import (
     Decision,
     Evidence,
     EvidenceCandidate,
-    MissingItem,
     PARequest,
     Provenance,
     RejectedCandidate,
@@ -59,7 +58,7 @@ from policylens.verify.support import STAGE2_VERSION, verify_support
 from policylens.verify.temporal import record_start, too_recent
 
 PIPELINE_VERSION = "pipeline-v3"
-STAGE2_MODES = ("gate", "advisory")
+STAGE2_MODES = decide.STAGE2_MODES
 STAGE2_MODE = "advisory"  # D-047: C9.3's measurement, Nov 3
 
 
@@ -126,36 +125,15 @@ def _stage_1(samples: Sequence[Extraction], case: PARequest):
     return union, per_sample, rejected_for, list(rejected.values())
 
 
-# A rejected citation of this stance would have changed this status, so it needs a person.
-_LOST_MATTERS = {
-    "NOT_DOCUMENTED": {"SUPPORTS", "REFUTES"},
-    "MET": {"REFUTES"},
-    "NOT_MET": {"SUPPORTS"},
-}
-
-
 def _status(
     leaf, evidence, samples: Sequence[Extraction], lost: set[tuple[str, str]]
 ) -> CriterionStatus:
-    """A criterion the answers said something about that we couldn't use needs a person.
-
-    - B1's rule (baselines/b1_naive.py): a dropped item for this criterion, or an item naming
-      no known criterion, in any of `samples`.
-    - A citation stage 1 rejected (`lost`: a paraphrase, a quote from nowhere), whenever its
-      stance could have changed the status: any lost citation of a criterion that reads
-      NOT_DOCUMENTED, a lost refutation of one that reads MET, a lost support of one that
-      reads NOT_MET. The model claimed to see something we can't check: a doubtful red flag
-      sent for records is what D-021 forbids, a paraphrased refutation read as silence is
-      the collapse D-002 forbids, and a paraphrased refutation beside a real support must
-      not approve. So a person looks.
-    """
-    if any(s.unattributed for s in samples) or any(leaf.id in s.dropped for s in samples):
-        return "NEEDS_JUDGMENT"
-    status = decide.leaf_status(leaf, evidence)
+    """One reading's status of `leaf` (`decide.reading_status`, D-054): unusable when any of
+    `samples` dropped an item for it or left one unattributed (B1's rule); `lost` holds the
+    (criterion, stance) of citations stage 1 rejected."""
+    unusable = any(s.unattributed for s in samples) or any(leaf.id in s.dropped for s in samples)
     stances = {stance for cid, stance in lost if cid == leaf.id}
-    if stances & _LOST_MATTERS.get(status, set()):
-        return "NEEDS_JUDGMENT"
-    return status
+    return decide.reading_status(leaf, evidence, unusable=unusable, lost=stances)
 
 
 class Pipeline:
@@ -206,59 +184,24 @@ class Pipeline:
                 _status(leaf, [scored[k] for k in sample_keys if k[0] == leaf.id], [s], lost)
                 for s, sample_keys, lost in zip(usable, per_sample, rejected_for, strict=True)
             ]
-            if not usable:
-                status = "NEEDS_JUDGMENT"  # every call failed: nobody has read the chart
-            else:
-                status = _status(leaf, mine, usable, lost_any)
-                seen = set(statuses[leaf.id])
-                if leaf.id in flags and len(seen) > 1 and seen & {"MET", "NEEDS_JUDGMENT"}:
-                    status = "NEEDS_JUDGMENT"  # rule 3: the samples disagree on a red flag
-                if status == "MET" and statuses[leaf.id].count("MET") < 2:
-                    # Until C10.2 sets a confidence threshold, a criterion is MET only when at
-                    # least two samples read it MET: no approval rests on a single reading.
-                    status = "NEEDS_JUDGMENT"
+            union = _status(leaf, mine, usable, lost_any) if usable else None
+            status = decide.combined_status(union, statuses[leaf.id], red_flag=leaf.id in flags)
             results.append(CriterionResult(
                 criterion_id=leaf.id, status=status, evidence=mine,
                 rejected=[r for r in rejected if r.candidate.criterion_id == leaf.id],
             ))  # fmt: skip
-        outcome, missing = decide.outcome(tree, results, red_flags=flags)
-        if self.stage2 == "advisory" and outcome == "AUTO_APPROVE":
-            outcome = "ESCALATE"  # D-047: stage 2's acceptance can't approve; a nurse does
-
-        # Structural confidence (D-005), on the leaves of the path the decision rests on:
-        # the satisfying path when there is one, otherwise the whole tree.
-        final = {r.criterion_id: r.status for r in results}
-        path = [tree.node(cid) for cid in decide.satisfying_leaves(tree.root, final)]
-        typed = sum(leaf.type not in decide.ALWAYS_ESCALATE for leaf in path) / len(path)
-        agree = sum(retrieved.agreement[leaf.id] for leaf in path) / len(path)
-        consistent = (
-            sum(len(set(statuses[leaf.id])) == 1 for leaf in path) / len(path)
-            if len(usable) >= 2
-            else 0.0  # one sample can't show consistency
-        )
-        on_path = {leaf.id for leaf in path}
-        met_scores = [e.support_score for r in results
-                      if r.criterion_id in on_path and r.status == "MET"
-                      for e in r.evidence if e.qualifies]  # fmt: skip
-        min_support = min(met_scores) if met_scores else None
-        no_rejections = not ({cid for cid, _ in lost_any} & on_path)
+        outcome, missing = decide.case_outcome(tree, results, red_flags=flags,
+                                               stage2=self.stage2)  # fmt: skip
+        parts = confidence.components(tree, results, statuses, retrieved.agreement,
+                                      readings=len(usable),
+                                      lost_leaves={cid for cid, _ in lost_any})  # fmt: skip
         decision = Decision(
             case_id=case.case_id,
             outcome=outcome,
             criterion_results=results,
-            # v0: the weakest structural signal; C10.2 sets the real formula and threshold.
-            confidence=min(typed, agree, consistent, 1.0 if min_support is None else min_support),
-            confidence_components=ConfidenceComponents(
-                typed_fraction=typed,
-                retrieval_agreement=agree,
-                self_consistency=consistent,
-                all_spans_verified=no_rejections,  # every citation on the path passed stage 1
-                min_support_score=min_support,
-            ),
-            missing_documentation=[
-                MissingItem(criterion_id=c, description=f"Records showing: {tree.node(c).claim}")
-                for c in missing
-            ],
+            confidence=confidence.confidence_v0(parts),  # C10.2 sets the formula (rule 5)
+            confidence_components=parts,
+            missing_documentation=decide.missing_items(tree, missing),
             provenance=Provenance(
                 schema_version=SCHEMA_VERSION,
                 tree_version=tree.tree_version,

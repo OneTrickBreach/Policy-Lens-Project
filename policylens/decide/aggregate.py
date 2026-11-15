@@ -1,13 +1,26 @@
-"""The PLAN.md §5 decision rules, version 0: leaf status, tree walk, outcome precedence.
+"""The PLAN.md §5 decision rules, v1 (C10.1, D-054): leaf status, readings, tree walk,
+outcome precedence, stage-2 mode and the records request.
 
-Used by the baselines and the gold derivation; C10.1 finalizes the rules and records them
-as an ADR. Not here yet: the confidence threshold (rule 5), and rule 3's "the three
-extraction samples disagree" (C8.2).
+One module holds every rule that turns verified evidence into an outcome, so D-054 maps onto
+it line by line. The pipeline, B1 and the gold derivation call it; none of them decides on
+its own. In order:
 
-Rule 3 (D-021) needs to know which leaves are red flags, and the tree schema can't say so
-yet. Until a schema change adds that, every caller passes `red_flags` explicitly: the IDs of
-the red-flag leaves, or an empty set to state that the tree has none. It is required, so
-nobody can forget it and quietly turn a doubtful red flag into a records request.
+1. `leaf_status`: one leaf's status from its evidence (§5's leaf rules).
+2. `reading_status`: the same, for one reading of the chart (a sample, or the samples'
+   union), when the reading said something about the leaf that can't be used.
+3. `combined_status`: the samples' readings combined (rule 3's sample disagreement on a red
+   flag, and no MET on a single reading).
+4. `outcome`, `status_outcome`: the tree walk and rules 1 to 4.
+5. `case_outcome`: rule 1 under the stage-2 mode (D-047), and the leaves to ask records for.
+6. `missing_items`: the records request itself (D-002).
+
+Rule 5, the confidence threshold, is C10.2's (`decide/confidence.py`).
+
+Rule 3 (D-021) needs to know which leaves are red flags, and the tree schema can't say so.
+Every caller passes `red_flags` explicitly: the IDs of the red-flag leaves
+(`data/criteria/red_flags.v1.json` for tree v1), or an empty set to state that the tree has
+none. It is required, so nobody can forget it and quietly turn a doubtful red flag into a
+records request.
 """
 
 import hashlib
@@ -20,10 +33,19 @@ from policylens.schemas import (
     CriterionStatus,
     CriterionType,
     Evidence,
+    MissingItem,
 )
 from policylens.schemas.results import Outcome
 
 ALWAYS_ESCALATE = {CriterionType.JUDGMENT, CriterionType.UNRESOLVABLE}
+STAGE2_MODES = ("gate", "advisory")
+MIN_MET_READINGS = 2  # no approval rests on a single reading of the chart (D-054)
+# A citation stage 1 rejected, of this stance, would have changed this status (D-054).
+LOST_MATTERS: dict[str, frozenset[str]] = {
+    "NOT_DOCUMENTED": frozenset({"SUPPORTS", "REFUTES"}),
+    "MET": frozenset({"REFUTES"}),
+    "NOT_MET": frozenset({"SUPPORTS"}),
+}
 
 
 def leaf_status(leaf: Criterion, evidence: Sequence[Evidence]) -> CriterionStatus:
@@ -31,11 +53,12 @@ def leaf_status(leaf: Criterion, evidence: Sequence[Evidence]) -> CriterionStatu
     NEEDS_JUDGMENT; neither → NOT_DOCUMENTED. JUDGMENT and UNRESOLVABLE leaves always
     need judgment, whatever their evidence.
 
-    One case §5 and §7.3 disagree on (open since C5.4): spans that passed stage 1 but that
-    stage 2 didn't accept, and nothing that qualifies. §5 calls that NOT_DOCUMENTED; §7.3 says
-    NOT_DOCUMENTED has no verified evidence, and the schema enforces it. v0 reads it as
-    NEEDS_JUDGMENT: the chart does say something (a near-miss, a contradicted span), so a
-    nurse looks rather than the provider being asked for records (D-002). C10.1 decides.
+    Spans that passed stage 1 but that stage 2 didn't accept, with nothing that qualifies,
+    make the leaf NEEDS_JUDGMENT (D-054, settling the §5 / §7.3 question open since C5.4).
+    §5's "no surviving evidence" means nothing survived stage 1: §7.3 says NOT_DOCUMENTED has
+    no verified evidence, and the schema enforces it. The chart does say something (a
+    near-miss, a contradicted span), so a nurse looks rather than the provider being asked
+    for records (D-002).
     """
     if leaf.type in ALWAYS_ESCALATE:
         return "NEEDS_JUDGMENT"
@@ -50,6 +73,51 @@ def leaf_status(leaf: Criterion, evidence: Sequence[Evidence]) -> CriterionStatu
     if any(e.span_verified for e in evidence):
         return "NEEDS_JUDGMENT"
     return "NOT_DOCUMENTED"
+
+
+def reading_status(
+    leaf: Criterion, evidence: Sequence[Evidence], *, unusable: bool, lost: Collection[str]
+) -> CriterionStatus:
+    """One reading's status of `leaf`: a sample's, or the union of the samples'.
+
+    - `unusable`: the reading said something about this leaf that can't be attributed or
+      parsed (B1's rule, baselines/b1_naive.py: a dropped item for the leaf, or an item naming
+      no known criterion). What we couldn't read is never read as silence: NEEDS_JUDGMENT.
+    - `lost`: the stances of this leaf's citations that stage 1 rejected (a paraphrase, a
+      quote from nowhere). When one could have changed the status (`LOST_MATTERS`), the leaf
+      is NEEDS_JUDGMENT: a doubtful red flag sent for records is what D-021 forbids, a
+      paraphrased refutation read as silence is the collapse D-002 forbids, and a paraphrased
+      refutation beside a real support must not approve.
+    """
+    if unusable:
+        return "NEEDS_JUDGMENT"
+    status = leaf_status(leaf, evidence)
+    if set(lost) & LOST_MATTERS.get(status, frozenset()):
+        return "NEEDS_JUDGMENT"
+    return status
+
+
+def combined_status(
+    union: CriterionStatus | None, per_sample: Sequence[CriterionStatus], *, red_flag: bool
+) -> CriterionStatus:
+    """The leaf's status from the samples' union reading and each sample's own (C8.2).
+
+    - No usable sample: nobody has read the chart, so NEEDS_JUDGMENT.
+    - Rule 3's "the extraction samples disagree" (D-021): on a red-flag leaf, samples that
+      disagree, at least one reading it MET or NEEDS_JUDGMENT, make it NEEDS_JUDGMENT.
+      "Refuted" against "silent" isn't a doubtful red flag.
+    - A leaf is MET only when at least MIN_MET_READINGS samples read it MET.
+    """
+    if not per_sample:
+        return "NEEDS_JUDGMENT"
+    if union is None:
+        raise ValueError("a union reading is needed when samples were read")
+    seen = set(per_sample)
+    if red_flag and len(seen) > 1 and seen & {"MET", "NEEDS_JUDGMENT"}:
+        return "NEEDS_JUDGMENT"
+    if union == "MET" and list(per_sample).count("MET") < MIN_MET_READINGS:
+        return "NEEDS_JUDGMENT"
+    return union
 
 
 def satisfied(node: Criterion, status: Mapping[str, CriterionStatus]) -> bool:
@@ -151,6 +219,28 @@ def status_outcome(
     if any(status[leaf] == "NEEDS_JUDGMENT" for leaf in flags):
         return "ESCALATE", []
     return "INSUFFICIENT_DOCUMENTATION", missing
+
+
+def case_outcome(
+    tree: CriteriaTree, results: Sequence[CriterionResult], *, red_flags: Collection[str],
+    stage2: str,
+) -> tuple[Outcome, list[str]]:  # fmt: skip
+    """`outcome` under the stage-2 mode. In "advisory" mode (D-047) stage 2's acceptance can't
+    approve: a case that would auto-approve escalates, and nothing else changes. "gate"
+    returns only once a verifier passes C9.3 and its own record merges."""
+    if stage2 not in STAGE2_MODES:
+        raise ValueError(f"stage2 must be one of {STAGE2_MODES}, not {stage2!r}")
+    result, missing = outcome(tree, results, red_flags=red_flags)
+    if stage2 == "advisory" and result == "AUTO_APPROVE":
+        return "ESCALATE", []
+    return result, missing
+
+
+def missing_items(tree: CriteriaTree, missing: Sequence[str]) -> list[MissingItem]:
+    """The records request (D-002): one item per NOT_DOCUMENTED leaf of the easiest
+    satisfying path, in the tree's order, naming what the records must show."""
+    return [MissingItem(criterion_id=c, description=f"Records showing: {tree.node(c).claim}")
+            for c in missing]  # fmt: skip
 
 
 def tree_sha256(tree: CriteriaTree) -> str:

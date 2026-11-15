@@ -13,10 +13,11 @@ from pathlib import Path
 
 import pytest
 
-from policylens.baselines import b0_keywords, b1_naive
+from policylens.baselines import b0_keywords, b1_naive, classical
 from policylens.baselines.b0_keywords import Rule, RuleSet
 from policylens.config import REPO_ROOT
 from tests.baselines.test_b1 import GoldModel
+from tests.baselines.test_classical import GoldClassical
 from tests.fixtures import pipeline as fx
 from tests.test_pipeline import GoldNLI, pipeline
 
@@ -54,6 +55,11 @@ def test_no_system_decides_differently_for_another_pool_or_generator(disguise, t
         p = pipeline(GoldModel(labels), tmp_path, GoldNLI())
         assert same(p.decide_case(case, fx.TREE, **kw).decision,
                     p.decide_case(other, fx.TREE, **kw).decision)  # fmt: skip
+        # Card F3's classical row: its hook hands the model the chart only (baselines/classical.py)
+        model = GoldClassical()
+        assert same(classical.decide_case(case, fx.TREE, model, **kw),
+                    classical.decide_case(other, fx.TREE, model, **kw))  # fmt: skip
+        assert model.charts[0] == model.charts[1]
 
 
 class Recording:

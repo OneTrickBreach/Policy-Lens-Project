@@ -51,6 +51,10 @@ evidence = verify_support(evidence, tree, case, DebertaNLI())  # same order, wit
   - It passes C9.3's 10% rule; the pinned model, re-measured, doesn't.
 - **The pipeline still runs the pinned model in advisory mode.** Gating with v1 is D-056's proposal, which Track A decides. The checkpoints live in `.cache/verifier/` (git-ignored).
 
+## Other rows' scorers (card F2's classical row, Nov 15)
+
+Any object with a `name` and `probs(pairs)` is a stage-2 scorer (`NLIScorer`). Another row's loads by import path (`verify.nli.load_scorer`; `validate_stage2.py --scorer`, `run_eval.py pipeline --scorer`), wrapped in `CheckedScorer`. That wrapper refuses, on every call, anything but one row per pair of the three labels, each in [0, 1] and summing to 1. It also refuses a name that already has an operating point. The scorer sees the (premise, claim) pairs only. The stance is applied after it by the verdict table (`support.judge`), so the scorer predicts plain NLI, as DeBERTa does. See `docs/specs/eval.md`, "Other rows' models".
+
 ## The Inkling Small judge (`judge.py`, D-041)
 
 Card F2's foundation-model candidate. It's for comparison only: F2's runs (C11.1) call it, and the pipeline never does.

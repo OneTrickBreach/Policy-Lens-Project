@@ -40,7 +40,7 @@ from pathlib import Path
 
 from policylens import config as paths
 from policylens import decide, repro
-from policylens.baselines import b0_keywords, b1_naive, git_sha
+from policylens.baselines import b0_keywords, b1_naive, classical, git_sha
 from policylens.config import REPO_ROOT, RESULTS_DIR
 from policylens.eval import metrics
 from policylens.eval.derive import derive_outcomes, resolve
@@ -54,8 +54,9 @@ from policylens.schemas import (
     PARequest,
 )
 
-SYSTEMS = ("b0", "b1", "pipeline")
-CALLS_PER_CASE = {"b0": 0, "b1": 1, "pipeline": 3}  # LLM extraction calls, before retries
+# "classical": card F3's classical row, Track B's model in Track C's hook (baselines/classical.py)
+SYSTEMS = ("b0", "b1", "pipeline", "classical")
+CALLS_PER_CASE = {"b0": 0, "b1": 1, "pipeline": 3, "classical": 0}  # LLM calls, before retries
 POOLS = ("gold", "silver", "adversarial")  # PARequest.pool
 # Letters, digits, '.', '_', '-'; not starting or ending with a dot (Windows drops a
 # trailing one when it makes the folder).
@@ -81,6 +82,13 @@ class Inputs:
     # a committed partition file and a committed label file are passed as they are, with no
     # hand-made subset: `--cases validation.jsonl --pool silver --silver silver_dev.jsonl`.
     pools: Sequence[str] = ()
+    # Another row's model, by import path inside policylens (policylens/plugins.py), with an
+    # optional file for its factory (its weights): card F3's classical system, and card F2's
+    # stage-2 scorer in place of the pinned NLI model when the pipeline runs.
+    classical: str | None = None
+    classical_arg: Path | None = None
+    scorer: str | None = None
+    scorer_arg: Path | None = None
 
 
 def _same_file(a: Path, b: Path) -> bool:
@@ -205,15 +213,17 @@ def _load(inputs: Inputs, *, decides: bool = True):
 
 
 def default_pipeline(inputs: Inputs, client=None):
-    """PolicyLens v0 on the pinned local models (Track C machine: GPU and weights)."""
+    """PolicyLens on the pinned local models (Track C machine: GPU and weights). Stage 2 is
+    the pinned NLI model, or `inputs.scorer` (card F2's other rows) when one is named."""
     from policylens.pipeline import Pipeline
     from policylens.retrieval.dense import SentenceTransformerEmbedder
     from policylens.retrieval.hybrid import HybridRetriever
     from policylens.retrieval.rerank import CrossEncoderReranker
-    from policylens.verify.nli import DebertaNLI
+    from policylens.verify.nli import DebertaNLI, load_scorer
 
+    nli = load_scorer(inputs.scorer, inputs.scorer_arg) if inputs.scorer else DebertaNLI()
     retriever = HybridRetriever(SentenceTransformerEmbedder(), CrossEncoderReranker())
-    return Pipeline(retriever, DebertaNLI(), role=inputs.extraction_role, client=client)
+    return Pipeline(retriever, nli, role=inputs.extraction_role, client=client)
 
 
 def decide_all(
@@ -272,6 +282,16 @@ def decide_all(
         ruleset = b0_keywords.load_rules(refuse_holdout(inputs.b0_rules))
         decisions, timing = per_case(
             lambda c: b0_keywords.decide_case(c, tree, ruleset, red_flags=flags, commit=commit)
+        )
+        return decisions, [
+            {"case_id": d.case_id, **t} for d, t in zip(decisions, timing, strict=True)
+        ]
+    if system == "classical":
+        if inputs.classical is None:
+            raise ValueError("the classical system needs its model: package.module:factory")
+        model = classical.load(inputs.classical, inputs.classical_arg)
+        decisions, timing = per_case(
+            lambda c: classical.decide_case(c, tree, model, red_flags=flags, commit=commit)
         )
         return decisions, [
             {"case_id": d.case_id, **t} for d, t in zip(decisions, timing, strict=True)
@@ -384,6 +404,15 @@ def _dirty() -> bool:
     return bool(out.stdout.strip())
 
 
+def _plugin(system: str, inputs: Inputs) -> dict | None:
+    """The other row's model this run loads, if any: its hook, import path and file."""
+    if system == "classical" and inputs.classical:
+        return {"hook": "classical", "spec": inputs.classical, "arg": inputs.classical_arg}
+    if system == "pipeline" and inputs.scorer:
+        return {"hook": "scorer", "spec": inputs.scorer, "arg": inputs.scorer_arg}
+    return None
+
+
 def _write_jsonl(path: Path, rows) -> None:
     """Each row on its own line, LF only, whatever the platform."""
     path.write_text("".join(r + "\n" for r in rows), encoding="utf-8", newline="\n")
@@ -425,6 +454,8 @@ def run(
     files = [inputs.tree, *inputs.cases, *inputs.labels.values()]
     files += [inputs.manifests] if inputs.manifests else []
     files += [inputs.b0_rules] if system == "b0" and inputs.b0_rules else []
+    plugin = _plugin(system, inputs)
+    files += [plugin["arg"]] if plugin and plugin["arg"] else []
     config = {
         "system": system,
         "name": name,
@@ -446,6 +477,8 @@ def run(
         "environment": repro.environment(),
         "replay": dict(replay) if replay else None,
     }
+    if plugin:  # only when another row's model ran, so other runs' configs are unchanged
+        config["plugin"] = {**plugin, "arg": _portable(plugin["arg"]) if plugin["arg"] else None}
     result = {
         "system": system,
         "extraction_failures": sum(

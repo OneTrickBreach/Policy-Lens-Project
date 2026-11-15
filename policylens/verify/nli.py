@@ -93,3 +93,45 @@ def checkpoint_name(checkpoint: Path) -> str:
         raise FileNotFoundError(f"{checkpoint} has no verifier.json: not a C10.3 checkpoint")
     run = json.loads(meta.read_text(encoding="utf-8"))["name"]
     return f"{run}@{weights_sha256(checkpoint)[:12]}"
+
+
+class CheckedScorer:
+    """Another row's stage-2 scorer (card F2's classical row), held to the NLIScorer contract
+    on every call: one row of the three labels per pair, each in [0, 1], summing to 1.
+
+    Its name must not be one with a recorded operating point (`decide.thresholds`), so it
+    can't borrow another verifier's threshold: a scorer without its own approves nothing in
+    gate mode (rule 5, D-055)."""
+
+    def __init__(self, inner):
+        from policylens.decide.thresholds import OPERATING_POINTS
+
+        name = getattr(inner, "name", None)
+        if not isinstance(name, str) or not name or any(c.isspace() for c in name):
+            raise ValueError(f"a scorer needs a name with no spaces, not {name!r}")
+        if name in OPERATING_POINTS:
+            raise ValueError(f"{name} is a C10.3 verifier's name; give the scorer its own")
+        if not callable(getattr(inner, "probs", None)):
+            raise ValueError(f"{name} has no probs(pairs) method")
+        self.inner, self.name = inner, name
+
+    def probs(self, pairs: Sequence[tuple[str, str]]) -> list[dict[str, float]]:
+        out = list(self.inner.probs(pairs))
+        if len(out) != len(pairs):
+            raise ValueError(f"{self.name} returned {len(out)} rows for {len(pairs)} pairs")
+        rows = []
+        for row in out:
+            if set(row) != set(LABELS):
+                raise ValueError(f"{self.name} returned labels {sorted(row)}, not {LABELS}")
+            p = {k: float(row[k]) for k in LABELS}
+            if any(not 0.0 <= v <= 1.0 for v in p.values()) or abs(sum(p.values()) - 1) > 1e-4:
+                raise ValueError(f"{self.name} returned {p}: not probabilities summing to 1")
+            rows.append(p)
+        return rows
+
+
+def load_scorer(spec: str, arg: Path | None = None) -> CheckedScorer:
+    """A stage-2 scorer from `package.module:factory` inside policylens (`plugins.load`)."""
+    from policylens import plugins
+
+    return CheckedScorer(plugins.load(spec, arg))

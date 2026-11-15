@@ -149,3 +149,12 @@ No AI and no retrieval. For each leaf, a **rule**:
   - **An item with a stance but no quote, or with other keys, is still dropped.** It may have been the refutation.
 - **Model.** B1 runs the free fast extraction model (`--extraction-role`, default `extraction_fast`). PolicyLens's extraction model is still undecided (D-017). Once it is chosen, B1 should run the same role, so that B1 versus PolicyLens compares architectures, not models. Until then, any comparison has to say the models differ.
 - **What B1 is expected to get wrong.** It takes the model's word for every verified span. On the fixtures it cited "patient reports completing six weeks of PT" and missed the discharge note saying 2 of 12 visits, so it approved a contradiction. Stage 2 and the three extraction samples (Phase 3) are there to catch that.
+
+## Card F3's classical row: the hook (`baselines/classical.py`, Nov 15)
+
+Track B's classical model (a logistic regression per criterion, card F3) lives in Track B's module and runs as `run_eval.py classical --classical <package.module:factory>`. The hook gives it the chart only (case ID, request date, documents), runs stage 1 on every span it cites, and builds the Decision with the same tree walk and routing as B0, B1 and PolicyLens:
+- an accepted span is the model's own verdict (ENTAILED, under `baseline:<name>`, D-025), so stage-2 metrics leave it out;
+- a span below its margin is NOT_ENTAILED, so the leaf needs judgment (D-054);
+- a leaf with no readings is NOT_DOCUMENTED.
+
+Its confidence is B0's typed fraction: a baseline has no structural confidence of its own. The interface is in `docs/specs/eval.md`, "Other rows' models".

@@ -5,12 +5,17 @@ the person's support label. Track C machine (the NLI model runs on the GPU).
     uv run python scripts/validate_stage2.py --pool silver --name silver
     uv run --no-sync python scripts/validate_stage2.py --pool gold --name gold-verifier-v1 \
         --checkpoint .cache/verifier/<grid>/<run>        # C10.3's fine-tuned verifier
+    uv run python scripts/validate_stage2.py --pool silver --name silver-classical-f2 \
+        --scorer policylens.<module>:<factory> [--scorer-arg <weights file>]   # no GPU
 
 Writes evals/results/<date>-stage2-validation-<name>/: config.json, metrics.json (the C9.3
 measurement, policylens/eval/stage2.py) and spans.jsonl (one verdict per gold span). Before
 the gold settle, disagreeing labels are taken by the gate's fixed rule and the run is marked
 provisional. With `--checkpoint`, the scorer is that C10.3 checkpoint instead of the pinned
-`nli_large`; config.json names it and its weights' SHA-256.
+`nli_large`; config.json names it and its weights' SHA-256. With `--scorer`, it is another
+row's scorer (card F2's classical row), loaded by import path inside policylens
+(`verify.nli.load_scorer`) and checked on every call; config.json records the import path
+and the file argument's SHA-256. That needs no GPU.
 """
 
 import argparse
@@ -43,8 +48,19 @@ def main(argv=None) -> int:
     p.add_argument("--neighbors", type=int, default=0, help="the pipeline's context width")
     p.add_argument("--name", required=True)
     p.add_argument("--out", type=Path, default=RESULTS_DIR)
-    p.add_argument("--checkpoint", type=Path, help="a C10.3 verifier checkpoint directory")
+    which = p.add_mutually_exclusive_group()
+    which.add_argument("--checkpoint", type=Path, help="a C10.3 verifier checkpoint directory")
+    which.add_argument(
+        "--scorer",
+        metavar="SPEC",
+        help="another row's scorer, package.module:factory inside policylens",
+    )
+    p.add_argument(
+        "--scorer-arg", type=Path, metavar="FILE", help="a file the scorer's factory is called with"
+    )
     args = p.parse_args(argv)
+    if args.scorer_arg and not args.scorer:
+        p.error("--scorer-arg goes with --scorer")
 
     tree_path = CRITERIA_DIR / "criteria_tree.v1.json"
     tree = CriteriaTree.model_validate_json(tree_path.read_text(encoding="utf-8"))
@@ -58,9 +74,12 @@ def main(argv=None) -> int:
     except ValueError:  # unsettled disagreements: before the gold settle
         chosen, provisional = one_label_each(labels, args.unblinded), True
 
-    from policylens.verify.nli import DebertaNLI, weights_sha256
+    from policylens.verify.nli import DebertaNLI, load_scorer, weights_sha256
 
-    scorer = DebertaNLI(checkpoint=args.checkpoint)
+    if args.scorer:
+        scorer = load_scorer(args.scorer, args.scorer_arg)
+    else:
+        scorer = DebertaNLI(checkpoint=args.checkpoint)
     now = datetime.now(UTC)
     out = runner.refuse_holdout(
         args.out / f"{now.date().isoformat()}-stage2-validation-{args.name}"
@@ -91,6 +110,13 @@ def main(argv=None) -> int:
         config["stage2"]["checkpoint"] = {
             "path": runner._portable(args.checkpoint.resolve()),
             "weights_sha256": weights_sha256(args.checkpoint),
+        }
+    if args.scorer is not None:
+        arg = args.scorer_arg
+        config["stage2"]["plugin"] = {
+            "spec": args.scorer,
+            "arg": runner._portable(arg) if arg else None,
+            "arg_sha256": runner._sha256(arg) if arg else None,
         }
     out.mkdir(parents=True)
     for name, data in (("config.json", config), ("metrics.json", result)):

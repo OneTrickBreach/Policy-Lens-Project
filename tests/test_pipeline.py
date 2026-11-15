@@ -61,12 +61,13 @@ def labels_of(case_id, *, without=()):
     return [g for g in fx.gold() if g.case_id == case_id and g.criterion_id not in without]
 
 
-def pipeline(client, tmp_path, nli=None, stage2="gate"):
+def pipeline(client, tmp_path, nli=None, stage2="gate", threshold=0.0):
     retriever = HybridRetriever(FakeEmbedder(), WordOverlap(), k=5,
                                 cache=EmbeddingCache(tmp_path))  # fmt: skip
-    # These tests check the decision rules with stage 2 gating approval; the advisory mode
-    # (D-047) has its own test below.
-    return Pipeline(retriever, nli or GoldNLI(), client=client, stage2=stage2)
+    # These tests check the decision rules with stage 2 gating approval and rule 5 never
+    # binding (threshold 0); the advisory mode (D-047) and rule 5 have their own tests below.
+    return Pipeline(retriever, nli or GoldNLI(), client=client, stage2=stage2,
+                    threshold=threshold)  # fmt: skip
 
 
 def decide(case_id, client, tmp_path, nli=None):
@@ -314,3 +315,45 @@ def test_with_stage_2_advisory_nothing_approves_and_every_other_outcome_stands(t
     assert approved  # the fixtures have cases stage 2 would approve
     with pytest.raises(ValueError, match="stage2 must be one of"):
         pipeline(Cites("x"), tmp_path / "b", stage2="off")
+
+
+# ---- Rule 5 and confidence v1 (C10.2, D-055) ----------------------------------------------
+
+
+def _clean(tmp_path, **kw):
+    case = next(c for c in fx.cases() if c.case_id == "fx-01-clean")
+    return pipeline(GoldModel(labels_of(case.case_id)), tmp_path, **kw).decide_case(
+        case, fx.TREE, red_flags=fx.RED_FLAGS, commit="abc1234", created_at=WHEN
+    )
+
+
+def test_a_would_be_approval_below_the_threshold_escalates(tmp_path):
+    clean = _clean(tmp_path / "a")
+    assert clean.decision.outcome == "AUTO_APPROVE"
+    above = clean.decision.confidence + 1e-9
+    held = _clean(tmp_path / "b", threshold=above)
+    assert held.decision.outcome == "ESCALATE"
+    assert held.decision.criterion_results == clean.decision.criterion_results
+    assert _clean(tmp_path / "c", threshold=clean.decision.confidence).decision.outcome == (
+        "AUTO_APPROVE")  # fmt: skip
+
+
+def test_a_verifier_with_no_recorded_threshold_approves_nothing(tmp_path):
+    from policylens.decide import thresholds
+
+    assert GoldNLI.name not in thresholds.OPERATING_POINTS
+    r = _clean(tmp_path, threshold=None)  # None: the recorded operating point, here none
+    assert r.decision.outcome == "ESCALATE"
+    assert r.decision.provenance.prompt_versions["confidence"] == "confidence-v1"
+
+
+def test_confidence_is_zero_when_a_citation_on_the_path_failed_stage_1():
+    from policylens.decide import confidence
+    from policylens.schemas import ConfidenceComponents
+
+    ok = ConfidenceComponents(typed_fraction=1.0, retrieval_agreement=0.6, self_consistency=1.0,
+                              all_spans_verified=True, min_support_score=0.9)  # fmt: skip
+    assert confidence.confidence(ok) == 0.6
+    assert confidence.confidence(ok.model_copy(update={"all_spans_verified": False})) == 0.0
+    none = ok.model_copy(update={"min_support_score": None, "retrieval_agreement": 1.0})
+    assert confidence.confidence(none) == 1.0  # no support score: it doesn't lower it

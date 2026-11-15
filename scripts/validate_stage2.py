@@ -3,11 +3,14 @@ the person's support label. Track C machine (the NLI model runs on the GPU).
 
     uv run python scripts/validate_stage2.py --pool gold --unblinded ishan --name gold-round1
     uv run python scripts/validate_stage2.py --pool silver --name silver
+    uv run --no-sync python scripts/validate_stage2.py --pool gold --name gold-verifier-v1 \
+        --checkpoint .cache/verifier/<grid>/<run>        # C10.3's fine-tuned verifier
 
 Writes evals/results/<date>-stage2-validation-<name>/: config.json, metrics.json (the C9.3
 measurement, policylens/eval/stage2.py) and spans.jsonl (one verdict per gold span). Before
 the gold settle, disagreeing labels are taken by the gate's fixed rule and the run is marked
-provisional.
+provisional. With `--checkpoint`, the scorer is that C10.3 checkpoint instead of the pinned
+`nli_large`; config.json names it and its weights' SHA-256.
 """
 
 import argparse
@@ -40,6 +43,7 @@ def main(argv=None) -> int:
     p.add_argument("--neighbors", type=int, default=0, help="the pipeline's context width")
     p.add_argument("--name", required=True)
     p.add_argument("--out", type=Path, default=RESULTS_DIR)
+    p.add_argument("--checkpoint", type=Path, help="a C10.3 verifier checkpoint directory")
     args = p.parse_args(argv)
 
     tree_path = CRITERIA_DIR / "criteria_tree.v1.json"
@@ -54,9 +58,9 @@ def main(argv=None) -> int:
     except ValueError:  # unsettled disagreements: before the gold settle
         chosen, provisional = one_label_each(labels, args.unblinded), True
 
-    from policylens.verify.nli import DebertaNLI
+    from policylens.verify.nli import DebertaNLI, weights_sha256
 
-    scorer = DebertaNLI()
+    scorer = DebertaNLI(checkpoint=args.checkpoint)
     now = datetime.now(UTC)
     out = runner.refuse_holdout(
         args.out / f"{now.date().isoformat()}-stage2-validation-{args.name}"
@@ -83,6 +87,11 @@ def main(argv=None) -> int:
         "provisional": provisional,
         "stage2": {"version": STAGE2_VERSION, "scorer": scorer.name, "neighbors": args.neighbors},
     }
+    if args.checkpoint is not None:
+        config["stage2"]["checkpoint"] = {
+            "path": runner._portable(args.checkpoint.resolve()),
+            "weights_sha256": weights_sha256(args.checkpoint),
+        }
     out.mkdir(parents=True)
     for name, data in (("config.json", config), ("metrics.json", result)):
         (out / name).write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8", newline="\n")

@@ -1,0 +1,40 @@
+{
+  "task": "C10.2",
+  "created_at": "2026-11-15T04:42:52.928512+00:00",
+  "git_sha": "fb256e510ef7f4677c49ad8072881615ff0d8843",
+  "git_dirty": false,
+  "environment": {
+    "python": "3.12.10",
+    "implementation": "CPython",
+    "os": "Windows 11",
+    "machine": "AMD64",
+    "cpus": 24,
+    "uv_lock_sha256": "da51021958deff533425ec88d7594b5805602247f009ba62c16e3823ff200413",
+    "numpy": "2.5.4",
+    "torch": "2.11.0+cu128",
+    "gpu": "NVIDIA GeForce RTX 5070 Ti Laptop GPU"
+  },
+  "verifier": "policylens-verifier-v1/lr3e-05-won-e5-s20261030@6d3664b6333a",
+  "confidence": "confidence-v1",
+  "inputs": {
+    "silver": {
+      "cases": "data/cases/dev/validation.jsonl",
+      "labels": "data/gold/silver_dev.jsonl",
+      "labels_sha256": "59730037d832a4d9f3cc6649abfb3cbe3cf6f8606a86b0c2089ec086ca838f84",
+      "recording": "evals/suites/repro",
+      "recording_sha256": "9011acc8579c64ff49b80c1e4f13cbda9380514e936beaa1f76ab3677ae83d38"
+    },
+    "gold": {
+      "cases": "data/cases/dev/validation.jsonl",
+      "labels": "data/gold/dev.jsonl",
+      "labels_sha256": "bb7f7e15625dcc1a3a5b47b74183a0bc3824d56682e4fdb25a302472affbba05",
+      "recording": "evals/suites/repro-gold",
+      "recording_sha256": "fa7da4f983f74f08ef82ff0532c06c778dd9db3bfb1db1c8967ac1cc29223f5a"
+    }
+  },
+  "rule": "the lowest threshold at which no pool has a false approval",
+  "checkpoint": {
+    "path": ".cache/verifier/v1/lr3e-05-won-e5-s20261030",
+    "weights_sha256": "6d3664b6333adb95563d3a1dbbdc4261951bca0f589e130f5039d86dac044158"
+  }
+}

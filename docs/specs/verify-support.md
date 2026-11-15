@@ -37,6 +37,20 @@ evidence = verify_support(evidence, tree, case, DebertaNLI())  # same order, wit
 - **Spans that failed stage 1** stay `UNCHECKED`, with no score and no verifier.
 - **`verifier`** records the model and revision, e.g. `MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli@b3546ea6b034`.
 
+## The fine-tuned verifier v1 (C10.3, D-056)
+
+`DebertaNLI(checkpoint=...)` loads a C10.3 checkpoint, with the same pairs, verdict table and scores as above. Its name is the run plus its weights' hash, e.g. `policylens-verifier-v1/lr3e-05-won-e5-s20261030@6d3664b6333a`.
+
+- **Training** (`policylens/train/`, `scripts/train_verifier.py`):
+  - DeBERTa-v3-base NLI (`nli_base`) on the fixed B9.2 silver, train partition, with BM25 hard negatives;
+  - card F2's grid of 12 points × 3 seeds;
+  - selection on silver validation only.
+- **C9.3 on settled gold validation (Nov 14):**
+  - disagreement 51/644 = 0.079 [0.061, 0.103], against the pinned model's 282/644 = 0.438;
+  - false acceptance 16/164 = 0.098.
+  - It passes C9.3's 10% rule; the pinned model, re-measured, doesn't.
+- **The pipeline still runs the pinned model in advisory mode.** Gating with v1 is D-056's proposal, which Track A decides. The checkpoints live in `.cache/verifier/` (git-ignored).
+
 ## The Inkling Small judge (`judge.py`, D-041)
 
 Card F2's foundation-model candidate. It's for comparison only: F2's runs (C11.1) call it, and the pipeline never does.

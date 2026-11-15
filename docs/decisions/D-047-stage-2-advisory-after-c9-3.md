@@ -1,6 +1,7 @@
 # D-047: Stage 2 is advisory: it disagrees with gold support labels on over 40% of spans
 
 - **Status:** Accepted (Nov 3), by C9.3's rule. Track A, who asked for C9.3, confirmed it as originator on Nov 4, citing the specification's F2: over 10% disagreement and stage 2 "becomes advisory: it can force an escalation, never an approval." Track A added two conditions, recorded below ("Track A's additions"). The rate is re-measured on settled gold, and the result is added here.
+- **Re-measured on settled gold (Nov 14):** the pinned model disagrees on 282/644 = 0.438 [0.400, 0.476] (`evals/results/2026-11-15-stage2-validation-gold-settled/`), so it stays advisory. C10.3's fine-tuned verifier passes, at 0.079; its gating record is D-056 (proposed).
 - **Date:** 2026-11-03
 - **Decided by:** Track C, applying PLAN's rule (C9.3; §16, "Stage 2 unreliable")
 

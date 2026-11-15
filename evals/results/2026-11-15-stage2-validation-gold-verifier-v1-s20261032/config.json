@@ -1,0 +1,28 @@
+{
+  "task": "C9.3",
+  "pool": "gold",
+  "created_at": "2026-11-15T04:42:26.873544+00:00",
+  "git_sha": "fb256e510ef7f4677c49ad8072881615ff0d8843",
+  "git_dirty": false,
+  "tree_version": "v1",
+  "tree_sha256": "c1bdb2801804616143473b4fe88c792ac7bb73311ff3a8e27f64446d6e1faf62",
+  "inputs": {
+    "data/criteria/criteria_tree.v1.json": "6d49fa3a0640aad9c4925d17fcbc1945eccfb9c11ce470504911744ee364e201",
+    "data/cases/dev/validation.jsonl": "5953b417bfdf9aa452f930d1c5c63e7aa14d7a2719ab32470a273c6ae401fc97",
+    "data/gold/dev.jsonl": "bb7f7e15625dcc1a3a5b47b74183a0bc3824d56682e4fdb25a302472affbba05"
+  },
+  "cases": 40,
+  "unblinded": [
+    "ishan"
+  ],
+  "provisional": false,
+  "stage2": {
+    "version": "support-v1",
+    "scorer": "policylens-verifier-v1/lr3e-05-won-e5-s20261032@a35ff740e319",
+    "neighbors": 0,
+    "checkpoint": {
+      "path": ".cache/verifier/v1/lr3e-05-won-e5-s20261032",
+      "weights_sha256": "a35ff740e3192bf3c8c7fca9e688f41a54c2f5d2c3e85f8046e32455f3ab3022"
+    }
+  }
+}

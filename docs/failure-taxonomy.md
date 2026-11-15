@@ -148,3 +148,17 @@ Entries F-002 to F-008 were found on Nov 1–2 by Track C. Their examples come f
   - **Silver's `stated_deficit` rule** reads the record's coded condition ("Condition: Weakness of muscle of lower limb") as that statement. So the case's C9 silver label is `MET`, citing that line. It affects 5 dev cases (3 train, 1 validation, 1 dev-test).
   - **The planner is unchanged**, so dev and holdout keep the same plan distribution.
   - **The silver audit (B8.1)** still includes these cases.
+
+### F-010: Approvable cases escalate, because one sample cites a documentation leaf and two don't
+- Found: 2026-11-14, Track C, validation (silver and gold pools), with C10.3's verifier in gate mode (C10.2, D-055).
+- Stage: span extraction (the samples), read through aggregation's 2-of-3 rule (D-054).
+- Example: case lbp-5a92bbedb2 (gold validation, approvable by its labels), criterion C9.findings_documented.
+  - The span is "Neurological exam shows normal strength, sensation, and reflexes in the bilateral lower extremities, but the straight-le…", which passes both stages.
+  - The three samples read C9 `NOT_DOCUMENTED`, `MET` and `NOT_DOCUMENTED`, so C9 is `NEEDS_JUDGMENT` and the case escalates.
+- Effect: false hold. The case goes to a nurse when its labels approve it.
+- Frequency:
+  - 24 of the 25 validation cases the labels approve don't approve in gate mode.
+  - Of the 85 gold-`MET` leaves of those cases that the pipeline reads `NEEDS_JUDGMENT`, 48 are "the union reads `MET`, but only one sample does". 23 more are spans stage 2 didn't accept.
+  - Most are C9 and C10, then C12 and C8.
+  - Setting the rule to 1 reading would add 1 silver approval and no gold one, because a case has several such leaves.
+- Response: open. This is the binding limit on coverage now that stage 2 agrees with people (D-056). It is a measurement for C11.1 and card F3: the extraction prompt, or per-leaf retrieval of the documentation leaves.

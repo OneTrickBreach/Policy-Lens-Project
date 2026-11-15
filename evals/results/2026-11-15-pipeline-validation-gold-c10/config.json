@@ -1,0 +1,63 @@
+{
+  "system": "pipeline",
+  "name": "pipeline-validation-gold-c10",
+  "created_at": "2026-11-15T04:47:17.420890+00:00",
+  "git_sha": "c422d679a63d388b65f6344129ff301e6f341825",
+  "git_dirty": false,
+  "tree_version": "v1",
+  "tree_sha256": "c1bdb2801804616143473b4fe88c792ac7bb73311ff3a8e27f64446d6e1faf62",
+  "tree_frozen_on": "2026-11-01",
+  "red_flags": [
+    "C4.rf_trauma",
+    "C5.rf_cancer_infection",
+    "C6.rf_neurologic"
+  ],
+  "unblinded": [
+    "ishan"
+  ],
+  "inputs": {
+    "data/criteria/criteria_tree.v1.json": "6d49fa3a0640aad9c4925d17fcbc1945eccfb9c11ce470504911744ee364e201",
+    "data/cases/dev/validation.jsonl": "5953b417bfdf9aa452f930d1c5c63e7aa14d7a2719ab32470a273c6ae401fc97",
+    "data/gold/dev.jsonl": "bb7f7e15625dcc1a3a5b47b74183a0bc3824d56682e4fdb25a302472affbba05"
+  },
+  "models": {
+    "extraction": "nvidia/nemotron-3.5-lightning:free",
+    "retrieval": "hybrid_reordered k=5 pool=20 BAAI/bge-m3@5617a9f61b02:1024:bfloat16 BAAI/bge-reranker-v2-m3@953dc6f6f85a",
+    "stage2": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli@b3546ea6b034"
+  },
+  "prompt_versions": {
+    "extraction": "extract-v3",
+    "extraction_sampling": "3 samples: 0 at the model default, then temperature 0.7 with seeds 1-2",
+    "stage2": "support-v1",
+    "stage2_mode": "advisory",
+    "pipeline": "pipeline-v4",
+    "confidence": "confidence-v1"
+  },
+  "cases": 40,
+  "pools": [
+    "gold"
+  ],
+  "labels_kept": {
+    "gold": [
+      1183,
+      1383
+    ]
+  },
+  "seed": 20261030,
+  "environment": {
+    "python": "3.12.10",
+    "implementation": "CPython",
+    "os": "Windows 11",
+    "machine": "AMD64",
+    "cpus": 24,
+    "uv_lock_sha256": "da51021958deff533425ec88d7594b5805602247f009ba62c16e3823ff200413",
+    "numpy": "2.5.4",
+    "torch": "2.11.0+cu128",
+    "gpu": "NVIDIA GeForce RTX 5070 Ti Laptop GPU"
+  },
+  "replay": {
+    "recording": "evals/suites/repro-gold",
+    "sha256": "fa7da4f983f74f08ef82ff0532c06c778dd9db3bfb1db1c8967ac1cc29223f5a",
+    "note": "every model output replayed from this recording; cost_and_latency is the replay's timing, not the models'"
+  }
+}

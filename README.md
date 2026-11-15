@@ -50,12 +50,12 @@ All three systems run on the same cases, labels, frozen tree and metrics, from t
 <!-- BEGIN BASELINES -->
 | System | Labels | Coverage | Decision accuracy | Evidence recall | Support precision | Logged run |
 |---|---|---|---|---|---|---|
-| **B0**, keyword rules, no model | silver | 10/40 | 35/40 | 0.850 (363/427) | n/a (no stage 2) | `evals/results/2026-11-14-b0-validation-silver-b9.2-fix` |
-| **B1**, BM25 and one LLM call | silver | 6/40 | 12/40 | 0.311 (133/427) | n/a (no stage 2) | `evals/results/2026-11-14-b1-validation-silver-b9.2-fix` |
-| **PolicyLens** | silver | 0/40 | 11/40 | 0.541 (231/427) | 0.663 (108/163) | `evals/results/2026-11-14-pipeline-validation-silver-b9.2-fix` |
-| **B0**, keyword rules, no model | gold | 7/40 | 30/40 | 0.769 (390/507) | n/a (no stage 2) | `evals/results/2026-11-09-b0-validation-gold` |
-| **B1**, BM25 and one LLM call | gold | 6/40 | 14/40 | 0.308 (156/507) | n/a (no stage 2) | `evals/results/2026-11-09-b1-validation-gold` |
-| **PolicyLens** | gold | 0/40 | 13/40 | 0.450 (228/507) | 0.795 (120/151) | `evals/results/2026-11-09-pipeline-validation-gold` |
+| **B0**, keyword rules, no model | silver | 10/40 | 35/40 | 0.850 (363/427) | n/a (no stage 2) | `evals/results/2026-11-15-b0-validation-silver-c10` |
+| **B1**, BM25 and one LLM call | silver | 6/40 | 12/40 | 0.311 (133/427) | n/a (no stage 2) | `evals/results/2026-11-15-b1-validation-silver-c10` |
+| **PolicyLens** | silver | 0/40 | 11/40 | 0.541 (231/427) | 0.663 (108/163) | `evals/results/2026-11-15-pipeline-validation-silver-c10` |
+| **B0**, keyword rules, no model | gold | 7/40 | 30/40 | 0.769 (390/507) | n/a (no stage 2) | `evals/results/2026-11-15-b0-validation-gold-c10` |
+| **B1**, BM25 and one LLM call | gold | 6/40 | 14/40 | 0.308 (156/507) | n/a (no stage 2) | `evals/results/2026-11-15-b1-validation-gold-c10` |
+| **PolicyLens** | gold | 0/40 | 13/40 | 0.450 (228/507) | 0.795 (120/151) | `evals/results/2026-11-15-pipeline-validation-gold-c10` |
 <!-- END BASELINES -->
 
 Every proportion in the run's `metrics.json` carries its Wilson 95% interval. How to read these numbers:

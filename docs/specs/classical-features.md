@@ -1,6 +1,25 @@
 # Classical rows: shared features (cards F1, F2, F3; Track B)
 
-**Status (Nov 15):** The two shared feature modules are built and tested on sentences written for the tests (`policylens/classical/`, `tests/classical/`). The three rows themselves (F1/classical, F2/classical, F3/classical) wait on Track A's and Track C's answers. Their logistic regression is to be numpy-only, so `uv.lock` doesn't change.
+**Status (Nov 15):** The shared pieces are built and tested on data written for the tests (`policylens/classical/`, `tests/classical/`):
+- the numpy-only logistic regression, so `uv.lock` doesn't change;
+- the negation module and the durations module.
+
+F2/classical and F3/classical build on them, each on its own branch. F1/classical waits on Track A's answer about the sentence labels.
+
+## Logistic regression: `logreg.py` (`logreg-v1`)
+
+- **The cards' model:** multinomial, with an L2 penalty. The objective is scikit-learn's divided by n: the mean weighted cross-entropy plus ‖W‖² / (2·C·n). The intercepts aren't penalized.
+- **Deterministic:**
+  - the weights start at zero;
+  - 2,000 steps of Nesterov's accelerated gradient, with the step set from Böhning's bound on the Hessian;
+  - σ_max is found by power iteration from a fixed start.
+
+  The same data gives the same bytes. The fit draws no random number; a row's randomness comes only from its card's seeds, applied to the data.
+- **Class weight:** "balanced" uses scikit-learn's n / (K · count); None weights every sample 1.
+- **Tests checkable by hand:**
+  - two points, whose optimum solves w = σ(−2w), so w ≈ 0.337;
+  - with no features, the intercepts reach the class shares (3/4 and 1/4, or 1/2 each when balanced);
+  - a smaller C shrinks the weights, and more steps don't lower the objective.
 
 Both modules are rule-based: no model and no training. They read only the text they are given, and every result carries character offsets (D-016), so a feature traces back to its words.
 

@@ -11,14 +11,19 @@ path when there is one, otherwise the whole tree.
 - `min_support_score`: the lowest stage-2 score among their qualifying evidence on MET
   leaves (None when there is none).
 
-v0's `confidence` is the weakest of the four fractional components (a missing support score
-counts as 1). C10.2 sets the formula and the threshold (rule 5).
+`confidence` (v1, C10.2, D-055) is the weakest of the four fractional components (a missing
+support score counts as 1), and 0 when a citation on the path failed stage 1: the extractor
+claimed something on the approval path that nobody could check. Weakest-link, with no
+weights to fit, because 80 dev cases can't fit weights without fitting noise; each component
+can only lower it. Rule 5's threshold on it is `decide/thresholds.py`'s.
 """
 
 from collections.abc import Collection, Mapping, Sequence
 
 from policylens.decide.aggregate import ALWAYS_ESCALATE, satisfying_leaves
 from policylens.schemas import ConfidenceComponents, CriteriaTree, CriterionResult, CriterionStatus
+
+CONFIDENCE_VERSION = "confidence-v1"
 
 
 def components(
@@ -59,3 +64,8 @@ def confidence_v0(c: ConfidenceComponents) -> float:
     """v0: the weakest fractional component; a missing support score counts as 1."""
     support = 1.0 if c.min_support_score is None else c.min_support_score
     return min(c.typed_fraction, c.retrieval_agreement, c.self_consistency, support)
+
+
+def confidence(c: ConfidenceComponents) -> float:
+    """v1 (D-055): v0's weakest component, and 0 when a citation on the path failed stage 1."""
+    return confidence_v0(c) if c.all_spans_verified else 0.0

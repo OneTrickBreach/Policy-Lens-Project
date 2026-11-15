@@ -223,15 +223,23 @@ def status_outcome(
 
 def case_outcome(
     tree: CriteriaTree, results: Sequence[CriterionResult], *, red_flags: Collection[str],
-    stage2: str,
+    stage2: str, confidence: float | None = None, threshold: float | None = None,
 ) -> tuple[Outcome, list[str]]:  # fmt: skip
-    """`outcome` under the stage-2 mode. In "advisory" mode (D-047) stage 2's acceptance can't
-    approve: a case that would auto-approve escalates, and nothing else changes. "gate"
-    returns only once a verifier passes C9.3 and its own record merges."""
+    """`outcome` under the stage-2 mode and rule 5.
+
+    - In "advisory" mode (D-047) stage 2's acceptance can't approve: a case that would
+      auto-approve escalates, and nothing else changes. "gate" returns only once a verifier
+      passes C9.3 and its own record merges.
+    - Rule 5 (C10.2, D-055): with a `threshold`, a would-be approval whose structural
+      `confidence` is below it escalates. A threshold without a confidence is refused."""
     if stage2 not in STAGE2_MODES:
         raise ValueError(f"stage2 must be one of {STAGE2_MODES}, not {stage2!r}")
+    if threshold is not None and confidence is None:
+        raise ValueError("rule 5 needs the case's confidence to apply a threshold")
     result, missing = outcome(tree, results, red_flags=red_flags)
-    if stage2 == "advisory" and result == "AUTO_APPROVE":
+    if result == "AUTO_APPROVE" and (
+        stage2 == "advisory" or (threshold is not None and confidence < threshold)
+    ):
         return "ESCALATE", []
     return result, missing
 

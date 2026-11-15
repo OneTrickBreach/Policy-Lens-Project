@@ -9,8 +9,13 @@ needs judgment (rule 3, D-021). A sample whose call failed is left out; with no 
 every criterion needs a person. Dropped or unattributable items follow B1's rule
 (baselines/b1_naive.py): what the answer said and we couldn't use is never read as silence.
 
-Confidence is structural (D-005). v0 records the components and their minimum, and sets no
-threshold: rule 5 and the operating point are C10.2's.
+Confidence is structural (D-005). v0 recorded the components and their minimum, and set no
+threshold.
+
+v4 (C10.1, C10.2; D-054, D-055): every rule is `decide/`'s, and the pipeline only calls it.
+Confidence v1 is the weakest component, 0 when a citation on the approval path failed stage
+1, and rule 5 escalates a would-be approval below its verifier's recorded threshold
+(`decide/thresholds.py`); a verifier with no recorded threshold approves nothing.
 
 v2 (D-043): every reading also cites, by code, each line holding the episode's onset under
 four weeks before the request as refuting a temporal leaf, for the onset check to verify.
@@ -29,7 +34,7 @@ from datetime import UTC, datetime
 
 from policylens import decide
 from policylens.baselines import git_sha
-from policylens.decide import confidence
+from policylens.decide import confidence, thresholds
 from policylens.extract.spans import (
     PROMPT_VERSION,
     SAMPLE_TEMPERATURE,
@@ -57,7 +62,7 @@ from policylens.verify.span import verify_candidate
 from policylens.verify.support import STAGE2_VERSION, verify_support
 from policylens.verify.temporal import record_start, too_recent
 
-PIPELINE_VERSION = "pipeline-v3"
+PIPELINE_VERSION = "pipeline-v4"
 STAGE2_MODES = decide.STAGE2_MODES
 STAGE2_MODE = "advisory"  # D-047: C9.3's measurement, Nov 3
 
@@ -147,12 +152,16 @@ class Pipeline:
         mode: str = "hybrid_reordered",  # D-039
         client=None,
         stage2: str = STAGE2_MODE,
+        threshold: float | None = None,
     ):
+        """`threshold`: rule 5's; None takes the verifier's recorded operating point
+        (`decide/thresholds.py`), and a verifier with none approves nothing."""
         if stage2 not in STAGE2_MODES:
             raise ValueError(f"stage2 must be one of {STAGE2_MODES}, not {stage2!r}")
         self.retriever, self.nli, self.role = retriever, nli, role
         self.samples, self.mode, self.client = samples, mode, client
         self.stage2 = stage2
+        self.threshold = thresholds.threshold_for(nli.name) if threshold is None else threshold
 
     def decide_case(
         self,
@@ -190,16 +199,19 @@ class Pipeline:
                 criterion_id=leaf.id, status=status, evidence=mine,
                 rejected=[r for r in rejected if r.candidate.criterion_id == leaf.id],
             ))  # fmt: skip
-        outcome, missing = decide.case_outcome(tree, results, red_flags=flags,
-                                               stage2=self.stage2)  # fmt: skip
         parts = confidence.components(tree, results, statuses, retrieved.agreement,
                                       readings=len(usable),
                                       lost_leaves={cid for cid, _ in lost_any})  # fmt: skip
+        score = confidence.confidence(parts)
+        outcome, missing = decide.case_outcome(
+            tree, results, red_flags=flags, stage2=self.stage2, confidence=score,
+            threshold=self.threshold,  # rule 5 (D-055)
+        )  # fmt: skip
         decision = Decision(
             case_id=case.case_id,
             outcome=outcome,
             criterion_results=results,
-            confidence=confidence.confidence_v0(parts),  # C10.2 sets the formula (rule 5)
+            confidence=score,
             confidence_components=parts,
             missing_documentation=decide.missing_items(tree, missing),
             provenance=Provenance(
@@ -219,6 +231,7 @@ class Pipeline:
                     "stage2": STAGE2_VERSION,
                     "stage2_mode": self.stage2,
                     "pipeline": PIPELINE_VERSION,
+                    "confidence": confidence.CONFIDENCE_VERSION,
                 },
                 created_at=created_at or datetime.now(UTC),
             ),  # fmt: skip

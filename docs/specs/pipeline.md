@@ -44,16 +44,16 @@ Every rule below is a function in `policylens/decide/`: `reading_status`, `combi
 - **On a MET criterion.** Any span that passed stage 1 but that stage 2 didn't accept blocks approval, so the case escalates. That covers a near-miss beside a real support and a refutation stage 2 couldn't confirm. The one exception is a REFUTES span judged `CONTRADICTED`: stage 2 read it as supporting the claim (`decide.unconfirmed`). DeBERTa reads many negated near-misses as neutral, so without this an unconfirmed refutation next to a real support would approve.
 - **On a criterion with nothing that qualifies.** It is `NEEDS_JUDGMENT` (`decide.leaf_status`, D-054). §5's "no surviving evidence" means nothing survived stage 1, as §7.3 and the schema say. The chart does say something, so a nurse looks, rather than the provider being asked for records (D-002).
 
-## Confidence (v0)
+## Confidence and rule 5 (pipeline-v4, C10.2, D-055)
 
-The structural components (D-005) are measured on the leaves of the path the decision rests on: the satisfying path when there is one, otherwise the whole tree. They are:
+The structural components (D-005, `decide/confidence.py`) are measured on the leaves of the path the decision rests on: the satisfying path when there is one, otherwise the whole tree. They are:
 - the share of automatable leaves on it;
 - their mean BM25-versus-dense agreement;
 - their self-consistency;
 - whether every citation for them passed stage 1;
 - the lowest stage-2 score among their qualifying supports.
 
-v0 sets `confidence` to the weakest of them and applies **no threshold**: rule 5 and the operating point come from the risk–coverage curve on dev (C10.2).
+**`confidence-v1`** is the weakest of the four fractional components, and 0 when a citation on the path failed stage 1. **Rule 5:** a would-be approval whose confidence is below its verifier's recorded threshold escalates (`decide/thresholds.py`). A verifier with no recorded threshold approves nothing, so a new verifier can't approve before its curve is drawn. `scripts/risk_coverage.py` draws the curve on validation and applies the operating point rule (D-055). v0 (pipeline-v3) took the same minimum without the stage-1 zero, and had no threshold.
 
 ## Stage 2 is advisory (pipeline-v3, D-047)
 

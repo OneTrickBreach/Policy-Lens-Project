@@ -38,12 +38,12 @@ Regenerate `data/gold/silver_holdout.jsonl` and `data/cases/holdout/manifests.js
    - It writes the two new hashes into `data/splits/holdout_hashes.v1.json`, and appends this record's number, the date and each file's old and new hash under `refrozen`.
 4. Rewrite the data version (`uv run python scripts/data_version.py write`), then commit the two files, the record and the data version in one commit. Fill in the hashes below in the same commit.
 
-**The hashes** (filled in by the person at step 4, from `refrozen` in the record):
+**The hashes** (re-frozen 2026-11-14, from `refrozen` in the record):
 
 | File | Old (Nov 7 freeze) | New (this re-freeze) |
 |---|---|---|
-| `data/gold/silver_holdout.jsonl` | `<old sha256>` | `<new sha256>` |
-| `data/cases/holdout/manifests.jsonl` | `<old sha256>` | `<new sha256>` |
+| `data/gold/silver_holdout.jsonl` | `533083c46d4758c90c55e6db4548afae036d4b2db8b36000c85560e65fd6d3ef` | `f8077c33fb1fe89134b3c30f35250bb5b0426e442dfb1037f0070eea438989c4` |
+| `data/cases/holdout/manifests.jsonl` | `f2d681da7155ff094787a8a2a3d59fe1d2c64d3e3f2597589cc675279ab9afd0` | `9d99682d18f43895c8f08f852cf34f611a5958cff5e2603bf30c072f06178b52` |
 
 ## Alternatives considered
 - **Keep the Nov 4 silver for read 2.** Read 2 would then compare like with like, but it would score silver labels that carry errors the team has already fixed on dev. The Nov 7 ruling chose the re-freeze.

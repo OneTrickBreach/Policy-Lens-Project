@@ -2,9 +2,25 @@
   "files": {
     "data/cases/holdout/generation.jsonl": "0d4f7b17e6120ef632ddbf6848e80bc13a61fbd09be0a3981f4daf2c5f94842b",
     "data/cases/holdout/holdout.jsonl": "bc9a2fe64051249526aff0e61b193b1e21b6da6d075f6d0f22c28fc1dcf0e0b4",
-    "data/cases/holdout/manifests.jsonl": "f2d681da7155ff094787a8a2a3d59fe1d2c64d3e3f2597589cc675279ab9afd0",
+    "data/cases/holdout/manifests.jsonl": "9d99682d18f43895c8f08f852cf34f611a5958cff5e2603bf30c072f06178b52",
     "data/gold/holdout.jsonl": "b88e581c06321cb8bfc73faec394cc5acc404f8cee3065d971663f1d96ebae76",
-    "data/gold/silver_holdout.jsonl": "533083c46d4758c90c55e6db4548afae036d4b2db8b36000c85560e65fd6d3ef"
+    "data/gold/silver_holdout.jsonl": "f8077c33fb1fe89134b3c30f35250bb5b0426e442dfb1037f0070eea438989c4"
   },
-  "frozen_on": "2026-11-07"
+  "frozen_on": "2026-11-07",
+  "refrozen": [
+    {
+      "decision": "D-053",
+      "files": {
+        "data/cases/holdout/manifests.jsonl": {
+          "new": "9d99682d18f43895c8f08f852cf34f611a5958cff5e2603bf30c072f06178b52",
+          "old": "f2d681da7155ff094787a8a2a3d59fe1d2c64d3e3f2597589cc675279ab9afd0"
+        },
+        "data/gold/silver_holdout.jsonl": {
+          "new": "f8077c33fb1fe89134b3c30f35250bb5b0426e442dfb1037f0070eea438989c4",
+          "old": "533083c46d4758c90c55e6db4548afae036d4b2db8b36000c85560e65fd6d3ef"
+        }
+      },
+      "on": "2026-11-14"
+    }
+  ]
 }

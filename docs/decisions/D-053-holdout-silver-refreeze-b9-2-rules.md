@@ -1,6 +1,6 @@
 # D-053: Re-freeze the holdout silver with the B9.2 rule fixes, before read 2's pre-registration
 
-- **Status:** Proposed. Accepted needs Tracks A and C. `refreeze-holdout` refuses this record until it reads Accepted.
+- **Status:** Accepted (2026-11-14) by Track A (teja) and Track C (ishan), who both approved the re-freeze PR with "I accept D-053". `refreeze-holdout` reads this line.
 - **Date:** 2026-11-14
 - **Decided by:** Track B (data steward), with Track A (the rulings) and Track C (the read)
 

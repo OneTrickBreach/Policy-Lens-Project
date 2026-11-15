@@ -15,21 +15,33 @@ scored against them. `compare` then reports, against the resolved gold label (de
 - the same, per difficulty type, from what the generator planted on the leaf (the manifest).
 
 Every proportion carries a Wilson interval. The report holds IDs, statuses and counts, never case
-text. Which cases it runs on, and when, is set in docs/specs/silver-gold-gap.md: gold labels are
-compared only once sealed, so the labelers never see silver's reading of a case they still label.
+text (docs/specs/silver-gold-gap.md).
+
+    uv run python -m policylens.labels.gap --part validation --annotator <h> --tree <tree.json> \
+        --concept-map <map.json> --red-flags <red_flags.json> --generated-on 2026-10-30
+    uv run python -m policylens.labels.gap --part dev-test ...
+
+When each part may run (Track C, Nov 15), so no labeler sees silver's reading of a case they
+still label: validation once the person running it has sealed their round-2b batch; dev-test
+and the adversarial copies once all three round-2b files are sealed, collected and merged. It
+writes the silver labels and the report to data/gap/, which no training or scored run reads.
 """
 
+import argparse
+import json
+import subprocess
 from collections import Counter, defaultdict
 from collections.abc import Collection, Mapping, Sequence
 from dataclasses import asdict
 from datetime import date
+from pathlib import Path
 
-from policylens import decide
+from policylens import config, decide
 from policylens.eval.derive import resolve
 from policylens.eval.metrics import _recovered  # the matching evidence_recall uses
 from policylens.eval.wilson import Proportion, wilson
-from policylens.labels import silver
-from policylens.labels.agreement import cohen_kappa
+from policylens.labels import batches, silver
+from policylens.labels.agreement import cohen_kappa, read_labels
 from policylens.schemas import CriteriaTree, GoldLabel, InjectionManifest, PARequest
 from policylens.schemas.manifest import ManifestCriterion
 
@@ -41,13 +53,12 @@ HARD = ("VAGUE_DURATION", "CONTRADICTION", "BURIED", "NEAR_MISS", "COMPOUND_NEGA
 def silver_for(records: Sequence[Mapping], cases: Sequence[PARequest], tree: CriteriaTree,
                leaf_map: Mapping[str, silver.Rule], fallback: date | None = None,
                templates: Mapping[str, str] = {}  # noqa: B006
-               ) -> list[GoldLabel]:  # fmt: skip
-    """Silver labels for cases outside the silver pool (gold or adversarial), by the silver
-    rules. silver.build labels only silver-pool cases, so each case is passed as one; the
-    labels are the comparison's, and are never written beside silver_dev.jsonl."""
+               ) -> tuple[list[InjectionManifest], list[GoldLabel]]:  # fmt: skip
+    """The manifests, and silver labels, of cases outside the silver pool (gold or
+    adversarial), by the silver rules. silver.build labels only silver-pool cases, so each
+    case is passed as one; the labels are the comparison's, and go to data/gap/ only."""
     as_silver = [c.model_copy(update={"pool": "silver"}) for c in cases]
-    _, labels = silver.build(records, as_silver, tree, leaf_map, fallback, templates)
-    return labels
+    return silver.build(records, as_silver, tree, leaf_map, fallback, templates)
 
 
 def kinds(c: ManifestCriterion) -> list[str]:
@@ -227,3 +238,133 @@ def compare(gold: Sequence[GoldLabel], silver_labels: Sequence[GoldLabel], tree:
         hard = {k[0] for k in units if set(planted.get(k, ())) & set(HARD)}
         report["cases_with_a_hard_injection"] = len(hard)
     return report
+
+
+# --- the command ----------------------------------------------------------------------------
+
+GAP_DIR = config.DATA_DIR / "gap"
+GOLD_ADVERSARIAL = config.GOLD_DIR / "adversarial_dev.jsonl"
+# part -> (partition of its cases and generation records, the pool compared, its gold labels)
+PARTS = {
+    "validation": ("validation", "gold", config.GOLD_DEV),
+    "dev-test": ("dev-test", "gold", config.GOLD_DEV),
+    "adversarial": ("adversarial", "adversarial", GOLD_ADVERSARIAL),
+}
+
+
+def require_seals(part: str, plan: Mapping, tree: CriteriaTree, annotator: str, *,
+                  sealed_dir: Path, labels_dir: Path, gold: Path) -> None:  # fmt: skip
+    """Track C's timing (Nov 15). Validation: `annotator`'s round-2b batch is sealed and
+    complete. Dev-test and the copies: every round-2b annotator's sealed file is collected,
+    complete, and merged into the gold labels. Raises GapError otherwise."""
+    if annotator not in plan["annotators"]:
+        raise GapError(f"{annotator} isn't a round-{batches.round_of(plan)} annotator")
+
+    def complete(h: str, path: Path) -> str | None:
+        if not path.exists():
+            return f"{h} hasn't sealed round {batches.round_of(plan)} ({path.name} is missing)"
+        mine = [GoldLabel.model_validate_json(x) for x in path.read_text(encoding="utf-8")
+                .splitlines() if x]  # fmt: skip
+        shared, single = batches.progress(plan, mine, tree, h)
+        if (shared, single) != (len(plan["shared"]), len(plan["single"][h])):
+            return f"{h}'s sealed batch is incomplete ({shared} shared, {single} single)"
+        return None
+
+    if part == "validation":
+        if why := complete(annotator, sealed_dir / f"{annotator}.jsonl"):
+            raise GapError(f"validation runs after your round-2b seal: {why}")
+        return
+    why = [w for h in plan["annotators"] if (w := complete(h, labels_dir / f"{h}.jsonl"))]
+    if not why:
+        merged = {(x.case_id, x.criterion_id, x.annotator) for x in read_labels(gold)}
+        for h in plan["annotators"]:
+            text = (labels_dir / f"{h}.jsonl").read_text(encoding="utf-8")
+            if any(
+                (x.case_id, x.criterion_id, x.annotator) not in merged
+                for x in map(GoldLabel.model_validate_json, filter(None, text.splitlines()))
+            ):
+                why.append(f"{h}'s round-2b labels aren't collected into {gold.name}")  # fmt: skip
+    if why:
+        raise GapError(f"{part} runs only after all three round-2b seals: " + "; ".join(why))
+
+
+class GapError(Exception):
+    pass
+
+
+def run(part: str, cases: Sequence[PARequest], records: Sequence[Mapping],
+        gold: Sequence[GoldLabel], tree: CriteriaTree, leaf_map: Mapping[str, silver.Rule],
+        templates: Mapping[str, str], red_flags: Collection[str], *,
+        fallback: date | None = None,
+        unblinded: Collection[str] = ()) -> tuple[list[GoldLabel], dict]:  # fmt: skip
+    """The part's silver labels and report, on its pool's cases that gold labels."""
+    partition, pool, _ = PARTS[part]
+    labeled = {x.case_id for x in gold}
+    mine = [c for c in cases if c.pool == pool and c.case_id in labeled]
+    ids = {c.case_id for c in mine}
+    manifests, sil = silver_for([r for r in records if r["case_id"] in ids], mine, tree,
+                                leaf_map, fallback, templates)  # fmt: skip
+    report = compare([x for x in gold if x.case_id in ids], sil, tree, mine,
+                     red_flags=red_flags, manifests=manifests, unblinded=unblinded)  # fmt: skip
+    return sil, {"part": part, "partition": partition, "pool": pool, **report}
+
+
+def _git(*args: str) -> str:
+    return subprocess.run(["git", *args], cwd=config.REPO_ROOT, capture_output=True, text=True,
+                          check=True).stdout.strip()  # fmt: skip
+
+
+def main(argv: Sequence[str] | None = None, *, plan_path: Path = batches.ROUND_PLANS["2b"],
+         out_dir: Path = GAP_DIR) -> int:  # fmt: skip
+    from policylens.data import cases as case_io
+    from policylens.data.notes import generate as g
+
+    ap = argparse.ArgumentParser(description="The silver-gold gap (B10.2)")
+    ap.add_argument("--part", required=True, choices=sorted(PARTS))
+    ap.add_argument("--annotator", required=True, help="your handle, as in the round-2b plan")
+    ap.add_argument("--tree", type=Path, required=True)
+    ap.add_argument("--concept-map", type=Path, required=True)
+    ap.add_argument("--red-flags", type=Path, required=True)
+    ap.add_argument("--generated-on", type=date.fromisoformat,
+                    help="for generation records without the date (validation's)")  # fmt: skip
+    a = ap.parse_args(argv)
+    plan = json.loads(plan_path.read_text(encoding="utf-8"))
+    tree = CriteriaTree.model_validate_json(a.tree.read_text(encoding="utf-8"))
+    partition, _, gold_path = PARTS[a.part]
+    _, sealed_dir, labels_dir = batches.round_dirs(plan)
+    try:
+        require_seals(a.part, plan, tree, a.annotator, sealed_dir=sealed_dir,
+                      labels_dir=labels_dir, gold=config.GOLD_DEV)  # fmt: skip
+        if not gold_path.exists():
+            raise GapError(f"no gold labels for the {a.part} part yet ({gold_path.name})")
+    except GapError as e:
+        raise SystemExit(f"refused: {e}") from None
+    map_obj = json.loads(a.concept_map.read_text(encoding="utf-8"))
+    leaf_map, templates = silver.load_map(map_obj, tree), silver.load_templates(map_obj)
+    red_flags = json.loads(a.red_flags.read_text(encoding="utf-8"))["red_flags"]
+    base = json.loads(batches.PLAN.read_text(encoding="utf-8"))
+    # D-033: one labeler saw the validation manifests, so only validation reports without them
+    unblinded = base.get("unblinded", []) if a.part == "validation" else []
+    sil, report = run(a.part, case_io.read_cases(case_io.dev_path(partition)),
+                      g.read_records(g.record_path(partition)), read_labels(gold_path), tree,
+                      leaf_map, templates, red_flags, fallback=a.generated_on,
+                      unblinded=unblinded)  # fmt: skip
+    dirty = [x for x in _git("status", "--porcelain").splitlines() if not x.startswith("??")]
+    report = {**report, "commit": _git("rev-parse", "HEAD"), "clean": not dirty}
+    silver.write_jsonl(out_dir / f"{a.part}.silver.jsonl", sil,
+                       key=lambda x: (x.case_id, x.criterion_id))  # fmt: skip
+    out = out_dir / f"{a.part}.report.json"
+    out.write_text(json.dumps(report, indent=2, sort_keys=True) + "\n", encoding="utf-8",
+                   newline="\n")  # fmt: skip
+    st, oc = report["status"]["overall"], report["outcome"]
+    print(f"{a.part}: {report['cases']} cases, {report['units']} labels; status agreement "
+          f"{st['agreement']['successes']}/{st['n']}, outcome agreement "
+          f"{oc['agreement']['successes']}/{oc['n']}; silver approves where gold doesn't "
+          f"{oc['silver_approves_gold_doesnt']['successes']}/"
+          f"{oc['silver_approves_gold_doesnt']['n']}; wrote {out_dir.name}/{out.name}"
+          + ("" if report["clean"] else " (uncommitted changes: not a result)"))  # fmt: skip
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

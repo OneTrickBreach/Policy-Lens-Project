@@ -138,11 +138,11 @@ def test_status_by_kind_comes_from_the_manifests():
 
 def test_silver_for_labels_gold_pool_cases_without_changing_them():
     cases = fx.cases()  # gold pool, which silver.build gives no labels
-    labels = gap.silver_for(_records(cases), cases, fx.TREE, _map())
+    manifests, labels = gap.silver_for(_records(cases), cases, fx.TREE, _map())
     assert _view(labels) == _view(fx.gold())
-    assert {x.annotator for x in labels} == {"silver:notes-v6"} and {c.pool for c in cases} == {
-        "gold"
-    }
+    assert len(manifests) == 7
+    assert {x.annotator for x in labels} == {"silver:notes-v6"}
+    assert {c.pool for c in cases} == {"gold"}
     assert {x.labeled_on for x in labels} == {DAY}
 
 
@@ -171,3 +171,85 @@ def test_the_report_holds_no_case_text():
         for note in notes:
             for sentence in note.split(". "):
                 assert len(sentence) < 12 or sentence not in r
+
+
+# --- the command: when each part may run (Track C, Nov 15) ----------------------------------
+
+PLAN = {"round": "2b", "annotators": ["ta", "tb"], "shared": ["fx-01-clean"],
+        "single": {"ta": ["fx-02-near-miss"], "tb": ["fx-03-negated-red-flag"]}}  # fmt: skip
+
+
+def _batch(h, cases=None):
+    """A complete round-2b batch for `h`: every leaf of its shared and single cases."""
+    mine = cases or [*PLAN["shared"], *PLAN["single"][h]]
+    return [x.model_copy(update={"annotator": h}) for x in fx.gold() if x.case_id in mine]
+
+
+def _write(path, labels):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text("".join(x.model_dump_json() + "\n" for x in labels))
+
+
+def _seals(tmp_path, part, annotator="ta"):
+    gap.require_seals(part, PLAN, fx.TREE, annotator, sealed_dir=tmp_path / "sealed",
+                      labels_dir=tmp_path / "labels", gold=tmp_path / "dev.jsonl")  # fmt: skip
+
+
+def test_validation_waits_for_your_own_complete_seal(tmp_path):
+    with pytest.raises(gap.GapError, match="after your round-2b seal: ta hasn't sealed"):
+        _seals(tmp_path, "validation")
+    _write(tmp_path / "sealed" / "ta.jsonl", _batch("ta", ["fx-01-clean"]))
+    with pytest.raises(gap.GapError, match="incomplete"):
+        _seals(tmp_path, "validation")
+    _write(tmp_path / "sealed" / "ta.jsonl", _batch("ta"))
+    _seals(tmp_path, "validation")  # tb's seal isn't needed for validation
+    with pytest.raises(gap.GapError, match="isn't a round-2b annotator"):
+        _seals(tmp_path, "validation", "tc")
+
+
+@pytest.mark.parametrize("part", ["dev-test", "adversarial"])
+def test_dev_test_and_copies_wait_for_all_three_seals_collected(tmp_path, part):
+    _write(tmp_path / "sealed" / "ta.jsonl", _batch("ta"))  # your own seal isn't enough
+    _write(tmp_path / "labels" / "ta.jsonl", _batch("ta"))
+    with pytest.raises(gap.GapError, match="all three round-2b seals: tb hasn't sealed"):
+        _seals(tmp_path, part)
+    _write(tmp_path / "labels" / "tb.jsonl", _batch("tb"))
+    _write(tmp_path / "dev.jsonl", _batch("ta"))
+    with pytest.raises(gap.GapError, match="tb's round-2b labels aren't collected"):
+        _seals(tmp_path, part)
+    _write(tmp_path / "dev.jsonl", _batch("ta") + _batch("tb"))
+    _seals(tmp_path, part)
+
+
+def test_run_compares_the_pools_labeled_cases():
+    cases = fx.cases()
+    gold = [x for x in fx.gold() if x.case_id != "fx-05-silent"]  # one case gold lacks
+    sil, r = gap.run("validation", cases, _records(cases), gold, fx.TREE, _map(), {},
+                     fx.RED_FLAGS)  # fmt: skip
+    assert (r["part"], r["pool"], r["cases"]) == ("validation", "gold", 6)
+    assert len(sil) == 18 and r["status"]["overall"]["agreement"]["point"] == 1.0
+    assert "status_by_kind" in r
+    # the adversarial part compares only adversarial-pool cases
+    _, adv = gap.run("adversarial", [c.model_copy(update={"pool": "adversarial"}) for c in cases],
+                     _records(cases), gold, fx.TREE, _map(), {}, fx.RED_FLAGS)  # fmt: skip
+    assert adv["cases"] == 6
+
+
+def test_the_command_refuses_before_the_seals_and_writes_nothing(tmp_path, monkeypatch, capsys):
+    plan, tree = tmp_path / "plan.json", tmp_path / "tree.json"
+    plan.write_text(json.dumps(PLAN))
+    tree.write_text(fx.TREE.model_dump_json())
+    monkeypatch.setattr(gap.batches, "SEALED_DIR", tmp_path / "sealed")
+    monkeypatch.setattr(gap.batches, "LABELS_DIR", tmp_path / "labels")
+    out = tmp_path / "gap"
+    args = ["--annotator", "ta", "--tree", str(tree), "--concept-map", "x", "--red-flags", "x"]
+    for part in ("validation", "dev-test", "adversarial"):
+        with pytest.raises(SystemExit, match="refused: .*round-2b seal"):
+            gap.main(["--part", part, *args], plan_path=plan, out_dir=out)
+    assert not out.exists()
+
+
+def test_the_parts_are_dev_only_and_write_to_data_gap():
+    assert {p for p, _, _ in gap.PARTS.values()} == {"validation", "dev-test", "adversarial"}
+    assert gap.GAP_DIR == gap.config.DATA_DIR / "gap"
+    assert gap.config.SILVER_DEV.parent != gap.GAP_DIR

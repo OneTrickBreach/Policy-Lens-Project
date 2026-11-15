@@ -32,7 +32,7 @@
 |---|---|
 | Policy and criteria (Track A) | [`ingest`](specs/ingest.md), [`criteria`](specs/criteria.md), [`f1-rules`](specs/f1-rules.md), [`pas`](specs/pas.md) |
 | Data (Track B) | [`synthea-lbp-module`](specs/synthea-lbp-module.md), [`fhir-render`](specs/fhir-render.md), [`note-generator`](specs/note-generator.md), [`imaging-order`](specs/imaging-order.md), [`record-extras`](specs/record-extras.md), [`cases-splits`](specs/cases-splits.md), [`template-disjointness`](specs/template-disjointness.md), [`pt-missing-copies`](specs/pt-missing-copies.md) |
-| Labels (Track B) | [`silver-labels`](specs/silver-labels.md), [`labels-sheets`](specs/labels-sheets.md), [`labels-batches`](specs/labels-batches.md), [`labels-agreement`](specs/labels-agreement.md), [`silver-audit`](specs/silver-audit.md), [`dev-test-exposure`](specs/dev-test-exposure.md) |
+| Labels (Track B) | [`silver-labels`](specs/silver-labels.md), [`labels-sheets`](specs/labels-sheets.md), [`labels-batches`](specs/labels-batches.md), [`labels-agreement`](specs/labels-agreement.md), [`silver-audit`](specs/silver-audit.md), [`silver-gold-gap`](specs/silver-gold-gap.md), [`dev-test-exposure`](specs/dev-test-exposure.md) |
 | The system (Track C) | [`schemas`](specs/schemas.md), [`llm`](specs/llm.md), [`local-models`](specs/local-models.md), [`retrieval`](specs/retrieval.md), [`verify-span`](specs/verify-span.md), [`verify-support`](specs/verify-support.md), [`pipeline`](specs/pipeline.md), [`baselines`](specs/baselines.md) |
 | Evaluation (Track C) | [`eval`](specs/eval.md), [`eval-gate`](specs/eval-gate.md), [`holdout-read`](specs/holdout-read.md) |
 | The repository's guards | [`hooks`](specs/hooks.md) |

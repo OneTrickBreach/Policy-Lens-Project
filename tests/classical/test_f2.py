@@ -48,13 +48,6 @@ def test_overlap_and_jaccard_are_over_content_words():
     assert r["overlap"] == 1.0 and r["jaccard"] == pytest.approx(2 / 3)
 
 
-def test_tfidf_is_unit_length_and_ignores_unseen_words():
-    t = f2.TfIdf.fit(["back pain", "leg pain", "back stiffness"], 2, min_df=1)
-    m = t.transform(["back pain", "zzz"])
-    assert m[0] @ m[0] == pytest.approx(1.0) and not m[1].any()
-    assert "back pain" in t.vocab and f2.TfIdf.from_json(t.to_json()).vocab == t.vocab
-
-
 def _scorer(tmp_path, c=1.0, cw=None, n=1):
     feat, model = f2.train_one(_pairs(), c, cw, n)
     obj = {"version": f2.F2_VERSION, "point": f2.point_name(c, cw, n), "seed": 1,

@@ -14,7 +14,7 @@
 
   Its name is `classical-f2-v1/<point>-s<seed>@<first 12 of the model file's SHA-256>`.
 - **Features,** all from the pair's own text:
-  - TF-IDF word n-grams of the premise. The vocabulary comes from training premises only: words or word pairs in at least 2, at most 5,000;
+  - TF-IDF word n-grams of the premise (`classical/tfidf.py`). The vocabulary comes from training premises only: words or word pairs in at least 2, at most 5,000;
   - the claim–premise TF-IDF cosine;
   - word overlap with the claim, and the Jaccard over content words;
   - negation (`classical/negex.py`): cue counts, the share of the premise in a scope, and the share of the claim's words in the premise that sit inside a scope;
@@ -74,9 +74,9 @@ Gold validation chose nothing. These figures come from Track C's C9.3 measuremen
 ## The row freeze
 
 - **Files:**
-  - `policylens/classical/f2.py`, `negex.py`, `durations.py`, `logreg.py`;
+  - `policylens/classical/f2.py`, `tfidf.py`, `negex.py`, `durations.py`, `logreg.py`;
   - `policylens/classical/models/f2_classical.v1.json`.
 
   The trials record isn't a row file: it is the record of how the model was chosen.
-- **Leak check** (`labels/exposure.py`, Nov 15): no exposed-only phrase in any of the five files. A person from another track judges it at the freeze PR.
+- **Leak check** (`labels/exposure.py`, Nov 15): no exposed-only phrase in any of the six files. A person from another track judges it at the freeze PR.
 - **Selecting this row** would add a verifier the specification doesn't name, so it would need a signed amendment before it gates approvals (card F2, field 10).

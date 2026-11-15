@@ -30,12 +30,15 @@ uv run python -m policylens.labels.gap --part dev-test --annotator <handle> ... 
 - **It checks the seals first** (`require_seals`), before it reads any case or label. It refuses with the reason, and writes nothing:
   - **for `validation`:** the round-2b sealed file of `--annotator` (`.cache/labeling/sealed/round2b/<handle>.jsonl`) must exist and hold that person's whole batch, shared and single cases;
   - **for `dev-test` and `adversarial`:** every round-2b annotator's collected file must exist and be complete, and every label in it must be in `data/gold/dev.jsonl`. Your own seal isn't enough.
+  - **The merged check assumes a round-2b settle adds the team's labels beside the sealed ones,** as Part A's did, and leaves each annotator's own label in `dev.jsonl`. A settle that replaced them would make this check refuse.
+- **Every input path is checked first.** `--tree`, `--concept-map` and `--red-flags` go through `refuse_holdout` before anything opens them (D-008).
 - **`--generated-on`** is the fallback date for generation records without one. Validation's 80 records predate the field, as for dev silver.
 - **Outputs:**
   - `data/gap/<part>.silver.jsonl`: the derived silver labels, sorted;
-  - `data/gap/<part>.report.json`: the report, with the commit it ran at and whether the tree was clean.
+  - `data/gap/<part>.report.json`: the report, with the commit it ran at and whether the tree was clean. Untracked files count as unclean, as `runner._dirty` counts them.
 
   An unclean run says so and isn't a result. The command prints counts only.
+- **`validation.report.json` stays unshared until all three round-2b seals are in** (Track C, Nov 15). It lists every disagreeing unit, and a labeler who hasn't sealed shouldn't see silver's reading set against gold. The validation part runs after one person's seal, so the report is neither committed nor shared before then. Its printed counts may be shared.
 - **When the outputs are committed,** the data version is rewritten in the same change. `data/gap/` then needs a line in `data_version.py`'s sources (Track C's file); until then it is listed as "unlisted".
 
 ## What `compare` reports

@@ -253,3 +253,13 @@ def test_the_parts_are_dev_only_and_write_to_data_gap():
     assert {p for p, _, _ in gap.PARTS.values()} == {"validation", "dev-test", "adversarial"}
     assert gap.GAP_DIR == gap.config.DATA_DIR / "gap"
     assert gap.config.SILVER_DEV.parent != gap.GAP_DIR
+
+
+@pytest.mark.parametrize("flag", ["--tree", "--concept-map", "--red-flags"])
+def test_every_input_path_is_checked_for_the_holdout_before_anything_opens(tmp_path, flag):
+    args = {"--tree": "t.json", "--concept-map": "m.json", "--red-flags": "r.json"}
+    args[flag] = str(tmp_path / "holdout" / "x.json")  # never created: refused before opening
+    argv = ["--part", "validation", "--annotator", "ta"]
+    argv += [x for k, v in args.items() for x in (k, v)]
+    with pytest.raises(PermissionError, match="D-008"):
+        gap.main(argv, plan_path=tmp_path / "plan.json", out_dir=tmp_path / "gap")

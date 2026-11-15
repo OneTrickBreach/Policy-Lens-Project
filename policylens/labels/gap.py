@@ -328,8 +328,12 @@ def main(argv: Sequence[str] | None = None, *, plan_path: Path = batches.ROUND_P
     ap.add_argument("--generated-on", type=date.fromisoformat,
                     help="for generation records without the date (validation's)")  # fmt: skip
     a = ap.parse_args(argv)
+    from policylens.eval.runner import refuse_holdout
+
+    # every input path is checked before anything opens it (D-008)
+    tree_path, map_path, flags_path = map(refuse_holdout, (a.tree, a.concept_map, a.red_flags))
     plan = json.loads(plan_path.read_text(encoding="utf-8"))
-    tree = CriteriaTree.model_validate_json(a.tree.read_text(encoding="utf-8"))
+    tree = CriteriaTree.model_validate_json(tree_path.read_text(encoding="utf-8"))
     partition, _, gold_path = PARTS[a.part]
     _, sealed_dir, labels_dir = batches.round_dirs(plan)
     try:
@@ -339,9 +343,9 @@ def main(argv: Sequence[str] | None = None, *, plan_path: Path = batches.ROUND_P
             raise GapError(f"no gold labels for the {a.part} part yet ({gold_path.name})")
     except GapError as e:
         raise SystemExit(f"refused: {e}") from None
-    map_obj = json.loads(a.concept_map.read_text(encoding="utf-8"))
+    map_obj = json.loads(map_path.read_text(encoding="utf-8"))
     leaf_map, templates = silver.load_map(map_obj, tree), silver.load_templates(map_obj)
-    red_flags = json.loads(a.red_flags.read_text(encoding="utf-8"))["red_flags"]
+    red_flags = json.loads(flags_path.read_text(encoding="utf-8"))["red_flags"]
     base = json.loads(batches.PLAN.read_text(encoding="utf-8"))
     # D-033: one labeler saw the validation manifests, so only validation reports without them
     unblinded = base.get("unblinded", []) if a.part == "validation" else []
@@ -349,8 +353,9 @@ def main(argv: Sequence[str] | None = None, *, plan_path: Path = batches.ROUND_P
                       g.read_records(g.record_path(partition)), read_labels(gold_path), tree,
                       leaf_map, templates, red_flags, fallback=a.generated_on,
                       unblinded=unblinded)  # fmt: skip
-    dirty = [x for x in _git("status", "--porcelain").splitlines() if not x.startswith("??")]
-    report = {**report, "commit": _git("rev-parse", "HEAD"), "clean": not dirty}
+    # untracked files count too, as runner._dirty counts them
+    report = {**report, "commit": _git("rev-parse", "HEAD"),
+              "clean": not _git("status", "--porcelain")}  # fmt: skip
     silver.write_jsonl(out_dir / f"{a.part}.silver.jsonl", sil,
                        key=lambda x: (x.case_id, x.criterion_id))  # fmt: skip
     out = out_dir / f"{a.part}.report.json"

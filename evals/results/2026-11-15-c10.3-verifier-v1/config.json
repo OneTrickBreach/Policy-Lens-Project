@@ -1,0 +1,102 @@
+{
+  "task": "C10.3",
+  "name": "v1",
+  "created_at": "2026-11-15T04:09:02.744722+00:00",
+  "git_sha": "a7ade298f5cc0cfe78050d72031a9c50427010d3",
+  "git_dirty": false,
+  "environment": {
+    "python": "3.12.10",
+    "implementation": "CPython",
+    "os": "Windows 11",
+    "machine": "AMD64",
+    "cpus": 24,
+    "uv_lock_sha256": "da51021958deff533425ec88d7594b5805602247f009ba62c16e3823ff200413",
+    "numpy": "2.5.4",
+    "torch": "2.11.0+cu128",
+    "gpu": "NVIDIA GeForce RTX 5070 Ti Laptop GPU"
+  },
+  "tree_version": "v1",
+  "tree_sha256": "c1bdb2801804616143473b4fe88c792ac7bb73311ff3a8e27f64446d6e1faf62",
+  "inputs": {
+    "data/criteria/criteria_tree.v1.json": "6d49fa3a0640aad9c4925d17fcbc1945eccfb9c11ce470504911744ee364e201",
+    "data/cases/dev/train.jsonl": "d3583403f366db290e671eb9d4fbf91a6509f24522662d0ccbad510f38c32d55",
+    "data/cases/dev/validation.jsonl": "5953b417bfdf9aa452f930d1c5c63e7aa14d7a2719ab32470a273c6ae401fc97",
+    "data/gold/silver_dev.jsonl": "59730037d832a4d9f3cc6649abfb3cbe3cf6f8606a86b0c2089ec086ca838f84"
+  },
+  "base_model": {
+    "role": "nli_base",
+    "repo": "MoritzLaurer/DeBERTa-v3-base-mnli-fever-anli",
+    "revision": "6f5cf0a2b59cabb106aca4c287eed12e357e90eb"
+  },
+  "data": {
+    "version": "verifier-data-v1",
+    "neighbors": 0,
+    "hard_negative_pool": 5,
+    "per_leaf": 1,
+    "train_cases": 120,
+    "val_cases": 40,
+    "train_counts_by_seed": {
+      "20261030": {
+        "conflicting_dropped": 0,
+        "duplicates_merged": 737,
+        "hard_negatives": 734,
+        "label_contradiction": 259,
+        "label_entailment": 463,
+        "label_neutral": 998,
+        "onset_check_skipped": 48
+      },
+      "20261031": {
+        "conflicting_dropped": 0,
+        "duplicates_merged": 737,
+        "hard_negatives": 732,
+        "label_contradiction": 259,
+        "label_entailment": 463,
+        "label_neutral": 996,
+        "onset_check_skipped": 48
+      },
+      "20261032": {
+        "conflicting_dropped": 0,
+        "duplicates_merged": 737,
+        "hard_negatives": 735,
+        "label_contradiction": 259,
+        "label_entailment": 463,
+        "label_neutral": 999,
+        "onset_check_skipped": 48
+      }
+    },
+    "val_counts": {
+      "conflicting_dropped": 0,
+      "duplicates_merged": 161,
+      "onset_check_skipped": 14
+    },
+    "val_pairs": 405,
+    "val_labels": {
+      "contradiction": 106,
+      "entailment": 199,
+      "neutral": 100
+    }
+  },
+  "grid": {
+    "learning_rates": [
+      1e-05,
+      2e-05,
+      3e-05
+    ],
+    "class_weighting": [
+      true,
+      false
+    ],
+    "epochs": [
+      3,
+      5
+    ],
+    "seeds": [
+      20261030,
+      20261031,
+      20261032
+    ],
+    "runs": 36
+  },
+  "stage2_version": "support-v1",
+  "selection": "best mean silver-validation macro-F1 over the seeds; its median seed"
+}

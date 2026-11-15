@@ -145,6 +145,20 @@ uv run python -m policylens.eval.row_freeze add --row F3/b0 --owner track-a \
     policylens/verify/temporal.py policylens/retrieval/chunk.py
 ```
 
+## Other rows' models: the hooks (`plugins.py`, Nov 15)
+
+Track B's classical rows on cards F2 and F3 live in Track B's own modules. Track C's scripts load them by import path, `package.module:factory`, so neither track edits the other's files. Only factories inside `policylens` load, so a run's commit names the code that made it. The factory gets the hook's file (`--classical-arg`, `--scorer-arg`: the model's weights), whose SHA-256 joins the run's inputs, and config.json records the hook under `plugin`. Other systems' configs are unchanged.
+
+- **F3, a per-case system:** `run_eval.py classical --classical <spec> [--classical-arg <file>]` (`baselines/classical.py`).
+  - The model has a `name` (`classical…`; its verdicts are `baseline:<name>`, D-025) and `read(chart, tree)`. It returns, per leaf, `Reading`s: a span, its stance, whether the model accepts it, and its score.
+  - It gets a `Chart` (case ID, request date, documents), never the case's pool or generator (`tests/test_blindness.py`).
+  - The hook runs stage 1 on every span. An accepted span is ENTAILED. A span below the model's margin is NOT_ENTAILED, so the leaf needs judgment (D-054). No reading means NOT_DOCUMENTED.
+  - The Decision comes from `decide`'s tree walk and routing, as for every other system.
+- **F2, a stage-2 scorer:** `validate_stage2.py --scorer <spec> [--scorer-arg <file>]` (C9.3's measurement, no GPU), and `run_eval.py pipeline --scorer <spec>` in place of the pinned NLI model.
+  - It is an `NLIScorer`: a `name` and `probs(pairs)`, one row of the three NLI labels per (premise, claim) pair. The stance is applied after, by the verdict table, as for DeBERTa.
+  - `verify.nli.CheckedScorer` holds it to that on every call: three labels, each in [0, 1], summing to 1.
+  - Its name can't be one with a recorded operating point, so in gate mode it approves nothing until its own point is drawn (D-055).
+
 ## Fixtures
 
 `tests/fixtures/pipeline.py` is a small synthetic world for running everything before real data exists:

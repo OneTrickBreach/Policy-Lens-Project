@@ -1,4 +1,4 @@
-"""Run B0 or B1 over dev cases and score them (C7.2). Dev only; holdout paths are refused.
+"""Run a system over dev cases and score it (C7.2). Dev only; holdout paths are refused.
 
     uv run python scripts/run_eval.py b0 --tree data/criteria/criteria_tree.v1.json \\
         --cases data/cases/dev/validation.jsonl --pool silver \\
@@ -6,6 +6,13 @@
         --rules policylens/baselines/rules/b0_rules.v2.json --name b0-validation-silver
     uv run python scripts/run_eval.py b1 ... --name b1-validation [--yes]
     uv run python scripts/run_eval.py pipeline ... --name v0-validation [--yes]  # GPU
+    uv run python scripts/run_eval.py classical ... --classical policylens.<module>:<factory> \\
+        [--classical-arg <weights file>] --name classical-f3-validation-silver
+
+Another row's model loads by import path inside policylens (policylens/plugins.py): card
+F3's classical system with --classical, and card F2's stage-2 scorer in the pipeline with
+--scorer (in place of the pinned NLI model). Its file argument's SHA-256 joins the inputs,
+and config.json records the hook under "plugin".
 
 --red-flags-file (Track A's red_flags.vN.json) or --red-flags names the tree's red-flag
 leaves (D-021). One is required; give --red-flags no IDs only for a tree without red
@@ -71,6 +78,25 @@ def main(argv: list[str]) -> int:
     )
     p.add_argument("--rules", type=Path, help="B0 rules file")
     p.add_argument(
+        "--classical",
+        metavar="SPEC",
+        help="the classical system's model, package.module:factory (card F3)",
+    )
+    p.add_argument(
+        "--classical-arg",
+        type=Path,
+        metavar="FILE",
+        help="a file the classical model's factory is called with",
+    )
+    p.add_argument(
+        "--scorer",
+        metavar="SPEC",
+        help="the pipeline's stage-2 scorer, package.module:factory (card F2)",
+    )
+    p.add_argument(
+        "--scorer-arg", type=Path, metavar="FILE", help="a file the scorer's factory is called with"
+    )
+    p.add_argument(
         "--manifests",
         type=Path,
         help="injection manifests (InjectionManifest JSONL), for the silver near-miss catch rate",
@@ -89,6 +115,12 @@ def main(argv: list[str]) -> int:
         help=f"allow more than {MAX_CALLS_WITHOUT_OK} LLM calls",
     )
     args = p.parse_args(argv)  # fmt: skip
+    if (args.system == "classical") != (args.classical is not None):
+        p.error("--classical names the classical system's model, and only it takes one")
+    if args.scorer and args.system != "pipeline":
+        p.error("--scorer replaces the pipeline's stage-2 model; only the pipeline takes it")
+    if (args.classical_arg and not args.classical) or (args.scorer_arg and not args.scorer):
+        p.error("--classical-arg and --scorer-arg go with --classical and --scorer")
     pools = (("gold", args.gold), ("silver", args.silver), ("adversarial", args.adversarial))
     labels = {k: v for k, v in pools if v}
     red_flags = (
@@ -100,7 +132,9 @@ def main(argv: list[str]) -> int:
                            labels=labels, b0_rules=args.rules,
                            extraction_role=args.extraction_role,
                            unblinded=args.unblinded, manifests=args.manifests,
-                           pools=args.pool)  # fmt: skip
+                           pools=args.pool, classical=args.classical,
+                           classical_arg=args.classical_arg, scorer=args.scorer,
+                           scorer_arg=args.scorer_arg)  # fmt: skip
     per_case = runner.CALLS_PER_CASE[args.system]
     if per_case:
         _, cases, _ = runner.load(inputs)

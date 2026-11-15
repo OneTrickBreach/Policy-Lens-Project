@@ -467,3 +467,69 @@ def test_manifests_give_the_silver_pool_a_near_miss_catch_rate(files, tmp_path):
     assert pools["silver"]["near_misses_planted"] == 1  # planted, so the 0 is visible
     assert "near_miss_catch_rate" not in pools["gold"]
     assert any(p.endswith("manifests.jsonl") for p in read(out, "config.json")["inputs"])
+
+
+@pytest.fixture
+def classical_row(monkeypatch):
+    """Card F3's classical row as another track would write it: a factory inside policylens
+    that takes the model's file. Here it is a perfect model that ignores the file."""
+    import sys
+    import types
+
+    from tests.baselines.test_classical import GoldClassical
+
+    module = types.ModuleType("policylens._fake_classical_run")
+    module.make = lambda path=None: GoldClassical()
+    monkeypatch.setitem(sys.modules, module.__name__, module)
+    return f"{module.__name__}:make"
+
+
+def test_the_classical_system_runs_and_records_its_hook(files, tmp_path, classical_row):
+    weights = tmp_path / "classical.json"
+    weights.write_text("{}", encoding="utf-8")
+    out = runner.run("classical", inputs(files, classical=classical_row, classical_arg=weights),
+                     name="classical", out_root=tmp_path / "runs", commit="abc1234",
+                     now=NOW)  # fmt: skip
+    config, gold = read(out, "config.json"), read(out, "metrics.json")["pools"]["gold"]
+    assert config["system"] == "classical"
+    assert config["models"] == {"classical": "baseline:classical-gold"}
+    assert config["plugin"]["hook"] == "classical" and config["plugin"]["spec"] == classical_row
+    assert config["plugin"]["arg"] in config["inputs"]  # the model's file, by its hash
+    assert gold["false_approval_rate"]["successes"] == 0 and gold["cases"] == 7
+    from policylens.eval.derive import derive_outcomes
+
+    expected = derive_outcomes(fx.TREE, fx.gold(), red_flags=fx.RED_FLAGS)
+    assert {d["case_id"]: d["outcome"] for d in read(out, "decisions.jsonl")} == expected
+
+
+def test_the_classical_system_needs_its_model_and_other_runs_record_no_hook(files, tmp_path):
+    with pytest.raises(ValueError, match="needs its model"):
+        runner.run("classical", inputs(files), name="c", out_root=tmp_path, commit="abc1234",
+                   now=NOW)  # fmt: skip
+    out = runner.run("b0", inputs(files), name="b0", out_root=tmp_path, commit="abc1234", now=NOW)
+    assert "plugin" not in read(out, "config.json")  # other systems' configs are unchanged
+    assert runner._plugin("pipeline", inputs(files, scorer="policylens.x:y")) == {
+        "hook": "scorer", "spec": "policylens.x:y", "arg": None}  # fmt: skip
+    assert runner._plugin("b1", inputs(files, scorer="policylens.x:y")) is None
+
+
+def test_the_command_line_runs_the_classical_system_and_checks_flags(
+    files, tmp_path, classical_row
+):
+    spec = importlib.util.spec_from_file_location("run_eval", ROOT / "scripts" / "run_eval.py")
+    run_eval = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(run_eval)
+    base = ["--tree", str(files["tree"]), "--cases", str(files["cases"]), "--red-flags",
+            fx.RED, "--gold", str(files["gold"]), "--out", str(tmp_path / "runs")]  # fmt: skip
+    assert run_eval.main(["classical", *base, "--classical", classical_row, "--name", "c"]) == 0
+    (out,) = (tmp_path / "runs").iterdir()
+    assert read(out, "config.json")["plugin"]["spec"] == classical_row
+    for wrong in (["classical", "--name", "x"],
+                  ["b0", "--rules", str(files["b0_rules"]), "--classical", classical_row,
+                   "--name", "x"],
+                  ["b0", "--rules", str(files["b0_rules"]), "--scorer", "policylens.x:y",
+                   "--name", "x"],
+                  ["pipeline", "--scorer-arg", str(files["tree"]), "--name", "x"]):  # fmt: skip
+        with pytest.raises(SystemExit) as stop:
+            run_eval.main([*wrong[:1], *base, *wrong[1:]])
+        assert stop.value.code == 2

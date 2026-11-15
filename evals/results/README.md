@@ -33,7 +33,10 @@ Each folder is one run, `<date>-<name>/`. Its `config.json` holds:
 
 | Run | What it is |
 |---|---|
-| `2026-11-03-stage2-validation-gold-round1`, `2026-11-03-stage2-validation-silver` | C9.3: stage 2 against gold and silver support labels (D-047). Its gold is round 1's labels, from before the gold settle (Nov 9), and its silver is the Nov 3 silver, from before B9.2's rule fix (Nov 14) |
+| `2026-11-15-stage2-validation-gold-settled`, `…-silver-b9.2-fix` | C9.3 re-measured on settled gold and the fixed silver: the pinned DeBERTa-v3-large NLI disagrees on 0.438 (gold) and 0.412 (silver), so it stays advisory (D-047) |
+| `2026-11-15-stage2-validation-gold-verifier-v1`, `…-s20261031`, `…-s20261032`, `…-silver-verifier-v1` | C9.3 for C10.3's fine-tuned verifier: 0.079 for the selected seed, 0.057 and 0.054 for the others (gold); it passes the 10% rule (D-056, proposed) |
+| `2026-11-15-c10.3-verifier-v1` | C10.3: card F2's grid, 36 runs, with the selection (silver validation only) |
+| `2026-11-15-c10.2-risk-coverage-nli-large`, `…-verifier-v1` | C10.2: the risk–coverage curves in gate mode and the operating points (D-055) |
 | `2026-11-02-retrieval-ablation-v1-silver-train-validation-ordered`, `…-ordered-k7` | C8.4: the retrieval ablation after D-039 (the reranker orders fusion's passages) |
 | `env/` | The Track C machine's checks: the local models on the GPU (C5.5), the LLM endpoints, the pipeline on fixtures, the judge |
 
@@ -45,6 +48,7 @@ Kept as the record of how the numbers moved. Those before Nov 4 read case and la
 
 | Runs | Why they were superseded |
 |---|---|
+| `2026-11-03-stage2-validation-gold-round1`, `2026-11-03-stage2-validation-silver` | C9.3 on round 1's gold (before the settle) and the Nov 3 silver (before B9.2's fix); re-measured Nov 14 |
 | `2026-11-05-b0-validation-silver-nov3-silver`, `2026-11-05-b1-validation-silver-nov3-silver`, `2026-11-05-pipeline-validation-silver-nov3-silver` | the same three on the Nov 3 silver, before B9.2's rule fix (logged at `2157969` by PR #14). The decisions are the same; evidence recall was 0.882, 0.298 and 0.510, and the pipeline's support precision 0.626 |
 | `2026-11-04-b0-validation-silver`, `2026-11-04-b1-validation-silver`, `2026-11-04-pipeline-validation-silver` | the same three, from the committed files, on the silver labels before the Nov 3 update (logged at `7f52078`) |
 | `2026-11-03-b0-v2-validation-silver`, `…-d044`, `…-part2` | B0 v2 on the silver labels before, during and after the Nov 3 silver update (the `-part2` labels are PR #12's) |

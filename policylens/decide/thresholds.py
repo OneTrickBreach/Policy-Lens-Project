@@ -22,8 +22,14 @@ from dataclasses import asdict, dataclass
 
 from policylens.eval.wilson import wilson
 
-# Recorded by the C10.2 decision record, one per verifier, before holdout read #2 (§11.1).
-OPERATING_POINTS: dict[str, float] = {}
+# Recorded by the C10.2 decision record (D-055), one per verifier, before holdout read #2
+# (§11.1), from evals/results/2026-11-15-c10.2-risk-coverage-*. The pinned DeBERTa-v3-large
+# has none: no validation case would approve under it, so it approves nothing.
+OPERATING_POINTS: dict[str, float] = {
+    # C10.3's checkpoint (D-056), named with its weights' hash. Set by one would-be approval
+    # (a silver validation case, correct); no gold validation case would approve.
+    "policylens-verifier-v1/lr3e-05-won-e5-s20261030@6d3664b6333a": 0.3161375661375661,
+}
 
 
 def threshold_for(verifier: str) -> float:

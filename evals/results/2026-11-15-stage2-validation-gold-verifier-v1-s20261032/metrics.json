@@ -1,0 +1,456 @@
+{
+  "gating_leaves": {
+    "spans": 644,
+    "disagreement": {
+      "successes": 35,
+      "n": 644,
+      "point": 0.05434782608695652,
+      "low": 0.039334466278497494,
+      "high": 0.07464628906728155,
+      "confidence": 0.95
+    },
+    "false_acceptance": {
+      "successes": 8,
+      "n": 164,
+      "point": 0.04878048780487805,
+      "low": 0.024922210615967562,
+      "high": 0.09329327058936954,
+      "confidence": 0.95
+    },
+    "false_rejection": {
+      "successes": 27,
+      "n": 480,
+      "point": 0.05625,
+      "low": 0.03894316574406327,
+      "high": 0.0806031396958959,
+      "confidence": 0.95
+    }
+  },
+  "all_leaves": {
+    "spans": 675,
+    "disagreement": {
+      "successes": 62,
+      "n": 675,
+      "point": 0.09185185185185185,
+      "low": 0.0723127563770672,
+      "high": 0.11601024181279666,
+      "confidence": 0.95
+    },
+    "false_acceptance": {
+      "successes": 8,
+      "n": 168,
+      "point": 0.047619047619047616,
+      "low": 0.024323994293109184,
+      "high": 0.09113975326153334,
+      "confidence": 0.95
+    },
+    "false_rejection": {
+      "successes": 54,
+      "n": 507,
+      "point": 0.10650887573964497,
+      "low": 0.0825535368543512,
+      "high": 0.1363822149127163,
+      "confidence": 0.95
+    }
+  },
+  "confusion": {
+    "ENTAILED": {
+      "ENTAILED": 453,
+      "NOT_ENTAILED": 27
+    },
+    "NOT_ENTAILED": {
+      "ENTAILED": 8,
+      "NOT_ENTAILED": 156
+    }
+  },
+  "by_stance": {
+    "REFUTES": {
+      "spans": 213,
+      "disagreement": {
+        "successes": 9,
+        "n": 213,
+        "point": 0.04225352112676056,
+        "low": 0.022386428824060323,
+        "high": 0.07833904562847413,
+        "confidence": 0.95
+      },
+      "false_acceptance": {
+        "successes": 0,
+        "n": 29,
+        "point": 0.0,
+        "low": 0.0,
+        "high": 0.11696979849974079,
+        "confidence": 0.95
+      },
+      "false_rejection": {
+        "successes": 9,
+        "n": 184,
+        "point": 0.04891304347826087,
+        "low": 0.025943752336767704,
+        "high": 0.09033227617056572,
+        "confidence": 0.95
+      }
+    },
+    "SUPPORTS": {
+      "spans": 431,
+      "disagreement": {
+        "successes": 26,
+        "n": 431,
+        "point": 0.060324825986078884,
+        "low": 0.041496488154616054,
+        "high": 0.08692148508128052,
+        "confidence": 0.95
+      },
+      "false_acceptance": {
+        "successes": 8,
+        "n": 135,
+        "point": 0.05925925925925926,
+        "low": 0.03033036094206136,
+        "high": 0.11257694491042357,
+        "confidence": 0.95
+      },
+      "false_rejection": {
+        "successes": 18,
+        "n": 296,
+        "point": 0.060810810810810814,
+        "low": 0.03880840722312347,
+        "high": 0.09406667608721826,
+        "confidence": 0.95
+      }
+    }
+  },
+  "by_verifier": {
+    "onset-date-check@support-v1": {
+      "spans": 23,
+      "disagreement": {
+        "successes": 0,
+        "n": 23,
+        "point": 0.0,
+        "low": 0.0,
+        "high": 0.1431166184504269,
+        "confidence": 0.95
+      },
+      "false_acceptance": {
+        "successes": 0,
+        "n": 0,
+        "point": null,
+        "low": 0.0,
+        "high": 1.0,
+        "confidence": 0.95
+      },
+      "false_rejection": {
+        "successes": 0,
+        "n": 23,
+        "point": 0.0,
+        "low": 0.0,
+        "high": 0.1431166184504269,
+        "confidence": 0.95
+      }
+    },
+    "policylens-verifier-v1/lr3e-05-won-e5-s20261032@a35ff740e319": {
+      "spans": 621,
+      "disagreement": {
+        "successes": 35,
+        "n": 621,
+        "point": 0.05636070853462158,
+        "low": 0.04080128491125331,
+        "high": 0.07737502650070091,
+        "confidence": 0.95
+      },
+      "false_acceptance": {
+        "successes": 8,
+        "n": 164,
+        "point": 0.04878048780487805,
+        "low": 0.024922210615967562,
+        "high": 0.09329327058936954,
+        "confidence": 0.95
+      },
+      "false_rejection": {
+        "successes": 27,
+        "n": 457,
+        "point": 0.05908096280087528,
+        "low": 0.04091840126511287,
+        "high": 0.08459430535792406,
+        "confidence": 0.95
+      }
+    }
+  },
+  "by_criterion": {
+    "C10.treatment_change": {
+      "spans": 61,
+      "disagreement": {
+        "successes": 1,
+        "n": 61,
+        "point": 0.01639344262295082,
+        "low": 0.002899730799299817,
+        "high": 0.08718860044641588,
+        "confidence": 0.95
+      },
+      "false_acceptance": {
+        "successes": 1,
+        "n": 3,
+        "point": 0.3333333333333333,
+        "low": 0.06149194472039626,
+        "high": 0.7923403991979523,
+        "confidence": 0.95
+      },
+      "false_rejection": {
+        "successes": 0,
+        "n": 58,
+        "point": 0.0,
+        "low": 0.0,
+        "high": 0.06211785578720293,
+        "confidence": 0.95
+      }
+    },
+    "C12.first_lumbar_mri": {
+      "spans": 37,
+      "disagreement": {
+        "successes": 3,
+        "n": 37,
+        "point": 0.08108108108108109,
+        "low": 0.027960574100447957,
+        "high": 0.21300679349288393,
+        "confidence": 0.95
+      },
+      "false_acceptance": {
+        "successes": 0,
+        "n": 0,
+        "point": null,
+        "low": 0.0,
+        "high": 1.0,
+        "confidence": 0.95
+      },
+      "false_rejection": {
+        "successes": 3,
+        "n": 37,
+        "point": 0.08108108108108109,
+        "low": 0.027960574100447957,
+        "high": 0.21300679349288393,
+        "confidence": 0.95
+      }
+    },
+    "C13.repeat_mri_needed": {
+      "spans": 31,
+      "disagreement": {
+        "successes": 27,
+        "n": 31,
+        "point": 0.8709677419354839,
+        "low": 0.7114759374369357,
+        "high": 0.9486571562537085,
+        "confidence": 0.95
+      },
+      "false_acceptance": {
+        "successes": 0,
+        "n": 4,
+        "point": 0.0,
+        "low": 0.0,
+        "high": 0.48989083645459736,
+        "confidence": 0.95
+      },
+      "false_rejection": {
+        "successes": 27,
+        "n": 27,
+        "point": 1.0,
+        "low": 0.8754449702581327,
+        "high": 1.0,
+        "confidence": 0.95
+      }
+    },
+    "C15.aggressive_treatment": {
+      "spans": 96,
+      "disagreement": {
+        "successes": 6,
+        "n": 96,
+        "point": 0.0625,
+        "low": 0.02895667431105134,
+        "high": 0.12970946506441486,
+        "confidence": 0.95
+      },
+      "false_acceptance": {
+        "successes": 1,
+        "n": 12,
+        "point": 0.08333333333333333,
+        "low": 0.014865094404917123,
+        "high": 0.353879911141117,
+        "confidence": 0.95
+      },
+      "false_rejection": {
+        "successes": 5,
+        "n": 84,
+        "point": 0.05952380952380952,
+        "low": 0.025690561091495423,
+        "high": 0.13188262822618113,
+        "confidence": 0.95
+      }
+    },
+    "C2.conservative_mgmt": {
+      "spans": 113,
+      "disagreement": {
+        "successes": 7,
+        "n": 113,
+        "point": 0.061946902654867256,
+        "low": 0.030328174682617864,
+        "high": 0.12236984022383565,
+        "confidence": 0.95
+      },
+      "false_acceptance": {
+        "successes": 3,
+        "n": 69,
+        "point": 0.043478260869565216,
+        "low": 0.0148959038962123,
+        "high": 0.12021202749379147,
+        "confidence": 0.95
+      },
+      "false_rejection": {
+        "successes": 4,
+        "n": 44,
+        "point": 0.09090909090909091,
+        "low": 0.03592219322731624,
+        "high": 0.21159239166598615,
+        "confidence": 0.95
+      }
+    },
+    "C4.rf_trauma": {
+      "spans": 23,
+      "disagreement": {
+        "successes": 0,
+        "n": 23,
+        "point": 0.0,
+        "low": 0.0,
+        "high": 0.1431166184504269,
+        "confidence": 0.95
+      },
+      "false_acceptance": {
+        "successes": 0,
+        "n": 3,
+        "point": 0.0,
+        "low": 0.0,
+        "high": 0.5614970317550456,
+        "confidence": 0.95
+      },
+      "false_rejection": {
+        "successes": 0,
+        "n": 20,
+        "point": 0.0,
+        "low": 0.0,
+        "high": 0.16112515805281938,
+        "confidence": 0.95
+      }
+    },
+    "C5.rf_cancer_infection": {
+      "spans": 70,
+      "disagreement": {
+        "successes": 8,
+        "n": 70,
+        "point": 0.11428571428571428,
+        "low": 0.05906128946637644,
+        "high": 0.20964221582154374,
+        "confidence": 0.95
+      },
+      "false_acceptance": {
+        "successes": 3,
+        "n": 15,
+        "point": 0.2,
+        "low": 0.07047549346981558,
+        "high": 0.4518544871516936,
+        "confidence": 0.95
+      },
+      "false_rejection": {
+        "successes": 5,
+        "n": 55,
+        "point": 0.09090909090909091,
+        "low": 0.03945815507418035,
+        "high": 0.19577494583979946,
+        "confidence": 0.95
+      }
+    },
+    "C6.rf_neurologic": {
+      "spans": 134,
+      "disagreement": {
+        "successes": 7,
+        "n": 134,
+        "point": 0.05223880597014925,
+        "low": 0.025532002054082986,
+        "high": 0.10390263229567762,
+        "confidence": 0.95
+      },
+      "false_acceptance": {
+        "successes": 0,
+        "n": 54,
+        "point": 0.0,
+        "low": 0.0,
+        "high": 0.06641358809089641,
+        "confidence": 0.95
+      },
+      "false_rejection": {
+        "successes": 7,
+        "n": 80,
+        "point": 0.0875,
+        "low": 0.04303200178205985,
+        "high": 0.16976795508474998,
+        "confidence": 0.95
+      }
+    },
+    "C8.signed_order": {
+      "spans": 40,
+      "disagreement": {
+        "successes": 0,
+        "n": 40,
+        "point": 0.0,
+        "low": 0.0,
+        "high": 0.08762160119728667,
+        "confidence": 0.95
+      },
+      "false_acceptance": {
+        "successes": 0,
+        "n": 0,
+        "point": null,
+        "low": 0.0,
+        "high": 1.0,
+        "confidence": 0.95
+      },
+      "false_rejection": {
+        "successes": 0,
+        "n": 40,
+        "point": 0.0,
+        "low": 0.0,
+        "high": 0.08762160119728667,
+        "confidence": 0.95
+      }
+    },
+    "C9.findings_documented": {
+      "spans": 70,
+      "disagreement": {
+        "successes": 3,
+        "n": 70,
+        "point": 0.04285714285714286,
+        "low": 0.014681541004111398,
+        "high": 0.11859668748527552,
+        "confidence": 0.95
+      },
+      "false_acceptance": {
+        "successes": 0,
+        "n": 8,
+        "point": 0.0,
+        "low": 0.0,
+        "high": 0.32440756488388034,
+        "confidence": 0.95
+      },
+      "false_rejection": {
+        "successes": 3,
+        "n": 62,
+        "point": 0.04838709677419355,
+        "low": 0.016591685850580712,
+        "high": 0.13288037927323962,
+        "confidence": 0.95
+      }
+    }
+  },
+  "spans_from_unblinded": 0,
+  "rule": {
+    "advisory_above": 0.1,
+    "advisory": false,
+    "interval_clear_of_the_line": true
+  }
+}

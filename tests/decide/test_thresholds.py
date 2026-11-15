@@ -45,6 +45,24 @@ def test_a_verifier_with_no_recorded_point_gets_an_infinite_threshold():
     assert th.threshold_for("an unrecorded verifier") == math.inf
 
 
+def test_every_recorded_point_is_its_committed_curves_operating_point():
+    import json
+
+    from policylens.config import RESULTS_DIR
+
+    found = {}
+    for curve in RESULTS_DIR.glob("*-c10.2-risk-coverage-*/curve.json"):
+        config = json.loads((curve.parent / "config.json").read_text(encoding="utf-8"))
+        op = json.loads(curve.read_text(encoding="utf-8"))["operating_point"]
+        found[config["verifier"]] = op["threshold"]
+    for verifier, tau in th.OPERATING_POINTS.items():
+        assert found.get(verifier) == tau, verifier
+    # A verifier whose curve approves nothing has no recorded point, so it approves nothing.
+    for verifier, tau in found.items():
+        if tau is None:
+            assert verifier not in th.OPERATING_POINTS
+
+
 def test_rule_5_in_the_outcome():
     results = _results(_all("MET"))
     kw = {"red_flags": RED_V1, "stage2": "gate"}

@@ -1,0 +1,45 @@
+{
+  "pools": {
+    "silver": [
+      {
+        "threshold": null,
+        "approved": 0,
+        "false_approvals": 0,
+        "coverage": {
+          "successes": 0,
+          "n": 40,
+          "point": 0.0,
+          "low": 0.0,
+          "high": 0.08762160119728667,
+          "confidence": 0.95
+        },
+        "risk": null
+      }
+    ],
+    "gold": [
+      {
+        "threshold": null,
+        "approved": 0,
+        "false_approvals": 0,
+        "coverage": {
+          "successes": 0,
+          "n": 40,
+          "point": 0.0,
+          "low": 0.0,
+          "high": 0.08762160119728667,
+          "confidence": 0.95
+        },
+        "risk": null
+      }
+    ]
+  },
+  "operating_point": {
+    "threshold": null,
+    "approves": false,
+    "approved": {
+      "silver": 0,
+      "gold": 0
+    },
+    "reason": "no case would approve in gate mode"
+  }
+}

@@ -21,9 +21,9 @@ Each folder is one run, `<date>-<name>/`. Its `config.json` holds:
 <!-- BEGIN CURRENT RUNS -->
 | Run | System | Labels | Logged at | Replayed from |
 |---|---|---|---|---|
-| `2026-11-05-b0-validation-silver-nov3-silver` | **B0**, keyword rules, no model | silver | `2157969`, clean | (no model to replay) |
-| `2026-11-05-b1-validation-silver-nov3-silver` | **B1**, BM25 and one LLM call | silver | `2157969`, clean | `evals/suites/repro` |
-| `2026-11-05-pipeline-validation-silver-nov3-silver` | **PolicyLens** | silver | `2157969`, clean | `evals/suites/repro` |
+| `2026-11-14-b0-validation-silver-b9.2-fix` | **B0**, keyword rules, no model | silver | `eb3bfeb`, clean | (no model to replay) |
+| `2026-11-14-b1-validation-silver-b9.2-fix` | **B1**, BM25 and one LLM call | silver | `eb3bfeb`, clean | `evals/suites/repro` |
+| `2026-11-14-pipeline-validation-silver-b9.2-fix` | **PolicyLens** | silver | `eb3bfeb`, clean | `evals/suites/repro` |
 | `2026-11-09-b0-validation-gold` | **B0**, keyword rules, no model | gold | `13cde10`, clean | (no model to replay) |
 | `2026-11-09-b1-validation-gold` | **B1**, BM25 and one LLM call | gold | `13cde10`, clean | `evals/suites/repro-gold` |
 | `2026-11-09-pipeline-validation-gold` | **PolicyLens** | gold | `13cde10`, clean | `evals/suites/repro-gold` |
@@ -33,11 +33,11 @@ Each folder is one run, `<date>-<name>/`. Its `config.json` holds:
 
 | Run | What it is |
 |---|---|
-| `2026-11-03-stage2-validation-gold-round1`, `2026-11-03-stage2-validation-silver` | C9.3: stage 2 against gold and silver support labels (D-047). Its gold is round 1's labels, from before the gold settle (Nov 9) |
+| `2026-11-03-stage2-validation-gold-round1`, `2026-11-03-stage2-validation-silver` | C9.3: stage 2 against gold and silver support labels (D-047). Its gold is round 1's labels, from before the gold settle (Nov 9), and its silver is the Nov 3 silver, from before B9.2's rule fix (Nov 14) |
 | `2026-11-02-retrieval-ablation-v1-silver-train-validation-ordered`, `…-ordered-k7` | C8.4: the retrieval ablation after D-039 (the reranker orders fusion's passages) |
 | `env/` | The Track C machine's checks: the local models on the GPU (C5.5), the LLM endpoints, the pipeline on fixtures, the judge |
 
-**The labels.** The silver runs score validation's 40 silver cases on `data/gold/silver_dev.jsonl` after Track B's Nov 3 silver update (PR #12, merged Nov 5), logged by PR #14. The gold runs score its 40 gold cases on `data/gold/dev.jsonl` after the gold settle (B7.2, PR #32, Nov 9), logged for WC12 in `docs/walkthrough-readiness.md`.
+**The labels.** The silver runs score validation's 40 silver cases on `data/gold/silver_dev.jsonl` after Track B's silver rule fix (B9.2, Nov 14), which changed no decision. The gold runs score its 40 gold cases on `data/gold/dev.jsonl` after the gold settle (B7.2, PR #32, Nov 9), logged for WC12 in `docs/walkthrough-readiness.md`.
 
 ## Superseded
 
@@ -45,6 +45,7 @@ Kept as the record of how the numbers moved. Those before Nov 4 read case and la
 
 | Runs | Why they were superseded |
 |---|---|
+| `2026-11-05-b0-validation-silver-nov3-silver`, `2026-11-05-b1-validation-silver-nov3-silver`, `2026-11-05-pipeline-validation-silver-nov3-silver` | the same three on the Nov 3 silver, before B9.2's rule fix (logged at `2157969` by PR #14). The decisions are the same; evidence recall was 0.882, 0.298 and 0.510, and the pipeline's support precision 0.626 |
 | `2026-11-04-b0-validation-silver`, `2026-11-04-b1-validation-silver`, `2026-11-04-pipeline-validation-silver` | the same three, from the committed files, on the silver labels before the Nov 3 update (logged at `7f52078`) |
 | `2026-11-03-b0-v2-validation-silver`, `…-d044`, `…-part2` | B0 v2 on the silver labels before, during and after the Nov 3 silver update (the `-part2` labels are PR #12's) |
 | `2026-11-03-b1-v1-validation-silver-extract-v3`, `…-part2` | B1 with extraction prompt v3, before and after the silver update |

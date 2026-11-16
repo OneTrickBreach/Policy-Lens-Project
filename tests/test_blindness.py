@@ -57,8 +57,8 @@ def test_no_system_decides_differently_for_another_pool_or_generator(disguise, t
                     p.decide_case(other, fx.TREE, **kw).decision)  # fmt: skip
         # Card F3's classical row: its hook hands the model the chart only (baselines/classical.py)
         model = GoldClassical()
-        assert same(classical.decide_case(case, fx.TREE, model, **kw),
-                    classical.decide_case(other, fx.TREE, model, **kw))  # fmt: skip
+        assert same(classical.decide_case(case, fx.TREE, model, threshold=0.0, **kw),
+                    classical.decide_case(other, fx.TREE, model, threshold=0.0, **kw))  # fmt: skip
         assert model.charts[0] == model.charts[1]
 
 

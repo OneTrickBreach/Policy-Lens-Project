@@ -479,20 +479,35 @@ def classical_row(monkeypatch):
     from tests.baselines.test_classical import GoldClassical
 
     module = types.ModuleType("policylens._fake_classical_run")
-    module.make = lambda path=None: GoldClassical()
+    module.make = lambda path: GoldClassical()
     monkeypatch.setitem(sys.modules, module.__name__, module)
     return f"{module.__name__}:make"
 
 
-def test_the_classical_system_runs_and_records_its_hook(files, tmp_path, classical_row):
+@pytest.fixture
+def classical_weights(tmp_path, monkeypatch):
+    """The model's file, and an operating point recorded for the model it names, so rule 5
+    lets its would-be approvals through, as it will once Track B records the row's point."""
+    import hashlib
+
+    from policylens.decide import thresholds
+
     weights = tmp_path / "classical.json"
     weights.write_text("{}", encoding="utf-8")
+    name = f"classical-gold@{hashlib.sha256(b'{}').hexdigest()[:12]}"
+    monkeypatch.setitem(thresholds.OPERATING_POINTS, f"baseline:{name}", 0.0)
+    return weights, name
+
+
+def test_the_classical_system_runs_and_records_its_hook(files, tmp_path, classical_row,
+                                                        classical_weights):  # fmt: skip
+    weights, name = classical_weights
     out = runner.run("classical", inputs(files, classical=classical_row, classical_arg=weights),
                      name="classical", out_root=tmp_path / "runs", commit="abc1234",
                      now=NOW)  # fmt: skip
     config, gold = read(out, "config.json"), read(out, "metrics.json")["pools"]["gold"]
     assert config["system"] == "classical"
-    assert config["models"] == {"classical": "baseline:classical-gold"}
+    assert config["models"] == {"classical": f"baseline:{name}"}  # named by its weights
     assert config["plugin"]["hook"] == "classical" and config["plugin"]["spec"] == classical_row
     assert config["plugin"]["arg"] in config["inputs"]  # the model's file, by its hash
     assert gold["false_approval_rate"]["successes"] == 0 and gold["cases"] == 7
@@ -514,17 +529,21 @@ def test_the_classical_system_needs_its_model_and_other_runs_record_no_hook(file
 
 
 def test_the_command_line_runs_the_classical_system_and_checks_flags(
-    files, tmp_path, classical_row
+    files, tmp_path, classical_row, classical_weights
 ):
+    weights = str(classical_weights[0])
     spec = importlib.util.spec_from_file_location("run_eval", ROOT / "scripts" / "run_eval.py")
     run_eval = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(run_eval)
     base = ["--tree", str(files["tree"]), "--cases", str(files["cases"]), "--red-flags",
             fx.RED, "--gold", str(files["gold"]), "--out", str(tmp_path / "runs")]  # fmt: skip
-    assert run_eval.main(["classical", *base, "--classical", classical_row, "--name", "c"]) == 0
+    assert run_eval.main(["classical", *base, "--classical", classical_row, "--classical-arg",
+                          weights, "--name", "c"]) == 0  # fmt: skip
     (out,) = (tmp_path / "runs").iterdir()
     assert read(out, "config.json")["plugin"]["spec"] == classical_row
     for wrong in (["classical", "--name", "x"],
+                  ["classical", "--classical", classical_row, "--name", "x"],  # no weights file
+                  ["pipeline", "--scorer", "policylens.x:y", "--name", "x"],
                   ["b0", "--rules", str(files["b0_rules"]), "--classical", classical_row,
                    "--name", "x"],
                   ["b0", "--rules", str(files["b0_rules"]), "--scorer", "policylens.x:y",

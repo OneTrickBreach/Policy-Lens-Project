@@ -152,9 +152,15 @@ No AI and no retrieval. For each leaf, a **rule**:
 
 ## Card F3's classical row: the hook (`baselines/classical.py`, Nov 15)
 
-Track B's classical model (a logistic regression per criterion, card F3) lives in Track B's module and runs as `run_eval.py classical --classical <package.module:factory>`. The hook gives it the chart only (case ID, request date, documents), runs stage 1 on every span it cites, and builds the Decision with the same tree walk and routing as B0, B1 and PolicyLens:
-- an accepted span is the model's own verdict (ENTAILED, under `baseline:<name>`, D-025), so stage-2 metrics leave it out;
-- a span below its margin is NOT_ENTAILED, so the leaf needs judgment (D-054);
+Track B's classical model (a logistic regression per criterion, card F3) lives in Track B's module and runs as `run_eval.py classical --classical <package.module:factory> --classical-arg <weights>`. The hook does four things:
+- it gives the model the chart only (case ID, request date, documents);
+- it names the model by its weights' hash;
+- it runs stage 1 on every span the model cites;
+- it builds the Decision with the same tree walk and routing as B0, B1 and PolicyLens, then applies rule 5 at the model's recorded threshold.
+
+Per leaf:
+- an accepted span is the model's own verdict (ENTAILED, under `baseline:<name>@<hash>`, D-025), so stage-2 metrics leave it out;
+- a span it doesn't accept is NOT_ENTAILED, so the leaf needs judgment (D-054). That is how it marks an uncertain red flag;
 - a leaf with no readings is NOT_DOCUMENTED.
 
-Its confidence is B0's typed fraction: a baseline has no structural confidence of its own. The interface is in `docs/specs/eval.md`, "Other rows' models".
+Its confidence is card F3's for this row: the lowest predicted probability on the approval path, and 0 with no approval path. The interface is in `docs/specs/eval.md`, "Other rows' models".

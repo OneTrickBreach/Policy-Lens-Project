@@ -11,6 +11,7 @@ checkpoints with the same run name never share a name in provenance.
 
 import hashlib
 import json
+import re
 from collections.abc import Sequence
 from pathlib import Path
 from typing import Protocol
@@ -96,21 +97,17 @@ def checkpoint_name(checkpoint: Path) -> str:
 
 
 class CheckedScorer:
-    """Another row's stage-2 scorer (card F2's classical row), held to the NLIScorer contract
-    on every call: one row of the three labels per pair, each in [0, 1], summing to 1.
+    """A stage-2 scorer from another row (card F2's classical row), held to the NLIScorer
+    contract on every call: one row of the three labels per pair, each in [0, 1], summing to 1.
 
-    Its name must not be one with a recorded operating point (`decide.thresholds`), so it
-    can't borrow another verifier's threshold: a scorer without its own approves nothing in
-    gate mode (rule 5, D-055)."""
+    `name` replaces the scorer's own when given: `load_scorer` passes its weights-tagged one,
+    which is the key of its operating point in `decide.thresholds` (none recorded: it approves
+    nothing in gate mode, D-055)."""
 
-    def __init__(self, inner):
-        from policylens.decide.thresholds import OPERATING_POINTS
-
-        name = getattr(inner, "name", None)
+    def __init__(self, inner, name: str | None = None):
+        name = getattr(inner, "name", None) if name is None else name
         if not isinstance(name, str) or not name or any(c.isspace() for c in name):
             raise ValueError(f"a scorer needs a name with no spaces, not {name!r}")
-        if name in OPERATING_POINTS:
-            raise ValueError(f"{name} is a C10.3 verifier's name; give the scorer its own")
         if not callable(getattr(inner, "probs", None)):
             raise ValueError(f"{name} has no probs(pairs) method")
         self.inner, self.name = inner, name
@@ -130,8 +127,19 @@ class CheckedScorer:
         return rows
 
 
-def load_scorer(spec: str, arg: Path | None = None) -> CheckedScorer:
-    """A stage-2 scorer from `package.module:factory` inside policylens (`plugins.load`)."""
+_CLASSICAL = re.compile(r"classical[a-z0-9.-]*")
+
+
+def load_scorer(spec: str, arg: Path | None) -> CheckedScorer:
+    """A stage-2 scorer from `package.module:factory` inside policylens, called with its file
+    (`plugins.load`), and named `<its name>@<12 hex of the file's SHA-256>`. Its own name is
+    `classical…`, so it can't pass for the pinned model or a C10.3 checkpoint, whose names
+    have other forms, nor take their operating points."""
     from policylens import plugins
 
-    return CheckedScorer(plugins.load(spec, arg))
+    arg = plugins.require_file(arg, "--scorer-arg")
+    inner = plugins.load(spec, arg)
+    own = getattr(inner, "name", None)
+    if not isinstance(own, str) or not _CLASSICAL.fullmatch(own):
+        raise ValueError(f"another row's scorer is named classical[a-z0-9.-]*, not {own!r}")
+    return CheckedScorer(inner, name=f"{own}@{plugins.weights_tag(arg)}")

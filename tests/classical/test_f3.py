@@ -6,7 +6,7 @@ import pytest
 
 from policylens.baselines import classical as hook
 from policylens.classical import f3
-from policylens.eval.derive import derive_outcomes
+from policylens.eval.derive import derive_outcomes, gold_statuses
 from tests.fixtures import pipeline as fx
 
 CONS, RAD, RED = fx.CONSERVATIVE, fx.RADICULAR, fx.RED
@@ -19,7 +19,8 @@ def _silver():
 @pytest.fixture(scope="module")
 def trained():
     cases = fx.cases()
-    obj, record = f3.trials(cases, cases, _silver(), fx.TREE, seeds=(1, 2))
+    obj, record = f3.trials(cases, cases, _silver(), fx.TREE, seeds=(1, 2),
+                            red_flags=fx.RED_FLAGS)  # fmt: skip
     return obj, record
 
 
@@ -49,9 +50,9 @@ def test_record_flags_count_resource_kinds_and_therapy():
     assert all(v == 0 for v in flags.values())
 
 
-def _model_with(preds, margin=0.2):
+def _model_with(preds, margin=0.2, red_flags=()):
     m = f3.Model({"version": f3.F3_VERSION, "settings": {"k": 3}, "margin": margin,
-                  "leaves": {}})  # fmt: skip
+                  "red_flags": list(red_flags), "leaves": {}})  # fmt: skip
     m.predictions = lambda chart, tree: preds
     return m
 
@@ -62,23 +63,30 @@ def _pred(probs):
                          {s: span for s in f3.STATUSES})  # fmt: skip
 
 
-def test_read_follows_the_margin_rule():
-    m = _model_with({
+def test_read_accepts_every_documented_status_and_the_margin_marks_only_red_flags():
+    preds = {
         "sure-met": _pred((0.8, 0.1, 0.1)),
         "sure-not-met": _pred((0.1, 0.8, 0.1)),
         "sure-nd": _pred((0.1, 0.1, 0.8)),
-        "unsure-nd": _pred((0.1, 0.4, 0.5)),
-        "unsure-met": _pred((0.45, 0.1, 0.45 - 1e-6)),
+        "close-nd": _pred((0.1, 0.4, 0.5)),
+        "close-met": _pred((0.45, 0.1, 0.45 - 1e-6)),
         "nothing": None,
-    })  # fmt: skip
-    r = m.read(hook.chart_of(fx.cases()[0]), fx.TREE)
-    assert set(r) == {"sure-met", "sure-not-met", "unsure-nd", "unsure-met"}
+    }  # fmt: skip
+    chart = hook.chart_of(fx.cases()[0])
+    # Off the red flags the margin does nothing: the likeliest status is the reading.
+    r = _model_with(preds).read(chart, fx.TREE)
+    assert set(r) == {"sure-met", "sure-not-met", "close-met"}
     assert [(x.stance, x.accepted) for x in r["sure-met"]] == [("SUPPORTS", True)]
     assert [(x.stance, x.accepted) for x in r["sure-not-met"]] == [("REFUTES", True)]
-    # an uncertain "not documented" is never silence: a reading the model doesn't accept
-    assert [(x.stance, x.accepted) for x in r["unsure-nd"]] == [("REFUTES", False)]
-    assert [(x.stance, x.accepted) for x in r["unsure-met"]] == [("SUPPORTS", False)]
+    assert [(x.stance, x.accepted) for x in r["close-met"]] == [("SUPPORTS", True)]
     assert r["sure-met"][0].score == pytest.approx(0.8)
+    # On a red flag, two statuses closer than the margin: a reading the model doesn't accept.
+    # An uncertain "not documented" red flag is never silence (D-021).
+    r = _model_with(preds, red_flags=preds).read(chart, fx.TREE)
+    assert set(r) == {"sure-met", "sure-not-met", "close-nd", "close-met"}
+    assert [(x.stance, x.accepted) for x in r["sure-met"]] == [("SUPPORTS", True)]
+    assert [(x.stance, x.accepted) for x in r["close-nd"]] == [("REFUTES", False)]
+    assert [(x.stance, x.accepted) for x in r["close-met"]] == [("SUPPORTS", False)]
 
 
 def test_a_model_without_its_margin_reads_nothing():
@@ -94,30 +102,50 @@ def test_the_trials_run_the_grid_and_select(trained):
     }
     assert obj["point"] == record["selection"]["point"] and obj["margin"] is None
     assert set(obj["leaves"]) == {CONS, RAD, RED}  # every automatable leaf
+    assert obj["red_flags"] == sorted(fx.RED_FLAGS)
 
 
-def test_the_hook_runs_the_model_and_the_margin_removes_false_approvals(trained, tmp_path):
+def test_ties_go_to_the_smaller_k_then_no_weighting_then_the_smaller_c():
+    cfgs = [{"C": c, "class_weight": w, "k": k} for c in f3.CS for w in f3.CLASS_WEIGHTS
+            for k in f3.KS]  # fmt: skip
+    first = min(cfgs, key=f3.simpler)
+    assert first == {"C": 0.1, "class_weight": None, "k": 3}
+    assert f3.simpler({"C": 10.0, "class_weight": None, "k": 3}) < f3.simpler(
+        {"C": 0.1, "class_weight": "balanced", "k": 3})  # fmt: skip
+
+
+def test_the_hook_names_the_model_by_its_file_and_the_margin_follows_its_rule(trained,
+                                                                          tmp_path):  # fmt: skip
     obj, _ = trained
     path = tmp_path / "m.json"
     path.write_text(json.dumps(obj))
-    m = hook.load("policylens.classical.f3:model", path)
-    assert m.name == "classical-f3-v1"
+    named = hook.load("policylens.classical.f3:model", path)
+    assert named.name.startswith("classical-f3-v1@") and len(named.name) == len(
+        "classical-f3-v1@") + 12  # fmt: skip
+    with pytest.raises(ValueError, match="--classical-arg"):
+        hook.load("policylens.classical.f3:model", None)
+    m = named.model
     cases = fx.cases()
-    out = derive_outcomes(fx.TREE, fx.gold(), red_flags=fx.RED_FLAGS)
-    margin, curve = f3.choose_margin(m, {"gold": (cases, out)}, fx.TREE, fx.RED_FLAGS)
-    assert curve[-1]["margin"] == margin and curve[-1]["false_approvals"] == {"gold": []}
-    assert all(p["false_approvals"]["gold"] for p in curve[:-1])  # the smallest such margin
+    labels = fx.gold()
+    pools = {"gold": (cases, gold_statuses(fx.TREE, labels),
+                      derive_outcomes(fx.TREE, labels, red_flags=fx.RED_FLAGS))}  # fmt: skip
+    margin, curve = f3.choose_margin(m, pools, fx.TREE, fx.RED_FLAGS)
+    assert curve[-1]["margin"] == margin and curve[-1]["misroutes"] == {"gold": []}
+    assert all(p["misroutes"]["gold"] for p in curve[:-1])  # the smallest such margin
     margins = [p["margin"] for p in curve]
     assert margins == sorted(margins)
     m.margin = margin
-    d = hook.decide_case(cases[0], fx.TREE, m, red_flags=fx.RED_FLAGS, commit="0000000")
-    assert d.provenance.models == {"classical": "baseline:classical-f3-v1"}
+    d = hook.decide_case(cases[0], fx.TREE, named, red_flags=fx.RED_FLAGS, commit="0000000")
+    assert d.provenance.models == {"classical": f"baseline:{named.name}"}
     assert all(e.span_verified for r in d.criterion_results for e in r.evidence)
+    # No threshold recorded for these weights: nothing approves (D-055).
+    assert d.outcome != "AUTO_APPROVE"
 
 
 def test_the_model_file_round_trips_and_is_deterministic(trained):
     cases = fx.cases()
-    again, _ = f3.trials(cases, cases, _silver(), fx.TREE, seeds=(1, 2))
+    again, _ = f3.trials(cases, cases, _silver(), fx.TREE, seeds=(1, 2),
+                         red_flags=fx.RED_FLAGS)  # fmt: skip
     assert json.dumps(again, sort_keys=True) == json.dumps(trained[0], sort_keys=True)
 
 

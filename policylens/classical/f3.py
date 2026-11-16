@@ -2,7 +2,9 @@
 through Track C's hook (`baselines/classical.py`; docs/specs/eval.md, "Other rows' models"):
 
     uv run python scripts/run_eval.py classical --classical policylens.classical.f3:model \
-        [--classical-arg <model.json>] --name classical-f3-validation-silver ...
+        --classical-arg policylens/classical/models/f3_classical.v1.json ...
+
+The hook names the model `classical-f3-v1@<12 hex of the file's SHA-256>`.
 
 **What it reads** (card F3, field 3): for each automatable leaf, the top-k passages BM25 finds
 in the chart with the leaf's retrieval query. That is the configuration B1 and PolicyLens share:
@@ -15,14 +17,15 @@ in the chart with the leaf's retrieval query. That is the configuration B1 and P
   and how many procedures name therapy.
 
 **What it says.** Each leaf's model gives MET, NOT_MET or NOT_DOCUMENTED. Its evidence is the
-passage that pushes hardest towards that status. Its margin is the gap between the two most
-likely statuses:
-- MET or NOT_MET with a margin at least the model's `margin`: an accepted reading, SUPPORTS or
-  REFUTES. Its score is that status's probability;
-- NOT_DOCUMENTED with a margin at least `margin`: no reading, so the leaf is NOT_DOCUMENTED;
-- anything below `margin`: one reading the model doesn't accept, with the stance of its most
-  likely documented status. The hook makes that leaf NEEDS_JUDGMENT (D-054), so an uncertain
-  red flag goes to a nurse, never to a records request (D-021).
+passage that pushes hardest towards that status:
+- MET or NOT_MET: an accepted reading, SUPPORTS or REFUTES, scored with that status's
+  probability. The hook's confidence is the lowest such score on the approval path (card F3),
+  and rule 5 applies the row's recorded threshold to it (D-055);
+- NOT_DOCUMENTED: no reading, so the leaf is NOT_DOCUMENTED;
+- **on a red-flag leaf only** (card F3, "Uncertainty"), when its two likeliest statuses are
+  closer than the model's `margin`: one reading the model doesn't accept, with the stance of
+  its likeliest documented status. The hook makes that leaf NEEDS_JUDGMENT (D-054), so an
+  uncertain red flag goes to a nurse, never to a records request (D-021).
 JUDGMENT and UNRESOLVABLE leaves get no reading: the hook sends them to judgment whatever.
 
 **Training** (card F3, fields 4 and 5): silver-train criterion labels, NEEDS_JUDGMENT units left
@@ -31,21 +34,23 @@ weight {none, balanced} × k {3, 5}, each on three bootstrap resamples of the 12
 (seeds `train.finetune.SEEDS`).
 
 **Selection, fixed before any run:** the best mean silver-validation score over the three seeds,
-then that point's median seed (`train.finetune.select`, with k, class weight and C in the places
-of its tie-breaking keys, so a tie goes to the smaller k, no weighting and the stronger penalty).
+then that point's median seed (`train.finetune.select`, with `simpler`: a tie goes to the
+smaller k, then no weighting, then the stronger penalty, the smaller C).
 The score is the mean over automatable leaves of the macro-F1 over the three statuses, on
 validation's silver cases, NEEDS_JUDGMENT units left out.
 
-**The margin, fixed before any curve is drawn** (Track C, Nov 15, like D-055's operating point):
-the smallest margin at which neither silver nor gold validation has a false approval, a case
-the system auto-approves whose label-derived outcome isn't AUTO_APPROVE. Raising the margin
-only turns accepted readings into unaccepted ones, so it only removes approvals.
+**The margin, fixed before any run** (Nov 16, after Track C's revised hook): the smallest
+margin at which no validation case, silver or gold, whose labels mark a red-flag leaf MET or
+NEEDS_JUDGMENT is sent to INSUFFICIENT_DOCUMENTATION (D-021; card F3: "a present red flag sent
+to INSUFFICIENT_DOCUMENTATION, which the gate holds at zero"). Raising the margin only turns
+red-flag readings into ones the model doesn't accept, and a red flag in doubt escalates, so a
+margin above 1 always meets the rule. False approvals are the threshold's to stop: rule 5's
+point is drawn after the margin, with `scripts/risk_coverage.py --classical`.
 
 Never dev-test (D-042) or the holdout (D-008).
 """
 
 import argparse
-import hashlib
 import json
 import math
 import random
@@ -71,6 +76,7 @@ NGRAMS = 2
 MAX_FEATURES = 2000
 STATUSES = ("MET", "NOT_MET", "NOT_DOCUMENTED")
 CURVE_COMMIT = "0000000"  # the margin curve keeps no Decision; provenance needs a hex SHA
+PRESENT = ("MET", "NEEDS_JUDGMENT")  # a red flag a records request must never answer (D-021)
 STANCE = {"MET": "SUPPORTS", "NOT_MET": "REFUTES"}
 RECORD_TYPES = ("Procedure", "MedicationRequest", "CarePlan", "Condition", "Observation")
 THERAPY = re.compile(r"therap|rehab|physio", re.IGNORECASE)
@@ -179,12 +185,12 @@ def predict_leaf(lm: LeafModel, hits: Sequence[tuple[object, object]],
 class Model:
     """The F3/classical model the hook calls: `name` and `read(chart, tree)`."""
 
-    def __init__(self, obj: dict, sha256: str = ""):
+    def __init__(self, obj: dict):
         if obj.get("version") != F3_VERSION:
             raise ValueError(f"a {obj.get('version')} model, not {F3_VERSION}")
         self.name = F3_VERSION
-        self.sha256 = sha256
         self.k = int(obj["settings"]["k"])
+        self.red_flags = frozenset(obj["red_flags"])
         self.margin = float(obj["margin"]) if obj.get("margin") is not None else None
         self.leaves = {cid: LeafModel.from_json(v) for cid, v in obj["leaves"].items()}
         self._cache: dict[str, dict[str, Prediction | None]] = {}
@@ -208,22 +214,21 @@ class Model:
         for cid, pred in self.predictions(chart, tree).items():
             if pred is None:
                 continue  # nothing to read: NOT_DOCUMENTED
-            top, sure = pred.ranked[0], pred.margin >= self.margin
-            if top == "NOT_DOCUMENTED" and sure:
-                continue
-            said = top if top != "NOT_DOCUMENTED" else pred.ranked[1]
-            out[cid] = [Reading(span=pred.best[said], stance=STANCE[said],
-                                accepted=sure and top != "NOT_DOCUMENTED",
-                                score=pred.probs[said])]  # fmt: skip
+            top = pred.ranked[0]
+            if cid in self.red_flags and pred.margin < self.margin:
+                said = top if top != "NOT_DOCUMENTED" else pred.ranked[1]
+                out[cid] = [Reading(span=pred.best[said], stance=STANCE[said], accepted=False,
+                                    score=pred.probs[said])]  # fmt: skip
+            elif top != "NOT_DOCUMENTED":
+                out[cid] = [Reading(span=pred.best[top], stance=STANCE[top], accepted=True,
+                                    score=pred.probs[top])]  # fmt: skip
         return out
 
 
-def model(path: Path | None = None) -> Model:
-    """The factory `--classical policylens.classical.f3:model` calls: the frozen model file,
-    or `--classical-arg`'s."""
-    path = Path(path) if path is not None else MODEL_FILE
-    raw = path.read_bytes()
-    return Model(json.loads(raw), hashlib.sha256(raw).hexdigest())
+def model(path: Path) -> Model:
+    """The factory `--classical policylens.classical.f3:model` calls with `--classical-arg`,
+    the model file, whose hash the hook adds to the model's name."""
+    return Model(json.loads(Path(path).read_text(encoding="utf-8")))
 
 
 # --- the 12 trials and the margin -----------------------------------------------------------
@@ -259,9 +264,9 @@ def _inputs(cases, tree, k: int) -> dict[str, dict]:
             for c in cases}  # fmt: skip
 
 
-def model_object(fitted: dict[str, LeafModel], point: str, seed: int, c, cw, k,
+def model_object(fitted: dict[str, LeafModel], point: str, seed: int, c, cw, k, red_flags,
                  margin: float | None = None) -> dict:  # fmt: skip
-    return {"version": F3_VERSION, "point": point, "seed": seed,
+    return {"version": F3_VERSION, "point": point, "seed": seed, "red_flags": sorted(red_flags),
             "settings": {"C": c, "class_weight": cw, "k": k, "ngrams": NGRAMS,
                          "max_features": MAX_FEATURES},
             "features": {"dense": list(DENSE)}, "margin": margin,
@@ -269,7 +274,14 @@ def model_object(fitted: dict[str, LeafModel], point: str, seed: int, c, cw, k,
             "leaves": {cid: lm.to_json() for cid, lm in sorted(fitted.items())}}  # fmt: skip
 
 
-def trials(train_cases, val_cases, silver, tree, seeds: Sequence[int]) -> tuple[dict, dict]:
+def simpler(cfg: Mapping) -> tuple:
+    """`finetune.select`'s tie-break, simplest first: the smaller k, no weighting, the smaller
+    C (the stronger penalty)."""
+    return (cfg["k"], cfg["class_weight"] is not None, cfg["C"])
+
+
+def trials(train_cases, val_cases, silver, tree, seeds: Sequence[int],
+           red_flags) -> tuple[dict, dict]:  # fmt: skip
     """The 12 points × seeds on silver train, scored on validation's silver cases; select's
     choice is returned as a model object without a margin."""
     from policylens.decide import ALWAYS_ESCALATE
@@ -308,66 +320,73 @@ def trials(train_cases, val_cases, silver, tree, seeds: Sequence[int]) -> tuple[
                     score = statistics.fmean(f1s.values())
                     runs.append({"name": f"{point}-s{seed}", "point": point,
                                  "val": {"macro_f1": score, "per_leaf": f1s},
-                                 "config": {"seed": seed, "lr": c,
-                                            "class_weighting": cw is not None, "epochs": k,
-                                            "C": c, "class_weight": cw, "k": k}})  # fmt: skip
+                                 "config": {"seed": seed, "C": c, "class_weight": cw,
+                                            "k": k}})  # fmt: skip
                     kept[(point, seed)] = fitted
                     print(f"  {point} s{seed}: mean leaf macro-F1 {score:.4f}")
-    chosen = finetune.select(runs)
+    chosen = finetune.select(runs, simpler=simpler)
     cfg = next(r for r in runs if r["name"] == chosen["median_run"])["config"]
     obj = model_object(kept[(chosen["point"], chosen["median_seed"])], chosen["point"],
-                       chosen["median_seed"], cfg["C"], cfg["class_weight"], cfg["k"])  # fmt: skip
+                       chosen["median_seed"], cfg["C"], cfg["class_weight"], cfg["k"],
+                       red_flags)  # fmt: skip
     record = {"version": F3_VERSION, "seeds": list(seeds),
               "grid": {"C": list(CS), "class_weight": list(CLASS_WEIGHTS), "k": list(KS)},
               "selection_rule": "best mean silver-validation score over the seeds (the mean "
                                 "over automatable leaves of the macro-F1 over the three "
-                                "statuses), then its median seed (train.finetune.select)",
+                                "statuses), then its median seed (train.finetune.select; "
+                                "ties to the smaller k, no weighting, the smaller C)",
               "train_cases": len(train_cases), "val_cases": len(val_cases),
               "runs": runs, "selection": chosen}  # fmt: skip
     return obj, record
 
 
-def approvals(m: Model, cases, outcomes: Mapping[str, str], tree,
-              red_flags) -> tuple[int, list[str]]:  # fmt: skip
-    """How many cases the system auto-approves, and those whose label-derived outcome isn't
-    AUTO_APPROVE: its false approvals."""
+def would(m: Model, case, tree, red_flags) -> str:
+    """The case's outcome before rule 5 (threshold 0): the margin is drawn before the
+    threshold, and rule 5 only ever stops an approval."""
     from policylens.baselines.classical import decide_case
 
-    approved = [c.case_id for c in cases
-                if decide_case(c, tree, m, red_flags=red_flags, commit=CURVE_COMMIT).outcome
-                == "AUTO_APPROVE"]  # fmt: skip
-    return len(approved), [cid for cid in approved if outcomes[cid] != "AUTO_APPROVE"]
+    return decide_case(case, tree, m, red_flags=red_flags, commit=CURVE_COMMIT,
+                       threshold=0.0).outcome  # fmt: skip
 
 
 def choose_margin(m: Model, pools: Mapping[str, tuple], tree, red_flags) -> tuple[float, list]:
-    """The smallest margin with no false approval in any pool (`pools`: name -> (cases,
-    label-derived outcomes)). The candidates are 0 and every margin the model gives on the
-    pools' leaves, nudged just above, since a margin at least the threshold is accepted."""
+    """The smallest margin at which no pool sends a case whose labels mark a red-flag leaf MET
+    or NEEDS_JUDGMENT to INSUFFICIENT_DOCUMENTATION (`pools`: name -> (cases, per-case leaf
+    statuses, label-derived outcomes)). The candidates are 0 and every margin the model gives
+    on the pools' red-flag leaves, nudged just above, since a margin at least it is sure. Each
+    curve row also counts the would-be approvals and the false ones among them, for the
+    write-up; they don't choose the margin."""
     from policylens.baselines.classical import chart_of
 
     seen = {0.0}
-    for cases, _ in pools.values():
+    for cases, _, _ in pools.values():
         for c in cases:
-            for pred in m.predictions(chart_of(c), tree).values():
-                if pred is not None:
+            for cid, pred in m.predictions(chart_of(c), tree).items():
+                if pred is not None and cid in m.red_flags:
                     seen.add(min(1.0, pred.margin + 1e-9))
     curve = []
     for t in [*sorted(seen), 1.0 + 1e-9]:
         m.margin = t
-        res = {name: approvals(m, cases, out, tree, red_flags)
-               for name, (cases, out) in pools.items()}  # fmt: skip
-        curve.append({"margin": t, "approved": {k: n for k, (n, _) in res.items()},
-                      "false_approvals": {k: fa for k, (_, fa) in res.items()}})  # fmt: skip
-        if not any(fa for _, fa in res.values()):
+        row = {"margin": t, "misroutes": {}, "would_approve": {}, "false_approvals": {}}
+        for name, (cases, statuses, outcomes) in pools.items():
+            got = {c.case_id: would(m, c, tree, red_flags) for c in cases}
+            row["misroutes"][name] = [
+                cid for cid, o in got.items() if o == "INSUFFICIENT_DOCUMENTATION"
+                and any(statuses[cid][f] in PRESENT for f in red_flags)]  # fmt: skip
+            approved = [cid for cid, o in got.items() if o == "AUTO_APPROVE"]
+            row["would_approve"][name] = len(approved)
+            row["false_approvals"][name] = [c for c in approved if outcomes[c] != "AUTO_APPROVE"]
+        curve.append(row)
+        if not any(row["misroutes"].values()):
             return t, curve
-    raise AssertionError("a margin above 1 accepts nothing, so it approves nothing")
+    raise AssertionError("above 1 every red flag is in doubt, and a red flag in doubt escalates")
 
 
 def main(argv: Sequence[str] | None = None) -> int:
     from policylens import config
     from policylens.data import cases as case_io
     from policylens.eval import runner
-    from policylens.eval.derive import derive_outcomes
+    from policylens.eval.derive import derive_outcomes, gold_statuses
     from policylens.labels.agreement import read_labels
     from policylens.schemas import CriteriaTree
     from policylens.train import finetune
@@ -387,19 +406,21 @@ def main(argv: Sequence[str] | None = None) -> int:
     val_gold = [c for c in val if c.pool == "gold"]
     silver = read_labels(config.SILVER_DEV)
     gold = [x for x in read_labels(config.GOLD_DEV) if x.case_id in {c.case_id for c in val_gold}]
-    obj, record = trials(train_cases, val_silver, silver, tree, finetune.SEEDS)
+    obj, record = trials(train_cases, val_silver, silver, tree, finetune.SEEDS, red_flags)
     m = Model(obj)
+    val_silver_labels = [x for x in silver if x.case_id in {c.case_id for c in val_silver}]
     pools = {
-        "silver": (val_silver, derive_outcomes(
-            tree, [x for x in silver if x.case_id in {c.case_id for c in val_silver}],
-            red_flags=red_flags)),
-        "gold": (val_gold, derive_outcomes(tree, gold, red_flags=red_flags)),
+        name: (cases, gold_statuses(tree, labels),
+               derive_outcomes(tree, labels, red_flags=red_flags))
+        for name, cases, labels in (("silver", val_silver, val_silver_labels),
+                                    ("gold", val_gold, gold))
     }  # fmt: skip
     margin, curve = choose_margin(m, pools, tree, red_flags)
     obj["margin"] = margin
     record["margin_rule"] = (
-        "the smallest margin at which neither silver nor gold validation "
-        "has a false approval (Track C, Nov 15; like D-055)"
+        "on red-flag leaves only (card F3): the smallest margin at which no silver or gold "
+        "validation case whose labels mark a red-flag leaf MET or NEEDS_JUDGMENT is sent to "
+        "INSUFFICIENT_DOCUMENTATION (D-021)"
     )
     record["margin"], record["margin_curve"] = margin, curve
     for path, o in ((a.model_out, obj), (a.trials_out, record)):
@@ -407,8 +428,9 @@ def main(argv: Sequence[str] | None = None) -> int:
         path.write_text(json.dumps(o, sort_keys=True) + "\n", encoding="utf-8", newline="\n")
     last = curve[-1]
     print(
-        f"chosen {record['selection']['median_run']}; margin {margin:.6f}: approves "
-        f"{last['approved']} with no false approval; wrote {a.model_out.name}"
+        f"chosen {record['selection']['median_run']}; margin {margin:.6f}: no red-flag "
+        f"misroute; would approve {last['would_approve']}, false "
+        f"{ {k: len(v) for k, v in last['false_approvals'].items()} }; wrote {a.model_out.name}"
     )
     return 0
 

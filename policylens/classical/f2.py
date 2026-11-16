@@ -8,7 +8,11 @@ import path (`plugins.py`; docs/specs/eval.md, "Other rows' models"):
 
     uv run python scripts/validate_stage2.py --pool gold --unblinded ishan \
         --name gold-classical-f2 \
-        --scorer policylens.classical.f2:scorer [--scorer-arg <model.json>]
+        --scorer policylens.classical.f2:scorer \
+        --scorer-arg policylens/classical/models/f2_classical.v1.json
+
+The hook names it `classical-f2-v1@<12 hex of the file's SHA-256>`; its operating point is
+recorded under that name (`decide/thresholds.py`, drawn by `scripts/risk_coverage.py --scorer`).
 
 **Features** (card F2, field 3), all from the pair's own text:
 - TF-IDF word n-grams of the premise (the grid's n-gram range; the vocabulary from training
@@ -25,12 +29,12 @@ The card's last feature, the stance, isn't in a plain NLI pair: the verdict tabl
 **Training** (card F2, fields 4 and 5) reuses F2/deep's data and selection, so the two rows
 differ in the model only: `train.verifier_data.training_pairs(..., seed=s)` on silver train
 for each of the three seeds, `silver_pairs` on silver validation, `train.finetune.scores` and
-`select`. The 12 grid points are C {0.1, 1, 10} × class weight {none, balanced} × n-grams
-{1, 1–2}. Never dev-test (D-042) or the holdout (D-008).
+`select` (with `simpler`: a tie goes to unigrams, then no weighting, then the smaller C, the
+stronger penalty; card F2, field 10 d). The 12 grid points are C {0.1, 1, 10} × class weight
+{none, balanced} × n-grams {1, 1–2}. Never dev-test (D-042) or the holdout (D-008).
 """
 
 import argparse
-import hashlib
 import json
 import math
 import re
@@ -183,14 +187,14 @@ class Featurizer:
 class Scorer:
     """The F2/classical stage-2 scorer: a plain NLI scorer over (premise, claim) pairs."""
 
-    def __init__(self, obj: dict, sha256: str):
+    def __init__(self, obj: dict):
         if obj.get("version") != F2_VERSION:
             raise ValueError(f"a {obj.get('version')} model, not {F2_VERSION}")
         self.featurizer = Featurizer(TfIdf.from_json(obj["tfidf"]), tuple(obj["claims"]))
         self.model = logreg.Model.from_json(obj["model"])
         if set(self.model.classes) != set(LABELS):
             raise ValueError(f"the model's classes are {self.model.classes}, not {LABELS}")
-        self.name = f"{F2_VERSION}/{obj['point']}-s{obj['seed']}@{sha256[:12]}"
+        self.name = F2_VERSION
 
     def probs(self, pairs: Sequence[tuple[str, str]]) -> list[dict[str, float]]:
         if not pairs:
@@ -199,12 +203,10 @@ class Scorer:
         return [{c: float(row[i]) for i, c in enumerate(self.model.classes)} for row in p]
 
 
-def scorer(path: Path | None = None) -> Scorer:
-    """The factory `--scorer policylens.classical.f2:scorer` calls, with `--scorer-arg` if given;
-    the frozen model file otherwise."""
-    path = Path(path) if path is not None else MODEL_FILE
-    raw = path.read_bytes()
-    return Scorer(json.loads(raw), hashlib.sha256(raw).hexdigest())
+def scorer(path: Path) -> Scorer:
+    """The factory `--scorer policylens.classical.f2:scorer` calls with `--scorer-arg`, the
+    model file, whose hash the hook adds to the scorer's name."""
+    return Scorer(json.loads(Path(path).read_text(encoding="utf-8")))
 
 
 # --- the 12 trials (card F2, field 5) -------------------------------------------------------
@@ -229,13 +231,19 @@ def predict(feat: Featurizer, model: logreg.Model, pairs: Sequence) -> list[str]
 
 def run_record(point: str, c: float, class_weight: str | None, n: int, seed: int,
                val: dict) -> dict:  # fmt: skip
-    """One run in `train.finetune.select`'s shape. select breaks ties towards fewer epochs,
-    no weighting and a lower learning rate; here the n-gram range, class weight and C stand in
-    for them, so a tie goes to unigrams, no weighting and the stronger penalty (card F2,
-    field 10 d: ties go to the simpler candidate)."""
-    return {"name": f"{point}-s{seed}", "point": point, "val": val,
-            "config": {"seed": seed, "lr": c, "class_weighting": class_weight is not None,
-                       "epochs": n, "C": c, "class_weight": class_weight, "ngrams": n}}  # fmt: skip
+    """One run in `train.finetune.select`'s shape."""
+    return {
+        "name": f"{point}-s{seed}",
+        "point": point,
+        "val": val,
+        "config": {"seed": seed, "C": c, "class_weight": class_weight, "ngrams": n},
+    }
+
+
+def simpler(cfg: dict) -> tuple:
+    """`finetune.select`'s tie-break, simplest first (card F2, field 10 d): unigrams, no
+    weighting, the smaller C (the stronger penalty)."""
+    return (cfg["ngrams"], cfg["class_weight"] is not None, cfg["C"])
 
 
 def trials(train_cases, val_cases, silver, tree, seeds: Sequence[int]) -> tuple[dict, dict]:
@@ -257,7 +265,7 @@ def trials(train_cases, val_cases, silver, tree, seeds: Sequence[int]) -> tuple[
                     runs.append(run_record(point, c, cw, n, seed, val))
                     kept[(point, seed)] = (feat, model)
                     print(f"  {point} s{seed}: silver-validation macro-F1 {val['macro_f1']:.4f}")
-    chosen = finetune.select(runs)
+    chosen = finetune.select(runs, simpler=simpler)
     run = next(r for r in runs if r["name"] == chosen["median_run"])
     feat, model = kept[(chosen["point"], chosen["median_seed"])]
     model_obj = {"version": F2_VERSION, "point": chosen["point"], "seed": chosen["median_seed"],
@@ -273,7 +281,8 @@ def trials(train_cases, val_cases, silver, tree, seeds: Sequence[int]) -> tuple[
                        "val_counts": dict(sorted(val_counts.items())),
                        "val_labels": dict(sorted(Counter(gold_val).items()))},
               "selection_rule": "best mean silver-validation macro-F1 over the seeds, then its "
-                                "median seed (train.finetune.select)",
+                                "median seed (train.finetune.select; ties to "
+                                "unigrams, no weighting, the smaller C)",
               "runs": runs, "selection": chosen}  # fmt: skip
     return model_obj, record
 

@@ -1,12 +1,13 @@
 """F2/classical (card F2's classical row) on the pipeline fixture only: never real case text."""
 
+import hashlib
 import json
 
 import pytest
 
 from policylens.classical import f2
 from policylens.data.notes.templates import CATALOG
-from policylens.verify.nli import LABELS, CheckedScorer
+from policylens.verify.nli import LABELS, load_scorer
 from tests.fixtures import pipeline as fx
 
 CLAIM = "The patient completed at least four weeks of conservative management."
@@ -59,8 +60,11 @@ def _scorer(tmp_path, c=1.0, cw=None, n=1):
 
 
 def test_the_scorer_is_a_plain_nli_scorer_that_passes_the_hooks_check(tmp_path):
-    s = CheckedScorer(f2.scorer(_scorer(tmp_path)))
-    assert s.name.startswith("classical-f2-v1/C1-none-ng1-s1@")
+    path = _scorer(tmp_path)
+    s = load_scorer("policylens.classical.f2:scorer", path)
+    assert s.name == f"classical-f2-v1@{hashlib.sha256(path.read_bytes()).hexdigest()[:12]}"
+    with pytest.raises(ValueError, match="--scorer-arg"):
+        load_scorer("policylens.classical.f2:scorer", None)
     rows = s.probs([("Completed six weeks of physical therapy.", CLAIM), ("zzz", CLAIM)])
     assert [set(r) for r in rows] == [set(LABELS)] * 2
     assert all(sum(r.values()) == pytest.approx(1) for r in rows)
@@ -104,4 +108,6 @@ def test_ties_go_to_the_simpler_point():
         for n in f2.NGRAMS
         for s in (1, 2, 3)
     ]
-    assert finetune.select(runs)["point"] == "C0.1-none-ng1"
+    assert finetune.select(runs, simpler=f2.simpler)["point"] == "C0.1-none-ng1"
+    assert f2.simpler({"C": 10.0, "class_weight": None, "ngrams": 1}) < f2.simpler(
+        {"C": 0.1, "class_weight": "balanced", "ngrams": 1})  # fmt: skip

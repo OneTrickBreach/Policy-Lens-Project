@@ -1,6 +1,8 @@
 # Card F2's classical row: a logistic regression as the stage-2 scorer (F2/classical, Track B)
 
-**Status (Nov 15):** Trials done on silver train and validation; ready to freeze. Dev-test isn't read (D-042). The code is `policylens/classical/f2.py`, and the chosen model is `policylens/classical/models/f2_classical.v1.json`. The trials' full record is `f2_trials.v1.json` beside it.
+**Status (Nov 16):** Trials and operating point done on validation, after Track C's revised hook (main `6d0b736`); ready to freeze. Dev-test isn't read (D-042).
+- **Files:** the code is `policylens/classical/f2.py`, and the chosen model is `policylens/classical/models/f2_classical.v1.json`. The trials' full record is `f2_trials.v1.json` beside it.
+- **The operating point** is recorded in `decide/thresholds.py`, with its curve in `evals/results/2026-11-16-c10.2-risk-coverage-classical-f2-v1/`.
 
 ## What it is
 
@@ -9,10 +11,10 @@
 
   ```bash
   uv run python scripts/validate_stage2.py --pool gold --unblinded ishan --name gold-classical-f2 \
-      --scorer policylens.classical.f2:scorer          # the frozen model file by default
+      --scorer policylens.classical.f2:scorer --scorer-arg policylens/classical/models/f2_classical.v1.json
   ```
 
-  Its name is `classical-f2-v1/<point>-s<seed>@<first 12 of the model file's SHA-256>`.
+  The hook names it `classical-f2-v1@f8985e20270d`, from the model file's SHA-256. The chosen point and seed are in the file.
 - **Features,** all from the pair's own text:
   - TF-IDF word n-grams of the premise (`classical/tfidf.py`). The vocabulary comes from training premises only: words or word pairs in at least 2, at most 5,000;
   - the claim–premise TF-IDF cosine;
@@ -23,14 +25,15 @@
   - one indicator per training claim.
 
   2,591 features in all.
-- **The stance isn't a feature.** The card lists it, but a plain NLI pair has no stance; the verdict table applies it.
+- **The stance isn't a feature.** The card lists it, but a plain NLI pair has no stance; the verdict table applies it. This is a deviation from card F2, field 3, which `docs/specs/eval.md` records too.
 
 ## Data and selection: F2/deep's, so the two rows differ in the model only
 
 - **Training pairs:** `train.verifier_data.training_pairs(train cases, silver, tree, seed=s)`, for each of `finetune.SEEDS`. Per seed: 463 entailment, 259 contradiction and about 998 neutral pairs, 734 of them hard negatives; 48 onset spans are left to the code check (D-043).
 - **Selection pairs:** `silver_pairs` on validation's 40 silver cases: 405 pairs (199 entailment, 106 contradiction, 100 neutral).
-- **The rule** is `train.finetune.select`: the best mean silver-validation macro-F1 over the three seeds, then that point's median seed.
-  - `select` breaks ties by DeBERTa's grid keys: fewer epochs, no weighting, a lower learning rate. For this grid, each run records the n-gram range as `epochs`, the class weight as `class_weighting` and C as `lr`. A tie therefore goes to unigrams, no weighting and the stronger penalty, which is card F2's "ties go to the simpler candidate". A test checks it.
+- **The rule** is `train.finetune.select(runs, simpler=f2.simpler)`: the best mean silver-validation macro-F1 over the three seeds, then that point's median seed.
+  - **Ties** go to unigrams, then no weighting, then the smaller C (the stronger penalty), which is card F2's "ties go to the simpler candidate". A test checks it.
+  - Re-run with this key after the revised hook, it gives the same choice and a byte-identical model file.
 - **Deterministic.** The fit starts at zero and takes 2,000 accelerated gradient steps. Randomness comes only from the hard-negative seeds. For the chosen point, 8,000 steps change the objective by 1e-5, and its validation F1 not at all.
 
 ## The 12 trials (card F2, field 5: C × class weight × n-grams)
@@ -54,11 +57,24 @@ Silver-validation macro-F1 per seed, in the order 20261030 / 20261031 / 20261032
 
 **Chosen: C = 10, balanced class weight, n-grams 1–2, seed 20261032** (the median of the point's three seeds).
 - The best point sits at the grid's edge (the largest C). The card fixes the grid, so it isn't extended.
-- The run took 3.4 CPU-minutes, against the card's budget of 1 CPU-hour.
+- The run took 2.4 CPU-minutes, against the card's budget of 1 CPU-hour.
+
+## The operating point (D-055's rule)
+
+`scripts/risk_coverage.py --scorer policylens.classical.f2:scorer --scorer-arg <the model file>`, from clean commit `be5a92f`. PolicyLens runs in gate mode on validation's silver and gold suites, with retrieval and extraction replayed and this scorer as stage 2. The rule is the lowest threshold at which neither pool has a false approval.
+
+| | Would approve | False among them | Labels approve |
+|---|---|---|---|
+| Silver validation | 1 | 0 | 12 |
+| Gold validation | 0 | 0 | 13 |
+
+**Recorded: 0.3161375661375661**, under `classical-f2-v1@f8985e20270d`. It approves that one silver case, correctly.
+- **The same value as F2/deep's point** (`verifier-v1`), from the same single silver case. That case's weakest link is a confidence component other than stage 2's score, so the scorer doesn't move it.
+- **Stage 2 isn't what limits approvals here.** Under either verifier, only one validation case would approve at all, before any threshold.
 
 ## The check on gold validation (not a selection input)
 
-Gold validation chose nothing. These figures come from Track C's C9.3 measurement through the hook (`validate_stage2.py --scorer`, 644 gold spans on gating leaves, `--unblinded ishan`), with F2/deep (C10.3's `verifier-v1`) beside it:
+Gold validation chose nothing. These figures come from Track C's C9.3 measurement through the hook (`validate_stage2.py --scorer --scorer-arg`, 644 gold spans on gating leaves, `--unblinded ishan`), re-run from clean commit `1d05752`, with F2/deep (C10.3's `verifier-v1`) beside it:
 
 | Gating leaves | F2/classical | F2/deep (D-056) |
 |---|---|---|
@@ -68,7 +84,7 @@ Gold validation chose nothing. These figures come from Track C's C9.3 measuremen
 | Silver validation, disagreement | 29/580, 0.050 | 6/580, 0.010 |
 
 - Silver validation chose the settings, so its row isn't out of sample.
-- The run folders are in the scratchpad only, not `evals/results/` (Track C's). Track C may re-log them.
+- The runs are logged in a separate PR, which Track C reviews and merges.
 - Calibration (Platt scaling on validation, then ECE and Brier on dev-test) is F2's comparison under C11.1, not this row's.
 
 ## The row freeze
@@ -77,6 +93,6 @@ Gold validation chose nothing. These figures come from Track C's C9.3 measuremen
   - `policylens/classical/f2.py`, `tfidf.py`, `negex.py`, `durations.py`, `logreg.py`;
   - `policylens/classical/models/f2_classical.v1.json`.
 
-  The trials record isn't a row file: it is the record of how the model was chosen.
-- **Leak check** (`labels/exposure.py`, Nov 15): no exposed-only phrase in any of the six files. A person from another track judges it at the freeze PR.
+  The model file holds the chosen settings, the weights, the TF-IDF vocabulary and the claims. The trials record isn't a row file: it is the record of how the model was chosen. The operating point sits in `decide/thresholds.py`, keyed by the weights' hash.
+- **Leak check** (`labels/exposure.py`, Nov 16): no exposed-only phrase in any of the six files. A person from another track judges it at the freeze PR.
 - **Selecting this row** would add a verifier the specification doesn't name, so it would need a signed amendment before it gates approvals (card F2, field 10).

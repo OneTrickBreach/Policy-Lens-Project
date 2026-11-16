@@ -7,6 +7,18 @@
         "policylens/criteria/rules_draft.py": "a5c0f4186a54bd45275f2045a5802fe444ee74c901c5a9cb62a6e72cf455ebdb",
         "policylens/criteria/rules/f1_rules.json": "5f6148dd444d58c7a5b1eed332f2dba472b8b84ae94689e9e84c90175906d0e9"
       }
+    },
+    "F2/classical": {
+      "owner": "track-b",
+      "frozen_on": "2026-11-15",
+      "files": {
+        "policylens/classical/f2.py": "bb0591a2f9a0f0e39920f2b80290713bcfa3a6a445a956579486ed2bd45640c8",
+        "policylens/classical/tfidf.py": "34c4739b7c8643c5d8d4fafff8c80de73b780ab03d7d97c549cead961828bd72",
+        "policylens/classical/negex.py": "c1da78d169134758dda5650c477ad3b2c774bfda27e7fcdf58f3a00bbf9d4b90",
+        "policylens/classical/durations.py": "16452d22b4adf4dab1eae818304b6a0c2d61e812579406950018f10fb5d57d14",
+        "policylens/classical/logreg.py": "c2ee8ae88f37eb0cd7f5b264b2a4f18ddee4853645a49c88b97d07390ac4ac23",
+        "policylens/classical/models/f2_classical.v1.json": "f8985e20270df4b171d978e1776686f5573839e935d4c477a4ecc86b1cb4a0a0"
+      }
     }
   }
 }

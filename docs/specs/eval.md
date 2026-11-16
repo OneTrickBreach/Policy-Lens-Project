@@ -145,19 +145,28 @@ uv run python -m policylens.eval.row_freeze add --row F3/b0 --owner track-a \
     policylens/verify/temporal.py policylens/retrieval/chunk.py
 ```
 
-## Other rows' models: the hooks (`plugins.py`, Nov 15)
+## Other rows' models: the hooks (`plugins.py`, Nov 15; revised after Track B's review)
 
-Track B's classical rows on cards F2 and F3 live in Track B's own modules. Track C's scripts load them by import path, `package.module:factory`, so neither track edits the other's files. Only factories inside `policylens` load, so a run's commit names the code that made it. The factory gets the hook's file (`--classical-arg`, `--scorer-arg`: the model's weights), whose SHA-256 joins the run's inputs, and config.json records the hook under `plugin`. Other systems' configs are unchanged.
+Track B's classical rows on cards F2 and F3 live in Track B's own modules. Track C's scripts load them by import path, `package.module:factory`, so neither track edits the other's files.
+- **Code:** only factories inside `policylens` load, so a run's commit names the code that made it.
+- **The weights file is required:** `--classical-arg`, `--scorer-arg`. The factory is called with it. The hook names the model `<its name>@<12 hex of the file's SHA-256>`, as a C10.3 checkpoint is named, so decisions and operating points are tied to those exact weights.
+- **What the run records:** the file's SHA-256 joins the inputs, and config.json records the hook under `plugin`. Other systems' configs are unchanged.
 
-- **F3, a per-case system:** `run_eval.py classical --classical <spec> [--classical-arg <file>]` (`baselines/classical.py`).
-  - The model has a `name` (`classical…`; its verdicts are `baseline:<name>`, D-025) and `read(chart, tree)`. It returns, per leaf, `Reading`s: a span, its stance, whether the model accepts it, and its score.
+- **F3, a per-case system:** `run_eval.py classical --classical <spec> --classical-arg <file>` (`baselines/classical.py`).
+  - The model has a `name` (`classical…`) and `read(chart, tree)`. It returns, per leaf, `Reading`s: a span, its stance, whether the model accepts it, and its predicted probability for that verdict.
   - It gets a `Chart` (case ID, request date, documents), never the case's pool or generator (`tests/test_blindness.py`).
-  - The hook runs stage 1 on every span. An accepted span is ENTAILED. A span below the model's margin is NOT_ENTAILED, so the leaf needs judgment (D-054). No reading means NOT_DOCUMENTED.
-  - The Decision comes from `decide`'s tree walk and routing, as for every other system.
-- **F2, a stage-2 scorer:** `validate_stage2.py --scorer <spec> [--scorer-arg <file>]` (C9.3's measurement, no GPU), and `run_eval.py pipeline --scorer <spec>` in place of the pinned NLI model.
-  - It is an `NLIScorer`: a `name` and `probs(pairs)`, one row of the three NLI labels per (premise, claim) pair. The stance is applied after, by the verdict table, as for DeBERTa.
+  - The hook runs stage 1 on every span. An accepted span is ENTAILED under `baseline:<name>@<hash>` (D-025), so stage-2 metrics leave it out. A span the model doesn't accept is NOT_ENTAILED, so the leaf needs judgment (D-054). No reading means NOT_DOCUMENTED.
+  - **The margin is the model's.** The hook applies none: `accepted` is the model's call. Card F3 sets the margin for red-flag leaves only: a red flag whose two likeliest classes are closer than a margin set on validation is uncertain, and an uncertain red flag escalates (D-021). A row that applies it to other leaves records that as a deviation in its write-up.
+  - **Confidence is card F3's for this row** (`classical-confidence-v1`): the lowest predicted probability on the approval path. That is the lowest score among the accepted readings on the satisfying path's MET leaves, and 0 with no satisfying path. It is not B0's typed share, so F3's calibration (ECE) cell is the classical row's own.
+  - **The Decision** comes from `decide`'s tree walk and routing, then rule 5 at the model's recorded threshold (`decide.thresholds.OPERATING_POINTS`, keyed by `baseline:<name>@<hash>`). Card F3 makes this one threshold procedure for every scored row. With no point recorded, nothing approves.
+- **F2, a stage-2 scorer:** `validate_stage2.py --scorer <spec> --scorer-arg <file>` (C9.3's measurement, no GPU), and `run_eval.py pipeline --scorer <spec> --scorer-arg <file>` in place of the pinned NLI model.
+  - It is an `NLIScorer`: a `name` (`classical…`) and `probs(pairs)`, one row of the three NLI labels per (premise, claim) pair.
   - `verify.nli.CheckedScorer` holds it to that on every call: three labels, each in [0, 1], summing to 1.
-  - Its name can't be one with a recorded operating point, so in gate mode it approves nothing until its own point is drawn (D-055).
+  - **Its name** is `classical…@<hash>`. So it can't pass for the pinned model or a C10.3 checkpoint, whose names have other forms, nor take their operating points. Its own point, once recorded under that name, applies to PolicyLens run with it (D-055).
+  - **The stance isn't a feature.** The scorer sees plain NLI pairs, and the verdict table applies the stance after it, as for DeBERTa. Card F2 lists the stance among the classical model's features, which this interface can't carry. The row's write-up records that.
+- **Tools the rows share with C10.3.** `train.verifier_data.training_pairs(..., seed=s)` gives the same pairs and hard negatives the deep row trained on. `train.finetune.scores` and `select(runs, simpler=...)` apply the same selection rule, with the row's own tie-break key ("simpler first"). None of these needs torch.
+- **Curves and points.** `scripts/risk_coverage.py --scorer <spec> --scorer-arg <file>` (F2: PolicyLens with that scorer) or `--classical <spec> --classical-arg <file>` (F3). Each draws the row's curve on validation's silver and gold pools, with D-055's rule, no GPU and the same code as PolicyLens's. The point goes into `OPERATING_POINTS` under config.json's `verifier`, with its curve committed: `tests/decide/test_thresholds.py` checks that every recorded point equals its curve.
+- **Who logs the runs.** The row's owner, from a clean commit (the run records `git_dirty`), into `evals/results/` with a row in its README, by pull request. Another track reviews and merges, since no owner merges their own result (card F3, table note). Before the row freeze, validation only. Runs made elsewhere, or on a tree with changes, are checks, not results.
 
 ## Fixtures
 

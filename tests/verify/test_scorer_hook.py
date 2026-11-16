@@ -1,5 +1,6 @@
 """Card F2's other rows as stage-2 scorers: loaded by import path, checked on every call."""
 
+import hashlib
 import sys
 import types
 
@@ -50,10 +51,9 @@ def test_one_row_per_pair():
         CheckedScorer(Fixed(rows=[GOOD])).probs([("a", "b"), ("c", "d")])
 
 
-@pytest.mark.parametrize("name", ["", "two words", None, next(iter(OPERATING_POINTS))])
-def test_a_scorer_needs_its_own_name(name):
-    # A C10.3 verifier's name would borrow its operating point (D-055).
-    with pytest.raises(ValueError):
+@pytest.mark.parametrize("name", ["", "two words", None])
+def test_a_scorer_needs_a_name(name):
+    with pytest.raises(ValueError, match="needs a name"):
         CheckedScorer(Fixed(GOOD, name=name))
 
 
@@ -62,14 +62,47 @@ def test_a_scorer_without_probs_is_refused():
         CheckedScorer(types.SimpleNamespace(name="classical-f2"))
 
 
-def test_load_scorer_takes_a_factory_inside_policylens(monkeypatch):
+@pytest.fixture
+def row(monkeypatch, tmp_path):
+    """A scorer factory inside policylens, and its weights file."""
     module = types.ModuleType("policylens._fake_scorer_row")
-    module.make = lambda: Fixed(GOOD)
+    module.make = lambda path, name="classical-f2-v1": Fixed(GOOD, name=name)
     monkeypatch.setitem(sys.modules, module.__name__, module)
-    scorer = load_scorer(f"{module.__name__}:make")
-    assert isinstance(scorer, CheckedScorer) and scorer.probs([("p", "h")]) == [GOOD]
+    weights = tmp_path / "weights.json"
+    weights.write_text("{}", encoding="utf-8")
+    return module, weights
+
+
+def test_load_scorer_names_the_scorer_by_its_weights_and_needs_the_file(row):
+    module, weights = row
+    scorer = load_scorer(f"{module.__name__}:make", weights)
+    tag = hashlib.sha256(b"{}").hexdigest()[:12]
+    assert isinstance(scorer, CheckedScorer) and scorer.name == f"classical-f2-v1@{tag}"
+    assert scorer.probs([("p", "h")]) == [GOOD]
+    with pytest.raises(ValueError, match="--scorer-arg"):
+        load_scorer(f"{module.__name__}:make", None)
     with pytest.raises(ValueError, match="inside policylens"):
-        load_scorer("tests.verify.test_scorer_hook:Fixed")
+        load_scorer("tests.verify.test_scorer_hook:Fixed", weights)
+
+
+@pytest.mark.parametrize("own", [next(iter(OPERATING_POINTS)), "MoritzLaurer/nli@abc",
+                                 "gold-nli@0", "f2-classical"])  # fmt: skip
+def test_another_rows_scorer_cant_pass_for_the_pinned_model_or_a_c10_3_checkpoint(row, own):
+    module, weights = row
+    module.make = lambda path: Fixed(GOOD, name=own)
+    with pytest.raises(ValueError, match="named classical"):
+        load_scorer(f"{module.__name__}:make", weights)
+
+
+def test_a_classical_scorer_with_a_recorded_operating_point_still_loads(row, monkeypatch):
+    # Track B's review (Nov 15): recording F2/classical's point must not lock it out.
+    from policylens.decide import thresholds
+
+    module, weights = row
+    name = load_scorer(f"{module.__name__}:make", weights).name
+    monkeypatch.setitem(thresholds.OPERATING_POINTS, name, 0.5)
+    assert load_scorer(f"{module.__name__}:make", weights).name == name
+    assert thresholds.threshold_for(name) == 0.5
 
 
 def test_a_checked_scorer_runs_through_stage_2_like_the_nli_model():

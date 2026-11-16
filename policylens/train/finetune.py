@@ -23,7 +23,7 @@ import math
 import statistics
 import time
 from collections import Counter
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import asdict, dataclass
 from pathlib import Path
 
@@ -102,10 +102,15 @@ def _simplicity(point: dict) -> tuple:
     return (point["epochs"], point["class_weighting"], point["lr"])
 
 
-def select(runs: Sequence[dict]) -> dict:
+def select(runs: Sequence[dict], *, simpler: Callable[[dict], tuple] | None = None) -> dict:
     """The grid point with the best mean validation macro-F1 over its seeds (rounded to 4
     places, so float noise can't break a tie), then its median seed by the same measure.
-    Every point must have the same seeds."""
+    Every point must have the same seeds.
+
+    Ties go to the simpler point (card F2, field 10 d). By default that is this model's grid:
+    fewer epochs, no weighting, a lower learning rate. Another row passes `simpler`, a key on
+    a run's config that sorts the simplest first (the classical model: a smaller C, say). Its
+    table then lists each point's settings, whatever they are, instead of the three above."""
     points: dict[str, list[dict]] = {}
     for r in runs:
         points.setdefault(r["point"], []).append(r)
@@ -116,11 +121,19 @@ def select(runs: Sequence[dict]) -> dict:
     for p, rs in points.items():
         f1s = [r["val"]["macro_f1"] for r in rs]
         c = rs[0]["config"]
-        table.append({"point": p, "lr": c["lr"], "class_weighting": c["class_weighting"],
-                      "epochs": c["epochs"], "mean_macro_f1": round(statistics.fmean(f1s), 4),
+        if simpler is None:
+            row = {"point": p, "lr": c["lr"], "class_weighting": c["class_weighting"],
+                   "epochs": c["epochs"]}  # fmt: skip
+        else:
+            row = {"point": p, "settings": {k: v for k, v in c.items() if k != "seed"}}
+        table.append({**row, "mean_macro_f1": round(statistics.fmean(f1s), 4),
                       "sd_macro_f1": statistics.stdev(f1s) if len(f1s) > 1 else 0.0,
                       "seeds": len(rs)})  # fmt: skip
-    table.sort(key=lambda t: (-t["mean_macro_f1"], _simplicity(t)))
+    if simpler is None:
+        table.sort(key=lambda t: (-t["mean_macro_f1"], _simplicity(t)))
+    else:
+        first = {p: rs[0]["config"] for p, rs in points.items()}
+        table.sort(key=lambda t: (-t["mean_macro_f1"], simpler(first[t["point"]])))
     best = table[0]
     ranked = sorted(points[best["point"]], key=lambda r: (r["val"]["macro_f1"],
                                                           r["config"]["seed"]))  # fmt: skip

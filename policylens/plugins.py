@@ -9,11 +9,14 @@ edits the other's files:
   `scripts/run_eval.py classical --classical` (`baselines.classical.load`).
 
 Only factories inside `policylens` load, so the code that made a run is the commit its
-config.json names. The factory is called with the hook's file argument when one is given
-(`--scorer-arg`, `--classical-arg`: the model's weights, say), and the run records that
-file's SHA-256. A path into the holdout is refused before anything opens it.
+config.json names. Both hooks require the model's file (`--scorer-arg`, `--classical-arg`:
+its weights), call the factory with it, and name the model `<name>@<12 hex of the file's
+SHA-256>`, as a C10.3 checkpoint is named (`weights_tag`). So a decision's provenance and a
+recorded operating point (`decide/thresholds.py`) are tied to those exact weights. A path
+into the holdout is refused before anything opens it.
 """
 
+import hashlib
 import importlib
 import re
 from pathlib import Path
@@ -32,3 +35,18 @@ def load(spec: str, arg: Path | None = None):
     if not callable(factory):
         raise ValueError(f"{spec}: {module_name} has no callable {attr}")
     return factory() if arg is None else factory(refuse_holdout(Path(arg)))
+
+
+def weights_tag(path: Path) -> str:
+    """The first 12 hex digits of the file's SHA-256, for the model's name."""
+    from policylens.eval.runner import refuse_holdout
+
+    return hashlib.sha256(refuse_holdout(Path(path)).read_bytes()).hexdigest()[:12]
+
+
+def require_file(arg: Path | None, flag: str) -> Path:
+    """The model's file, which both hooks need so the model is named by its weights."""
+    if arg is None:
+        raise ValueError(f"pass the model's file with {flag}, so the run names the model by its "
+                         "weights' hash")  # fmt: skip
+    return Path(arg)

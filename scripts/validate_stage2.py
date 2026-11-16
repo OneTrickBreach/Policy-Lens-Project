@@ -6,7 +6,7 @@ the person's support label. Track C machine (the NLI model runs on the GPU).
     uv run --no-sync python scripts/validate_stage2.py --pool gold --name gold-verifier-v1 \
         --checkpoint .cache/verifier/<grid>/<run>        # C10.3's fine-tuned verifier
     uv run python scripts/validate_stage2.py --pool silver --name silver-classical-f2 \
-        --scorer policylens.<module>:<factory> [--scorer-arg <weights file>]   # no GPU
+        --scorer policylens.<module>:<factory> --scorer-arg <weights file>   # no GPU
 
 Writes evals/results/<date>-stage2-validation-<name>/: config.json, metrics.json (the C9.3
 measurement, policylens/eval/stage2.py) and spans.jsonl (one verdict per gold span). Before
@@ -14,8 +14,9 @@ the gold settle, disagreeing labels are taken by the gate's fixed rule and the r
 provisional. With `--checkpoint`, the scorer is that C10.3 checkpoint instead of the pinned
 `nli_large`; config.json names it and its weights' SHA-256. With `--scorer`, it is another
 row's scorer (card F2's classical row), loaded by import path inside policylens
-(`verify.nli.load_scorer`) and checked on every call; config.json records the import path
-and the file argument's SHA-256. That needs no GPU.
+(`verify.nli.load_scorer`), named by its weights file's hash (`--scorer-arg`) and checked
+on every call; config.json records the import path and the file's SHA-256. That needs no
+GPU.
 """
 
 import argparse
@@ -56,11 +57,11 @@ def main(argv=None) -> int:
         help="another row's scorer, package.module:factory inside policylens",
     )
     p.add_argument(
-        "--scorer-arg", type=Path, metavar="FILE", help="a file the scorer's factory is called with"
+        "--scorer-arg", type=Path, metavar="FILE", help="the scorer's file (its weights)"
     )
     args = p.parse_args(argv)
-    if args.scorer_arg and not args.scorer:
-        p.error("--scorer-arg goes with --scorer")
+    if bool(args.scorer_arg) != bool(args.scorer):
+        p.error("--scorer and --scorer-arg go together: the scorer is named by its file's hash")
 
     tree_path = CRITERIA_DIR / "criteria_tree.v1.json"
     tree = CriteriaTree.model_validate_json(tree_path.read_text(encoding="utf-8"))

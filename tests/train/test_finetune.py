@@ -62,3 +62,33 @@ def test_every_point_needs_the_same_seeds():
             _run(ft.TrainConfig(2e-5, False, 3, 2), 0.9)]  # fmt: skip
     with pytest.raises(ValueError, match="different seeds"):
         ft.select(runs)
+
+
+def test_c10_3s_committed_selection_is_what_select_still_gives():
+    # The neutral tie key (Track B's review, Nov 15) leaves the default untouched.
+    import json
+
+    from policylens.config import RESULTS_DIR
+
+    grid = RESULTS_DIR / "2026-11-15-c10.3-verifier-v1"
+    runs = [json.loads(x) for x in (grid / "runs.jsonl").read_text(encoding="utf-8").splitlines()
+            if x.strip()]  # fmt: skip
+    committed = json.loads((grid / "selection.json").read_text(encoding="utf-8"))
+    chosen = ft.select(runs)
+    assert {k: chosen[k] for k in ("point", "median_seed", "median_run", "table")} == {
+        k: committed[k] for k in ("point", "median_seed", "median_run", "table")}  # fmt: skip
+
+
+def test_another_row_passes_its_own_simplicity_key():
+    # A classical grid: C x class weight, no lr or epochs. Ties go to the smaller C.
+    def run(c, weight, seed, f1):
+        point = f"C{c}-{weight}"
+        return {"name": f"{point}-s{seed}", "point": point, "val": {"macro_f1": f1},
+                "config": {"C": c, "class_weight": weight, "seed": seed}}  # fmt: skip
+
+    runs = [run(c, w, s, 0.9) for c in (10.0, 0.1) for w in ("balanced", "none") for s in (1, 2)]
+    chosen = ft.select(runs, simpler=lambda cfg: (cfg["C"], cfg["class_weight"] != "none"))
+    assert chosen["point"] == "C0.1-none"
+    assert chosen["table"][0]["settings"] == {"C": 0.1, "class_weight": "none"}
+    with pytest.raises(KeyError):
+        ft.select(runs)  # the default key is DeBERTa's grid's, which these configs lack

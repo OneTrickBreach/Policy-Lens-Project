@@ -35,9 +35,10 @@ class GoldClassical:
         return out
 
 
-def decide(case, model):
+def decide(case, model, threshold=0.0):
+    # Threshold 0: the would-be outcome. Rule 5 at a recorded point has its own tests below.
     return classical.decide_case(case, fx.TREE, model, red_flags=fx.RED_FLAGS, commit="abc1234",
-                                 created_at=WHEN)  # fmt: skip
+                                 created_at=WHEN, threshold=threshold)  # fmt: skip
 
 
 def first_label():
@@ -114,7 +115,9 @@ def test_a_model_is_named_classical_so_its_verifier_id_is_its_own(name):
         classical.check_model(model)
 
 
-def test_load_takes_a_factory_inside_policylens_and_its_file(monkeypatch, tmp_path):
+def test_load_names_the_model_by_its_weights_and_needs_the_file(monkeypatch, tmp_path):
+    import hashlib
+
     weights = tmp_path / "weights.json"
     weights.write_text("{}", encoding="utf-8")
     module = types.ModuleType("policylens._fake_classical_row")
@@ -122,4 +125,63 @@ def test_load_takes_a_factory_inside_policylens_and_its_file(monkeypatch, tmp_pa
                                                      read=lambda chart, tree: {})  # fmt: skip
     monkeypatch.setitem(sys.modules, module.__name__, module)
     model = classical.load(f"{module.__name__}:make", weights)
-    assert model.name == "classical-weights"
+    tag = hashlib.sha256(b"{}").hexdigest()[:12]
+    assert model.name == f"classical-weights@{tag}"
+    assert classical.verifier_of(model) == f"baseline:classical-weights@{tag}"
+    with pytest.raises(ValueError, match="--classical-arg"):
+        classical.load(f"{module.__name__}:make", None)
+
+
+def test_confidence_is_the_lowest_predicted_probability_on_the_approval_path():
+    # Card F3: the classical row's confidence. Every leaf on the path gets 0.9 except one.
+    approve = next(c for c in fx.cases()
+                   if decide(c, GoldClassical()).outcome == "AUTO_APPROVE")  # fmt: skip
+    d = decide(approve, GoldClassical())
+    assert d.confidence == 0.9 and d.confidence_components.min_support_score == 0.9
+    met = next(r for r in d.criterion_results if r.status == "MET")
+    lower = [Reading(e.span, e.stance, True, 0.6) for e in met.evidence]
+    d = decide(approve, GoldClassical(extra={met.criterion_id: lower}))
+    assert d.confidence == 0.6
+    assert d.provenance.prompt_versions["confidence"] == classical.CONFIDENCE_VERSION
+
+
+def test_no_approval_path_means_no_confidence():
+    for case in fx.cases():
+        d = decide(case, GoldClassical(accept=False))  # nothing accepted: no leaf is MET
+        assert d.confidence == 0.0 and d.outcome != "AUTO_APPROVE"
+
+
+def test_rule_5_at_the_models_recorded_threshold(monkeypatch):
+    from policylens.decide import thresholds
+
+    approve = next(c for c in fx.cases()
+                   if decide(c, GoldClassical()).outcome == "AUTO_APPROVE")  # fmt: skip
+    model, verifier = GoldClassical(), "baseline:classical-gold"
+    # None recorded: nothing approves, as for any verifier before its curve is drawn (D-055)
+    assert decide(approve, model, threshold=None).outcome == "ESCALATE"
+    monkeypatch.setitem(thresholds.OPERATING_POINTS, verifier, 0.85)
+    assert decide(approve, model, threshold=None).outcome == "AUTO_APPROVE"  # 0.9 >= 0.85
+    monkeypatch.setitem(thresholds.OPERATING_POINTS, verifier, 0.95)
+    d = decide(approve, model, threshold=None)
+    assert d.outcome == "ESCALATE" and d.provenance.prompt_versions["threshold"] == "recorded"
+
+
+def test_the_curve_points_are_would_be_outcomes_with_the_classical_confidence():
+    # scripts/risk_coverage.py --classical draws the row's curve from these.
+    import importlib.util
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[2]
+    script = root / "scripts" / "risk_coverage.py"
+    spec = importlib.util.spec_from_file_location("risk_coverage", script)
+    rc = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(rc)
+    gold = derive_outcomes(fx.TREE, fx.gold(), red_flags=fx.RED_FLAGS)
+    points = rc.classical_points(GoldClassical(), fx.TREE, fx.cases(), fx.RED_FLAGS, gold,
+                                 "gold", "abc1234")  # fmt: skip
+    assert len(points) == len(fx.cases())
+    for q in points:  # a perfect model would approve exactly gold's approvals, at 0.9
+        assert q.would_approve == (q.gold == "AUTO_APPROVE")
+        if q.would_approve:
+            assert q.confidence == 0.9
+    assert any(q.would_approve for q in points)

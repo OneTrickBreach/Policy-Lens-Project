@@ -7,12 +7,14 @@
     uv run python scripts/run_eval.py b1 ... --name b1-validation [--yes]
     uv run python scripts/run_eval.py pipeline ... --name v0-validation [--yes]  # GPU
     uv run python scripts/run_eval.py classical ... --classical policylens.<module>:<factory> \\
-        [--classical-arg <weights file>] --name classical-f3-validation-silver
+        --classical-arg <weights file> --name classical-f3-validation-silver
 
 Another row's model loads by import path inside policylens (policylens/plugins.py): card
 F3's classical system with --classical, and card F2's stage-2 scorer in the pipeline with
---scorer (in place of the pinned NLI model). Its file argument's SHA-256 joins the inputs,
-and config.json records the hook under "plugin".
+--scorer (in place of the pinned NLI model). Each needs its file (--classical-arg,
+--scorer-arg: the weights). The model is named by that file's hash, its SHA-256 joins the
+inputs, and config.json records the hook under "plugin". The classical system applies rule 5
+at its recorded threshold; with none recorded it approves nothing.
 
 --red-flags-file (Track A's red_flags.vN.json) or --red-flags names the tree's red-flag
 leaves (D-021). One is required; give --red-flags no IDs only for a tree without red
@@ -86,7 +88,7 @@ def main(argv: list[str]) -> int:
         "--classical-arg",
         type=Path,
         metavar="FILE",
-        help="a file the classical model's factory is called with",
+        help="the classical model's file (its weights), required with --classical",
     )
     p.add_argument(
         "--scorer",
@@ -94,7 +96,10 @@ def main(argv: list[str]) -> int:
         help="the pipeline's stage-2 scorer, package.module:factory (card F2)",
     )
     p.add_argument(
-        "--scorer-arg", type=Path, metavar="FILE", help="a file the scorer's factory is called with"
+        "--scorer-arg",
+        type=Path,
+        metavar="FILE",
+        help="the scorer's file (its weights), required with --scorer",
     )
     p.add_argument(
         "--manifests",
@@ -119,8 +124,13 @@ def main(argv: list[str]) -> int:
         p.error("--classical names the classical system's model, and only it takes one")
     if args.scorer and args.system != "pipeline":
         p.error("--scorer replaces the pipeline's stage-2 model; only the pipeline takes it")
-    if (args.classical_arg and not args.classical) or (args.scorer_arg and not args.scorer):
-        p.error("--classical-arg and --scorer-arg go with --classical and --scorer")
+    if bool(args.classical_arg) != bool(args.classical) or bool(args.scorer_arg) != bool(
+        args.scorer
+    ):
+        p.error(
+            "--classical and --scorer each need their file (--classical-arg, --scorer-arg), "
+            "and the files go with them: the model is named by its file's hash"
+        )
     pools = (("gold", args.gold), ("silver", args.silver), ("adversarial", args.adversarial))
     labels = {k: v for k, v in pools if v}
     red_flags = (

@@ -53,7 +53,7 @@ evidence = verify_support(evidence, tree, case, DebertaNLI())  # same order, wit
 
 ## Other rows' scorers (card F2's classical row, Nov 15)
 
-Any object with a `name` and `probs(pairs)` is a stage-2 scorer (`NLIScorer`). Another row's loads by import path (`verify.nli.load_scorer`; `validate_stage2.py --scorer`, `run_eval.py pipeline --scorer`), wrapped in `CheckedScorer`. That wrapper refuses, on every call, anything but one row per pair of the three labels, each in [0, 1] and summing to 1. It also refuses a name that already has an operating point. The scorer sees the (premise, claim) pairs only. The stance is applied after it by the verdict table (`support.judge`), so the scorer predicts plain NLI, as DeBERTa does. See `docs/specs/eval.md`, "Other rows' models".
+Any object with a `name` and `probs(pairs)` is a stage-2 scorer (`NLIScorer`). Another row's loads by import path (`verify.nli.load_scorer`; `validate_stage2.py --scorer`, `run_eval.py pipeline --scorer`), wrapped in `CheckedScorer`. That wrapper refuses, on every call, anything but one row per pair of the three labels, each in [0, 1] and summing to 1. The scorer is named `classical…@<12 hex of its weights file's SHA-256>` (the file is required), so it can't pass for the pinned model or a C10.3 checkpoint, and its own operating point is keyed by that name. The scorer sees the (premise, claim) pairs only. The stance is applied after it by the verdict table (`support.judge`), so the scorer predicts plain NLI, as DeBERTa does. See `docs/specs/eval.md`, "Other rows' models".
 
 ## The Inkling Small judge (`judge.py`, D-041)
 

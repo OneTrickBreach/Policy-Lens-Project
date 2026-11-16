@@ -1,0 +1,41 @@
+{
+  "task": "C10.2",
+  "created_at": "2026-11-16T03:01:20.110834+00:00",
+  "git_sha": "be5a92f95b1f6cdaee62eb0fe47cee4fe6b97c40",
+  "git_dirty": false,
+  "environment": {
+    "python": "3.12.16",
+    "implementation": "CPython",
+    "os": "Darwin 24.6.0",
+    "machine": "arm64",
+    "cpus": 10,
+    "uv_lock_sha256": "da51021958deff533425ec88d7594b5805602247f009ba62c16e3823ff200413",
+    "numpy": "2.5.4"
+  },
+  "verifier": "classical-f2-v1@f8985e20270d",
+  "system": "pipeline",
+  "confidence": "confidence-v1",
+  "inputs": {
+    "silver": {
+      "cases": "data/cases/dev/validation.jsonl",
+      "labels": "data/gold/silver_dev.jsonl",
+      "labels_sha256": "59730037d832a4d9f3cc6649abfb3cbe3cf6f8606a86b0c2089ec086ca838f84",
+      "recording": "evals/suites/repro",
+      "recording_sha256": "9011acc8579c64ff49b80c1e4f13cbda9380514e936beaa1f76ab3677ae83d38"
+    },
+    "gold": {
+      "cases": "data/cases/dev/validation.jsonl",
+      "labels": "data/gold/dev.jsonl",
+      "labels_sha256": "bb7f7e15625dcc1a3a5b47b74183a0bc3824d56682e4fdb25a302472affbba05",
+      "recording": "evals/suites/repro-gold",
+      "recording_sha256": "fa7da4f983f74f08ef82ff0532c06c778dd9db3bfb1db1c8967ac1cc29223f5a"
+    }
+  },
+  "rule": "the lowest threshold at which no pool has a false approval",
+  "plugin": {
+    "hook": "scorer",
+    "spec": "policylens.classical.f2:scorer",
+    "arg": "policylens/classical/models/f2_classical.v1.json",
+    "arg_sha256": "f8985e20270df4b171d978e1776686f5573839e935d4c477a4ecc86b1cb4a0a0"
+  }
+}

@@ -29,6 +29,10 @@ OPERATING_POINTS: dict[str, float] = {
     # C10.3's checkpoint (D-056), named with its weights' hash. Set by one would-be approval
     # (a silver validation case, correct); no gold validation case would approve.
     "policylens-verifier-v1/lr3e-05-won-e5-s20261030@6d3664b6333a": 0.3161375661375661,
+    # Card F2's classical row (Track B) in PolicyLens's stage 2. Set by the same one would-be
+    # approval (that silver case, correct; its weakest link isn't stage 2's score); no gold
+    # validation case would approve.
+    "classical-f2-v1@f8985e20270d": 0.3161375661375661,
 }
 
 

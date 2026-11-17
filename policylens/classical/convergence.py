@@ -8,8 +8,8 @@ n-grams or k, and seed, it refits on the row's own training data and reports:
 - **the final gradient norm** of the objective (`logreg.objective`, the same formula as the
   fit's), beside the norm at the start, zero weights;
 - **the objective's change over the last 100 steps:** the fit is deterministic from zero, so
-  `logreg.fit(..., iterations=ITERATIONS - 100)` is the fit's own iterate 100 steps before
-  the end.
+  `logreg.fit(..., iterations=N - 100)` is the fit's own iterate 100 steps before the end,
+  where N is the row's step count, read from its model file (`"logreg": {"iterations"}`).
 
 **Converged** (fixed before any row was measured): the final gradient norm is at most 1e-3 of
 the norm at the start, and the objective moved by less than 1e-6 of itself over the last 100
@@ -54,11 +54,12 @@ def gradient(model: logreg.Model, x: np.ndarray, y: Sequence[str], *, c: float,
 
 
 def report(x: np.ndarray, y: Sequence[str], *, c: float, class_weight: str | None,
-           classes: Sequence[str]) -> tuple[dict, logreg.Model]:  # fmt: skip
-    """One fit's convergence, and the fit itself."""
+           classes: Sequence[str],
+           iterations: int = logreg.ITERATIONS) -> tuple[dict, logreg.Model]:  # fmt: skip
+    """One fit's convergence, and the fit itself, at `iterations` steps."""
     kw = {"c": c, "class_weight": class_weight, "classes": classes}
-    full = logreg.fit(x, y, **kw)
-    early = logreg.fit(x, y, iterations=logreg.ITERATIONS - TAIL, **kw)
+    full = logreg.fit(x, y, iterations=iterations, **kw)
+    early = logreg.fit(x, y, iterations=iterations - TAIL, **kw)
     zero = logreg.Model(tuple(classes), np.zeros_like(full.coef), np.zeros_like(full.intercept))
     obj = logreg.objective(full, x, y, c=c, class_weight=class_weight)
     change = logreg.objective(early, x, y, c=c, class_weight=class_weight) - obj
@@ -67,7 +68,7 @@ def report(x: np.ndarray, y: Sequence[str], *, c: float, class_weight: str | Non
     out = {
         "samples": int(np.asarray(x).shape[0]),
         "features": int(np.asarray(x).shape[1]),
-        "iterations": logreg.ITERATIONS,
+        "iterations": iterations,
         "objective": obj,
         "objective_change_last_100": change,
         "grad_norm": g,
@@ -108,7 +109,14 @@ def _row_f2() -> list[dict]:
     y = [p.label for p in pairs]
     rows = []
     for c in f2.CS:
-        r, fit = report(x, y, c=c, class_weight=st["class_weight"], classes=LABELS)
+        r, fit = report(
+            x,
+            y,
+            c=c,
+            class_weight=st["class_weight"],
+            classes=LABELS,
+            iterations=frozen["logreg"]["iterations"],
+        )
         chosen = c == st["C"]
         if chosen:
             _same(fit, frozen["model"])
@@ -149,7 +157,14 @@ def _row_f3() -> list[dict]:
         x = np.array([stub.vector(t, f) for t, f, _ in ex])
         y = [s for _, _, s in ex]
         for c in f3.CS:
-            r, fit = report(x, y, c=c, class_weight=st["class_weight"], classes=f3.STATUSES)
+            r, fit = report(
+                x,
+                y,
+                c=c,
+                class_weight=st["class_weight"],
+                classes=f3.STATUSES,
+                iterations=frozen["logreg"]["iterations"],
+            )
             chosen = c == st["C"]
             if chosen:
                 _same(fit, frozen["leaves"][lf.id]["model"])
@@ -167,7 +182,14 @@ def _row_f1() -> list[dict]:
     _, x = f1.design(val, st["ngrams"])
     rows = []
     for c in f1.CS:
-        r, fit = report(x, gold, c=c, class_weight=st["class_weight"], classes=f1.CLASSES)
+        r, fit = report(
+            x,
+            gold,
+            c=c,
+            class_weight=st["class_weight"],
+            classes=f1.CLASSES,
+            iterations=frozen["logreg"]["iterations"],
+        )
         chosen = c == st["C"]
         if chosen:
             _same(fit, frozen["model"])

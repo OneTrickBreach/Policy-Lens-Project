@@ -89,6 +89,16 @@ def test_read_accepts_every_documented_status_and_the_margin_marks_only_red_flag
     assert [(x.stance, x.accepted) for x in r["close-met"]] == [("SUPPORTS", False)]
 
 
+def test_a_red_flag_whose_gap_equals_the_margin_is_uncertain():
+    # Track C, Nov 17: uncertain at a gap at most the margin, so the margin is an observed gap.
+    nd = _pred((0.1, 0.3, 0.6))
+    preds = {"rf": nd}
+    chart = hook.chart_of(fx.cases()[0])
+    r = _model_with(preds, margin=nd.margin, red_flags=preds).read(chart, fx.TREE)
+    assert [(x.stance, x.accepted) for x in r["rf"]] == [("REFUTES", False)]
+    assert _model_with(preds, margin=nd.margin - 1e-9, red_flags=preds).read(chart, fx.TREE) == {}
+
+
 def test_a_model_without_its_margin_reads_nothing():
     with pytest.raises(ValueError, match="no margin yet"):
         _model_with({}, margin=None).read(hook.chart_of(fx.cases()[0]), fx.TREE)
@@ -132,6 +142,9 @@ def test_the_hook_names_the_model_by_its_file_and_the_margin_follows_its_rule(tr
     margin, curve = f3.choose_margin(m, pools, fx.TREE, fx.RED_FLAGS)
     assert curve[-1]["margin"] == margin and curve[-1]["misroutes"] == {"gold": []}
     assert all(p["misroutes"]["gold"] for p in curve[:-1])  # the smallest such margin
+    gaps = {pred.margin for c in cases for cid, pred in m.predictions(hook.chart_of(c),
+            fx.TREE).items() if pred is not None and cid in m.red_flags}  # fmt: skip
+    assert margin in gaps | {0.0, 1.0}  # an observed gap, never a nudged one
     margins = [p["margin"] for p in curve]
     assert margins == sorted(margins)
     m.margin = margin

@@ -22,10 +22,13 @@ passage that pushes hardest towards that status:
   probability. The hook's confidence is the lowest such score on the approval path (card F3),
   and rule 5 applies the row's recorded threshold to it (D-055);
 - NOT_DOCUMENTED: no reading, so the leaf is NOT_DOCUMENTED;
-- **on a red-flag leaf only** (card F3, "Uncertainty"), when its two likeliest statuses are
-  closer than the model's `margin`: one reading the model doesn't accept, with the stance of
-  its likeliest documented status. The hook makes that leaf NEEDS_JUDGMENT (D-054), so an
-  uncertain red flag goes to a nurse, never to a records request (D-021).
+- **on a red-flag leaf only** (card F3, "Uncertainty"), when the gap between its two likeliest
+  statuses' probabilities is at most the model's `margin` (card F3 says "less than"; Track C
+  set "at most", Nov 17, so the margin is a gap the model gave): one reading the model doesn't
+  accept, whatever the likeliest status, NOT_DOCUMENTED included, with the stance of its
+  likeliest documented status. The hook makes that leaf NEEDS_JUDGMENT (D-054), so an
+  uncertain red flag goes to a nurse, never to a records request (D-021). Only a leaf BM25
+  finds no passage for has no prediction, so no gap and no reading.
 JUDGMENT and UNRESOLVABLE leaves get no reading: the hook sends them to judgment whatever.
 
 **Training** (card F3, fields 4 and 5): silver-train criterion labels, NEEDS_JUDGMENT units left
@@ -39,13 +42,17 @@ smaller k, then no weighting, then the stronger penalty, the smaller C).
 The score is the mean over automatable leaves of the macro-F1 over the three statuses, on
 validation's silver cases, NEEDS_JUDGMENT units left out.
 
-**The margin, fixed before any run** (Nov 16, after Track C's revised hook): the smallest
-margin at which no validation case, silver or gold, whose labels mark a red-flag leaf MET or
-NEEDS_JUDGMENT is sent to INSUFFICIENT_DOCUMENTATION (D-021; card F3: "a present red flag sent
-to INSUFFICIENT_DOCUMENTATION, which the gate holds at zero"). Raising the margin only turns
-red-flag readings into ones the model doesn't accept, and a red flag in doubt escalates, so a
-margin above 1 always meets the rule. False approvals are the threshold's to stop: rule 5's
-point is drawn after the margin, with `scripts/risk_coverage.py --classical`.
+**The margin, fixed before any run** (Nov 16; Track C's precisions, Nov 17): the smallest
+margin m at which no validation case whose labels mark a red-flag leaf MET or NEEDS_JUDGMENT is
+sent to INSUFFICIENT_DOCUMENTATION (D-021; card F3: "a present red flag sent to
+INSUFFICIENT_DOCUMENTATION, which the gate holds at zero"). Each pool is checked on its own
+labels, separately: silver validation on silver labels, gold validation on settled gold. A red
+flag is uncertain when its gap is at most m, and the candidates are 0 and every gap the model
+gives on the pools' red-flag leaves, so the margin is an observed gap, as D-055's thresholds
+are observed confidences. Raising m only turns red-flag readings into ones the model doesn't
+accept, and a red flag in doubt escalates, so m = 1 always meets the rule. False approvals are
+the threshold's to stop: rule 5's point is drawn after the margin, which changes the would-be
+approvals, with `scripts/risk_coverage.py --classical`, by D-055's rule.
 
 Never dev-test (D-042) or the holdout (D-008).
 """
@@ -215,7 +222,7 @@ class Model:
             if pred is None:
                 continue  # nothing to read: NOT_DOCUMENTED
             top = pred.ranked[0]
-            if cid in self.red_flags and pred.margin < self.margin:
+            if cid in self.red_flags and pred.margin <= self.margin:
                 said = top if top != "NOT_DOCUMENTED" else pred.ranked[1]
                 out[cid] = [Reading(span=pred.best[said], stance=STANCE[said], accepted=False,
                                     score=pred.probs[said])]  # fmt: skip
@@ -352,8 +359,8 @@ def would(m: Model, case, tree, red_flags) -> str:
 def choose_margin(m: Model, pools: Mapping[str, tuple], tree, red_flags) -> tuple[float, list]:
     """The smallest margin at which no pool sends a case whose labels mark a red-flag leaf MET
     or NEEDS_JUDGMENT to INSUFFICIENT_DOCUMENTATION (`pools`: name -> (cases, per-case leaf
-    statuses, label-derived outcomes)). The candidates are 0 and every margin the model gives
-    on the pools' red-flag leaves, nudged just above, since a margin at least it is sure. Each
+    statuses, label-derived outcomes)). The candidates are 0 and every gap the model gives on
+    the pools' red-flag leaves (a red flag is uncertain at a gap at most the margin), then 1. Each
     curve row also counts the would-be approvals and the false ones among them, for the
     write-up; they don't choose the margin."""
     from policylens.baselines.classical import chart_of
@@ -363,9 +370,9 @@ def choose_margin(m: Model, pools: Mapping[str, tuple], tree, red_flags) -> tupl
         for c in cases:
             for cid, pred in m.predictions(chart_of(c), tree).items():
                 if pred is not None and cid in m.red_flags:
-                    seen.add(min(1.0, pred.margin + 1e-9))
+                    seen.add(pred.margin)
     curve = []
-    for t in [*sorted(seen), 1.0 + 1e-9]:
+    for t in [*sorted(seen), *([] if 1.0 in seen else [1.0])]:
         m.margin = t
         row = {"margin": t, "misroutes": {}, "would_approve": {}, "false_approvals": {}}
         for name, (cases, statuses, outcomes) in pools.items():
@@ -379,7 +386,7 @@ def choose_margin(m: Model, pools: Mapping[str, tuple], tree, red_flags) -> tupl
         curve.append(row)
         if not any(row["misroutes"].values()):
             return t, curve
-    raise AssertionError("above 1 every red flag is in doubt, and a red flag in doubt escalates")
+    raise AssertionError("at 1 every red flag is in doubt, and a red flag in doubt escalates")
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -418,8 +425,10 @@ def main(argv: Sequence[str] | None = None) -> int:
     margin, curve = choose_margin(m, pools, tree, red_flags)
     obj["margin"] = margin
     record["margin_rule"] = (
-        "on red-flag leaves only (card F3): the smallest margin at which no silver or gold "
-        "validation case whose labels mark a red-flag leaf MET or NEEDS_JUDGMENT is sent to "
+        "on red-flag leaves only (card F3), uncertain at a gap at most the margin (Track C, "
+        "Nov 17): the smallest candidate (0, every observed red-flag gap, 1) at which neither "
+        "silver validation on silver labels nor gold validation on settled gold, each checked "
+        "on its own, sends a case whose labels mark a red-flag leaf MET or NEEDS_JUDGMENT to "
         "INSUFFICIENT_DOCUMENTATION (D-021)"
     )
     record["margin"], record["margin_curve"] = margin, curve

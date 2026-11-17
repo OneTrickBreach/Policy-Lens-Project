@@ -145,6 +145,12 @@
    "source": "The criteria tree, its red flags, rubric, sign-offs, freeze record and drafts (Track A: A6.2, A7.1)",
    "changed_on": "2026-11-01"
   },
+  "data/criteria/hypotheses.v1.json": {
+   "sha256": "fff9a70e9a48dda066b5252f89519f4ae8387556aff8d68d3c1eb53e0389dc59",
+   "bytes": 1627,
+   "source": "The criteria tree, its red flags, rubric, sign-offs, freeze record and drafts (Track A: A6.2, A7.1)",
+   "changed_on": "2026-11-17"
+  },
   "data/criteria/red_flags.v0.json": {
    "sha256": "0804402fec508a08ac85f3bb185dfd3048d9a53d1ffb619482772a140fae70d6",
    "bytes": 113,

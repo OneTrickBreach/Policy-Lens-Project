@@ -1,5 +1,13 @@
 {
   "rows": {
+    "F1/llm_draft": {
+      "owner": "track-a",
+      "frozen_on": "2026-11-17",
+      "files": {
+        "policylens/criteria/extract.py": "b1b454594a6336fef3186299d5f3d0d75e9950d4a0292f93e004632e7a8b449c",
+        "policylens/llm/models.py": "25fd514b4c8a457c2e5d74183ebcbaa6b0d3f054d27d6fc63596d658b55ace19"
+      }
+    },
     "F1/rules": {
       "owner": "track-c",
       "frozen_on": "2026-11-03",

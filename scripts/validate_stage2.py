@@ -118,10 +118,16 @@ def main(argv=None) -> int:
         "cases": len(cases),
         "unblinded": sorted(args.unblinded),
         "provisional": provisional,
-        "stage2": {"version": STAGE2_VERSION, "scorer": scorer.name, "neighbors": args.neighbors},
+        # Width, template and mapping are always recorded: STAGE2_VERSION stays support-v1
+        # under every option (Track A's review, Nov 17).
+        "stage2": {
+            "version": STAGE2_VERSION,
+            "scorer": scorer.name,
+            "neighbors": args.neighbors,
+            "template": args.template,
+            "mapping": args.mapping,
+        },
     }
-    if (args.template, args.mapping) != ("claim", "argmax"):  # card F2's baseline options
-        config["stage2"] |= {"template": args.template, "mapping": args.mapping}
     if args.checkpoint is not None:
         config["stage2"]["checkpoint"] = {
             "path": runner._portable(args.checkpoint.resolve()),

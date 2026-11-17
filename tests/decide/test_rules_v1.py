@@ -123,6 +123,40 @@ def test_the_records_request_is_track_as_wording_for_each_missing_leaf():
     assert not items[1].description.startswith("Records showing:")
 
 
+def test_a_frozen_tree_with_a_broken_or_missing_requests_file_raises(monkeypatch):
+    # Track A's review of D-056 (Nov 17): for a frozen tree, no silent fallback to the claims.
+    from policylens.criteria import routing
+
+    good = routing.load_requests("v1")
+    broken = dict(good, requests={k: v for k, v in good["requests"].items()
+                                  if k != "C8.signed_order"})  # fmt: skip
+    monkeypatch.setattr(routing, "load_requests", lambda version: broken)
+    with pytest.raises(ValueError, match=r"frozen \(D-032\).*C8\.signed_order"):
+        decide.missing_items(TREE_V1, ["C8.signed_order"])
+
+    def absent(version):
+        raise ValueError(f"no records requests for tree {version}")
+
+    monkeypatch.setattr(routing, "load_requests", absent)
+    with pytest.raises(ValueError, match="no records requests for tree v1"):
+        decide.missing_items(TREE_V1, ["C8.signed_order"])
+
+
+def test_a_tree_that_isnt_frozen_keeps_the_claims_fallback(monkeypatch):
+    # Same version, other content: not the tree in frozen.json, so a file that doesn't cover
+    # it falls back to the claims, as the test fixtures' trees do.
+    from policylens.criteria import routing
+
+    other = TREE_V1.model_copy(update={"policy_version": f"{TREE_V1.policy_version}-fixture"})
+    assert decide.tree_sha256(other) != decide.tree_sha256(TREE_V1)
+    good = routing.load_requests("v1")
+    broken = dict(good, requests={k: v for k, v in good["requests"].items()
+                                  if k != "C8.signed_order"})  # fmt: skip
+    monkeypatch.setattr(routing, "load_requests", lambda version: broken)
+    items = decide.missing_items(other, ["C8.signed_order"])
+    assert items[0].description == f"Records showing: {other.node('C8.signed_order').claim}"
+
+
 def test_a_chart_silent_on_care_and_on_red_flags_asks_for_care_records_first():
     # Track A's decision 5 (draft.md): C14, the no-red-flag path, comes first under C1. The old
     # shortest-path rule asked only for C4's trauma records here (one leaf against two).

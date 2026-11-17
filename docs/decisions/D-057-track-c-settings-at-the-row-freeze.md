@@ -1,6 +1,6 @@
 # D-057: Track C's settings at the row freeze: the extraction model, F2's context width per row, and the judge at fp4
 
-- **Status:** Accepted (Nov 17) by Track C for its own rows: F2/deep, F2/foundation, F3/b1 and F3/policylens. Tracks A and B review it with the freeze.
+- **Status:** Accepted (Nov 17) by Track C for its own rows: F2/deep, F2/foundation, F3/b1 and F3/policylens. Track B approved PR #49, which carries it, and Track A agreed to decisions 2 and 3 in its review of PR #49 (Nov 17). Decision 1 departs from the signed specification (Appendix A §2). It holds for the reported numbers only once Amendment 3 is signed by all three, before read 2's pre-registration.
 - **Date:** 2026-11-17
 - **Decided by:** Track C
 
@@ -34,3 +34,4 @@
   Nothing was measured on fp8 judge output before today, so no logged number moves.
 - **`llm/models.py` changes,** and F1/llm_draft (Track A, PR #46) froze it. That row is re-frozen with the new hash. The change touches only the judge's routing, which the LLM drafting row doesn't use.
 - **D-017's "for now" becomes the setting for the comparison.** A later model change re-freezes F3/b1 and F3/policylens. It needs new recordings and is disclosed.
+- **The signed specification names another model.** Appendix A §2 says "NVIDIA Nemotron 3 Super extracts quotes", and a decision record can't change the signed specification. Read 1's pre-registration (`evals/preregistration/read-1.md`) leaves the choice to D-017's follow-up, which this record is, before read 2's pre-registration merges, "with a signed amendment if F2 changes". So decision 1 needs Amendment 3 (Contract Clause 6), raised by Track A on Nov 17 and signed by all three, before read 2's pre-registration. The rows freeze on Lightning in the meantime. If the amendment isn't signed, the model change above follows instead.

@@ -33,7 +33,7 @@ evidence = verify_support(evidence, tree, case, DebertaNLI())  # same order, wit
   - **Vague dates:** a month and year is read as its first day, so it settles only if the whole month would. Vaguer dates aren't read, and neither is a date after the request.
   - **What it leaves alone:** an onset four or more weeks back settles nothing on its own, so it goes to the model as usual.
   - **Where the citation comes from:** the extractor never cites an onset record, so the pipeline cites each recent one itself (`pipeline-v2`, `docs/specs/pipeline.md`). On the 40 silver validation cases the check then fires in exactly the 14 that silver refutes by onset.
-- **Context width.** `premise_for(..., neighbors=n)` adds n whole sentences or lines on either side, capped at 400 characters per sentence of width (1,200 for n = 1). The pipeline uses 0. Card F2's runs (C11.1) pass `F2_NEIGHBORS` (1), the span's sentence plus one on either side, to every candidate, the judge included.
+- **Context width.** `premise_for(..., neighbors=n)` adds n whole sentences or lines on either side, capped at 400 characters per sentence of width (1,200 for n = 1). The pipeline uses 0. Card F2's runs (C11.1) run each row at its own validated width (D-057): deep at 0, the judge at `F2_NEIGHBORS` (1, the span's sentence plus one on either side), the baseline at 1 (its trials), and the classical row at its own choice. `STAGE2_VERSION` stays `support-v1` under every width, template and mapping, so `validate_stage2.py` records all three in `config.stage2` on every run (Track A's review, Nov 17).
 - **Spans that failed stage 1** stay `UNCHECKED`, with no score and no verifier.
 - **`verifier`** records the model and revision, e.g. `MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli@b3546ea6b034`.
 
@@ -65,7 +65,7 @@ from policylens.verify.judge import verify_support_judge
 j = verify_support_judge(evidence, tree, case)  # j.evidence: as verify_support returns it
 ```
 
-- **Model.** The paid `thinkingmachines/inkling-small`, on its one provider (DeepInfra, fp8). Every call passes `allow_paid=True` and at most 2,000 output tokens, with a 1,000-token thinking budget. Routing caps the price at the list price, and the run stops at `POLICYLENS_MAX_SPEND_USD` (D-023).
+- **Model.** The paid `thinkingmachines/inkling-small`, on its one provider (DeepInfra; fp8 until Nov 17, then fp4, its only build, per D-057). Every call passes `allow_paid=True` and at most 2,000 output tokens, with a 1,000-token thinking budget. Routing caps the price at the list price, and the run stops at `POLICYLENS_MAX_SPEND_USD` (D-023).
 - **Pairs.** They are DeBERTa's pairs: `premise_for` and the claim. Two citations of one span for one criterion are sent once.
 - **The call.** All of a case's pairs go in one call, as numbered items. For each item the model says `ENTAILS`, `CONTRADICTS` or `NEITHER`, and answers in JSON. The prompt holds only these items and the instructions (`judge-v0`, zero-shot). No stance, rubric, policy wording or guideline text goes in it.
 - **Verdict per sample.** The label maps through the table above, read as NLI's entailment, contradiction or neutral, so every candidate shares one mapping.
@@ -84,7 +84,7 @@ j = verify_support_judge(evidence, tree, case)  # j.evidence: as verify_support 
   - It made 9 calls, with no failures or retries, for $0.0036 in all.
   - The judge's verdict matched DeBERTa's on 22 of 34 spans.
   - It's a plumbing check: there are no gold labels in it.
-- **F2's context:** card F2's runs pass `neighbors=F2_NEIGHBORS` to `verify_support_judge` and `verify_support` alike (above). The smoke run used the pipeline's width, 0.
+- **F2's context:** card F2's judge runs pass `neighbors=F2_NEIGHBORS` to `verify_support_judge`; the other rows use their own widths (above, D-057). The smoke run used the pipeline's width, 0.
 
 **Known weaknesses, from the C5.5 smoke pairs:**
 - **Clinical inference.** The off-the-shelf model calls "progressive ankle weakness" → "progressive neurological deficit", and a positive straight-leg raise → "radiculopathy", neutral. That is the case for fine-tuning (C10.3).

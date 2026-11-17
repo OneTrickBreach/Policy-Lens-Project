@@ -10,14 +10,14 @@
     },
     "F3/classical": {
       "owner": "track-b",
-      "frozen_on": "2026-11-15",
+      "frozen_on": "2026-11-17",
       "files": {
-        "policylens/classical/f3.py": "19735d8cafb09c4fae04631bec685436bace0a3e320fc9f6995329ef1abe8ef6",
+        "policylens/classical/f3.py": "f9471e16e4a4b74dabbb3889fafca56a31dc2e6340d2addd5c554168b4ca40ca",
         "policylens/classical/tfidf.py": "34c4739b7c8643c5d8d4fafff8c80de73b780ab03d7d97c549cead961828bd72",
         "policylens/classical/negex.py": "c1da78d169134758dda5650c477ad3b2c774bfda27e7fcdf58f3a00bbf9d4b90",
         "policylens/classical/durations.py": "16452d22b4adf4dab1eae818304b6a0c2d61e812579406950018f10fb5d57d14",
         "policylens/classical/logreg.py": "c2ee8ae88f37eb0cd7f5b264b2a4f18ddee4853645a49c88b97d07390ac4ac23",
-        "policylens/classical/models/f3_classical.v1.json": "cf52e176dc11db87322cbae1533ddd2a603d9bfd4bd10d98e36466b6642408b3"
+        "policylens/classical/models/f3_classical.v1.json": "12efdd3e5ebfb0e461395f48747c87ce5d69f52f258ad395328178f6a0bc5256"
       }
     }
   }

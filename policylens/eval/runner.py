@@ -213,15 +213,15 @@ def _load(inputs: Inputs, *, decides: bool = True):
 
 
 def default_pipeline(inputs: Inputs, client=None):
-    """PolicyLens on the pinned local models (Track C machine: GPU and weights). Stage 2 is
-    the pinned NLI model, or `inputs.scorer` (card F2's other rows) when one is named."""
+    """PolicyLens on the local models (Track C machine: GPU and weights). Stage 2 is D-056's
+    verifier, or `inputs.scorer` (card F2's other rows) when one is named."""
     from policylens.pipeline import Pipeline
     from policylens.retrieval.dense import SentenceTransformerEmbedder
     from policylens.retrieval.hybrid import HybridRetriever
     from policylens.retrieval.rerank import CrossEncoderReranker
-    from policylens.verify.nli import DebertaNLI, load_scorer
+    from policylens.verify.nli import gating_nli, load_scorer
 
-    nli = load_scorer(inputs.scorer, inputs.scorer_arg) if inputs.scorer else DebertaNLI()
+    nli = load_scorer(inputs.scorer, inputs.scorer_arg) if inputs.scorer else gating_nli()
     retriever = HybridRetriever(SentenceTransformerEmbedder(), CrossEncoderReranker())
     return Pipeline(retriever, nli, role=inputs.extraction_role, client=client)
 

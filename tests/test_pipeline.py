@@ -298,7 +298,8 @@ def test_a_path_only_one_sample_sees_does_not_approve(tmp_path):
 def test_with_stage_2_advisory_nothing_approves_and_every_other_outcome_stands(tmp_path):
     from policylens.pipeline import STAGE2_MODE
 
-    assert STAGE2_MODE == "advisory"  # D-047, from C9.3
+    # D-047 made it advisory; D-056 (accepted Nov 17) returns it to gating with v1's checkpoint
+    assert STAGE2_MODE == "gate"
     approved = 0
     for case in fx.cases():
         gated = pipeline(GoldModel(labels_of(case.case_id)), tmp_path / "g").decide_case(

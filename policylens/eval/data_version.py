@@ -57,6 +57,7 @@ SOURCES = (
 SYNTHEA_JAR_RETRIEVED_ON = "2026-10-30"  # a429ba7, B6.1
 LOCAL_MODELS_RETRIEVED_ON = "2026-10-28"  # 82a5a7c, C5.5
 LLM_ROLES_PINNED_ON = "2026-11-02"  # ef5590e, D-041
+VERIFIER_ARCHIVED_ON = "2026-11-17"  # D-056: the gating verifier's Release asset
 
 
 def _rel(path: Path) -> str:
@@ -105,6 +106,7 @@ def external() -> dict:
     from policylens import local_models
     from policylens.data.synthea import run as synthea
     from policylens.llm import models
+    from policylens.verify import nli
 
     policy = json.loads((config.DATA_DIR / "policies" / "manifest.json").read_text("utf-8"))
     return {
@@ -135,6 +137,14 @@ def external() -> dict:
         "llm_models": {
             "pinned_on": LLM_ROLES_PINNED_ON,
             "roles": dict(sorted(models.ROLES.items())),
+        },
+        # D-056: the verifier stage 2 gates with, archived outside git (Track A's condition 1)
+        "verifier": {
+            "name": f"policylens-verifier-v1/{nli.GATING_RUN}@{nli.GATING_WEIGHTS_SHA256[:12]}",
+            "weights_sha256": nli.GATING_WEIGHTS_SHA256,
+            "archive": f"GitHub Release {nli.GATING_RELEASE} on the team's private repository",
+            "path": f".cache/verifier/v1/{nli.GATING_RUN} (git-ignored)",
+            "archived_on": VERIFIER_ARCHIVED_ON,
         },
         "holdout": "never read here; data/splits/holdout_hashes.v1.json and the freeze "
         "record cover it (D-008, D-031)",  # fmt: skip

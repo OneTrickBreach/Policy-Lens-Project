@@ -48,10 +48,12 @@ ROUTING = {
         "quantizations": ["bf16", "fp16", "fp8"],
         "max_price": {"prompt": 0.20, "completion": 0.40},
     },
-    # D-041: the list price of its one provider, which serves fp8 only.
+    # D-041: the list price of its one provider. D-057 (Nov 17): that provider now serves fp4
+    # only, so the judge alone may use fp4. Every F2 judge run is then fp4 alike, and each
+    # response stores the provider that answered.
     JUDGE: {
         "sort": "price",
-        "quantizations": ["bf16", "fp16", "fp8"],
+        "quantizations": ["bf16", "fp16", "fp8", "fp4"],
         "max_price": {"prompt": 0.45, "completion": 1.20},
     },
 }

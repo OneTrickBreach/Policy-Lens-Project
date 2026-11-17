@@ -17,8 +17,18 @@ from pathlib import Path
 from typing import Protocol
 
 from policylens import local_models
+from policylens.config import REPO_ROOT
 
 LABELS = ("entailment", "neutral", "contradiction")
+
+# D-056 (accepted Nov 17): the verifier stage 2 gates with. Its weights aren't in git (370 MB,
+# not rebuildable byte for byte): they are the GitHub Release asset GATING_RELEASE on the
+# team's private repository, and data/data_version.json records their SHA-256. Fetch them
+# into GATING_CHECKPOINT with `gh release download verifier-v1 -D <that folder>`.
+GATING_RUN = "lr3e-05-won-e5-s20261030"
+GATING_CHECKPOINT = REPO_ROOT / ".cache" / "verifier" / "v1" / GATING_RUN
+GATING_WEIGHTS_SHA256 = "6d3664b6333adb95563d3a1dbbdc4261951bca0f589e130f5039d86dac044158"
+GATING_RELEASE = "verifier-v1"
 
 
 class NLIScorer(Protocol):
@@ -143,3 +153,19 @@ def load_scorer(spec: str, arg: Path | None) -> CheckedScorer:
     if not isinstance(own, str) or not _CLASSICAL.fullmatch(own):
         raise ValueError(f"another row's scorer is named classical[a-z0-9.-]*, not {own!r}")
     return CheckedScorer(inner, name=f"{own}@{plugins.weights_tag(arg)}")
+
+
+def gating_nli(checkpoint: Path = GATING_CHECKPOINT, **kwargs) -> "DebertaNLI":
+    """D-056's verifier, refused unless its weights are the archived ones (Track A's first
+    condition): a checkpoint with other weights would gate under another verifier's name."""
+    checkpoint = Path(checkpoint)
+    if not (checkpoint / "model.safetensors").exists():
+        raise FileNotFoundError(
+            f"{checkpoint}: D-056's verifier isn't here. Fetch it with `gh release download "
+            f'{GATING_RELEASE} -D "{checkpoint}"`.'
+        )
+    found = weights_sha256(checkpoint)
+    if found != GATING_WEIGHTS_SHA256:
+        raise ValueError(f"{checkpoint}: weights SHA-256 {found[:12]}..., not the archived "
+                         f"{GATING_WEIGHTS_SHA256[:12]}... (D-056)")  # fmt: skip
+    return DebertaNLI(checkpoint=checkpoint, **kwargs)

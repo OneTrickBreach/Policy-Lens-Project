@@ -49,7 +49,7 @@ evidence = verify_support(evidence, tree, case, DebertaNLI())  # same order, wit
   - disagreement 51/644 = 0.079 [0.061, 0.103], against the pinned model's 282/644 = 0.438;
   - false acceptance 16/164 = 0.098.
   - It passes C9.3's 10% rule; the pinned model, re-measured, doesn't.
-- **The pipeline still runs the pinned model in advisory mode.** Gating with v1 is D-056's proposal, which Track A decides. The checkpoints live in `.cache/verifier/` (git-ignored).
+- **Stage 2 gates with v1 since Nov 17** (D-056, accepted by Track A). `verify.nli.gating_nli` loads the selected checkpoint from `.cache/verifier/v1/` (git-ignored) and refuses any weights whose SHA-256 isn't the archived one. The weights are the private repository's Release `verifier-v1`, and `data/data_version.json` records their hash.
 
 ## Other rows' scorers (card F2's classical row, Nov 15)
 
@@ -89,3 +89,15 @@ j = verify_support_judge(evidence, tree, case)  # j.evidence: as verify_support 
 **Known weaknesses, from the C5.5 smoke pairs:**
 - **Clinical inference.** The off-the-shelf model calls "progressive ankle weakness" → "progressive neurological deficit", and a positive straight-leg raise → "radiculopathy", neutral. That is the case for fine-tuning (C10.3).
 - **Negated near-misses.** The model reads "started PT last week" against "completed at least four weeks" as neutral, not a contradiction. So a REFUTES citation of a near-miss comes out `NOT_ENTAILED`. The decision logic doesn't read that as silence: a verified span that stage 2 didn't accept makes the criterion `NEEDS_JUDGMENT`, and on a `MET` criterion it blocks approval (`docs/specs/pipeline.md`). So the case goes to a nurse; it isn't `NOT_MET`, and it isn't a records request. How often this happens on dev is a number to watch.
+
+## Card F2's foundation trials (Nov 17, C11.1 brought forward to the row freeze)
+
+`verify/judge.py` holds card F2's 12 prompt versions: four wordings (`base`, `careful`, `strict`, `brief`) × 0, 3 or 6 worked examples. The examples are drawn once from silver-train by `scripts/judge_examples.py` and committed in `judge_examples.v1.json`. `judge-v0` is the base wording with none.
+
+- **The trials** (`scripts/f2_foundation_trials.py`, `evals/results/2026-11-17-f2-foundation-trials/`):
+  - one sample per case on validation's 40 silver cases: C10.3's pairs at ±1, 560 items;
+  - scored by `finetune.scores`, chosen by `finetune.select` (ties to fewer examples, then the earlier wording);
+  - every version with examples beat every version without;
+  - the choice is **`judge-v1-brief-k3`**, at macro-F1 0.751, against `judge-v0`'s 0.670;
+  - 480 calls at fp4 (D-057), $0.40.
+- **Its gold C9.3 check, three samples** (`…-stage2-validation-gold-f2-foundation/`): disagreement 86/644 = 0.134, false acceptance 53/164 = 0.323. That is a check, not an input. For comparison, C10.3's verifier scores 0.079 and 0.098, and the pinned model 0.438 and 0.140.

@@ -386,10 +386,10 @@ def record(suite: Suite, *, work: Path | None = None, recorded: Path | None = No
         from policylens.retrieval.rerank import CrossEncoderReranker
 
         reranker = CrossEncoderReranker()
-    if nli is None:
-        from policylens.verify.nli import DebertaNLI
+    if nli is None:  # D-056: the verifier stage 2 gates with
+        from policylens.verify.nli import gating_nli
 
-        nli = DebertaNLI()
+        nli = gating_nli()
     work, recorded = Path(work or WORK), Path(recorded or suite.recording)
     fresh = recorded.with_name(recorded.name + ".new")
     shutil.rmtree(fresh, ignore_errors=True)

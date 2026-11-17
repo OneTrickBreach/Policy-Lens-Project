@@ -10,9 +10,9 @@ from policylens.criteria.rules_draft import load_rules
 RULES = load_rules()
 
 
-def _leaf(start, end, kind="OBJECTIVE"):
-    return SimpleNamespace(id=f"R{start}", type=SimpleNamespace(value=kind),
-                           policy_source=SimpleNamespace(start_char=start, end_char=end))  # fmt: skip
+def _leaf(start, end, kind="objective"):
+    span = SimpleNamespace(start_char=start, end_char=end)
+    return SimpleNamespace(id=f"R{start}", type=SimpleNamespace(value=kind), policy_source=span)
 
 
 def _unit(start, end, group=3, text="The order must be signed."):
@@ -22,14 +22,14 @@ def _unit(start, end, group=3, text="The order must be signed."):
 
 def test_the_label_rule_is_card_f1s_half_the_union():
     u = _unit(100, 200)
-    assert f1.label(u, [_leaf(100, 200, "JUDGMENT")]) == "JUDGMENT"
+    assert f1.label(u, [_leaf(100, 200, "judgment")]) == "judgment"
     # shared 100 of a union of 200: exactly half, which counts
-    assert f1.label(u, [_leaf(100, 300)]) == "OBJECTIVE"
+    assert f1.label(u, [_leaf(100, 300)]) == "objective"
     # shared 100 of a union of 201: less than half
     assert f1.label(u, [_leaf(100, 301)]) == f1.NONE
     assert f1.label(u, [_leaf(500, 600)]) == f1.NONE
     # the leaf it overlaps most decides
-    assert f1.label(u, [_leaf(150, 210, "TEMPORAL"), _leaf(90, 200, "JUDGMENT")]) == "JUDGMENT"
+    assert f1.label(u, [_leaf(150, 210, "temporal"), _leaf(90, 200, "judgment")]) == "judgment"
 
 
 def _lines(text, section):
@@ -72,8 +72,8 @@ def _validation():
         5: ["An order is required for each test.", "Records are available upon request.",
             "The order must be signed and dated."],
     }  # fmt: skip
-    gold = {3: ["OBJECTIVE", f1.NONE, "OBJECTIVE"], 4: ["OBJECTIVE", "JUDGMENT"],
-            5: ["OBJECTIVE", f1.NONE, f1.NONE]}  # fmt: skip
+    gold = {3: ["objective", f1.NONE, "objective"], 4: ["objective", "judgment"],
+            5: ["objective", f1.NONE, f1.NONE]}  # fmt: skip
     us, labels, pos = [], [], 0
     for g, ts in texts.items():
         for t, y in zip(ts, gold[g], strict=True):

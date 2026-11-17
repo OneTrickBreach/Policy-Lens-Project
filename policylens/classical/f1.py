@@ -14,7 +14,7 @@ from card F1, which asks for the steward's sentence labels and an independent se
 there is none, so no κ for sentence labels is reported. The rule, fixed before any trial: a
 sentence takes the type of the tree v1 leaf whose clause it overlaps by card F1's measure,
 shared characters at least 50% of the two spans' union (`rules_draft.overlap`); any other
-sentence is NOT_A_CRITERION.
+sentence is not_a_criterion.
 
 **Groups** (card F1, field 4). Test is groups 1–2 (red flags, conservative management), the
 Coverage Indications section, as for F1/rules and F1/llm_draft. Validation is groups 3–5, the
@@ -52,6 +52,7 @@ import numpy as np
 
 from policylens.classical import durations, logreg
 from policylens.classical.tfidf import TfIdf
+from policylens.schemas import CriterionType
 
 F1_VERSION = "classical-f1-v1"
 MODEL_DIR = Path(__file__).parent / "models"
@@ -61,9 +62,8 @@ DRAFT_FILE = MODEL_DIR / "f1_draft.v1.json"
 CS = (0.1, 1.0, 10.0)
 CLASS_WEIGHTS = (None, "balanced")
 NGRAMS = (1, 2)
-NONE = "NOT_A_CRITERION"
-CLASSES = (NONE, "OBJECTIVE", "TEMPORAL", "JUDGMENT", "UNRESOLVABLE")
-RISKY = {"JUDGMENT", "UNRESOLVABLE"}
+NONE = "not_a_criterion"
+CLASSES = (NONE, *(t.value for t in CriterionType))  # the tree's own type values
 OVERLAP = 0.5  # card F1, field 6
 TEST_SECTION = "lblCoverageIndication"
 VALIDATION_SECTION = "lblAssociatedInformation"
@@ -133,7 +133,7 @@ def units(text: str, lines: Sequence, rules: dict) -> list[Unit]:
 
 def label(unit: Unit, leaves: Sequence) -> str:
     """The derivation rule (Track A, Nov 17): the type of the tree v1 leaf the sentence
-    overlaps by at least half the union of the two spans, else NOT_A_CRITERION."""
+    overlaps by at least half the union of the two spans, else not_a_criterion."""
     best, share = None, 0.0
     for leaf in leaves:
         s, e = leaf.policy_source.start_char, leaf.policy_source.end_char

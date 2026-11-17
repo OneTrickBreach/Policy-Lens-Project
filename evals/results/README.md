@@ -37,7 +37,7 @@ Each folder is one run, `<date>-<name>/`. Its `config.json` holds:
 | `2026-11-15-stage2-validation-gold-verifier-v1`, `…-s20261031`, `…-s20261032`, `…-silver-verifier-v1` | C9.3 for C10.3's fine-tuned verifier: 0.079 for the selected seed, 0.057 and 0.054 for the others (gold); it passes the 10% rule (D-056, proposed) |
 | `2026-11-15-c10.3-verifier-v1` | C10.3: card F2's grid, 36 runs, with the selection (silver validation only) |
 | `2026-11-15-c10.2-risk-coverage-nli-large`, `…-verifier-v1` | C10.2: the risk–coverage curves in gate mode and the operating points (D-055) |
-| `2026-11-17-c10.2-risk-coverage-classical-f3-v1` | Card F3's classical row (Track B): its curve with its own confidence and its operating point, 0.977, approving 0 silver and 1 gold validation case (D-055's rule) |
+| `2026-11-17-c10.2-risk-coverage-classical-f3-v1-converged` | Card F3's classical row (Track B), fitted to convergence: its curve with its own confidence and its operating point, 0.848, approving 1 silver and 3 gold validation cases (D-055's rule) |
 | `2026-11-02-retrieval-ablation-v1-silver-train-validation-ordered`, `…-ordered-k7` | C8.4: the retrieval ablation after D-039 (the reranker orders fusion's passages) |
 | `env/` | The Track C machine's checks: the local models on the GPU (C5.5), the LLM endpoints, the pipeline on fixtures, the judge |
 

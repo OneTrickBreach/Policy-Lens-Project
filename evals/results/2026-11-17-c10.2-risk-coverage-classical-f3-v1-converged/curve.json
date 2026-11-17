@@ -1,0 +1,464 @@
+{
+  "pools": {
+    "silver": [
+      {
+        "threshold": 0.48830444638356313,
+        "approved": 10,
+        "false_approvals": 5,
+        "coverage": {
+          "successes": 10,
+          "n": 40,
+          "point": 0.25,
+          "low": 0.14187118639096305,
+          "high": 0.4019396142076803,
+          "confidence": 0.95
+        },
+        "risk": {
+          "successes": 5,
+          "n": 10,
+          "point": 0.5,
+          "low": 0.23659309051256394,
+          "high": 0.7634069094874361,
+          "confidence": 0.95
+        }
+      },
+      {
+        "threshold": 0.572576966574834,
+        "approved": 9,
+        "false_approvals": 4,
+        "coverage": {
+          "successes": 9,
+          "n": 40,
+          "point": 0.225,
+          "low": 0.12316091323540743,
+          "high": 0.37503096742310027,
+          "confidence": 0.95
+        },
+        "risk": {
+          "successes": 4,
+          "n": 9,
+          "point": 0.4444444444444444,
+          "low": 0.18877852109766446,
+          "high": 0.733348706504507,
+          "confidence": 0.95
+        }
+      },
+      {
+        "threshold": 0.5818816274150583,
+        "approved": 8,
+        "false_approvals": 4,
+        "coverage": {
+          "successes": 8,
+          "n": 40,
+          "point": 0.2,
+          "low": 0.10499989725437701,
+          "high": 0.347573063463995,
+          "confidence": 0.95
+        },
+        "risk": {
+          "successes": 4,
+          "n": 8,
+          "point": 0.5,
+          "low": 0.2152160622138775,
+          "high": 0.7847839377861225,
+          "confidence": 0.95
+        }
+      },
+      {
+        "threshold": 0.6173429683511803,
+        "approved": 7,
+        "false_approvals": 3,
+        "coverage": {
+          "successes": 7,
+          "n": 40,
+          "point": 0.175,
+          "low": 0.08745413746035918,
+          "high": 0.31949990331787714,
+          "confidence": 0.95
+        },
+        "risk": {
+          "successes": 3,
+          "n": 7,
+          "point": 0.42857142857142855,
+          "low": 0.15821985525146964,
+          "high": 0.7495416354723428,
+          "confidence": 0.95
+        }
+      },
+      {
+        "threshold": 0.6197920713282405,
+        "approved": 6,
+        "false_approvals": 2,
+        "coverage": {
+          "successes": 6,
+          "n": 40,
+          "point": 0.15,
+          "low": 0.07061187717320357,
+          "high": 0.2907232436648971,
+          "confidence": 0.95
+        },
+        "risk": {
+          "successes": 2,
+          "n": 6,
+          "point": 0.3333333333333333,
+          "low": 0.09677141110578047,
+          "high": 0.700006684861608,
+          "confidence": 0.95
+        }
+      },
+      {
+        "threshold": 0.6386080393945559,
+        "approved": 5,
+        "false_approvals": 2,
+        "coverage": {
+          "successes": 5,
+          "n": 40,
+          "point": 0.125,
+          "low": 0.054595002509453996,
+          "high": 0.261121198388511,
+          "confidence": 0.95
+        },
+        "risk": {
+          "successes": 2,
+          "n": 5,
+          "point": 0.4,
+          "low": 0.11762077423264794,
+          "high": 0.7692757187239871,
+          "confidence": 0.95
+        }
+      },
+      {
+        "threshold": 0.6572799454984452,
+        "approved": 4,
+        "false_approvals": 2,
+        "coverage": {
+          "successes": 4,
+          "n": 40,
+          "point": 0.1,
+          "low": 0.03957952868260635,
+          "high": 0.23051775227522303,
+          "confidence": 0.95
+        },
+        "risk": {
+          "successes": 2,
+          "n": 4,
+          "point": 0.5,
+          "low": 0.15003898915214953,
+          "high": 0.8499610108478505,
+          "confidence": 0.95
+        }
+      },
+      {
+        "threshold": 0.6894780857959166,
+        "approved": 3,
+        "false_approvals": 2,
+        "coverage": {
+          "successes": 3,
+          "n": 40,
+          "point": 0.075,
+          "low": 0.025836025774588198,
+          "high": 0.19864233524310548,
+          "confidence": 0.95
+        },
+        "risk": {
+          "successes": 2,
+          "n": 3,
+          "point": 0.6666666666666666,
+          "low": 0.20765960080204776,
+          "high": 0.9385080552796039,
+          "confidence": 0.95
+        }
+      },
+      {
+        "threshold": 0.8183699184853184,
+        "approved": 2,
+        "false_approvals": 1,
+        "coverage": {
+          "successes": 2,
+          "n": 40,
+          "point": 0.05,
+          "low": 0.013820667386148358,
+          "high": 0.16503877369140968,
+          "confidence": 0.95
+        },
+        "risk": {
+          "successes": 1,
+          "n": 2,
+          "point": 0.5,
+          "low": 0.09453120573423074,
+          "high": 0.9054687942657693,
+          "confidence": 0.95
+        }
+      },
+      {
+        "threshold": 0.8476276170452934,
+        "approved": 1,
+        "false_approvals": 0,
+        "coverage": {
+          "successes": 1,
+          "n": 40,
+          "point": 0.025,
+          "low": 0.004426831502681403,
+          "high": 0.12881368963474094,
+          "confidence": 0.95
+        },
+        "risk": {
+          "successes": 0,
+          "n": 1,
+          "point": 0.0,
+          "low": 0.0,
+          "high": 0.7934506856227626,
+          "confidence": 0.95
+        }
+      },
+      {
+        "threshold": null,
+        "approved": 0,
+        "false_approvals": 0,
+        "coverage": {
+          "successes": 0,
+          "n": 40,
+          "point": 0.0,
+          "low": 0.0,
+          "high": 0.08762160119728667,
+          "confidence": 0.95
+        },
+        "risk": null
+      }
+    ],
+    "gold": [
+      {
+        "threshold": 0.4673373558372966,
+        "approved": 10,
+        "false_approvals": 5,
+        "coverage": {
+          "successes": 10,
+          "n": 40,
+          "point": 0.25,
+          "low": 0.14187118639096305,
+          "high": 0.4019396142076803,
+          "confidence": 0.95
+        },
+        "risk": {
+          "successes": 5,
+          "n": 10,
+          "point": 0.5,
+          "low": 0.23659309051256394,
+          "high": 0.7634069094874361,
+          "confidence": 0.95
+        }
+      },
+      {
+        "threshold": 0.6152067182549428,
+        "approved": 9,
+        "false_approvals": 4,
+        "coverage": {
+          "successes": 9,
+          "n": 40,
+          "point": 0.225,
+          "low": 0.12316091323540743,
+          "high": 0.37503096742310027,
+          "confidence": 0.95
+        },
+        "risk": {
+          "successes": 4,
+          "n": 9,
+          "point": 0.4444444444444444,
+          "low": 0.18877852109766446,
+          "high": 0.733348706504507,
+          "confidence": 0.95
+        }
+      },
+      {
+        "threshold": 0.6817473190766781,
+        "approved": 8,
+        "false_approvals": 4,
+        "coverage": {
+          "successes": 8,
+          "n": 40,
+          "point": 0.2,
+          "low": 0.10499989725437701,
+          "high": 0.347573063463995,
+          "confidence": 0.95
+        },
+        "risk": {
+          "successes": 4,
+          "n": 8,
+          "point": 0.5,
+          "low": 0.2152160622138775,
+          "high": 0.7847839377861225,
+          "confidence": 0.95
+        }
+      },
+      {
+        "threshold": 0.7590108830055934,
+        "approved": 7,
+        "false_approvals": 3,
+        "coverage": {
+          "successes": 7,
+          "n": 40,
+          "point": 0.175,
+          "low": 0.08745413746035918,
+          "high": 0.31949990331787714,
+          "confidence": 0.95
+        },
+        "risk": {
+          "successes": 3,
+          "n": 7,
+          "point": 0.42857142857142855,
+          "low": 0.15821985525146964,
+          "high": 0.7495416354723428,
+          "confidence": 0.95
+        }
+      },
+      {
+        "threshold": 0.7987018699955027,
+        "approved": 6,
+        "false_approvals": 2,
+        "coverage": {
+          "successes": 6,
+          "n": 40,
+          "point": 0.15,
+          "low": 0.07061187717320357,
+          "high": 0.2907232436648971,
+          "confidence": 0.95
+        },
+        "risk": {
+          "successes": 2,
+          "n": 6,
+          "point": 0.3333333333333333,
+          "low": 0.09677141110578047,
+          "high": 0.700006684861608,
+          "confidence": 0.95
+        }
+      },
+      {
+        "threshold": 0.7993703907592581,
+        "approved": 5,
+        "false_approvals": 1,
+        "coverage": {
+          "successes": 5,
+          "n": 40,
+          "point": 0.125,
+          "low": 0.054595002509453996,
+          "high": 0.261121198388511,
+          "confidence": 0.95
+        },
+        "risk": {
+          "successes": 1,
+          "n": 5,
+          "point": 0.2,
+          "low": 0.03622410863243014,
+          "high": 0.6244653702374747,
+          "confidence": 0.95
+        }
+      },
+      {
+        "threshold": 0.8043375280343151,
+        "approved": 4,
+        "false_approvals": 0,
+        "coverage": {
+          "successes": 4,
+          "n": 40,
+          "point": 0.1,
+          "low": 0.03957952868260635,
+          "high": 0.23051775227522303,
+          "confidence": 0.95
+        },
+        "risk": {
+          "successes": 0,
+          "n": 4,
+          "point": 0.0,
+          "low": 0.0,
+          "high": 0.48989083645459736,
+          "confidence": 0.95
+        }
+      },
+      {
+        "threshold": 0.8564734518469411,
+        "approved": 3,
+        "false_approvals": 0,
+        "coverage": {
+          "successes": 3,
+          "n": 40,
+          "point": 0.075,
+          "low": 0.025836025774588198,
+          "high": 0.19864233524310548,
+          "confidence": 0.95
+        },
+        "risk": {
+          "successes": 0,
+          "n": 3,
+          "point": 0.0,
+          "low": 0.0,
+          "high": 0.5614970317550456,
+          "confidence": 0.95
+        }
+      },
+      {
+        "threshold": 0.8974008024230226,
+        "approved": 2,
+        "false_approvals": 0,
+        "coverage": {
+          "successes": 2,
+          "n": 40,
+          "point": 0.05,
+          "low": 0.013820667386148358,
+          "high": 0.16503877369140968,
+          "confidence": 0.95
+        },
+        "risk": {
+          "successes": 0,
+          "n": 2,
+          "point": 0.0,
+          "low": 0.0,
+          "high": 0.657619772493347,
+          "confidence": 0.95
+        }
+      },
+      {
+        "threshold": 0.8976041797812119,
+        "approved": 1,
+        "false_approvals": 0,
+        "coverage": {
+          "successes": 1,
+          "n": 40,
+          "point": 0.025,
+          "low": 0.004426831502681403,
+          "high": 0.12881368963474094,
+          "confidence": 0.95
+        },
+        "risk": {
+          "successes": 0,
+          "n": 1,
+          "point": 0.0,
+          "low": 0.0,
+          "high": 0.7934506856227626,
+          "confidence": 0.95
+        }
+      },
+      {
+        "threshold": null,
+        "approved": 0,
+        "false_approvals": 0,
+        "coverage": {
+          "successes": 0,
+          "n": 40,
+          "point": 0.0,
+          "low": 0.0,
+          "high": 0.08762160119728667,
+          "confidence": 0.95
+        },
+        "risk": null
+      }
+    ]
+  },
+  "operating_point": {
+    "threshold": 0.8476276170452934,
+    "approves": true,
+    "approved": {
+      "silver": 1,
+      "gold": 3
+    }
+  }
+}

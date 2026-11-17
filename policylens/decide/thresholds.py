@@ -29,10 +29,10 @@ OPERATING_POINTS: dict[str, float] = {
     # C10.3's checkpoint (D-056), named with its weights' hash. Set by one would-be approval
     # (a silver validation case, correct); no gold validation case would approve.
     "policylens-verifier-v1/lr3e-05-won-e5-s20261030@6d3664b6333a": 0.3161375661375661,
-    # Card F3's classical row (Track B), its own confidence (classical-confidence-v1). Set by
-    # one would-be approval (a gold validation case, correct); every silver one sits lower
-    # beside a false one.
-    "baseline:classical-f3-v1@12efdd3e5ebf": 0.9765511603978303,
+    # Card F3's classical row (Track B), its own confidence (classical-confidence-v1), fitted to
+    # convergence. Set by a silver validation case (correct); the silver case just below it is
+    # a false approval. It approves 1 silver and 3 gold validation cases.
+    "baseline:classical-f3-v1@957883dd7ad1": 0.8476276170452934,
 }
 
 

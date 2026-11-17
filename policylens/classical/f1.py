@@ -372,6 +372,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--full", action="store_true", help="the full draft, once, after the freeze")
     a = ap.parse_args(argv)
+    MODEL_DIR.mkdir(parents=True, exist_ok=True)
     if a.full:
         out = full_draft()
         DRAFT_FILE.write_text(json.dumps(out, indent=1, ensure_ascii=False) + "\n",

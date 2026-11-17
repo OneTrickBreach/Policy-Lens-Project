@@ -34,7 +34,7 @@
 - **The rule** is `train.finetune.select(runs, simpler=f2.simpler)`: the best mean silver-validation macro-F1 over the three seeds, then that point's median seed.
   - **Ties** go to unigrams, then no weighting, then the smaller C (the stronger penalty), which is card F2's "ties go to the simpler candidate". A test checks it.
   - Re-run with this key after the revised hook, it gives the same choice and a byte-identical model file.
-- **Deterministic.** The fit starts at zero and takes 2,000 accelerated gradient steps. Randomness comes only from the hard-negative seeds. For the chosen point, 8,000 steps change the objective by 1e-5, and its validation F1 not at all.
+- **Deterministic.** The fit starts at zero and takes 2,000 accelerated gradient steps. Randomness comes only from the hard-negative seeds. See "Convergence" below.
 
 ## The 12 trials (card F2, field 5: C × class weight × n-grams)
 
@@ -86,6 +86,22 @@ Gold validation chose nothing. These figures come from Track C's C9.3 measuremen
 - Silver validation chose the settings, so its row isn't out of sample.
 - The runs are logged in a separate PR, which Track C reviews and merges.
 - Calibration (Platt scaling on validation, then ECE and Brier on dev-test) is F2's comparison under C11.1, not this row's.
+
+## Convergence (`python -m policylens.classical.convergence f2`)
+
+@@The rule,@@ fixed before any row was measured: the final gradient norm is at most 1e-3 of the norm at zero weights, and the objective moves by less than 1e-6 of itself over the last 100 steps. The refit of the chosen point equals the frozen weights.
+
+At the chosen class weight, n-grams and seed (balanced, 1–2, 20261032):
+
+| Fit | Final gradient norm (× start) | Objective change, last 100 steps | Objective | Converged |
+|---|---|---|---|---|
+| C0.1-bal-ng2 | 1.0e-06 (2.3e-06) | 9.2e-11 | 0.5431 | yes |
+| C1-bal-ng2 | 3.5e-05 (7.8e-05) | 1.3e-07 | 0.2972 | yes |
+| @@C10-bal-ng2 (chosen)@@ | 6.1e-05 (1.3e-04) | 5.5e-06 | 0.1411 | @@no,@@ by the objective: 3.9e-5 of itself |
+
+- @@The gradient passes; the objective doesn't, yet.@@ At 4,000 steps the chosen point meets the rule (8.3e-7 of the objective).
+- @@Run longer, nothing changes.@@ Refit with 4,000, 8,000, 16,000 and 32,000 steps, it labels all 405 silver-validation pairs exactly as the 2,000-step fit does, with macro-F1 0.9559 each time. The objective falls by 1.1e-5 in all.
+- @@So the frozen model is a 2,000-step fit,@@ a hair short of the L2 optimum, with the same validation predictions.
 
 ## The row freeze
 

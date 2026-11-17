@@ -81,6 +81,9 @@ CLASS_WEIGHTS = (None, "balanced")
 KS = (3, 5)
 NGRAMS = 2
 MAX_FEATURES = 2000
+# Steps of logreg.fit (Track B, Nov 17): at logreg's default 2,000 the fits stopped short of the
+# L2 optimum and their predictions still moved; 32,000 meets classical/convergence.py's rule.
+ITERATIONS = 32000
 STATUSES = ("MET", "NOT_MET", "NOT_DOCUMENTED")
 CURVE_COMMIT = "0000000"  # the margin curve keeps no Decision; provenance needs a hex SHA
 PRESENT = ("MET", "NEEDS_JUDGMENT")  # a red flag a records request must never answer (D-021)
@@ -156,7 +159,7 @@ def fit_leaf(examples: Sequence[tuple[Sequence[str], Mapping[str, float], str]],
     stub = LeafModel(tfidf, None, required)  # type: ignore[arg-type]
     x = np.array([stub.vector(t, f) for t, f, _ in examples])
     model = logreg.fit(x, [s for _, _, s in examples], c=c, class_weight=class_weight,
-                       classes=STATUSES)  # fmt: skip
+                       classes=STATUSES, iterations=ITERATIONS)  # fmt: skip
     return LeafModel(tfidf, model, required)
 
 
@@ -277,7 +280,7 @@ def model_object(fitted: dict[str, LeafModel], point: str, seed: int, c, cw, k, 
             "settings": {"C": c, "class_weight": cw, "k": k, "ngrams": NGRAMS,
                          "max_features": MAX_FEATURES},
             "features": {"dense": list(DENSE)}, "margin": margin,
-            "logreg": {"version": logreg.LOGREG_VERSION, "iterations": logreg.ITERATIONS},
+            "logreg": {"version": logreg.LOGREG_VERSION, "iterations": ITERATIONS},
             "leaves": {cid: lm.to_json() for cid, lm in sorted(fitted.items())}}  # fmt: skip
 
 

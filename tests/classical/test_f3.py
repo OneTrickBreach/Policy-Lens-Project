@@ -16,8 +16,16 @@ def _silver():
     return [x.model_copy(update={"annotator": "silver:notes-v6"}) for x in fx.gold()]
 
 
+@pytest.fixture(scope="module", autouse=True)
+def few_steps():
+    # The row fits with 32,000 steps; the fixture's behaviour doesn't depend on it, CI time does.
+    with pytest.MonkeyPatch.context() as mp:
+        mp.setattr(f3, "ITERATIONS", 500)
+        yield
+
+
 @pytest.fixture(scope="module")
-def trained():
+def trained(few_steps):
     cases = fx.cases()
     obj, record = f3.trials(cases, cases, _silver(), fx.TREE, seeds=(1, 2),
                             red_flags=fx.RED_FLAGS)  # fmt: skip

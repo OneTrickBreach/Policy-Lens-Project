@@ -1,0 +1,7 @@
+{
+  "template": "claim",
+  "width": 1,
+  "mapping": "argmax",
+  "macro_f1": 0.3814814814814815,
+  "support_v1_macro_f1": 0.3455295004971031
+}

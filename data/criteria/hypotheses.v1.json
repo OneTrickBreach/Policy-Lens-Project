@@ -1,0 +1,16 @@
+{
+ "tree_version": "v1",
+ "frame": "The chart shows that ",
+ "negations": {
+  "C2.conservative_mgmt": "The patient's symptoms did not persist through at least four weeks of conservative management.",
+  "C15.aggressive_treatment": "No surgical intervention or other aggressive treatment, such as an intervertebral joint injection, is under consideration.",
+  "C4.rf_trauma": "The patient has had neither major trauma nor minor trauma while potentially osteoporotic.",
+  "C5.rf_cancer_infection": "The patient has none of these: a history of cancer, a suspected tumor, fever, chills, unexplained weight loss, a recent bacterial infection, IV drug abuse, immune suppression, or pain that worsens when supine or at night.",
+  "C6.rf_neurologic": "The patient has none of these: saddle anesthesia, recent onset of bladder dysfunction, a clinically significant or progressive neurologic deficit in the lower extremity, unexpected laxity of the anal sphincter, perianal or perineal sensory loss, clinically significant motor weakness, or other nerve root compromise.",
+  "C8.signed_order": "The MRI order is not yet signed and dated by the physician who ordered it.",
+  "C9.findings_documented": "No clinician has documented an examination finding or a neurologic deficit for the patient's back condition.",
+  "C10.treatment_change": "No diagnosis or treatment change under consideration depends on the MRI findings.",
+  "C12.first_lumbar_mri": "The patient has had a previous lumbar MRI.",
+  "C13.repeat_mri_needed": "Comparing a new lumbar MRI with the previous one is not needed to make a more definitive treatment decision."
+ }
+}

@@ -23,6 +23,7 @@
 | `criteria_tree.v1.json`, `red_flags.v1.json` | Written only by the freeze: v1 with one `NodeSignoff` per node. Never edited. |
 | `frozen.json` | Per frozen version: `tree_sha256`, red flags, policy document ID and date. |
 | `requests.v0.json`, `requests.v1.json` | The records request for each automatable leaf (A8.1), with its `tree_version`. v0 has the same leaves, so the same text, for runs still on v0. |
+| `hypotheses.v1.json` | Card F2's baseline templates (`criteria/hypotheses.py`): the frame and the steward's negation of every leaf's claim, for the zero-shot NLI row's trials (`docs/specs/f2-baseline.md`). No run uses it until those trials. |
 | `rubric.v1.md` | The labeling rubric for every leaf of v1 (D-020): drafted by Track A, agreed by Tracks B and C. It is merged into `docs/labeling-guide.md` §6. |
 
 ## Building the tree (`criteria/tree.py`)

@@ -131,11 +131,11 @@ uv run python -m policylens.eval.row_freeze check
 |---|---|---|
 | `F3/b0` (A) | `baselines/b0_keywords.py`, `baselines/rules/b0_rules.v2.json`, `verify/temporal.py`, `retrieval/chunk.py` | Track A's review of B0 v2 |
 | `F2/baseline` (A) | `verify/support.py`, `verify/nli.py`, `verify/temporal.py`, `local_models.py` | its 12 validation trials (C11.1) choose the hypothesis template, context width and verdict mapping |
-| `F2/foundation` (C) | `verify/judge.py`, `verify/support.py`, `llm/models.py` | its 12 prompt trials (C11.1) |
-| `F3/b1` (C) | `baselines/b1_naive.py`, `extract/spans.py`, `retrieval/bm25.py`, `retrieval/chunk.py`, `retrieval/hybrid.py`, `llm/models.py` | the extraction model is decided (D-017) |
-| `F3/policylens` (C) | `pipeline.py`, `retrieval/{chunk,bm25,dense,fuse,rerank,hybrid}.py`, `extract/spans.py`, `verify/{support,nli,temporal}.py`, `decide/{aggregate,confidence,thresholds}.py`, `llm/models.py`, `local_models.py` | C10.1–C10.3 (aggregation, the operating point, the fine-tuned verifier), and Track A's call on stage 2's mode (D-056). The operating point freezes here, before dev-test is scored (D-055) |
+| `F2/foundation` (C) | `verify/judge.py` (its 12 prompt versions and the chosen one), `verify/judge_examples.v1.json`, `verify/support.py`, `llm/models.py`; outside `policylens/`, `scripts/f2_foundation_trials.py` (the items, score and rule) | its 12 prompt trials (C11.1, brought forward to Nov 17; the judge at fp4, D-057) |
+| `F3/b1` (C) | `baselines/b1_naive.py`, `extract/spans.py`, `retrieval/bm25.py`, `retrieval/chunk.py`, `retrieval/hybrid.py`, `llm/models.py` | **frozen Nov 17**, on `extraction_fast` (D-057) |
+| `F3/policylens` (C) | `pipeline.py`, `retrieval/{chunk,bm25,dense,fuse,rerank,hybrid}.py`, `extract/spans.py`, `verify/{support,nli,temporal}.py`, `decide/{aggregate,confidence,thresholds}.py`, `llm/models.py`, `local_models.py` | **frozen Nov 17**, after C10.1–C10.3 and D-056's gating: the operating point with it (D-055) |
 | `F1/rules` (C) | `criteria/rules_draft.py`, `criteria/rules/f1_rules.json` | **frozen Nov 3**, after 2 validation trials (`docs/specs/f1-rules.md`) |
-| `F2/deep` (C) | `train/{verifier_data,finetune}.py`, `verify/{support,nli}.py`; outside `policylens/`, `scripts/train_verifier.py` and the grid's `selection.json` (`evals/results/2026-11-15-c10.3-verifier-v1/`), which names the checkpoint by its weights' hash. The weights aren't in git (D-056) | C10.3's grid (done Nov 15), once the team has archived the checkpoint |
+| `F2/deep` (C) | `train/{verifier_data,finetune}.py`, `verify/{support,nli}.py`; outside `policylens/`, `scripts/train_verifier.py` and the grid's `selection.json` (`evals/results/2026-11-15-c10.3-verifier-v1/`), which names the checkpoint by its weights' hash. The weights aren't in git (D-056) | **frozen Nov 17**, the checkpoint archived as Release `verifier-v1` (D-056) |
 
 For example, `F3/b0`, once Track A has reviewed B0 v2:
 

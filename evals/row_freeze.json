@@ -7,6 +7,16 @@
         "policylens/criteria/rules_draft.py": "a5c0f4186a54bd45275f2045a5802fe444ee74c901c5a9cb62a6e72cf455ebdb",
         "policylens/criteria/rules/f1_rules.json": "5f6148dd444d58c7a5b1eed332f2dba472b8b84ae94689e9e84c90175906d0e9"
       }
+    },
+    "F3/b0": {
+      "owner": "track-a",
+      "frozen_on": "2026-11-17",
+      "files": {
+        "policylens/baselines/b0_keywords.py": "e98cdab6dc3c8aa6f157c984306b931c17a5b3b054abeca18e6a2d754642890c",
+        "policylens/baselines/rules/b0_rules.v2.json": "df8ca9341473953b4c2ea64d1da56733038e584fdd5294f946aca149d824f9a5",
+        "policylens/verify/temporal.py": "ce0b92453c8d073e85e66fdfdffb1f5dc6743b96eef131b02a9c9c9b95d1392e",
+        "policylens/retrieval/chunk.py": "33523d2f233f5152b8f72338b7c4071fd20a1fee4e3ef94dbeb76669968ee9ae"
+      }
     }
   }
 }

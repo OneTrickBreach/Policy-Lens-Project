@@ -11,8 +11,8 @@
  "b0_rules": "policylens/baselines/rules/b0_rules.v2.json",
  "recording": "evals/suites/repro-gold",
  "logged": {
-  "b0": "evals/results/2026-11-15-b0-validation-gold-c10",
-  "b1": "evals/results/2026-11-15-b1-validation-gold-c10",
-  "pipeline": "evals/results/2026-11-15-pipeline-validation-gold-c10"
+  "b0": "evals/results/2026-11-17-b0-validation-gold-d056",
+  "b1": "evals/results/2026-11-17-b1-validation-gold-d056",
+  "pipeline": "evals/results/2026-11-17-pipeline-validation-gold-d056"
  }
 }

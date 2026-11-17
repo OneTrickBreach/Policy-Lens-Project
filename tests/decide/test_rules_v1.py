@@ -112,10 +112,29 @@ def test_an_unknown_stage2_mode_is_refused():
         decide.case_outcome(TREE_V1, _results(_all("MET")), red_flags=RED_V1, stage2="veto")
 
 
-def test_the_records_request_names_each_missing_leaf_and_its_claim():
+def test_the_records_request_is_track_as_wording_for_each_missing_leaf():
+    # D-054 after Track A's review (Nov 17): requests.v1.json's text, via routing.missing_item.
+    from policylens.criteria import routing
+
     items = decide.missing_items(TREE_V1, ["C2.conservative_mgmt", "C8.signed_order"])
     assert [i.criterion_id for i in items] == ["C2.conservative_mgmt", "C8.signed_order"]
-    assert items[1].description == f"Records showing: {TREE_V1.node('C8.signed_order').claim}"
+    assert items == [routing.missing_item(TREE_V1, c)
+                     for c in ("C2.conservative_mgmt", "C8.signed_order")]  # fmt: skip
+    assert not items[1].description.startswith("Records showing:")
+
+
+def test_a_chart_silent_on_care_and_on_red_flags_asks_for_care_records_first():
+    # Track A's decision 5 (draft.md): C14, the no-red-flag path, comes first under C1. The old
+    # shortest-path rule asked only for C4's trauma records here (one leaf against two).
+    status = {n.id: "MET" for n in TREE_V1.leaves()}
+    for cid in ("C2.conservative_mgmt", "C15.aggressive_treatment", *RED_V1):
+        status[cid] = "NOT_DOCUMENTED"
+    for n in TREE_V1.leaves():
+        if n.type in decide.ALWAYS_ESCALATE:
+            status[n.id] = "NEEDS_JUDGMENT"
+    result, missing = decide.status_outcome(TREE_V1, status, red_flags=RED_V1)
+    assert result == "INSUFFICIENT_DOCUMENTATION"
+    assert missing == ["C2.conservative_mgmt", "C15.aggressive_treatment"]
 
 
 # ---- Properties of the tree walk on tree v1 -----------------------------------------------

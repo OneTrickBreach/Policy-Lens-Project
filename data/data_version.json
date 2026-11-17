@@ -419,6 +419,13 @@
     "judge": "thinkingmachines/inkling-small"
    }
   },
+  "verifier": {
+   "name": "policylens-verifier-v1/lr3e-05-won-e5-s20261030@6d3664b6333a",
+   "weights_sha256": "6d3664b6333adb95563d3a1dbbdc4261951bca0f589e130f5039d86dac044158",
+   "archive": "GitHub Release verifier-v1 on the team's private repository",
+   "path": ".cache/verifier/v1/lr3e-05-won-e5-s20261030 (git-ignored)",
+   "archived_on": "2026-11-17"
+  },
   "holdout": "never read here; data/splits/holdout_hashes.v1.json and the freeze record cover it (D-008, D-031)"
  }
 }

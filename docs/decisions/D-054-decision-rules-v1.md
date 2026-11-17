@@ -1,6 +1,8 @@
 # D-054: The decision rules v1 (C10.1): from verified evidence to an outcome
 
-- **Status:** Proposed (Nov 14) by Track C, which owns aggregation (PLAN.md §5, C10.1). Track A reviews it, because §5's routing rules and D-021 are Track A's.
+- **Status:** Accepted (Nov 17). Proposed by Track C, which owns aggregation (PLAN.md §5, C10.1), on Nov 14.
+  - **Track A reviewed it on Nov 17,** because §5's routing rules and D-021 are Track A's. Rules 3 and 4.3 match D-021.
+  - Track A asked for two routing fixes to the records request (Decision 6), made before acceptance. The record was still proposed, so they are amended here rather than in a superseding record.
 - **Date:** 2026-11-14
 - **Decided by:** Track C, with Track A (routing)
 
@@ -37,9 +39,11 @@ The rules, in the order they run (`decide/aggregate.py`, `decide/confidence.py`)
 
    A clearly documented red flag approves on its own `OR` branch under rule 1, with no four-week wait.
 5. **Stage-2 mode** (`case_outcome`). In `"advisory"` mode (D-047), a case that would auto-approve escalates instead, and nothing else changes. `"gate"` returns only under D-047's conditions.
-6. **The records request** (`missing_items`):
-   - It lists the `NOT_DOCUMENTED` leaves of the easiest satisfying path: the fewest leaves, and on a tie the first child.
-   - Each item reads "Records showing: <the leaf's claim>".
+6. **The records request** (`missing_items`, `missing_for_a_path`):
+   - **The path asked for.** Under an `OR`, a child that already holds needs nothing. Otherwise the request is for the first open child in the tree's order. The tree puts the no-red-flag path (C14) before the red flags under C1, so a chart silent on both asks for conservative-care records, not for a red flag (Track A's decision 5, `data/criteria/draft.md`).
+     - Before Track A's review this was "the fewest leaves, first child on a tie". With C2, C15 and C4–C6 all `NOT_DOCUMENTED`, that asked only for C4's trauma records, one leaf against the care path's two.
+     - It matters for B10.1's copies with no red-flag screen. Acceptance criterion 5 needs conservative care in their missing list.
+   - **The wording** is Track A's records request for each leaf (`criteria.routing.missing_item`, `data/criteria/requests.v1.json`, A8.1), in place of "Records showing: <the leaf's claim>". A tree with no matching requests file (the test fixtures) keeps the claim. B0, B1, the pipeline and the classical hook all call this one function.
    - Only `INSUFFICIENT_DOCUMENTATION` carries a list.
 7. **No denial outcome exists (D-001), and `NOT_MET` never stands in for `NOT_DOCUMENTED` (D-002).** Property tests check both on tree v1 (`tests/decide/test_rules_v1.py`):
    - every status assignment gives one of the three outcomes;
@@ -53,6 +57,7 @@ The rules, in the order they run (`decide/aggregate.py`, `decide/confidence.py`)
 - **Keep the rules split between modules.** Then no single place would match this record, and B1, the derivation and the pipeline could drift apart.
 
 ## Consequences
-- **No metric changes.** Every logged run reproduces as it was.
+- **No metric changes from the move (Nov 14).** Every logged run reproduced as it was.
+- **Track A's two routing fixes (Nov 17) change the missing lists** in logged decisions, never an outcome. They are re-logged together with D-056's gating switch, once.
 - **`docs/specs/pipeline.md` points here.** The sample rule (`MIN_MET_READINGS`) stands until C10.2 shows the confidence threshold covers it, and C10.2 decides whether to keep it.
-- **Track A reviews** the routing points, rules 3 and 4.3, against D-021. If Track A finds a change, it goes in a superseding record.
+- **Track A reviewed** the routing points, rules 3 and 4.3, against D-021 (Nov 17): they match. Its two changes are Decision 6's.

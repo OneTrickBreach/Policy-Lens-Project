@@ -31,6 +31,28 @@
         "policylens/retrieval/hybrid.py": "81fc74b043d7785ed219e2f68b27afa63cb1895b008997f11092856a9e84f75a",
         "policylens/llm/models.py": "79845ec8192360a9a9423a69a4841a6116f3163ed6059350ed4395e235d1e480"
       }
+    },
+    "F3/policylens": {
+      "owner": "track-c",
+      "frozen_on": "2026-11-17",
+      "files": {
+        "policylens/pipeline.py": "8c2217c14862a2cc0e254c173d0e6110438cbeb720d3b2c5bf2151463b5302d7",
+        "policylens/retrieval/chunk.py": "33523d2f233f5152b8f72338b7c4071fd20a1fee4e3ef94dbeb76669968ee9ae",
+        "policylens/retrieval/bm25.py": "deb925281bbd623709ad3fce0ff9d38d8328fe11fdc5d0b4ccc234b3671311ed",
+        "policylens/retrieval/dense.py": "e9b4e00ccd08a5909a4122d61bea29f7f518e130a276af33da4e75bbbde82246",
+        "policylens/retrieval/fuse.py": "bdf000fbba20fc5ea23831cd86b65fbbd429e19594279614773c97b139b04cfb",
+        "policylens/retrieval/rerank.py": "0abd6a2c1addf40718941e862c1a57322680bf32791db06475a9d7ff91809d8f",
+        "policylens/retrieval/hybrid.py": "81fc74b043d7785ed219e2f68b27afa63cb1895b008997f11092856a9e84f75a",
+        "policylens/extract/spans.py": "99277517e5f3ffb0171b3ef49ea3cece43eeeb8c4cd058690b47b315fc4403c6",
+        "policylens/verify/support.py": "6c7f4e3379f82d22db61ffdefb8337e2ca671275b1a526578792eaa46a4214e1",
+        "policylens/verify/nli.py": "ae3fb6ca46086a2c9adcf926282060b3510552e41da5999defc6f0d66bffa75e",
+        "policylens/verify/temporal.py": "ce0b92453c8d073e85e66fdfdffb1f5dc6743b96eef131b02a9c9c9b95d1392e",
+        "policylens/decide/aggregate.py": "930f1250c469edf32004cf9c56f6635f6087ae38cc08c8f155d54f1c31613f2e",
+        "policylens/decide/confidence.py": "00cb10e94ea709a3d3935d4ff050ee6e5f4097d2adb19559ddd85fa6207e5618",
+        "policylens/decide/thresholds.py": "26763007d24d0c2202c069d78e2c8201185bf36203520c65809f385523d94204",
+        "policylens/llm/models.py": "79845ec8192360a9a9423a69a4841a6116f3163ed6059350ed4395e235d1e480",
+        "policylens/local_models.py": "930825800a656dbcdb7a282df9acb498d45d5f172cbbe3ebba3ad652dd1d17ed"
+      }
     }
   }
 }

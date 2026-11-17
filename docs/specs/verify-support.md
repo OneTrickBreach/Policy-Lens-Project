@@ -49,7 +49,7 @@ evidence = verify_support(evidence, tree, case, DebertaNLI())  # same order, wit
   - disagreement 51/644 = 0.079 [0.061, 0.103], against the pinned model's 282/644 = 0.438;
   - false acceptance 16/164 = 0.098.
   - It passes C9.3's 10% rule; the pinned model, re-measured, doesn't.
-- **The pipeline still runs the pinned model in advisory mode.** Gating with v1 is D-056's proposal, which Track A decides. The checkpoints live in `.cache/verifier/` (git-ignored).
+- **Stage 2 gates with v1 since Nov 17** (D-056, accepted by Track A). `verify.nli.gating_nli` loads the selected checkpoint from `.cache/verifier/v1/` (git-ignored) and refuses any weights whose SHA-256 isn't the archived one. The weights are the private repository's Release `verifier-v1`, and `data/data_version.json` records their hash.
 
 ## Other rows' scorers (card F2's classical row, Nov 15)
 

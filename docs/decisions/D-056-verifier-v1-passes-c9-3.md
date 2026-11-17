@@ -54,7 +54,10 @@
       - **Met Nov 17:** the Release `verifier-v1` (tag at 6d0b736) holds the checkpoint's five files and a `SHA256SUMS`.
       - GitHub's own SHA-256 digest of the uploaded `model.safetensors` equals the archived `6d3664b6333a…`.
       - `verify.nli.gating_nli` refuses any other weights. `gh release download verifier-v1 -D .cache/verifier/v1/lr3e-05-won-e5-s20261030` fetches them.
-   2. **The replay suites are re-recorded** with v1's verdicts, on the Track C machine. [RERECORD]
+   2. **The replay suites are re-recorded** with v1's verdicts, on the Track C machine.
+      - **Met Nov 17,** live models with the LLM answers from the cache. Each replay reproduced its live run before the recording was replaced.
+      - **Reproduce suites:** the pipeline approves 1 of 40 silver cases (correctly) and 0 of 40 gold.
+      - **Fast gate:** evidence recall 0.496, as main's; support precision 0.930, against main's 0.855. The gate passes.
    3. **Read 2's pre-registration states two known limits:** v1's 9.8% false acceptance on spans people rejected, and its disagreement interval reaching 10.3%. Track C carries this into read 2's pre-registration (C12.1).
 
 ## Alternatives considered
@@ -64,6 +67,9 @@
 
 ## Consequences
 - **Until Nov 17: no pipeline change.** Stage 2 stayed advisory, and the logged runs kept the pinned model. D-047 got its settled-gold re-measure: 0.438, so it stayed advisory.
-- **From the gating change (Nov 17):** `STAGE2_MODE = "gate"`, and stage 2 is v1's checkpoint, loaded from `.cache/verifier/v1/` and checked against its hash. Rule 5 is at D-055's 0.3161. The suites are re-recorded and the logged runs re-logged once, together with D-054's two routing fixes. [GATING]
+- **From the gating change (Nov 17):** `STAGE2_MODE = "gate"`, and stage 2 is v1's checkpoint, loaded from `.cache/verifier/v1/` and checked against its hash. Rule 5 is at D-055's 0.3161. The suites are re-recorded and the logged runs re-logged once, together with D-054's two routing fixes (`evals/results/2026-11-17-*-d056`, clean).
+  - **Silver:** the pipeline approves 1 case (correctly), its decision accuracy is 12/40 (was 11), and its support precision is 0.882 (was 0.663).
+  - **Gold:** no case approves, and support precision is 0.892 (was 0.795).
+  - **B0 and B1:** only their records requests' wording changes.
 - **If gating is accepted, almost nothing approves yet.** On validation, 1 of 80 cases would (D-055). The limit is extraction's readings of the documentation leaves (F-010), so the gain now is the verdicts nurses see: 96.5% of v1's acceptances are confirmed, against 90.6% for the pinned model.
 - **Card F2's deep row** gets these three seeds. Calibration (Platt on validation, then ECE and Brier on dev-test) is F2's, under C11.1.

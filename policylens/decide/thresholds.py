@@ -32,7 +32,7 @@ OPERATING_POINTS: dict[str, float] = {
     # Card F3's classical row (Track B), its own confidence (classical-confidence-v1). Set by
     # one would-be approval (a gold validation case, correct); every silver one sits lower
     # beside a false one.
-    "baseline:classical-f3-v1@cf52e176dc11": 0.9765511603978303,
+    "baseline:classical-f3-v1@12efdd3e5ebf": 0.9765511603978303,
 }
 
 

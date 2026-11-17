@@ -1,7 +1,7 @@
 {
   "task": "C10.2",
-  "created_at": "2026-11-16T02:53:56.555822+00:00",
-  "git_sha": "bd157ef5ccd5e47eaba5707b2a205b9e1cd4c045",
+  "created_at": "2026-11-17T19:55:26.175416+00:00",
+  "git_sha": "4f62b12d08453f14ad2cc8039ebf08316a67128a",
   "git_dirty": false,
   "environment": {
     "python": "3.12.16",
@@ -12,7 +12,7 @@
     "uv_lock_sha256": "da51021958deff533425ec88d7594b5805602247f009ba62c16e3823ff200413",
     "numpy": "2.5.4"
   },
-  "verifier": "baseline:classical-f3-v1@cf52e176dc11",
+  "verifier": "baseline:classical-f3-v1@12efdd3e5ebf",
   "system": "classical",
   "confidence": "classical-confidence-v1",
   "inputs": {
@@ -36,6 +36,6 @@
     "hook": "classical",
     "spec": "policylens.classical.f3:model",
     "arg": "policylens/classical/models/f3_classical.v1.json",
-    "arg_sha256": "cf52e176dc11db87322cbae1533ddd2a603d9bfd4bd10d98e36466b6642408b3"
+    "arg_sha256": "12efdd3e5ebfb0e461395f48747c87ce5d69f52f258ad395328178f6a0bc5256"
   }
 }

@@ -1,5 +1,13 @@
 {
   "rows": {
+    "F1/llm_draft": {
+      "owner": "track-a",
+      "frozen_on": "2026-11-17",
+      "files": {
+        "policylens/criteria/extract.py": "b1b454594a6336fef3186299d5f3d0d75e9950d4a0292f93e004632e7a8b449c",
+        "policylens/llm/models.py": "79845ec8192360a9a9423a69a4841a6116f3163ed6059350ed4395e235d1e480"
+      }
+    },
     "F1/rules": {
       "owner": "track-c",
       "frozen_on": "2026-11-03",
@@ -30,6 +38,16 @@
         "policylens/llm/models.py": "79845ec8192360a9a9423a69a4841a6116f3163ed6059350ed4395e235d1e480",
         "scripts/f2_foundation_trials.py": "d280c138d3212fbd92e50d4146a73ffa373922b9677a5236f9adbf403b28b63c",
         "evals/results/2026-11-17-f2-foundation-trials/selection.json": "533efee65244c23ff3a1a8daebdd7b77529d4825e5478d29b740b9d661a6b323"
+      }
+    },
+    "F3/b0": {
+      "owner": "track-a",
+      "frozen_on": "2026-11-17",
+      "files": {
+        "policylens/baselines/b0_keywords.py": "371353f905a4d8b516776c75dc531cc8dc88ea475a9c9f3b6514bb75aa1d3fb3",
+        "policylens/baselines/rules/b0_rules.v2.json": "df8ca9341473953b4c2ea64d1da56733038e584fdd5294f946aca149d824f9a5",
+        "policylens/verify/temporal.py": "ce0b92453c8d073e85e66fdfdffb1f5dc6743b96eef131b02a9c9c9b95d1392e",
+        "policylens/retrieval/chunk.py": "33523d2f233f5152b8f72338b7c4071fd20a1fee4e3ef94dbeb76669968ee9ae"
       }
     },
     "F3/b1": {

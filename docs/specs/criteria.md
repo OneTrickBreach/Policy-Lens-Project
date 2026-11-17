@@ -1,7 +1,8 @@
 # Criteria tree (A6.2; A7.1 and A8.1 build on it)
 
-**Status (Nov 9):** Built.
+**Status (Nov 17):** Built.
 - Tree v0 (the steward's list, D-030) and the LLM draft (`criteria-draft-v3`, frozen) are done.
+- Card F1's LLM row, `F1/llm_draft`, froze on Nov 17 (`evals/row_freeze.json`): `criteria/extract.py`, which holds the prompt and the sampling, and `llm/models.py`, which pins its model. The dev-test leak check found no exposed phrase in either.
 - Tree v1 is signed off and frozen (Nov 1, D-035, `tree_sha256` `c1bdb2801804…`).
 - The records requests and routing (A8.1) are built.
 - The rubric is v1 with D-040 and D-044, plus the policy steward's re-audit rulings of Nov 9 as notes. After the row freeze (Nov 17) it is fixed (D-050).
@@ -66,7 +67,7 @@ uv run python -m policylens.criteria.extract --samples 3 --sample-offset 3   # c
     - the two claims side by side.
 
     It also lists the draft's extra leaves, and any automatable draft leaf that overlaps a v0 `JUDGMENT` or `UNRESOLVABLE` leaf at all, so a dangerous typing error can't hide below the 50% match.
-- **Not card F1's experiment.** These drafts (samples 0–2) are input for the steward's sign-off. Card F1 (Week 9) runs `--samples 3 --sample-offset 3`: new samples 3–5 with new seeds and new cache keys, judged shuffled and anonymized. Its judges have now seen these drafts, a limitation D-030 records.
+- **Not card F1's experiment.** These drafts (samples 0–2) are input for the steward's sign-off. Card F1 runs `--samples 3 --sample-offset 3` after the row freeze: new samples 3–5 with new seeds and new cache keys, judged shuffled and anonymized. Its judges have now seen these drafts, a limitation D-030 records.
 - **Validation runs** place clauses in the validation text the model saw, so "exactly once" means once there.
 
 ## Sign-off and freeze (A7.1, `criteria/verify_cli.py`, D-032)

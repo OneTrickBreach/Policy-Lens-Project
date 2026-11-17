@@ -1,0 +1,55 @@
+{
+ "version": "judge-examples-v1",
+ "drawn_from": {
+  "data/criteria/criteria_tree.v1.json": "6d49fa3a0640aad9c4925d17fcbc1945eccfb9c11ce470504911744ee364e201",
+  "data/cases/dev/train.jsonl": "d3583403f366db290e671eb9d4fbf91a6509f24522662d0ccbad510f38c32d55",
+  "data/gold/silver_dev.jsonl": "59730037d832a4d9f3cc6649abfb3cbe3cf6f8606a86b0c2089ec086ca838f84"
+ },
+ "partition": "train",
+ "neighbors": 1,
+ "seed": "judge-examples-v1",
+ "examples": [
+  {
+   "label": "ENTAILS",
+   "claim": "The referring physician's record documents a diagnosis or treatment change under consideration that depends on the MRI findings.",
+   "passage": "Ordering physician: primary care (treating physician).\nMRI requested to inform the decision on referral for spine surgery.\nPrevious lumbar MRI: none.",
+   "case_id": "lbp-82202911f7",
+   "criterion_id": "C10.treatment_change"
+  },
+  {
+   "label": "CONTRADICTS",
+   "claim": "The patient has at least one of these: saddle anesthesia, recent onset of bladder dysfunction, a clinically significant or progressive neurologic deficit in the lower extremity, unexpected laxity of the anal sphincter, perianal or perineal sensory loss, clinically significant motor weakness, or other nerve root compromise.",
+   "passage": "Question for radiology: Inform the decision on an epidural steroid injection. Warning signs of serious spinal pathology: none.\nE-signed 03/12/2026 by the ordering physician.",
+   "case_id": "lbp-f1795c11a2",
+   "criterion_id": "C6.rf_neurologic"
+  },
+  {
+   "label": "NEITHER",
+   "claim": "The patient's symptoms persisted through at least four weeks of conservative management, such as physical therapy, medication or home exercise.",
+   "passage": "She is currently employed as an office manager and reports mild disruption to daily activities. The patient used a topical menthol rub for symptomatic relief. She took naproxen for approximately three days during her initial physical therapy course and discontinued the medication when those sessions concluded.",
+   "case_id": "lbp-78c9960f6a",
+   "criterion_id": "C2.conservative_mgmt"
+  },
+  {
+   "label": "ENTAILS",
+   "claim": "Either the MRI is not being used to evaluate uncomplicated degenerative disc disease or a herniated disc, or a surgical intervention or other aggressive treatment, such as an intervertebral joint injection, is under consideration.",
+   "passage": "Procedure: Referral to spinal surgeon (SNOMED 763251001).\nDate: 2026-01-20.",
+   "case_id": "lbp-e309162177",
+   "criterion_id": "C15.aggressive_treatment"
+  },
+  {
+   "label": "CONTRADICTS",
+   "claim": "The patient has had major trauma, or minor trauma while potentially osteoporotic.",
+   "passage": "MRI requested to assess for disc herniation with nerve root compression. Screen for serious spinal pathology: negative. Lumbar spine MRI previously done in August 2024.",
+   "case_id": "lbp-a54eadb6cb",
+   "criterion_id": "C4.rf_trauma"
+  },
+  {
+   "label": "NEITHER",
+   "claim": "The patient's symptoms persisted through at least four weeks of conservative management, such as physical therapy, medication or home exercise.",
+   "passage": "Ibuprofen was initiated 11 days ago. Denies attempting any home-based stretching or formal physical therapy. He continues to work part-time and reports adequate sleep.",
+   "case_id": "lbp-f4e2fdecf7",
+   "criterion_id": "C2.conservative_mgmt"
+  }
+ ]
+}

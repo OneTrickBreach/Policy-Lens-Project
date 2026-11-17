@@ -21,10 +21,20 @@ stay UNCHECKED. The Inkling judge (judge.py, D-041) reads the same pairs, for ca
 v1 (D-043): on a temporal leaf, a span holding the episode's onset under four weeks before
 the request is read by code, not the model (temporal.py): the claim is false, so REFUTES is
 ENTAILED and SUPPORTS is CONTRADICTED, with a score of 1 or 0.
+
+Card F2's baseline trials (C11.1, docs/specs/f2-baseline.md) add two options. The defaults
+are support-v1, which run exactly the code above, so no logged run changes:
+- `template`: the hypothesis (`criteria/hypotheses.py`). "claim" is the claim; "negation"
+  reads a refuting span against the steward's negation, which must be entailed; "framed" puts
+  "The chart shows that " before the claim.
+- `mapping`: "argmax", the table above; or "margin", where an ENTAILED verdict whose target
+  probability leads the runner-up by less than MARGIN (0.2, fixed before any trial) is
+  NOT_ENTAILED.
 """
 
 from collections.abc import Sequence
 
+from policylens.criteria import hypotheses
 from policylens.retrieval.chunk import units
 from policylens.schemas import (
     CriteriaTree,
@@ -45,6 +55,10 @@ _VERDICT = {
 }
 _SCORE_LABEL = {"SUPPORTS": "entailment", "REFUTES": "contradiction"}
 
+
+TEMPLATES = hypotheses.TEMPLATES  # card F2's baseline trials; "claim" is support-v1
+MAPPINGS = ("argmax", "margin")  # "argmax" is support-v1
+MARGIN = 0.2  # docs/specs/f2-baseline.md: fixed before any trial, never tuned
 
 MAX_PREMISE_CHARS = 400  # about 100 tokens: far inside the NLI model's 512
 # Card F2 gives every candidate the span's sentence plus one on either side: its runs (C11.1)
@@ -88,6 +102,24 @@ def judge(stance: str, probs: dict[str, float]) -> tuple[str, float]:
     return _VERDICT[stance].get(top, "NOT_ENTAILED"), float(probs[_SCORE_LABEL[stance]])
 
 
+def verdict(stance: str, probs: dict[str, float], *, template: str = "claim",
+            mapping: str = "argmax") -> tuple[str, float]:  # fmt: skip
+    """(verdict, support_score) under a hypothesis template and verdict mapping. The target is
+    the label that makes the span ENTAILED (`hypotheses.target_label`), the opposite one makes
+    it CONTRADICTED, and the score is the target's probability. claim and argmax give `judge`."""
+    if mapping not in MAPPINGS:
+        raise ValueError(f"mapping must be one of {MAPPINGS}, not {mapping!r}")
+    target = hypotheses.target_label(stance, template)
+    opposite = "contradiction" if target == "entailment" else "entailment"
+    top = max(probs, key=probs.get)
+    out = "ENTAILED" if top == target else "CONTRADICTED" if top == opposite else "NOT_ENTAILED"
+    if out == "ENTAILED" and mapping == "margin":
+        runner_up = max(p for label, p in probs.items() if label != target)
+        if probs[target] - runner_up < MARGIN:
+            out = "NOT_ENTAILED"
+    return out, float(probs[target])
+
+
 def onset_verdict(stance: str) -> tuple[str, float]:
     """(verdict, support_score) for a span the onset check read: the claim is false."""
     return judge(stance, {"entailment": 0.0, "neutral": 0.0, "contradiction": 1.0})
@@ -100,8 +132,14 @@ def verify_support(
     scorer: NLIScorer,
     *,
     neighbors: int = 0,
+    template: str = "claim",
+    mapping: str = "argmax",
 ) -> list[Evidence]:
-    """The same evidence, in order, with a stage-2 verdict on every stage-1-verified span."""
+    """The same evidence, in order, with a stage-2 verdict on every stage-1-verified span.
+    `template` and `mapping` are card F2's baseline options; the defaults are support-v1."""
+    if template not in TEMPLATES or mapping not in MAPPINGS:
+        raise ValueError(f"template must be one of {TEMPLATES} and mapping one of {MAPPINGS}")
+    v1 = template == "claim" and mapping == "argmax"
     leaves = {leaf.id: leaf for leaf in tree.leaves()}
     docs = {d.document_id: d for d in case.documents}
     todo = [i for i, e in enumerate(evidence) if e.span_verified]
@@ -114,22 +152,30 @@ def verify_support(
         and too_recent(evidence[i].span, docs[evidence[i].span.document_id], case.requested_on)
     }  # fmt: skip
     to_model = [i for i in todo if i not in by_code]
+
+    def hypothesis(e: Evidence) -> str:
+        if template == "claim":
+            return leaves[e.criterion_id].claim
+        return hypotheses.hypothesis(tree, e.criterion_id, e.stance, template)
+
     pairs = [
         (premise_for(evidence[i].span, docs[evidence[i].span.document_id], neighbors=neighbors),
-         leaves[evidence[i].criterion_id].claim)
+         hypothesis(evidence[i]))
         for i in to_model
     ]  # fmt: skip
     scored = dict(zip(to_model, scorer.probs(pairs), strict=True)) if pairs else {}
     out = []
     for i, e in enumerate(evidence):
         if i in by_code:
-            (verdict, score), verifier = onset_verdict(e.stance), ONSET_CHECK
+            (label, score), verifier = onset_verdict(e.stance), ONSET_CHECK
         elif i in scored:
-            (verdict, score), verifier = judge(e.stance, scored[i]), scorer.name
+            found = (judge(e.stance, scored[i]) if v1 else
+                     verdict(e.stance, scored[i], template=template, mapping=mapping))  # fmt: skip
+            (label, score), verifier = found, scorer.name
         else:
             out.append(e)
             continue
         out.append(Evidence(criterion_id=e.criterion_id, span=e.span, stance=e.stance,
-                            span_verified=True, support_verdict=verdict, support_score=score,
+                            span_verified=True, support_verdict=label, support_score=score,
                             verifier=verifier))  # fmt: skip
     return out

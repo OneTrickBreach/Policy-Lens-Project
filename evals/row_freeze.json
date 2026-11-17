@@ -20,6 +20,18 @@
         "evals/results/2026-11-15-c10.3-verifier-v1/selection.json": "45fe21a7c701ef1d29be09d1ba7c2308fa87f3d5f1553a73f192330ffe83e7af"
       }
     },
+    "F2/foundation": {
+      "owner": "track-c",
+      "frozen_on": "2026-11-17",
+      "files": {
+        "policylens/verify/judge.py": "d2bc58cbef4481862526d15db43a58a2928ab7265c87396c174025f0ea59eb5d",
+        "policylens/verify/judge_examples.v1.json": "1a4e853c4c1877ecd5949fe901a8711fb2c1e08b9cf7fa9a48b01932a9dd5e6e",
+        "policylens/verify/support.py": "6c7f4e3379f82d22db61ffdefb8337e2ca671275b1a526578792eaa46a4214e1",
+        "policylens/llm/models.py": "79845ec8192360a9a9423a69a4841a6116f3163ed6059350ed4395e235d1e480",
+        "scripts/f2_foundation_trials.py": "d280c138d3212fbd92e50d4146a73ffa373922b9677a5236f9adbf403b28b63c",
+        "evals/results/2026-11-17-f2-foundation-trials/selection.json": "533efee65244c23ff3a1a8daebdd7b77529d4825e5478d29b740b9d661a6b323"
+      }
+    },
     "F3/b1": {
       "owner": "track-c",
       "frozen_on": "2026-11-17",

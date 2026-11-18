@@ -12,10 +12,11 @@
 
 ## Decision
 1. **The extraction model is `extraction_fast`** (free Nemotron 3.5 Lightning) for B1 and PolicyLens. They freeze on it, so B1 against PolicyLens compares architectures, not models (`docs/specs/pipeline.md`).
-2. **Each F2 row runs at its own validated context width.**
+2. **Each F2 row runs at its own context width.**
    - **Deep** stays at 0: it was trained there, and it would gate the pipeline there.
    - **The judge** uses one sentence either side (`support.F2_NEIGHBORS`), the card's default.
-   - **The baseline and the classical model** choose 0 or 1 in their validation trials.
+   - **The baseline** chooses 0 or 1 in its validation trials, since card F2's grid for it includes width.
+   - **The classical model** stays at 0, as deep does. It trains and is selected on F2/deep's pairs, so the two rows differ in the model only. Card F2, field 5 also fixes its 12 trials as C × class weight × n-grams, with no width, and gives every row 12. Corrected Nov 17 after Track B's question: the first text said the classical model chose 0 or 1 in its trials.
 3. **The judge may use fp4,** and only the judge: `ROUTING[JUDGE]["quantizations"]` gains `fp4`. The generator keeps its floor.
    - Its price ceiling is unchanged.
    - Every F2 judge run, trials and checks alike, is then the fp4 build.

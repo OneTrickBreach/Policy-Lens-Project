@@ -30,6 +30,7 @@
 ## Data and selection: F2/deep's, so the two rows differ in the model only
 
 - **Training pairs:** `train.verifier_data.training_pairs(train cases, silver, tree, seed=s)`, for each of `finetune.SEEDS`. Per seed: 463 entailment, 259 contradiction and about 998 neutral pairs, 734 of them hard negatives; 48 onset spans are left to the code check (D-043).
+- **Context width:** width 0, as F2/deep (D-057).
 - **Selection pairs:** `silver_pairs` on validation's 40 silver cases: 405 pairs (199 entailment, 106 contradiction, 100 neutral).
 - **The rule** is `train.finetune.select(runs, simpler=f2.simpler)`: the best mean silver-validation macro-F1 over the three seeds, then that point's median seed.
   - **Ties** go to unigrams, then no weighting, then the smaller C (the stronger penalty), which is card F2's "ties go to the simpler candidate". A test checks it.

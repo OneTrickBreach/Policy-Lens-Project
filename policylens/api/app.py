@@ -15,7 +15,9 @@ Guards, all checked before anything is served (docs/specs/api.md, D-059):
 - exactly one decision per case the run kept, under the run's tree.
 There is no denial to serve (D-001): the schemas hold none, and the PAS mapping certifies (A1)
 or pends (A4) only. A live decision runs only on a case of the run, all synthetic, so no other
-text reaches an LLM (D-017).
+text reaches an LLM (D-017). Live decisions run one at a time, and only while they come from the
+run's own pipeline: the first that doesn't (another tree, model or prompt version than the
+logged decision's) turns live decisions off for the session (409).
 """
 
 import argparse
@@ -23,6 +25,7 @@ import hashlib
 import json
 import re
 import sys
+import threading
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
@@ -32,7 +35,7 @@ from fastapi import FastAPI, HTTPException
 from policylens.api import pas
 from policylens.config import REPO_ROOT
 from policylens.eval.runner import refuse_holdout
-from policylens.schemas import Decision, PARequest
+from policylens.schemas import Decision, PARequest, Provenance
 
 API_VERSION = "api-v1"
 # eval/holdout.py writes each read to `evals/results/<date>-<read>/`. That folder is refused by
@@ -166,6 +169,18 @@ def live_decider(run: ServedRun) -> Decider:
     return lambda case: pipeline.decide_case(case, tree, red_flags=flags, commit=commit).decision
 
 
+def pipeline_differences(logged: Provenance, live: Provenance) -> list[str]:
+    """Where the live pipeline differs from the one that made the logged decision: its tree, a
+    model or a prompt version (the runner records them in config.json from the same provenance).
+    Empty when it is the run's own pipeline. Today's code on an older run (the -c10 runs, before
+    D-056's gating, say) differs, and its decisions would differ for reasons other than the case."""
+    out = ["tree_sha256"] if logged.tree_sha256 != live.tree_sha256 else []
+    for field in ("models", "prompt_versions"):
+        was, now = getattr(logged, field), getattr(live, field)
+        out += [f"{field}.{k}" for k in sorted(was.keys() | now.keys()) if was.get(k) != now.get(k)]
+    return out
+
+
 def create_app(run: ServedRun, decider: Decider | None = None) -> FastAPI:
     """The service for one checked run. `decider` decides a case live; without it, POST
     /cases/{case_id}/decide answers 501."""
@@ -174,6 +189,10 @@ def create_app(run: ServedRun, decider: Decider | None = None) -> FastAPI:
         version=API_VERSION,
         description=f"{pas.NOTICE} Serving the logged run {run.name}.",
     )
+    # The endpoints are sync, so FastAPI runs them in its threadpool. The lock keeps live
+    # decisions to one at a time: the GPU models and the LLM cache aren't shared between calls.
+    live_lock = threading.Lock()
+    live_off: list[str] = []  # why live decisions are off, once a live pipeline isn't the run's
 
     def case_of(case_id: str) -> PARequest:
         if case_id not in run.decisions:
@@ -185,7 +204,7 @@ def create_app(run: ServedRun, decider: Decider | None = None) -> FastAPI:
         return {"status": "ok", "api": API_VERSION, "run": run.name, "system": run.system,
                 "git_sha": run.git_sha, "created_at": run.created_at,
                 "tree_sha256": run.tree_sha256, "cases": len(run.decisions),
-                "live": decider is not None, "notice": pas.NOTICE}  # fmt: skip
+                "live": decider is not None and not live_off, "notice": pas.NOTICE}  # fmt: skip
 
     @app.get("/cases")
     def cases() -> list[dict]:
@@ -207,9 +226,18 @@ def create_app(run: ServedRun, decider: Decider | None = None) -> FastAPI:
         case = case_of(case_id)
         if decider is None:
             raise HTTPException(501, NOT_LIVE)
-        d = decider(case)
-        if d.case_id != case_id:
-            raise HTTPException(500, f"the live pipeline decided {d.case_id}, not {case_id}")
+        with live_lock:
+            if live_off:
+                raise HTTPException(409, live_off[0])
+            d = decider(case)
+            if d.case_id != case_id:
+                raise HTTPException(500, f"the live pipeline decided {d.case_id}, not {case_id}")
+            if differs := pipeline_differences(run.decisions[case_id].provenance, d.provenance):
+                live_off.append(f"Live decisions are off: today's pipeline isn't the one that "
+                                f"made {run.name}'s decisions (it differs in "
+                                f"{', '.join(differs)}), so they wouldn't be comparable. "
+                                "Serve a run logged with it.")  # fmt: skip
+                raise HTTPException(409, live_off[0])
         return {"decision": d.model_dump(mode="json"),
                 "claim_response": pas.as_json(pas.to_claim_response(d, case))}  # fmt: skip
 

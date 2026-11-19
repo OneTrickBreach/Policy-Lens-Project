@@ -1,6 +1,6 @@
 # D-059: The service serves one logged run, read-only; live decisions take only that run's cases
 
-- **Status:** Proposed (Nov 19) by Track A. Tracks B and C review it in A10.1's pull request.
+- **Status:** Accepted (Nov 19). Proposed by Track A, approved by Tracks B and C in #61. Decision 2's last two rules (one live decision at a time; only from the run's own pipeline) follow Track C's review there.
 - **Date:** 2026-11-19
 - **Decided by:** Track A
 
@@ -13,7 +13,7 @@
 
 ## Decision
 1. **The service serves one logged run's folder** (`evals/results/<run>/`), as the runner wrote it and read-only, after the guards in `docs/specs/api.md`: no holdout read, path or case; the case files the run recorded, by SHA-256; one decision per case, under the run's tree.
-2. **Live decisions** (`--live`, the Track C machine) take a case ID of the served run, never posted text. They run PolicyLens only, with the run's tree and red flags, and aren't stored.
+2. **Live decisions** (`--live`, the Track C machine) take a case ID of the served run, never posted text. They run PolicyLens only, with the run's tree and red flags, one at a time, and aren't stored. They are served only while they come from the run's own pipeline: the first live decision whose tree, models or prompt versions differ from the logged decision's turns live decisions off for the session (Track C's review).
 3. **No holdout read is served,** read 2's decisions included. Serving them after read 2 would need its own record.
 4. **Dependencies:** `fastapi` in the dev group, and `fastapi` plus `uvicorn` in a new `serve` extra.
 

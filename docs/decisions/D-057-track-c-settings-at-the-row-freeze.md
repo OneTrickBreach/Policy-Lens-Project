@@ -1,6 +1,6 @@
 # D-057: Track C's settings at the row freeze: the extraction model, F2's context width per row, and the judge at fp4
 
-- **Status:** Accepted (Nov 17) by Track C for its own rows: F2/deep, F2/foundation, F3/b1 and F3/policylens. Track B approved PR #49, which carries it, and Track A agreed to decisions 2 and 3 in its review of PR #49 (Nov 17). Decision 1 departs from the signed specification (Appendix A §2). It holds for the reported numbers only once Amendment 3 is signed by all three, before read 2's pre-registration.
+- **Status:** Accepted (Nov 17) by Track C for its own rows: F2/deep, F2/foundation, F3/b1 and F3/policylens. Track B approved PR #49, which carries it, and Track A agreed to decisions 2 and 3 in its review of PR #49 (Nov 17). Decision 1 departs from the signed specification (Appendix A §2). It holds for the reported numbers only once Amendment 3 is signed by all three, before read 2's pre-registration. **Signed Nov 18 by all three (D-058, PR #55, change request #54), so decision 1 holds.**
 - **Date:** 2026-11-17
 - **Decided by:** Track C
 

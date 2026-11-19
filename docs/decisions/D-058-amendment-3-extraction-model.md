@@ -1,6 +1,6 @@
 # D-058: Amendment 3: the free Nemotron 3.5 Lightning extracts quotes (Appendix A §2, F2)
 
-- **Status:** Proposed (Nov 18) by Track A, as the originator. The change request is issue #__ (`change-request`). Tracks B and C sign it by approving this record's pull request (Contract Clause 6). No scoping condition changes, so it doesn't need the instructor's approval. It must be in force before read 2's pre-registration (D-057).
+- **Status:** Accepted (Nov 18), signed by all three (Contract Clause 6): Track A, the originator, by opening this record's pull request (#55), and Tracks B and C by approving it. The change request is issue #54 (`change-request`). No scoping condition changes, so it doesn't need the instructor's approval. It is in force before read 2's pre-registration, as D-057 requires.
 - **Date:** 2026-11-18
 - **Decided by:** the team: Track A (originator), Track B, Track C
 
@@ -26,5 +26,5 @@ Amendment 3. In Appendix A §2, F2's output, replace "NVIDIA Nemotron 3 Super ex
   - A missed target, such as evidence recall's 0.85, is reported as measured, as the contract requires.
 - **Disclosed** in read 2's pre-registration and the final report: extraction uses a free fast model, not the one the specification first named, and extraction's readings limit coverage (F-010).
 - **PLAN.md changes to match** in a follow-up pull request. It names Nemotron 3 Super for extraction in §4's diagram, the components table, §8's D-017 summary and §10's model table.
-- **If it isn't signed,** extraction moves to Nemotron 3 Super before read 2's pre-registration (D-057).
+- **The free endpoint is part of the text.** Read 2 makes new extraction calls. If OpenRouter retires or caps `nvidia/nemotron-3.5-lightning:free` before then, moving extraction off it, even to the same model's paid endpoint, needs another amendment.
 - **The signed files in `docs/contract/` aren't edited.** The amendment is attached in [`docs/contract/amendments.md`](../contract/amendments.md).

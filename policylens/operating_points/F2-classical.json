@@ -1,0 +1,7 @@
+{
+  "row": "F2/classical",
+  "verifier": "classical-f2-v1@f8985e20270d",
+  "threshold": 0.3161375661375661,
+  "curve": "evals/results/2026-11-16-c10.2-risk-coverage-classical-f2-v1",
+  "note": "D-055's rule on validation: set by one would-be approval (a silver case, correct; its weakest link isn't stage 2's score); no gold validation case would approve."
+}

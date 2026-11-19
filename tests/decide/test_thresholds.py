@@ -55,12 +55,80 @@ def test_every_recorded_point_is_its_committed_curves_operating_point():
         config = json.loads((curve.parent / "config.json").read_text(encoding="utf-8"))
         op = json.loads(curve.read_text(encoding="utf-8"))["operating_point"]
         found[config["verifier"]] = op["threshold"]
-    for verifier, tau in th.OPERATING_POINTS.items():
+    rows = th.row_points()  # other rows' files (raises on a bad one)
+    for verifier, tau in {**th.OPERATING_POINTS, **rows}.items():
         assert found.get(verifier) == tau, verifier
     # A verifier whose curve approves nothing has no recorded point, so it approves nothing.
     for verifier, tau in found.items():
         if tau is None:
-            assert verifier not in th.OPERATING_POINTS
+            assert verifier not in th.OPERATING_POINTS and verifier not in rows
+
+
+def test_every_row_points_file_names_its_curve_and_a_row_of_the_freeze_record():
+    import json
+
+    from policylens.config import REPO_ROOT
+    from policylens.eval.row_freeze import ROWS
+
+    for path in sorted(th.ROW_POINTS_DIR.glob("*.json")):
+        data = json.loads(path.read_text(encoding="utf-8"))
+        assert data["row"] in ROWS and data["row"] not in ("F3/policylens", "F2/deep"), path
+        assert path.stem == data["row"].replace("/", "-"), path
+        curve = REPO_ROOT / data["curve"]
+        config = json.loads((curve / "config.json").read_text(encoding="utf-8"))
+        op = json.loads((curve / "curve.json").read_text(encoding="utf-8"))["operating_point"]
+        assert (config["verifier"], op["threshold"]) == (data["verifier"], data["threshold"])
+
+
+def _point_file(directory, name="F2-classical", **over):
+    import json
+
+    data = {"row": "F2/classical", "verifier": "classical-f2-v1@0123456789ab",
+            "threshold": 0.5, "curve": "evals/results/x", "note": "a test"} | over  # fmt: skip
+    (directory / f"{name}.json").write_text(json.dumps(data), encoding="utf-8")
+
+
+def test_another_rows_point_comes_from_its_own_file(tmp_path, monkeypatch):
+    _point_file(tmp_path)
+    _point_file(tmp_path, "F3-classical", row="F3/classical", threshold=0.85,
+                verifier="baseline:classical-f3-v1@ba9876543210")  # fmt: skip
+    monkeypatch.setattr(th, "ROW_POINTS_DIR", tmp_path)
+    assert th.threshold_for("classical-f2-v1@0123456789ab") == 0.5
+    assert th.threshold_for("baseline:classical-f3-v1@ba9876543210") == 0.85
+    assert th.threshold_for("classical-f2-v1@ffffffffffff") == math.inf  # other weights
+    own = next(iter(th.OPERATING_POINTS))
+    assert th.threshold_for(own) == th.OPERATING_POINTS[own]
+
+
+@pytest.mark.parametrize(("over", "why"), [
+    ({"verifier": next(iter(th.OPERATING_POINTS))}, "isn't another row's model"),
+    ({"verifier": "MoritzLaurer/DeBERTa-v3-large@b3546ea6b034"}, "isn't another row's model"),
+    ({"verifier": "classical-f2-v1"}, "isn't another row's model"),  # no weights hash
+    ({"threshold": 1.5}, r"in \[0, 1\]"),
+    ({"threshold": float("nan")}, r"in \[0, 1\]"),
+    ({"threshold": True}, r"in \[0, 1\]"),
+    ({"extra": 1}, "exactly"),
+])  # fmt: skip
+def test_a_bad_row_points_file_is_refused(tmp_path, over, why):
+    _point_file(tmp_path, **over)
+    with pytest.raises(ValueError, match=why):
+        th.row_points(tmp_path)
+
+
+def test_a_row_file_can_never_take_policylenss_own_point(tmp_path, monkeypatch):
+    # A plugin-shaped name with a point in thresholds.py is refused, so no file overrides one.
+    name = "classical-x@0123456789ab"
+    monkeypatch.setitem(th.OPERATING_POINTS, name, 0.3)
+    _point_file(tmp_path, verifier=name)
+    with pytest.raises(ValueError, match="has its point in thresholds.py"):
+        th.row_points(tmp_path)
+
+
+def test_one_verifier_in_two_row_files_is_refused(tmp_path):
+    _point_file(tmp_path)
+    _point_file(tmp_path, "F3-classical", row="F3/classical")
+    with pytest.raises(ValueError, match="already has a point"):
+        th.row_points(tmp_path)
 
 
 def test_rule_5_in_the_outcome():

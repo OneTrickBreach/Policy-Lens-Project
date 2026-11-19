@@ -154,6 +154,10 @@ The chosen fits (C10, balanced, k = 3, seed 20261030):
 - **C = 0.1 and 1** (at the chosen class weight and k) converge on every leaf but C8, for the same reason. Every fit is in `f3_convergence.v1.json`.
 - **Why 32,000 steps:** at `logreg`'s default of 2,000, no chosen leaf met the rule, and refitting to convergence changed validation predictions. So the 2,000-step model was an early-stopped fit, not the card's L2 optimum.
 
+## Known limits
+
+- F3's operating point is one validation case's own confidence, and numpy's floating-point sums can differ by about 3e-16 between machines, so a case exactly at the threshold could flip between approve and escalate on another machine; on Track C's machine no outcome changed (Nov 18).
+
 ## The row freeze
 
 - **Files:**

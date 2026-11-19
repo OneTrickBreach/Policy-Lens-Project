@@ -1,0 +1,50 @@
+{
+ "fits": [
+  {
+   "chosen": false,
+   "converged": true,
+   "features": 2591,
+   "fit": "C0.1-bal-ng2",
+   "grad_norm": 1.0329817449038413e-06,
+   "grad_norm_at_start": 0.4539331648993229,
+   "grad_ratio": 2.2756251906223786e-06,
+   "iterations": 2000,
+   "objective": 0.5430568923563734,
+   "objective_change_last_100": 9.168088510591588e-11,
+   "samples": 1721,
+   "seed": 20261032
+  },
+  {
+   "chosen": false,
+   "converged": true,
+   "features": 2591,
+   "fit": "C1-bal-ng2",
+   "grad_norm": 3.540596866398445e-05,
+   "grad_norm_at_start": 0.4539331648993229,
+   "grad_ratio": 7.799819753605596e-05,
+   "iterations": 2000,
+   "objective": 0.2971564765016012,
+   "objective_change_last_100": 1.3347482091807805e-07,
+   "samples": 1721,
+   "seed": 20261032
+  },
+  {
+   "chosen": true,
+   "converged": false,
+   "features": 2591,
+   "fit": "C10-bal-ng2",
+   "grad_norm": 6.0452567217148376e-05,
+   "grad_norm_at_start": 0.4539331648993229,
+   "grad_ratio": 0.00013317503961305857,
+   "iterations": 2000,
+   "objective": 0.14112955477907924,
+   "objective_change_last_100": 5.543364818866303e-06,
+   "samples": 1721,
+   "seed": 20261032
+  }
+ ],
+ "logreg": "logreg-v1",
+ "row": "f2",
+ "rule": "converged: final gradient norm <= 0.001 x the norm at zero weights, and |objective change over the last 100 steps| < 1e-06 x the objective",
+ "tail": 100
+}

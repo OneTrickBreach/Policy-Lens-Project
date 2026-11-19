@@ -191,7 +191,7 @@ Owners don't rotate. Every PR is reviewed by someone from **another** track, and
             queries · claims · tree│                                 │
                                    ▼                                 ▼
    ① Retrieval        BM25 + BGE-M3 dense → reciprocal rank fusion → bge-reranker-v2-m3
-   ② Span extraction  Nemotron 3 Super → EvidenceCandidate (quote + stance), all criteria per call
+   ② Span extraction  Nemotron 3.5 Lightning → EvidenceCandidate (quote + stance), all criteria per call
    ③ Stage 1          quote == text[start:end] in a document of THIS case      fail → rejected, logged
    ④ Stage 2          claim vs span (+ minimal context) → ENTAILED / NOT_ENTAILED / CONTRADICTED
                       verifiers: DeBERTa-v3-large NLI · fine-tuned DeBERTa-v3-base · Inkling Small judge
@@ -207,7 +207,7 @@ Owners don't rotate. Every PR is reviewed by someone from **another** track, and
 | FHIR rendering | `policylens/fhir/` | B | deterministic canonical text (D-015) | no |
 | Note generation | `policylens/data/notes/` | B | Gemma 4 31B via OpenRouter | no |
 | Retrieval | `policylens/retrieval/` | C | BM25 + BGE-M3 + RRF + bge-reranker-v2-m3 | no |
-| Span extraction | `policylens/extract/` | C | Nemotron 3 Super via OpenRouter | no |
+| Span extraction | `policylens/extract/` | C | Nemotron 3.5 Lightning via OpenRouter's free endpoint (Amendment 3, D-058) | no |
 | Stage 1 | `policylens/verify/span.py` | C | deterministic exact match + same-case check | no |
 | Stage 2 | `policylens/verify/support.py` | C | NLI / fine-tuned verifier / LLM judge | **yes** (DeBERTa-v3-base) |
 | Aggregation | `policylens/decide/` | C (routing rules from A) | deterministic tree walk | no |
@@ -559,7 +559,7 @@ Recorded so we don't relitigate them, and so Claude Code doesn't propose alterna
 
 **D-016 · Offset semantics** (accepted): code points into NFC, LF-normalized UTF-8 text; IDs carry a content hash (§7.1).
 
-**D-017 · All three LLM roles run on OpenRouter's free tier for now** (accepted Oct 12): Gemma 4 31B for notes, Nemotron 3 Super for extraction, Inkling Small for the judge. Exact model IDs are pinned at first use. If rate caps or quality hold us back, we add credits and move that role to a paid model.
+**D-017 · All three LLM roles run on OpenRouter's free tier for now** (accepted Oct 12): Gemma 4 31B for notes, Nemotron 3 Super for extraction, Inkling Small for the judge. Exact model IDs are pinned at first use. If rate caps or quality hold us back, we add credits and move that role to a paid model. *Extraction stays on the free Nemotron 3.5 Lightning (D-057), and Amendment 3 names it in the specification in place of Nemotron 3 Super (D-058, signed Nov 18).*
 
 **D-018 · Deploy on Azure Container Apps** via Azure for Students (accepted Oct 12). All three members hold subscriptions, so hosting never depends on one account. The cloud service serves precomputed results and runs no local models.
 
@@ -703,11 +703,11 @@ The source is the CMS Medicare Coverage Database: `https://www.cms.gov/medicare-
 | Role | Model | Family | Used by |
 |---|---|---|---|
 | Note generator | Google Gemma 4 31B | Google | B (generation) |
-| Span extraction | NVIDIA Nemotron 3 Super (3.5 Lightning for fast dev loops) | NVIDIA | C |
+| Span extraction | NVIDIA Nemotron 3.5 Lightning, free (`nvidia/nemotron-3.5-lightning:free`; D-057, Amendment 3, D-058) | NVIDIA | C |
 | Stage-2 LLM judge (comparison only) | Thinking Machines Inkling Small | Thinking Machines | C |
 
 - **Pin exact OpenRouter model IDs** (the `:free` variants) in `policylens/llm/models.py` on first use (C5.6), and record them in D-017. Free models get retired, which is why every response is cached.
-- **Paid generator (D-023, proposed).** On Oct 28 the free Gemma endpoint answered HTTP 429 to every request, so note generation uses the paid Gemma 4 31B. It is the same model, so the contract is unchanged, at about $1 per full pass. Paid calls need `allow_paid=True` and `max_tokens`, run under a price ceiling, and stop at a per-process spending cap (`docs/specs/llm.md`). The extraction model is still open (D-017).
+- **Paid generator (D-023, proposed).** On Oct 28 the free Gemma endpoint answered HTTP 429 to every request, so note generation uses the paid Gemma 4 31B. It is the same model, so the contract is unchanged, at about $1 per full pass. Paid calls need `allow_paid=True` and `max_tokens`, run under a price ceiling, and stop at a per-process spending cap (`docs/specs/llm.md`). The extraction model is settled: the free Nemotron 3.5 Lightning (D-057, Amendment 3, D-058).
 - **Paid judge (D-041, Nov 2).** The free Inkling endpoint refuses API calls, so the judge uses the paid one: the same model, on one provider (DeepInfra, fp8). It runs only in card F2's comparison (C11.1), never in the pipeline. Measured at about $0.0004 a call, F2's 2,000 calls come to about $1–2, under the same guards.
 - **Free tier limits:** 20 requests/min and 50 requests/day. A one-time $10 credit purchase on an account permanently raises the daily cap to 1,000. Verify the current limits in C5.6.
   - **Decision needed now (E5.2):** generating ~520 cases takes ~11 days at 50/day.

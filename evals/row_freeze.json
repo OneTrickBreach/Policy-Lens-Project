@@ -88,6 +88,19 @@
         "policylens/llm/models.py": "79845ec8192360a9a9423a69a4841a6116f3163ed6059350ed4395e235d1e480"
       }
     },
+    "F3/classical": {
+      "owner": "track-b",
+      "frozen_on": "2026-11-18",
+      "files": {
+        "policylens/classical/f3.py": "53322d30238fbd62cae57679abff1abf019d0005f9c10f88a1f994e54e974984",
+        "policylens/classical/tfidf.py": "34c4739b7c8643c5d8d4fafff8c80de73b780ab03d7d97c549cead961828bd72",
+        "policylens/classical/negex.py": "c1da78d169134758dda5650c477ad3b2c774bfda27e7fcdf58f3a00bbf9d4b90",
+        "policylens/classical/durations.py": "16452d22b4adf4dab1eae818304b6a0c2d61e812579406950018f10fb5d57d14",
+        "policylens/classical/logreg.py": "c2ee8ae88f37eb0cd7f5b264b2a4f18ddee4853645a49c88b97d07390ac4ac23",
+        "policylens/classical/models/f3_classical.v1.json": "957883dd7ad121941d8d8b0c9eeea9fcfddc4ec5ef655e09d383c7732023be8a",
+        "policylens/operating_points/F3-classical.json": "1c3ba67efd6236b1610fadb18c32cc13bc4393720f565ab147ae49fa8b5ec51b"
+      }
+    },
     "F3/policylens": {
       "owner": "track-c",
       "frozen_on": "2026-11-18",

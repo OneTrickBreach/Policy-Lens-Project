@@ -77,7 +77,7 @@
     },
     "F3/policylens": {
       "owner": "track-c",
-      "frozen_on": "2026-11-17",
+      "frozen_on": "2026-11-18",
       "files": {
         "policylens/pipeline.py": "8c2217c14862a2cc0e254c173d0e6110438cbeb720d3b2c5bf2151463b5302d7",
         "policylens/retrieval/chunk.py": "33523d2f233f5152b8f72338b7c4071fd20a1fee4e3ef94dbeb76669968ee9ae",
@@ -92,7 +92,7 @@
         "policylens/verify/temporal.py": "ce0b92453c8d073e85e66fdfdffb1f5dc6743b96eef131b02a9c9c9b95d1392e",
         "policylens/decide/aggregate.py": "ec53e8db4981a53d21c096a2bef2141974cf531fcd330c6ed60a2f3c2f892b88",
         "policylens/decide/confidence.py": "00cb10e94ea709a3d3935d4ff050ee6e5f4097d2adb19559ddd85fa6207e5618",
-        "policylens/decide/thresholds.py": "26763007d24d0c2202c069d78e2c8201185bf36203520c65809f385523d94204",
+        "policylens/decide/thresholds.py": "44250d658446498e2a6f7d7a7e07d7acdd226f8f06ad6b4f284e839799ce49f9",
         "policylens/llm/models.py": "79845ec8192360a9a9423a69a4841a6116f3163ed6059350ed4395e235d1e480",
         "policylens/local_models.py": "930825800a656dbcdb7a282df9acb498d45d5f172cbbe3ebba3ad652dd1d17ed"
       }

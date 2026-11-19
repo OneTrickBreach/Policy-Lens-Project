@@ -51,6 +51,7 @@ Every non-obvious choice gets a short record: context, decision, alternatives, c
 | [D-055](D-055-confidence-v1-and-operating-point.md) | Confidence v1 (the weakest structural component, 0 when a citation on the path failed stage 1), rule 5 per verifier (none recorded: approves nothing), and the operating point rule: the lowest threshold with no false approval in either dev pool; 0.3161 for C10.3's verifier; frozen at the row freeze, before dev-test is scored | Accepted Nov 17 (Track B Nov 15, Track A Nov 17) |
 | [D-056](D-056-verifier-v1-passes-c9-3.md) | C10.3's fine-tuned verifier passes C9.3 on settled gold validation (0.079 disagreement vs the pinned model's 0.438); stage 2 gates with it from Nov 17 | Accepted Nov 17 by Track A, on three conditions: the archive and the re-record met, the known limits for read 2's pre-registration (C12.1); stage 2 gates with v1 |
 | [D-057](D-057-track-c-settings-at-the-row-freeze.md) | Track C's settings at the row freeze: extraction_fast (Lightning) for B1 and PolicyLens; each F2 row at its own validated context width (deep 0, judge ±1); the judge may use fp4, its one provider's only build | Accepted by Track C for its rows, Nov 17; Tracks A and B review |
+| [D-058](D-058-amendment-3-extraction-model.md) | Amendment 3: in Appendix A §2, F2, the free Nemotron 3.5 Lightning extracts quotes, not Nemotron 3 Super, as every run and recording does (D-057) | Proposed Nov 18 by Track A (originator); Tracks B and C sign by approving its PR |
 
 ## Adding a record
 

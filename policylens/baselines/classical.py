@@ -32,9 +32,10 @@ accepts it, and the model's predicted probability for that verdict. Then, per le
 **Confidence** (`classical-confidence-v1`) is card F3's for this row: the lowest predicted
 probability on the approval path. That is the lowest score among the accepted readings on the
 MET leaves of the satisfying path, and 0 when the tree has no satisfying path. Rule 5 then
-escalates a would-be approval below the model's recorded threshold
-(`decide.thresholds.OPERATING_POINTS`, chosen on validation by D-055's rule with
-`scripts/risk_coverage.py --classical`). A model with no recorded threshold approves nothing.
+escalates a would-be approval below the model's recorded threshold (the row's own file in
+`policylens/operating_points/`, read by `decide.thresholds.threshold_for`, chosen on validation
+by D-055's rule with `scripts/risk_coverage.py --classical`). A model with no recorded
+threshold approves nothing.
 """
 
 import re

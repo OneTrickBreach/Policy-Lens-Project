@@ -87,7 +87,10 @@ def test_missing_records_beat_a_blocked_alternative():
     )
 
 
-def test_the_easiest_path_names_the_fewest_missing_leaves():
+def test_the_request_follows_the_trees_order_not_the_fewest_missing_leaves():
+    # Track A's decision 5 (D-054, Nov 17 review): under an OR, the first open child is asked
+    # for, so a chart silent on both paths asks for the first path's records even when the
+    # second would need fewer.
     a, b, c = (
         leaf("C1.a", "red flags"),
         leaf("C2.b", "at least four weeks"),
@@ -96,9 +99,13 @@ def test_the_easiest_path_names_the_fewest_missing_leaves():
     inner = node("AND", a, b, cid="C4.and", quote="conservative management")
     t = tree(root=node("OR", inner, c))
     status = {"C1.a": "NOT_DOCUMENTED", "C2.b": "NOT_DOCUMENTED", "C3.c": "NOT_DOCUMENTED"}
-    assert outcome(t, status) == ("INSUFFICIENT_DOCUMENTATION", ["C3.c"])
+    assert outcome(t, status) == ("INSUFFICIENT_DOCUMENTATION", ["C1.a", "C2.b"])
     status["C1.a"] = "MET"
-    assert outcome(t, status) == ("INSUFFICIENT_DOCUMENTATION", ["C2.b"])  # tie: first
+    assert outcome(t, status) == ("INSUFFICIENT_DOCUMENTATION", ["C2.b"])
+    status["C1.a"] = "NOT_MET"  # the first path is blocked: the next open one is asked for
+    assert outcome(t, status) == ("INSUFFICIENT_DOCUMENTATION", ["C3.c"])
+    status["C1.a"], status["C3.c"] = "NOT_DOCUMENTED", "MET"  # a path that holds needs nothing
+    assert outcome(t, status)[0] == "AUTO_APPROVE"
 
 
 def test_every_leaf_needs_a_status():

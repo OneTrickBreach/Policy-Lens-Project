@@ -33,7 +33,7 @@ evidence = verify_support(evidence, tree, case, DebertaNLI())  # same order, wit
   - **Vague dates:** a month and year is read as its first day, so it settles only if the whole month would. Vaguer dates aren't read, and neither is a date after the request.
   - **What it leaves alone:** an onset four or more weeks back settles nothing on its own, so it goes to the model as usual.
   - **Where the citation comes from:** the extractor never cites an onset record, so the pipeline cites each recent one itself (`pipeline-v2`, `docs/specs/pipeline.md`). On the 40 silver validation cases the check then fires in exactly the 14 that silver refutes by onset.
-- **Context width.** `premise_for(..., neighbors=n)` adds n whole sentences or lines on either side, capped at 400 characters per sentence of width (1,200 for n = 1). The pipeline uses 0. Card F2's runs (C11.1) pass `F2_NEIGHBORS` (1), the span's sentence plus one on either side, to every candidate, the judge included.
+- **Context width.** `premise_for(..., neighbors=n)` adds n whole sentences or lines on either side, capped at 400 characters per sentence of width (1,200 for n = 1). The pipeline uses 0. Card F2's runs (C11.1) run each row at its own width (D-057): deep and the classical row at 0 (the classical row uses deep's pairs, and its card grid has no width), the judge at `F2_NEIGHBORS` (1, the span's sentence plus one on either side), and the baseline at 1 (its trials' choice). `STAGE2_VERSION` stays `support-v1` under every width, template and mapping, so `validate_stage2.py` records all three in `config.stage2` on every run (Track A's review, Nov 17).
 - **Spans that failed stage 1** stay `UNCHECKED`, with no score and no verifier.
 - **`verifier`** records the model and revision, e.g. `MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli@b3546ea6b034`.
 
@@ -49,7 +49,7 @@ evidence = verify_support(evidence, tree, case, DebertaNLI())  # same order, wit
   - disagreement 51/644 = 0.079 [0.061, 0.103], against the pinned model's 282/644 = 0.438;
   - false acceptance 16/164 = 0.098.
   - It passes C9.3's 10% rule; the pinned model, re-measured, doesn't.
-- **The pipeline still runs the pinned model in advisory mode.** Gating with v1 is D-056's proposal, which Track A decides. The checkpoints live in `.cache/verifier/` (git-ignored).
+- **Stage 2 gates with v1 since Nov 17** (D-056, accepted by Track A). `verify.nli.gating_nli` loads the selected checkpoint from `.cache/verifier/v1/` (git-ignored) and refuses any weights whose SHA-256 isn't the archived one. The weights are the private repository's Release `verifier-v1`, and `data/data_version.json` records their hash.
 
 ## Other rows' scorers (card F2's classical row, Nov 15)
 
@@ -65,7 +65,7 @@ from policylens.verify.judge import verify_support_judge
 j = verify_support_judge(evidence, tree, case)  # j.evidence: as verify_support returns it
 ```
 
-- **Model.** The paid `thinkingmachines/inkling-small`, on its one provider (DeepInfra, fp8). Every call passes `allow_paid=True` and at most 2,000 output tokens, with a 1,000-token thinking budget. Routing caps the price at the list price, and the run stops at `POLICYLENS_MAX_SPEND_USD` (D-023).
+- **Model.** The paid `thinkingmachines/inkling-small`, on its one provider (DeepInfra; fp8 until Nov 17, then fp4, its only build, per D-057). Every call passes `allow_paid=True` and at most 2,000 output tokens, with a 1,000-token thinking budget. Routing caps the price at the list price, and the run stops at `POLICYLENS_MAX_SPEND_USD` (D-023).
 - **Pairs.** They are DeBERTa's pairs: `premise_for` and the claim. Two citations of one span for one criterion are sent once.
 - **The call.** All of a case's pairs go in one call, as numbered items. For each item the model says `ENTAILS`, `CONTRADICTS` or `NEITHER`, and answers in JSON. The prompt holds only these items and the instructions (`judge-v0`, zero-shot). No stance, rubric, policy wording or guideline text goes in it.
 - **Verdict per sample.** The label maps through the table above, read as NLI's entailment, contradiction or neutral, so every candidate shares one mapping.
@@ -84,8 +84,20 @@ j = verify_support_judge(evidence, tree, case)  # j.evidence: as verify_support 
   - It made 9 calls, with no failures or retries, for $0.0036 in all.
   - The judge's verdict matched DeBERTa's on 22 of 34 spans.
   - It's a plumbing check: there are no gold labels in it.
-- **F2's context:** card F2's runs pass `neighbors=F2_NEIGHBORS` to `verify_support_judge` and `verify_support` alike (above). The smoke run used the pipeline's width, 0.
+- **F2's context:** card F2's judge runs pass `neighbors=F2_NEIGHBORS` to `verify_support_judge`; the other rows use their own widths (above, D-057). The smoke run used the pipeline's width, 0.
 
 **Known weaknesses, from the C5.5 smoke pairs:**
 - **Clinical inference.** The off-the-shelf model calls "progressive ankle weakness" → "progressive neurological deficit", and a positive straight-leg raise → "radiculopathy", neutral. That is the case for fine-tuning (C10.3).
 - **Negated near-misses.** The model reads "started PT last week" against "completed at least four weeks" as neutral, not a contradiction. So a REFUTES citation of a near-miss comes out `NOT_ENTAILED`. The decision logic doesn't read that as silence: a verified span that stage 2 didn't accept makes the criterion `NEEDS_JUDGMENT`, and on a `MET` criterion it blocks approval (`docs/specs/pipeline.md`). So the case goes to a nurse; it isn't `NOT_MET`, and it isn't a records request. How often this happens on dev is a number to watch.
+
+## Card F2's foundation trials (Nov 17, C11.1 brought forward to the row freeze)
+
+`verify/judge.py` holds card F2's 12 prompt versions: four wordings (`base`, `careful`, `strict`, `brief`) × 0, 3 or 6 worked examples. The examples are drawn once from silver-train by `scripts/judge_examples.py` and committed in `judge_examples.v1.json`. `judge-v0` is the base wording with none.
+
+- **The trials** (`scripts/f2_foundation_trials.py`, `evals/results/2026-11-17-f2-foundation-trials/`):
+  - one sample per case on validation's 40 silver cases: C10.3's pairs at ±1, 560 items;
+  - scored by `finetune.scores`, chosen by `finetune.select` (ties to fewer examples, then the earlier wording);
+  - every version with examples beat every version without;
+  - the choice is **`judge-v1-brief-k3`**, at macro-F1 0.751, against `judge-v0`'s 0.670;
+  - 480 calls at fp4 (D-057), $0.40.
+- **Its gold C9.3 check, three samples** (`…-stage2-validation-gold-f2-foundation/`): disagreement 86/644 = 0.134, false acceptance 53/164 = 0.323. That is a check, not an input. For comparison, C10.3's verifier scores 0.079 and 0.098, and the pinned model 0.438 and 0.140.

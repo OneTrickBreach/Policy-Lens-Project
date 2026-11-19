@@ -105,6 +105,30 @@ No AI and no retrieval. For each leaf, a **rule**:
 - a symptom in the history reads like a current finding;
 - a paraphrase without a keyword is missed.
 
+**B0 v2 as frozen: Track A's review (Nov 17, F3/b0, PR #47).** Track A froze B0 v2 as tuned on validation, with no v3. A v3 would be another validation trial by a tuner who read validation's answers (D-033), and B0 is the floor, never deployed.
+
+It follows rubric v1 on these points:
+- C2's one-quote rule;
+- the dated onset (D-043);
+- red-flag screens;
+- D-044's C10 and D-040's C15 declines;
+- C8 pending or unsigned;
+- C9's coded deficit.
+
+**Known deviations, all toward approval,** to read with F3's dev-test results:
+- **C6:** plain weakness, foot drop, sensory loss, "neurologic deficit" or "nerve root compromise" means `MET`. Rubric Q8 needs a cauda-equina sign, or a deficit that is bilateral or worsening; with no side, grade or course it is `NEEDS_JUDGMENT`.
+- **C4:** any fall means `MET`. Q7 needs a documented bone risk for minor trauma.
+- **C10:** "Clinical question: evaluate for / assess for …" means `MET` whatever it names. By D-040 and D-044, no diagnosis means `NOT_DOCUMENTED`.
+- **C15:** a contingent referral means `MET` (Q19), and plain weakness means `MET` (Nov 9 note to Q8).
+- **C5:** "cancer" with no check of whose (family history, screening).
+
+**Routing deviations** (a records request in place of a nurse): three readings come out `NOT_DOCUMENTED` where the rubric says `NOT_MET`:
+- C10 "won't change the plan";
+- C2 "< 4 weeks" with no dated onset;
+- C8 "awaiting signature".
+
+F3/b0's frozen files include `verify/temporal.py` and `retrieval/chunk.py`, which other rows use too. A change to either re-freezes F3/b0.
+
 ## The tree walk, version 0 (`decide/aggregate.py`)
 
 `decide.outcome(tree, results, red_flags=...)` takes one `CriterionResult` per leaf, so it sees the spans as well as the statuses.

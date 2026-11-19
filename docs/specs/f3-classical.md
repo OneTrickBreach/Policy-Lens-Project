@@ -5,7 +5,7 @@
 - **Files:**
   - the code is `policylens/classical/f3.py`, and the chosen model is `policylens/classical/models/f3_classical.v1.json`;
   - beside them, `f3_trials.v1.json` records every run, the selection and the margin curve, and `f3_convergence.v1.json` records the fits' convergence.
-- **The operating point** is recorded in `decide/thresholds.py`, with its curve in `evals/results/2026-11-17-c10.2-risk-coverage-classical-f3-v1-converged/`.
+- **The operating point** is recorded in `policylens/operating_points/F3-classical.json` (frozen with this row; #57), with its curve in `evals/results/2026-11-17-c10.2-risk-coverage-classical-f3-v1-converged/`.
 - **Dates:**
   - the selection rule was committed before any run on real data (`6a5e5ae`);
   - the margin's rule was rewritten for the revised hook before its run (`a4fa796`), then corrected to Track C's precisions before its re-run (`e045626`);
@@ -113,7 +113,7 @@
 | 0.818 | 2 | 3 | 1 / 0 |
 | **0.8476** | **1** | **3** | **0 / 0** |
 
-**Recorded: 0.8476276170452934**, under `baseline:classical-f3-v1@957883dd7ad1`. It approves one silver and three gold validation cases, all correctly. The labels approve 12 silver and 13 gold.
+**Recorded: 0.8476276170452934**, under `baseline:classical-f3-v1@957883dd7ad1`, in `policylens/operating_points/F3-classical.json`. It approves one silver and three gold validation cases, all correctly. The labels approve 12 silver and 13 gold.
 
 ## The check through the runner (validation, not a selection input)
 
@@ -158,11 +158,10 @@ The chosen fits (C10, balanced, k = 3, seed 20261030):
 
 - **Files:**
   - `policylens/classical/f3.py`, `tfidf.py`, `negex.py`, `durations.py`, `logreg.py`;
-  - `policylens/classical/models/f3_classical.v1.json`: the chosen settings, the step count, the weights, each leaf's vocabulary, the margin and the red-flag leaves.
+  - `policylens/classical/models/f3_classical.v1.json`: the chosen settings, the step count, the weights, each leaf's vocabulary, the margin and the red-flag leaves;
+  - `policylens/operating_points/F3-classical.json`: the operating point, under the weights' hash (#57). `decide/thresholds.py`, frozen with F3/policylens, holds only PolicyLens's own points and isn't touched. Any change to the model file changes its hash, which leaves the row with no threshold, and so with no approvals, until a new point is recorded.
 
   The trials and convergence records aren't row files.
-- **What isn't frozen here:**
-  - The BM25 setup (`retrieval/`) is shared plumbing, as for B1 and PolicyLens.
-  - The operating point sits in `decide/thresholds.py`, keyed by the weights' hash. So any change to the model file leaves the row with no threshold, and so with no approvals.
-- **Leak check** (`labels/exposure.py`, Nov 17): no exposed-only phrase in any of the six files. A person from another track judges it at the freeze PR.
+- **What isn't frozen here:** the BM25 setup (`retrieval/`), which is shared plumbing, as for B1 and PolicyLens.
+- **Leak check** (`labels/exposure.py`, Nov 18, with the operating-point file): no exposed-only phrase in any of the seven files. A person from another track judges it at the freeze PR.
 - **Selecting this row** instead of PolicyLens would need a signed amendment (card F3, field 10).

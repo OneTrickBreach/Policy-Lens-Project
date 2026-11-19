@@ -40,8 +40,11 @@ def judged(
     scorer: NLIScorer,
     *,
     neighbors: int = 0,
+    template: str = "claim",
+    mapping: str = "argmax",
 ) -> list[dict]:
-    """Stage 2's verdict on every gold span, one row per (label, span)."""
+    """Stage 2's verdict on every gold span, one row per (label, span). `template` and
+    `mapping` are card F2's baseline options (`verify/support.py`); defaults are support-v1."""
     leaves = {leaf.id: leaf for leaf in tree.leaves()}
     by_case: dict[str, list[GoldLabel]] = defaultdict(list)
     for g in labels:
@@ -53,8 +56,9 @@ def judged(
                              span_verified=True, support_verdict="UNCHECKED",
                              support_score=None, verifier=None)
                     for g, e in items]  # fmt: skip
-        for (g, e), v in zip(items, verify_support(evidence, tree, case, scorer,
-                                                   neighbors=neighbors), strict=True):  # fmt: skip
+        judged_evidence = verify_support(evidence, tree, case, scorer, neighbors=neighbors,
+                                         template=template, mapping=mapping)  # fmt: skip
+        for (g, e), v in zip(items, judged_evidence, strict=True):
             rows.append({
                 "case_id": case.case_id, "criterion_id": g.criterion_id,
                 "gates": leaves[g.criterion_id].type not in ALWAYS_ESCALATE,

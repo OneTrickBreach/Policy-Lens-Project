@@ -1,6 +1,6 @@
 # PAS mapping (A9.1)
 
-**Status (Nov 9):** Done (D-051). A10.1's FastAPI service serves it (Nov 17).
+**Status (Nov 9):** Done (D-051). A10.1's FastAPI service serves it (`api/app.py`, Nov 19; `docs/specs/api.md`).
 
 `policylens/api/pas.py` turns a `Decision` into a Da Vinci PAS-shaped `ClaimResponse` (D-006), typed by `PasClaimResponse` in `policylens/schemas/pas.py`. It is PAS-shaped, not a conformant PAS bundle: there's no Bundle, no X12 278 mapping and no reason codes (D-051).
 

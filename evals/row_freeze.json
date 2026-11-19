@@ -1,5 +1,18 @@
 {
   "rows": {
+    "F1/classical": {
+      "owner": "track-b",
+      "frozen_on": "2026-11-18",
+      "files": {
+        "policylens/classical/f1.py": "55d148f60bf717355daff726efebd209a32a0fc921d61eb5ca8af204e203ad24",
+        "policylens/classical/tfidf.py": "34c4739b7c8643c5d8d4fafff8c80de73b780ab03d7d97c549cead961828bd72",
+        "policylens/classical/durations.py": "16452d22b4adf4dab1eae818304b6a0c2d61e812579406950018f10fb5d57d14",
+        "policylens/classical/logreg.py": "c2ee8ae88f37eb0cd7f5b264b2a4f18ddee4853645a49c88b97d07390ac4ac23",
+        "policylens/criteria/rules_draft.py": "a5c0f4186a54bd45275f2045a5802fe444ee74c901c5a9cb62a6e72cf455ebdb",
+        "policylens/criteria/rules/f1_rules.json": "5f6148dd444d58c7a5b1eed332f2dba472b8b84ae94689e9e84c90175906d0e9",
+        "policylens/classical/models/f1_classical.v1.json": "f650ab68875849434c0e6dbee4665519615e647fe58421f4eb0754b74b4f30a6"
+      }
+    },
     "F1/llm_draft": {
       "owner": "track-a",
       "frozen_on": "2026-11-17",

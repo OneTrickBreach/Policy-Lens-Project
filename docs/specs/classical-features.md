@@ -4,7 +4,7 @@
 - the numpy-only logistic regression, so `uv.lock` doesn't change, and TF-IDF;
 - the negation module and the durations module.
 
-F2/classical and F3/classical build on them, each on its own branch. F1/classical waits on Track A's answer about the sentence labels.
+F1/classical, F2/classical and F3/classical build on them, each on its own branch (`f1-classical.md`, `f2-classical.md`, `f3-classical.md`). Each row reports its fits' convergence with `python -m policylens.classical.convergence <row>`, which refits from outside `logreg.py`.
 
 ## Logistic regression: `logreg.py` (`logreg-v1`)
 

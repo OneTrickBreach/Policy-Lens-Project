@@ -25,6 +25,7 @@ records request.
 """
 
 import hashlib
+import json
 from collections.abc import Collection, Mapping, Sequence
 
 from policylens.schemas import (
@@ -258,7 +259,7 @@ def missing_items(tree: CriteriaTree, missing: Sequence[str]) -> list[MissingIte
     in the tree's order, in Track A's words (`criteria.routing.missing_item`, A8.1).
 
     A tree with no requests file that matches it (the test fixtures' worlds) names the
-    claim instead. Every frozen tree has one, which Track A's tests check."""
+    claim instead. A frozen tree must have one: for it, a missing or broken file raises."""
     requests = _requests_for(tree)
     if requests is None:
         return [MissingItem(criterion_id=c, description=f"Records showing: {tree.node(c).claim}")
@@ -269,14 +270,34 @@ def missing_items(tree: CriteriaTree, missing: Sequence[str]) -> list[MissingIte
 
 
 def _requests_for(tree: CriteriaTree) -> dict | None:
-    """Track A's requests file for this tree, if there is one and it covers the tree."""
+    """Track A's requests file for this tree, if there is one and it covers the tree. None
+    only for a tree that isn't frozen (a test fixture). A tree in Track A's freeze record
+    (D-032) whose file is missing or doesn't cover it raises (Track A's review, Nov 17), so a
+    broken requests file can't put the claims back in place of Track A's wording unnoticed."""
     from policylens.criteria import routing
 
     try:
         requests = routing.load_requests(tree.tree_version)
-    except ValueError:  # no file for this version
-        return None
-    return None if routing.check_requests(tree, requests) else requests
+    except ValueError as e:  # no file for this version
+        problems = [str(e)]
+    else:
+        if not (problems := routing.check_requests(tree, requests)):
+            return requests
+    if _is_frozen(tree):
+        raise ValueError(f"tree {tree.tree_version} is frozen (D-032), so its records requests "
+                         f"must cover it: {'; '.join(problems)}")  # fmt: skip
+    return None
+
+
+def _is_frozen(tree: CriteriaTree) -> bool:
+    """Whether this is the tree Track A froze as its version (`frozen.json`, D-032)."""
+    from policylens.config import CRITERIA_DIR
+
+    path = CRITERIA_DIR / "frozen.json"
+    if not path.exists():
+        return False
+    entry = json.loads(path.read_text(encoding="utf-8")).get(tree.tree_version)
+    return entry is not None and entry["tree_sha256"] == tree_sha256(tree)
 
 
 def tree_sha256(tree: CriteriaTree) -> str:

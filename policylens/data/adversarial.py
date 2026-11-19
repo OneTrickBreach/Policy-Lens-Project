@@ -1,4 +1,4 @@
-"""The adversarial fragmented-care pool (B10.1; docs/specs/adversarial-subset.md, D-058).
+"""The adversarial fragmented-care pool (B10.1; docs/specs/adversarial-subset.md, D-059).
 
 Copies of dev-test cases with one part of the chart removed, made by code (no LLM call):
 

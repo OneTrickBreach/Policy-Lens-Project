@@ -1,6 +1,6 @@
 # PT-missing copies (B10.1, first part)
 
-**Status (Nov 18):** T1 of the adversarial pool (`docs/specs/adversarial-subset.md`, D-058): 9 copies. Vague-duration sources are now skipped, since silver already reads them as `INSUFFICIENT_DOCUMENTATION` under D-054's routing. That drops 3 of the Nov 1 copies and adds 2. The command is now `policylens.data.adversarial`, which writes the whole pool. The gold labels are open.
+**Status (Nov 18):** T1 of the adversarial pool (`docs/specs/adversarial-subset.md`, D-059): 9 copies. Vague-duration sources are now skipped, since silver already reads them as `INSUFFICIENT_DOCUMENTATION` under D-054's routing. That drops 3 of the Nov 1 copies and adds 2. The command is now `policylens.data.adversarial`, which writes the whole pool. The gold labels are open.
 
 Acceptance criterion 5 (specification §7): *a case with its conservative-care record removed* gives `INSUFFICIENT_DOCUMENTATION`, with that criterion in the missing list. In the gold and silver pools the rendered record always documents conservative care that happened (`docs/difficulty-taxonomy.md`), so that case has to be built. `policylens/data/pt_missing.py` makes about 10 such copies of dev cases. They are the first part of B10.1's adversarial pool, which later grows to about 40 (PLAN.md §9.4). The tool is built and tested in Phase 1, right after B6.4 commits the first 20 dev cases. The copies themselves need dev-test source cases, and the first 20 are validation cases. So the copies are made when dev-test is generated, in B7.1's bulk run, which needs no extra paid calls.
 
@@ -11,7 +11,7 @@ A source case must be one where removing conservative care, and nothing else, ch
 - **The source outcome.** Its outcome, derived from gold by `eval/derive.py`, is `AUTO_APPROVE` through the conservative-care path:
   - no red-flag leaf `MET` or doubtful;
   - every other leaf on that path `MET`.
-- **Candidates before gold exists.** `eligible()` reads the source's generation record: RF `NOT_MET`; CONS, TX, ORD and EXAM `MET`; IMG and PURPOSE `MET`, so the order's prior-imaging line (C12) and clinical question (C10) are on the chart; no contradiction; no vague duration (D-058); and no refuting span outside RF.
+- **Candidates before gold exists.** `eligible()` reads the source's generation record: RF `NOT_MET`; CONS, TX, ORD and EXAM `MET`; IMG and PURPOSE `MET`, so the order's prior-imaging line (C12) and clinical question (C10) are on the chart; no contradiction; no vague duration (D-059); and no refuting span outside RF.
 - **No overlap.** No sentence in its notes holds both conservative-care evidence and another criterion's evidence, so removing one never removes the other. Sources that fail this are skipped, not edited by hand.
 - **The draw.** Sources are drawn with a fixed seed from the eligible cases, and the seed and the list are recorded.
 

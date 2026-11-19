@@ -1,4 +1,4 @@
-# D-058: The adversarial subset's transforms: T1 without vague durations, T2 (prior imaging) and T3 (clinical question, red-flag path), with "doesn't over-ask" copies for T3 only
+# D-059: The adversarial subset's transforms: T1 without vague durations, T2 (prior imaging) and T3 (clinical question, red-flag path), with "doesn't over-ask" copies for T3 only
 
 - **Status:** Accepted (Nov 18) by Track B, as asked by the team. Track C reviews it with B10.1's PR.
 - **Date:** 2026-11-18

@@ -111,7 +111,7 @@ def eligible(record: dict) -> bool:
             # IMG and PURPOSE: the order's prior-imaging line (C12) and clinical question (C10)
             and all(s.get(c) == "MET" for c in ("TX", "ORD", "EXAM", "IMG", "PURPOSE"))
             and "CONTRADICTION" not in record["hard"]
-            # a vague duration already reads INSUFFICIENT_DOCUMENTATION in silver (D-059)
+            # a vague duration already reads INSUFFICIENT_DOCUMENTATION in silver (D-060)
             and "VAGUE" not in record["hard"]
             and not any(p["role"] == "REFUTING" and p["concept"] != "RF"
                         for p in record["planted"]))  # fmt: skip

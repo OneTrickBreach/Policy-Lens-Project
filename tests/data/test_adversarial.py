@@ -1,4 +1,4 @@
-"""The adversarial pool's order transforms (B10.1, D-059): fixture cases only, built through the
+"""The adversarial pool's order transforms (B10.1, D-060): fixture cases only, built through the
 real generator with a fake client (no LLM call, no real case, never the holdout)."""
 
 import json

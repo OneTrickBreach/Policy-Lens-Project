@@ -1,6 +1,6 @@
 # The adversarial fragmented-care subset (B10.1)
 
-**Status (Nov 19):** 42 copies built, by code, from 17 dev-test sources (D-059). T3 now also runs on the conservative path, by Track A's ruling of Nov 19 (below). Their gold labels are out of scope here: people write them (`data/gold/adversarial_dev.jsonl`, `docs/specs/pt-missing-copies.md`, "Gold labels").
+**Status (Nov 19):** 42 copies built, by code, from 17 dev-test sources (D-060). T3 now also runs on the conservative path, by Track A's ruling of Nov 19 (below). Their gold labels are out of scope here: people write them (`data/gold/adversarial_dev.jsonl`, `docs/specs/pt-missing-copies.md`, "Gold labels").
 
 PLAN.md §9.4's adversarial pool: about 40 dev cases "derived from dev cases with documentation removed". Each copy removes one part of a fragmented chart, so the record a reviewer needs isn't there. The system has to ask for that record, and only that one. The "doesn't over-ask" copies check the other side: when the chart still documents the leaf, the system must not ask.
 

@@ -29,6 +29,19 @@
         "evals/results/2026-11-17-f2-baseline-trials/selection.json": "d49f12cb287307bd03bb849fe37004c42042a529d47a01c97f0fcfeebc2ecb3b"
       }
     },
+    "F2/classical": {
+      "owner": "track-b",
+      "frozen_on": "2026-11-18",
+      "files": {
+        "policylens/classical/f2.py": "bb0591a2f9a0f0e39920f2b80290713bcfa3a6a445a956579486ed2bd45640c8",
+        "policylens/classical/tfidf.py": "34c4739b7c8643c5d8d4fafff8c80de73b780ab03d7d97c549cead961828bd72",
+        "policylens/classical/negex.py": "c1da78d169134758dda5650c477ad3b2c774bfda27e7fcdf58f3a00bbf9d4b90",
+        "policylens/classical/durations.py": "16452d22b4adf4dab1eae818304b6a0c2d61e812579406950018f10fb5d57d14",
+        "policylens/classical/logreg.py": "c2ee8ae88f37eb0cd7f5b264b2a4f18ddee4853645a49c88b97d07390ac4ac23",
+        "policylens/classical/models/f2_classical.v1.json": "f8985e20270df4b171d978e1776686f5573839e935d4c477a4ecc86b1cb4a0a0",
+        "policylens/operating_points/F2-classical.json": "ce33421c170f9ee8af866cd9af59c5a98b159e88e2ec641fc6a6c62c86915929"
+      }
+    },
     "F2/deep": {
       "owner": "track-c",
       "frozen_on": "2026-11-17",

@@ -1,8 +1,8 @@
 # Card F1's classical row: a logistic regression that types policy sentences (F1/classical, Track B)
 
-**Status (Nov 17):** 12 trials done on the validation groups; ready to freeze. The full draft and the test groups' score come once, after the freeze (`--full`).
+**Status (Nov 18):** 12 trials done on the validation groups, re-run under Track A's group rule (Nov 18); ready to freeze. The full draft and the test groups' score come once, after the freeze (`--full`).
 - **Files:** the code is `policylens/classical/f1.py`, and the chosen model is `policylens/classical/models/f1_classical.v1.json`. The trials record is `f1_trials.v1.json` beside it, and the convergence report is `f1_convergence.v1.json`.
-- **Dates:** the label rule, the groups and the trial procedure were committed before any trial (`78a6dc6`). A fix to the class names followed (`de85330`). The first run had stopped before any fit, and the rule didn't change.
+- **Dates:** the label rule, the groups and the trial procedure were committed before any trial (`78a6dc6`). A fix to the class names followed (`de85330`). The first run had stopped before any fit, and the rule didn't change. Track A's group rule replaced the line-offset map before the re-run (`3df4e74`).
 
 ## What it is
 
@@ -25,14 +25,19 @@
 
 ## Groups (card F1, field 4)
 
-- **Test, groups 1–2:** the Coverage Indications section (red flags, conservative management), as for F1/rules and F1/llm_draft.
-- **Validation, groups 3–5:** the Associated Information section, 17 sentences. No group map existed, so `f1.GROUPS` fixes one by each line's start offset. **Track A should confirm it.**
+- **Test, groups 1–2:** the Coverage Indications section (red flags, conservative management), as for F1/rules and F1/llm_draft. C15's degenerative-disease clause sits in that section, so it stays in test too.
+- **Validation, groups 3–5:** the Associated Information section, 17 sentences, by **Track A's rule (Nov 18)** (`f1.GROUP_RULE`, `f1.assign_groups`), so every sentence has a group:
+  - **group 3,** the MRI's clinical rationale: from "Lumbar MRI abnormalities alone…" through the contractor's request for the referring physician's records;
+  - **group 4,** the Utilization Guidelines, from their heading to the section's end, the multiple-scans payment line included;
+  - **group 5,** every other sentence: the rest of the documentation requirements (the record available and legible, the ICD-10 codes, the signed order, IDTF enrollment).
+
+  An opening or closing sentence the rule names that isn't found exactly once raises, and so do groups that overlap. The rule gives the same partition as the line-offset map it replaced, so the re-run's trials are byte-identical (below).
 
   | Group | Topic (card F1) | Sentences | Tree v1 leaves |
   |---|---|---|---|
-  | 3 | whether the MRI is needed and would change treatment | 5 | C9, C10 |
-  | 4 | repeat imaging (the Utilization Guidelines) | 4 | C12, C13 |
-  | 5 | documentation | 8 | C8 |
+  | 3 | the MRI's clinical rationale | 5 | C9, C10 |
+  | 4 | the Utilization Guidelines (repeat imaging, multiple scans) | 4 | C12, C13 |
+  | 5 | the rest of the documentation requirements | 8 | C8 |
 
 - **The derived labels:** 12 `not_a_criterion`, 4 `objective`, 1 `judgment`, and **no `temporal` or `unresolvable`**. The model can't learn a type it has never seen, so it can't type the test groups' TEMPORAL leaf (C2). This is the limit card F1 names: "it has only the policy's own sentences to learn from".
 
@@ -57,6 +62,8 @@
 | C1-bal-ng1 | 0 | 0/5 | 6 | 0.1739 | 11 |
 | C1-bal-ng2 | 0 | 0/5 | 6 | 0.1739 | 12 |
 
+Re-run on Nov 18 under Track A's group rule (`3df4e74`): every point and the ranking are byte-identical (`f1_trials.v1.json` is unchanged). Only the model file changes, as it now records the rule and each group's sentence starts in place of line offsets.
+
 **Chosen: C = 0.1, balanced class weight, unigrams.** Fitted on all 17 validation sentences.
 - **What it got:** out of fold, the chosen point matches C8 (`objective`, overlap 0.595) and misses C9, C10, C12 and C13.
 - **No dangerous typing error at any point.** But no point types C13 `judgment`: when group 4 is held out, no `judgment` sentence is left to train on.
@@ -76,6 +83,7 @@ The chosen class weight and n-grams at each C:
 | C10-bal-ng1 | 4.9e-05 (3.3e-05) | −5.6e-07 | 0.2168 | no, by the objective |
 
 - **The gradient is far inside the rule.** What's left is the accelerated method's ripple; the negative change means the objective rose slightly.
+- **Unchanged by the group rule:** the weights are the same, so is every number here (`f1_convergence.v1.json` is byte-identical after the re-run).
 - **Run longer, nothing changes.** Refit with 8,000 and 32,000 steps, the chosen point meets the rule (1.6e-8 and 2.4e-10 of the objective). It labels all 97 policy sentences exactly as the 2,000-step fit does.
 
 ## The row freeze
@@ -86,6 +94,6 @@ The chosen class weight and n-grams at each C:
   - `policylens/classical/models/f1_classical.v1.json`: the chosen settings, the weights, the vocabulary, the groups and the cue lists.
 
   The trials and convergence records aren't row files.
-- **Leak check** (`labels/exposure.py`, Nov 17): no exposed-only phrase in any of the seven files. A person from another track judges it at the freeze PR.
+- **Leak check** (`labels/exposure.py`, Nov 18, after the re-run): no exposed-only phrase in any of the seven files. A person from another track judges it at the freeze PR.
 - **After the freeze, once:** `python -m policylens.classical.f1 --full` drafts the whole policy and scores the test groups (faithful-leaf rate, automatic part; dangerous typing; spurious leaves; sentence accuracy). The judges then score claim scope with the other rows' drafts (card F1, field 5).
 - **Selecting this row** would replace the LLM drafting that specification §2 describes, so it would need a signed amendment (card F1, field 10).

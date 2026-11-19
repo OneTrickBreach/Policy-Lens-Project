@@ -467,6 +467,9 @@ def test_round2_export_writes_each_cases_leaves(tmp_path, monkeypatch):
     assert len(list(out.glob("*.csv"))) == 30 + 5
     sheet = (out / f"{r2a['shared'][0]}.csv").read_text()
     assert [x["criterion_id"] for x in csv.DictReader(io.StringIO(sheet))] == list(ROUND2)
+    # an absent record (no row frozen), not the real one: with 11/11 rows frozen, round 2b
+    # opens there, and this refusal has to hold whatever the real record says
+    monkeypatch.setattr(b, "ROW_FREEZE", tmp_path / "absent-row-freeze.json")
     with pytest.raises(SystemExit, match="row freeze"):
         run("2b")
     monkeypatch.setattr(b, "ROW_FREEZE", _freeze(tmp_path / "freeze.json"))

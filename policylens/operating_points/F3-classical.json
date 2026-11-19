@@ -1,0 +1,7 @@
+{
+  "row": "F3/classical",
+  "verifier": "baseline:classical-f3-v1@957883dd7ad1",
+  "threshold": 0.8476276170452934,
+  "curve": "evals/results/2026-11-17-c10.2-risk-coverage-classical-f3-v1-converged",
+  "note": "D-055's rule on validation, after the red-flag margin (0.754385393192528): approves 1 silver and 3 gold validation cases, none falsely."
+}

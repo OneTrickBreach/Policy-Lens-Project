@@ -101,8 +101,8 @@ def test_a_removed_sentence_that_holds_another_span_is_refused():
 def test_eligibility_by_transform():
     gc, _, _ = _source()
     rec = gc.record
-    assert adv.eligible(rec, adv.T2)  # the conservative path
-    assert not adv.eligible(rec, adv.T3) and not adv.eligible(rec, adv.T3_KEPT)  # C10 isn't on it
+    assert adv.eligible(rec, adv.T2) and adv.eligible(rec, adv.T3)  # the conservative path
+    assert not adv.eligible(rec, adv.T3_KEPT)  # the over-ask copy stays on the red-flag path
     rf = _red_flag_path(rec)
     assert all(adv.eligible(rf, t) for t in adv.ORDER_TRANSFORMS)
     for bad in ({"partition": "validation"}, {"pool": "spare"}, {"hard": ["VAGUE"]},
@@ -190,7 +190,8 @@ def test_the_draw_is_gold_first_seeded_and_never_outside_dev_test():
     order = adv.draw(recs, adv.T2)
     assert [r["pool"] for r in order] == ["gold"] * 4 + ["silver"] * 4
     assert [r["case_id"] for r in adv.draw(recs[::-1], adv.T2)] == [r["case_id"] for r in order]
-    assert adv.draw(recs, adv.T3) == []  # conservative-path sources only
+    assert adv.draw(recs, adv.T3_KEPT) == []  # conservative-path sources only
+    assert len(adv.draw(recs, adv.T3)) == 8  # T3 takes either path (Track A, Nov 19)
 
 
 def test_the_pool_files_are_sorted_deterministic_and_unique(tmp_path):
@@ -218,3 +219,42 @@ def test_the_command_reads_only_dev_test_and_never_a_guarded_path():
     src = inspect.getsource(adv.main)
     assert 'dev_path("dev-test")' in src and 'record_path("dev-test")' in src
     assert "holdout" not in inspect.getsource(adv).lower().replace("never the holdout", "")
+
+
+def _with_v4_plan(gc, sentence=PLAN_SENTENCE):
+    """The fixture source with `sentence` planted as a supporting TX span: silver's V4 plan
+    sentence, C10's evidence on the conservative path (D-044)."""
+    doc = next(d for d in gc.case.documents if sentence in d.text and d.kind == "note"
+               and d.source != "imaging_order")  # fmt: skip
+    s = doc.text.index(sentence)
+    tx = next(p for p in gc.record["planted"] if p["concept"] == "TX")
+    plan = {**tx, "document_id": doc.document_id, "start_char": s, "end_char": s + len(sentence),
+            "quote": sentence, "role": "SUPPORTING", "item": "TX-plan"}  # fmt: skip
+    return {**gc.record, "planted": [*gc.record["planted"], plan]}, plan
+
+
+def test_t3_on_the_conservative_path_cuts_the_v4_plan_sentence_and_its_span():
+    from policylens.labels import silver
+
+    v4 = "Next steps depend on the MRI."  # silver.MRI_WAIT, not order.PURPOSE_CUE
+    assert silver.MRI_WAIT.search(v4) and not o.PURPOSE_CUE.search(v4)
+    gc, res, f = _source(extra=(v4,))
+    rec, plan = _with_v4_plan(gc, v4)
+    assert adv.v4_plan_spans(rec, gc.case) == [plan]
+    copy = adv.make_copy(gc.case, rec, res, f.requested_on, adv.T3)
+    notes = " ".join(d.text for d in copy.case.documents if d.kind == "note")
+    assert v4 not in notes
+    assert plan["item"] not in {p["item"] for p in copy.record["planted"]}
+    assert len(copy.record["planted"]) == len(rec["planted"]) - 2  # PURPOSE and the plan span
+    assert copy.record["status"] == {**rec["status"], "PURPOSE": "NOT_DOCUMENTED"}
+    _spans_verbatim(copy)
+    # T2 and the over-ask copy never cut it
+    t2 = adv.make_copy(gc.case, rec, res, f.requested_on, adv.T2)
+    assert v4 in " ".join(d.text for d in t2.case.documents if d.kind == "note")
+
+
+def test_overlapping_cuts_are_merged_so_no_character_is_cut_twice():
+    assert adv.merged([(10, 20), (0, 5), (15, 30), (30, 31)]) == [(0, 5), (10, 31)]
+    text = "One. Pending the MRI, we wait. Three.\n"
+    s = text.index("MRI")
+    assert adv.sentence_around(text, s, s + 3) == (5, 31)

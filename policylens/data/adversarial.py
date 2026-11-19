@@ -6,10 +6,12 @@ Copies of dev-test cases with one part of the chart removed, made by code (no LL
 - T2 `imaging-missing-v1`: the outside prior imaging, i.e. the order's imaging line and every
   note sentence about prior imaging, so C12 is NOT_DOCUMENTED and the case asks for records;
 - T3 `question-missing-v1`: the referring clinician's record of what the MRI decides, i.e. the
-  order's clinical question and every note sentence of the plan that waits on the MRI, so C10
-  is NOT_DOCUMENTED. Only on red-flag-path sources, as C10 isn't on the conservative path;
-- T3's "doesn't over-ask" copy `question-kept-v1`: the same note sentences only, with the
-  order's question kept, so the case stays approvable.
+  order's clinical question, every note sentence of the plan that waits on the MRI, and the
+  sentence of silver's V4 plan span (D-044: on the conservative path, the visit note's plan
+  sentence is C10's evidence when the order has no question; Track A, Nov 19), so C10 is
+  NOT_DOCUMENTED. On either path;
+- T3's "doesn't over-ask" copy `question-kept-v1`: the cue's note sentences only, with the
+  order's question kept, so the case stays approvable. Red-flag path only.
 
     uv run python -m policylens.data.adversarial --tree data/criteria/criteria_tree.v1.json \\
         --concept-map data/manifests/concept_map.v1.json --red-flags data/criteria/red_flags.v1.json
@@ -47,12 +49,14 @@ class Transform:
     path: str | None  # "RF": red-flag-path sources only; None: either path
     outcome: str  # silver's reading of the copy
     missing: tuple[str, ...]  # its missing list
+    plan_sentence: bool = False  # also cut the sentence of silver's V4 plan span (C10, D-044)
 
 
 T2 = Transform("imaging-missing-v1", "IMG", o.IMG_CUE, False, None,
                "INSUFFICIENT_DOCUMENTATION", ("C12.first_lumbar_mri",))  # fmt: skip
-T3 = Transform("question-missing-v1", "PURPOSE", o.PURPOSE_CUE, False, "RF",
-               "INSUFFICIENT_DOCUMENTATION", ("C10.treatment_change",))  # fmt: skip
+T3 = Transform("question-missing-v1", "PURPOSE", o.PURPOSE_CUE, False, None,
+               "INSUFFICIENT_DOCUMENTATION", ("C10.treatment_change",),
+               plan_sentence=True)  # fmt: skip
 T3_KEPT = Transform("question-kept-v1", "PURPOSE", o.PURPOSE_CUE, True, "RF",
                     "AUTO_APPROVE", ())  # fmt: skip
 ORDER_TRANSFORMS = (T2, T3, T3_KEPT)
@@ -111,6 +115,46 @@ def sentence_cuts(text: str, cue: re.Pattern) -> list[tuple[int, int]]:
     return cuts
 
 
+def sentence_around(text: str, start: int, end: int) -> tuple[int, int]:
+    """The sentence (or sentences) holding [start, end), cut as `sentence_cuts` cuts."""
+    cuts = []
+    for mm in pm.SENTENCE.finditer(text):
+        s, e = mm.span()
+        while s < e and text[s] == " ":
+            s += 1
+        if s == e or e <= start or s >= end:
+            continue
+        while e < len(text) and text[e] == " ":
+            e += 1
+        cuts.append((s, e))
+    if not cuts:
+        raise ValueError("no sentence holds the span")
+    return cuts[0][0], cuts[-1][1]
+
+
+def merged(cuts: Sequence[tuple[int, int]]) -> list[tuple[int, int]]:
+    """Cuts sorted, with overlapping or touching ones joined, so `cut` and `shift` see each
+    character once."""
+    out: list[tuple[int, int]] = []
+    for s, e in sorted(cuts):
+        if out and s <= out[-1][1]:
+            out[-1] = (out[-1][0], max(out[-1][1], e))
+        else:
+            out.append((s, e))
+    return out
+
+
+def v4_plan_spans(record: Mapping, source: PARequest) -> list[dict]:
+    """Silver's V4 plan spans (labels/silver.py, `_clinical_question`): a supporting TX span in
+    a note, not the order, whose quote waits on the MRI. Silver cites it for C10."""
+    from policylens.labels import silver
+
+    notes = {d.document_id for d in source.documents
+             if d.kind == "note" and d.source != "imaging_order"}  # fmt: skip
+    return [p for p in record["planted"] if p["concept"] == "TX" and p["role"] == "SUPPORTING"
+            and p["document_id"] in notes and silver.MRI_WAIT.search(p["quote"])]  # fmt: skip
+
+
 def field_cut(text: str, start: int, end: int) -> tuple[int, int]:
     """An order field at [start, end), with its separator: its own line in a form order, one
     joining space in a prose order."""
@@ -165,7 +209,15 @@ def make_copy(source: PARequest, record: dict, resources: list[dict], requested_
             note_cuts += len(cuts_by_doc[d.document_id])
     if t.keep_order and not note_cuts:
         raise pm.NotEligible(f"{source.case_id}: no note sentence to remove")
-    kept = [p for p in record["planted"] if t.keep_order or p["concept"] != t.concept]
+    plan = v4_plan_spans(record, source) if t.plan_sentence else []
+    docs_by_id = {d.document_id: d for d in source.documents}
+    for p in plan:  # the plan sentence goes, and its span with it
+        cuts_by_doc[p["document_id"]].append(
+            sentence_around(docs_by_id[p["document_id"]].text, p["start_char"], p["end_char"])
+        )
+    cuts_by_doc = {k: merged(v) for k, v in cuts_by_doc.items()}
+    kept = [p for p in record["planted"]
+            if (t.keep_order or p["concept"] != t.concept) and p not in plan]  # fmt: skip
     for p in kept:  # a cut may not touch any span that stays
         for s, e in cuts_by_doc.get(p["document_id"], []):
             if p["start_char"] < e and p["end_char"] > s:

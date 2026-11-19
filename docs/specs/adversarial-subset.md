@@ -1,6 +1,6 @@
 # The adversarial fragmented-care subset (B10.1)
 
-**Status (Nov 18):** 37 copies built, by code, from 17 dev-test sources (D-059). Their gold labels are out of scope here: people write them (`data/gold/adversarial_dev.jsonl`, `docs/specs/pt-missing-copies.md`, "Gold labels"). T3b waits on Track A (below).
+**Status (Nov 19):** 42 copies built, by code, from 17 dev-test sources (D-059). T3 now also runs on the conservative path, by Track A's ruling of Nov 19 (below). Their gold labels are out of scope here: people write them (`data/gold/adversarial_dev.jsonl`, `docs/specs/pt-missing-copies.md`, "Gold labels").
 
 PLAN.md §9.4's adversarial pool: about 40 dev cases "derived from dev cases with documentation removed". Each copy removes one part of a fragmented chart, so the record a reviewer needs isn't there. The system has to ask for that record, and only that one. The "doesn't over-ask" copies check the other side: when the chart still documents the leaf, the system must not ask.
 
@@ -10,12 +10,12 @@ PLAN.md §9.4's adversarial pool: about 40 dev cases "derived from dev cases wit
 |---|---|---|---|---|---|
 | T1 | `pt-missing-v1` | Conservative care, from the record and every note (`pt-missing-copies.md`) | `INSUFFICIENT_DOCUMENTATION`, missing the conservative-care leaf | conservative path | 9 |
 | T2 | `imaging-missing-v1` | Outside prior imaging: the order's imaging line, and every note sentence about prior imaging | `INSUFFICIENT_DOCUMENTATION`, missing only `C12.first_lumbar_mri` | either path | 17 |
-| T3 | `question-missing-v1` | The referring clinician's record: the order's clinical question, and every note sentence of the plan that waits on the MRI | `INSUFFICIENT_DOCUMENTATION`, missing only `C10.treatment_change` | red-flag path | 8 |
+| T3 | `question-missing-v1` | The referring clinician's record: the order's clinical question, every note sentence of the plan that waits on the MRI, and the sentence of silver's V4 plan span | `INSUFFICIENT_DOCUMENTATION`, missing only `C10.treatment_change` | either path | 13 |
 | T3, over-ask | `question-kept-v1` | Those note sentences only; the order's question stays | `AUTO_APPROVE` | red-flag path | 3 |
 | T2, over-ask | none | none | none | none | **0** |
 
 - **No T2 over-ask copy exists.** None of the 19 eligible sources has a note sentence that matches the generator's prior-imaging cue (`order.IMG_CUE`). With only note sentences removed, the copy would equal its source. Every source's notes do name imaging, in one or two sentences, but about the MRI being requested, not prior imaging. Widening the cue would strip C10's evidence, so the cue isn't widened.
-- **T3 uses red-flag-path sources only.** On the conservative path C10 isn't on the satisfying path, so removing it leaves the case approvable: 9 of 9 sources in a dry run. T3b (below) is the proposed variant for that path.
+- **T3 on the conservative path** also removes silver's V4 plan sentence (Track A, Nov 19; below). The over-ask copy stays on the red-flag path.
 
 ## Which sources
 
@@ -23,22 +23,25 @@ Every source is a **dev-test** gold or silver case (card F3's gate uses copies o
 - **Common:** no contradiction, and **no vague duration**. A vague-duration source already reads `INSUFFICIENT_DOCUMENTATION` in silver under D-054's routing, so a copy can't change it. T1 now skips them too: its 3 failing copies of Nov 1 are dropped, and 2 sources that pass take their place.
 - **T1:** `pt_missing.eligible()`, unchanged apart from the vague-duration skip.
 - **T2:** IMG `MET`, from the order's one line, on T1's conservative path or on the red-flag path.
-- **T3 and its over-ask copy:** the red-flag path. RF, ORD, IMG and PURPOSE are `MET`, and PURPOSE comes from the order's one line.
+- **T3:** PURPOSE `MET`, from the order's one line, on T1's conservative path or on the red-flag path (RF, ORD, IMG and PURPOSE `MET`).
+- **T3's over-ask copy:** the red-flag path only.
 - **The draw:** gold first, then silver. Within a pool the order is a seeded hash of the case ID, and the seed is the transform's name (T1 keeps `pt-missing-v1`). Every eligible source is copied.
 
 | Transform | Eligible (gold / silver) | Copies | Dropped, counted |
 |---|---|---|---|
 | T1 | 9 (6 / 3) | 9 | none |
 | T2 | 19 (10 / 9) | 17 | 2 failed the silver check |
-| T3 | 10 (4 / 6) | 8 | 2 failed the silver check |
+| T3 | 19 (10 / 9) | 13 | 6 failed the silver check |
 | T3, over-ask | 10 (4 / 6) | 3 | 6 refused (no note sentence to remove); 1 failed the silver check |
 
-- **All 5 silver-check failures come from the same 2 red-flag-path sources.** Neither has an `AUTO_APPROVE` silver reading: one reads `ESCALATE`, the other `INSUFFICIENT_DOCUMENTATION`. (The first has no note sentence, so the over-ask tool refuses it before the check.)
-- **No over-ask source was refused** for a sentence that holds another planted span. Seventeen sources give the 37 copies: 14 sources give two copies each, and 3 give three. Each copy has its own opaque case ID, and the datasheet discloses the reuse.
+- **5 of the silver-check failures come from the same 2 red-flag-path sources.** Neither has an `AUTO_APPROVE` silver reading: one reads `ESCALATE`, the other `INSUFFICIENT_DOCUMENTATION`. (The first has no note sentence, so the over-ask tool refuses it before the check.)
+- **The other 4 are conservative-path T3 copies that lose C15 with the plan sentence.** Their only other C15 evidence is a referral line naming no surgery or injection, which settles nothing (silver's V1). So silver reads them as missing C10 and C15. A request for both would be right for them, but it tests two leaves, so it isn't T3. They're dropped and counted (Track A, Nov 19).
+- **No over-ask source was refused** for a sentence that holds another planted span. Seventeen sources give the 42 copies: 9 sources give two copies each, and 8 give three. Each copy has its own opaque case ID, and the datasheet discloses the reuse.
 
 ## What the copy removes (no model call)
 
 - **The order's line.** The order note is written by code from fields (`data/notes/order.py`). IMG and PURPOSE each have one field, and the planted span is exactly that field. The copy cuts the field, with its separator: its own line in a form order, one joining space in a prose order.
+- **T3's V4 plan sentence.** On the conservative path, silver settles C10 with the visit note's plan sentence when the order has no question (V4, D-044). That's a supporting TX span in a note, not the order, whose quote matches `silver.MRI_WAIT`. T3 cuts the sentence holding it, and drops that span from the copy. It is part of the referring clinician's record (Track A, Nov 19). The red-flag-path sources have no such span (TX is `NOT_DOCUMENTED` there), so their 8 copies are byte-identical to Nov 18's.
 - **Note sentences.** These use `pt_missing`'s sentence splitter, and the generator's own cues decide what goes: `IMG_CUE` (prior, previous, earlier or last imaging, "no prior imaging", an MRI with a past year) and `PURPOSE_CUE` (an MRI "to evaluate", "pending the MRI", "MRI results"). The cues are the generator's, versioned with it (`lexicon_version` 1).
 - **Nothing that stays is touched.** A cut that overlaps any planted span the copy keeps refuses the source. This is the over-ask rule, and it isn't relaxed.
 - **Nothing removed survives.** After the cut, no note may match the transform's cue, except the order in an over-ask copy. For T2, the rendered record may not show a prior lumbar MRI.
@@ -72,24 +75,29 @@ uv run python -m policylens.data.adversarial --tree data/criteria/criteria_tree.
   - the counts above, with 0 model calls;
   - the 7 T1 copies kept from Nov 1 are byte-identical;
   - only the command's counts, and hashes and IDs, were read. **Nobody reads a copy** until the gold labeling.
+- **Nov 19 run** (main `c71705f`, 11/11 rows frozen), after Track A's T3 ruling:
+  - the counts above, with 0 model calls;
+  - the 37 copies of Nov 18 are byte-identical, and 5 conservative-path T3 copies are new;
+  - only counts, hashes and IDs were read.
 
-## T3b: C15 on the conservative path (prepared, not built)
+## T3 on the conservative path (Track A, Nov 19)
 
-**The question to Track A:** may a conservative-path copy remove C15's evidence (`C15.aggressive_treatment`, concept TX) instead of C10's?
-
-**The dry run** (silver's statuses only, no copy made):
-- **Where C15's evidence sits** on the 9 conservative-path sources: one supporting note sentence in the PCP visit, and one rendered `Procedure` line (the surgery or injection referral; 5 surgery, 4 injection).
-- **With C15 `NOT_DOCUMENTED`,** silver still reads all 9 as `AUTO_APPROVE`. C15 `NOT_DOCUMENTED` doesn't block that path, so T3b's copies would fail the check that they become a records request, on every source.
-- **With C15 `NOT_MET`,** 6 sources escalate, and 3 ask for C4's records.
-
-So T3b as framed gives no copy. It would need a ruling on how C15's silence should read, which is a rubric matter, not a copy-tool one. If Track A rules, T3b would remove the referral `Procedure` from the record and the note sentence. It would follow T2's mechanics and the same checks.
+- **Tree v1 puts C10 on every path:** the root is C1 AND C7 AND C11, and C7 is C8 AND C9 AND C10.
+- **Correction (Nov 19).** The Nov 18 finding that "removing C10 leaves the case approvable, 9 of 9" came from the copies' silver statuses, not a pipeline run. It removed only PURPOSE's spans, while silver's V4 rule still settled C10 with the visit note's plan sentence. This fixes the copies' construction before any result was computed on them.
+- **What silver cites on the 9 conservative-path sources** (counts and line kinds only):
+  - **C10:** the order's question and the visit note's plan sentence (TX-planted), on all 9.
+  - **C15, 5 sources:** a coded `Procedure` line naming surgery or injection, the order's question, and the plan sentence.
+  - **C15, 4 sources:** the order's question and the plan sentence. A referral-code-only line is left unsettled.
+- **Track A's ruling:** T3 also removes the V4 plan sentence there. It is C10's evidence (D-044) and part of the referring clinician's record. The 5 copies that keep C15 through their surgery or injection line are T3; the 4 that would lose C15 are dropped and counted.
+- **T3b** (removing C15's evidence instead) isn't built. While the order's question names the treatment decision, silver's C15 rule cites it, so C15 is never silent there.
 
 ## Tests (`tests/data/test_adversarial.py`, fixture cases only)
 
 - T2 removes the order's line and its one joining space, and nothing else. Every other span is re-found verbatim.
-- T3 removes the question and the plan's MRI sentences.
+- T3 removes the question and the plan's MRI sentences. On the conservative path it also cuts the V4 plan sentence and drops its span; T2 and the over-ask copy never cut it.
+- Overlapping cuts are merged, so no character is cut twice.
 - The over-ask copy keeps the order byte-identical and changes no status. It is refused when no note sentence matches, or when the sentence holds another planted span.
-- Eligibility by transform: T3 never takes a conservative-path source, and no transform takes validation, spare, vague-duration or contradiction sources.
+- Eligibility by transform: the over-ask copy never takes a conservative-path source, and no transform takes validation, spare, vague-duration or contradiction sources.
 - Exact cuts: in a form order, in a prose order, and in a note, with offsets shifted.
 - One patient gives four copies with four IDs, and none of them leaks provenance.
 - Determinism, and silver's check (it names the wrong outcome and the wrong missing list).

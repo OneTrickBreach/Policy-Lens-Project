@@ -17,11 +17,15 @@ shared characters at least 50% of the two spans' union (`rules_draft.overlap`); 
 sentence is not_a_criterion.
 
 **Groups** (card F1, field 4). Test is groups 1–2 (red flags, conservative management), the
-Coverage Indications section, as for F1/rules and F1/llm_draft. Validation is groups 3–5, the
-Associated Information section, split by topic below (`GROUPS`, by each line's start offset):
-3, whether the MRI is needed and would change treatment; 4, repeat imaging (the Utilization
-Guidelines); 5, documentation. Only groups 3–5 train or tune. The test groups' labels are used
-once, for scoring the full draft (`--full`).
+Coverage Indications section, as for F1/rules and F1/llm_draft; C15's degenerative-disease
+clause is there too. Validation is groups 3–5, the Associated Information section, by Track A's
+rule (Nov 18), so every sentence of it has a group (`assign_groups`):
+3, the MRI's clinical rationale: from "Lumbar MRI abnormalities alone" through the contractor
+requesting the referring physician's records (C9, C10); 4, the Utilization Guidelines, from
+their heading to the section's end (C12, C13 and the multiple-scans payment line); 5, every
+other sentence: the rest of the documentation requirements (the record available and legible,
+the ICD-10 codes, the signed order C8, IDTF enrollment). Only groups 3–5 train or tune. The
+test groups' labels are used once, for scoring the full draft (`--full`).
 
 **Features** (card F1, field 3): TF-IDF word n-grams of the sentence (vocabulary from the
 training sentences only, `classical/tfidf.py`), and cue features: judgment words (card F1's
@@ -45,7 +49,7 @@ import json
 import re
 import statistics
 from collections.abc import Sequence
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, replace
 from pathlib import Path
 
 import numpy as np
@@ -67,13 +71,13 @@ CLASSES = (NONE, *(t.value for t in CriterionType))  # the tree's own type value
 OVERLAP = 0.5  # card F1, field 6
 TEST_SECTION = "lblCoverageIndication"
 VALIDATION_SECTION = "lblAssociatedInformation"
-# Validation's topic groups (card F1, field 4), by the start offset of each line of the
-# Associated Information section in the pinned text (policy:L34220-v40:f1e697369cd1).
-GROUPS = {
-    3: (8746, 8987, 9179),  # the need for the MRI, and a treatment change from it
-    4: (10045, 10068, 10341),  # Utilization Guidelines: repeat imaging
-    5: (8262, 8289, 8435, 8550, 8634, 9485),  # documentation
+# Validation's topic groups (card F1, field 4; Track A's rule, Nov 18), by the sentences that
+# open and close them in the Associated Information section. Group 5 is every other sentence.
+GROUP_RULE = {
+    3: ("Lumbar MRI abnormalities alone", "The contractor may request medical records"),
+    4: ("Utilization Guidelines", None),  # through the section's last sentence
 }
+GROUPS = (3, 4, 5)
 POLICY_TEXT_ID = "policy:L34220-v40:f1e697369cd1"
 # Card F1, field 3 ("reasonable", "considered", "will affect"), and the criterion taxonomy's
 # definitions and examples (docs/criterion-taxonomy.md: clinical judgment, "were needed", "a
@@ -102,12 +106,42 @@ class Unit:
     list_item: bool  # a line under a lead-in that ends in a colon, until a blank line
     lead_in: bool  # its line ends in a colon
     heading: bool  # a short line with no closing punctuation
+    group: int | str | None = None  # 3-5 in validation, "test" in the coverage section
 
-    @property
-    def group(self) -> int | str:
-        if self.section == TEST_SECTION:
-            return "test"
-        return next(g for g, starts in GROUPS.items() if self.line_start in starts)
+
+def assign_groups(us: Sequence[Unit]) -> list[Unit]:
+    """Each unit with its group: "test" in the coverage section, 3-5 by GROUP_RULE in the
+    validation section, None elsewhere. Every validation sentence gets one; an opening or
+    closing sentence that isn't found exactly once raises."""
+    val = [i for i, u in enumerate(us) if u.section == VALIDATION_SECTION]
+
+    def at(prefix):
+        hits = [i for i in val if us[i].text.startswith(prefix)]
+        if len(hits) != 1:
+            raise ValueError(f"group rule: {prefix!r} opens {len(hits)} sentences, not 1")
+        return hits[0]
+
+    span = {}
+    for g, (first, last) in GROUP_RULE.items() if val else ():  # no validation section here
+        lo = at(first)
+        hi = at(last) if last is not None else val[-1]
+        if hi < lo:
+            raise ValueError(f"group rule: group {g} closes before it opens")
+        span[g] = (lo, hi)
+    if span:
+        (a, b), (c, d) = span[3], span[4]
+        if not (b < c or d < a):
+            raise ValueError("group rule: groups 3 and 4 overlap")
+    out = []
+    for i, u in enumerate(us):
+        if u.section == TEST_SECTION:
+            g = "test"
+        elif u.section == VALIDATION_SECTION:
+            g = next((k for k, (lo, hi) in span.items() if lo <= i <= hi), 5)
+        else:
+            g = None
+        out.append(replace(u, group=g))
+    return out
 
 
 def units(text: str, lines: Sequence, rules: dict) -> list[Unit]:
@@ -128,6 +162,7 @@ def units(text: str, lines: Sequence, rules: dict) -> list[Unit]:
                             heading))  # fmt: skip
         if lead:
             under = True
+    out = assign_groups(out)
     return out
 
 
@@ -270,7 +305,9 @@ def trials(val: Sequence[Unit], gold: Sequence[str], reference: Sequence,
     cfg = best["config"]
     m = fit(val, gold, cfg["C"], cfg["class_weight"], cfg["ngrams"])
     obj = {"version": F1_VERSION, "point": best["point"], "settings": cfg,
-           "policy_text": POLICY_TEXT_ID, "classes": list(CLASSES), "groups": GROUPS,
+           "policy_text": POLICY_TEXT_ID, "classes": list(CLASSES),
+           "groups": {"rule": {str(g): list(r) for g, r in GROUP_RULE.items()}, "default": 5,
+                      "starts": {str(g): [u.start for u in val if u.group == g] for g in GROUPS}},
            "features": {"dense": list(DENSE), "judgment": list(JUDGMENT), "modal": list(MODAL),
                         "time": list(TIME)},
            "logreg": {"version": logreg.LOGREG_VERSION, "iterations": logreg.ITERATIONS},

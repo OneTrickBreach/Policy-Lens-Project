@@ -16,8 +16,47 @@ def _leaf(start, end, kind="objective"):
 
 
 def _unit(start, end, group=3, text="The order must be signed."):
-    line = f1.GROUPS[group][0]
-    return f1.Unit(start, end, text, f1.VALIDATION_SECTION, line, 0, False, False, False)
+    return f1.Unit(start, end, text, f1.VALIDATION_SECTION, start, 0, False, False, False,
+                   group=group)  # fmt: skip
+
+
+def _sentences(*texts, section=f1.VALIDATION_SECTION):
+    return [f1.Unit(i, i + 1, t, section, i, 0, False, False, False) for i, t in enumerate(texts)]
+
+
+def test_the_group_rule_gives_every_validation_sentence_a_group():
+    us = f1.assign_groups(_sentences(
+        "Documentation Requirements", "The order must be signed.",
+        "Lumbar MRI abnormalities alone do not validate it.", "Findings must be documented.",
+        "The contractor may request medical records from the physician.",
+        "Clinics must be enrolled.", "Utilization Guidelines", "Normally one MRI suffices.",
+        "Payment will be allowed for multiple scans."))  # fmt: skip
+    assert [u.group for u in us] == [5, 5, 3, 3, 3, 5, 4, 4, 4]
+    test = f1.assign_groups(_sentences("A red flag is present.", section=f1.TEST_SECTION))
+    assert [u.group for u in test] == ["test"]
+
+
+@pytest.mark.parametrize("texts", [
+    ("Lumbar MRI abnormalities alone.", "Utilization Guidelines"),  # group 3 never closes
+    ("Lumbar MRI abnormalities alone.", "The contractor may request medical records.",
+     "Lumbar MRI abnormalities alone, again.", "Utilization Guidelines"),  # opens twice
+    ("The contractor may request medical records.", "Lumbar MRI abnormalities alone.",
+     "Utilization Guidelines"),  # closes before it opens
+])  # fmt: skip
+def test_the_group_rule_refuses_a_text_it_does_not_fit(texts):
+    with pytest.raises(ValueError, match="group rule"):
+        f1.assign_groups(_sentences(*texts))
+
+
+def test_the_pinned_policy_groups_follow_the_rule():
+    _, us, _, _ = f1.policy()
+    val = [u for u in us if u.section == f1.VALIDATION_SECTION]
+    assert all(u.group in f1.GROUPS for u in val)
+    by = {g: [u.text for u in val if u.group == g] for g in f1.GROUPS}
+    assert by[3][0].startswith("Lumbar MRI abnormalities alone")
+    assert by[3][-1].startswith("The contractor may request medical records")
+    assert by[4][0] == "Utilization Guidelines" and by[4][-1].startswith("Payment will be allowed")
+    assert all(u.group == "test" for u in us if u.section == f1.TEST_SECTION)
 
 
 def test_the_label_rule_is_card_f1s_half_the_union():

@@ -47,6 +47,4 @@ The account has the $10 unlock and a $10 credit limit on the key. `/api/v1/key` 
 **Settled since:**
 - The note generator uses the paid Gemma endpoint (D-023): about $1 per full generation pass, not per project. Regenerations add to that, about $2–4 over the project.
 - The judge uses the paid Inkling endpoint, for card F2's comparison runs only (D-041). Measured on Nov 2, F2's 2,000 calls come to about $1–2, with a bound of about $7.
-
-**Open (a team decision, not made here):**
-- whether extraction pays for Nemotron 3 Super, or the contract's specification (Appendix A, F2 names "Nemotron 3 Super") is amended to the free Nemotron 3.5 Super. That change needs a signed amendment (Contract Clause 6) and a new decision record.
+- Extraction stays on the free Nemotron 3.5 Lightning for B1 and PolicyLens (D-057), and Amendment 3 names it in Appendix A §2 in place of Nemotron 3 Super (D-058, signed Nov 18). Nemotron 3 Super isn't paid for.

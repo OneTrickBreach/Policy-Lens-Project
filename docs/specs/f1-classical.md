@@ -86,6 +86,14 @@ The chosen class weight and n-grams at each C:
 - **Unchanged by the group rule:** the weights are the same, so is every number here (`f1_convergence.v1.json` is byte-identical after the re-run).
 - **Run longer, nothing changes.** Refit with 8,000 and 32,000 steps, the chosen point meets the rule (1.6e-8 and 2.4e-10 of the objective). It labels all 97 policy sentences exactly as the 2,000-step fit does.
 
+## Known limits
+
+- **Sentence accuracy on the test groups undercounts (Track A's review on #56, Nov 19; written before `--full` runs, so before any test score exists).** On the test section, the label rule types only C4's and C15's sentences:
+  - C2 is a clause inside a longer sentence, with a best overlap of 0.28;
+  - C5 and C6 each span several list items (8 and 7), with best overlaps of 0.26 and 0.28.
+
+  So none of their sentences reaches the 50% overlap and gets a type. Sentence accuracy on test would count a correct typing of those sentences as wrong. The faithful-leaf rate and dangerous typing aren't affected, because they score drafted leaves against tree v1's leaves directly.
+
 ## The row freeze
 
 - **Files:**

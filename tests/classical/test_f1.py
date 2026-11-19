@@ -5,6 +5,7 @@ from types import SimpleNamespace
 import pytest
 
 from policylens.classical import f1
+from policylens.criteria import rules_draft
 from policylens.criteria.rules_draft import load_rules
 from policylens.ingest import lcd
 
@@ -49,8 +50,10 @@ def test_the_group_rule_refuses_a_text_it_does_not_fit(texts):
         f1.assign_groups(_sentences(*texts))
 
 
-# as tests/criteria/test_tree.py: the pinned LCD page is git-ignored (D-014), so CI lacks it
-needs_page = pytest.mark.skipif(not lcd.PAGE_PATH.exists(), reason="the pinned page isn't here")
+# the LCD page is git-ignored (D-014), so CI has neither copy; either copy is enough here
+needs_page = pytest.mark.skipif(
+    not (lcd.PAGE_PATH.exists() or rules_draft.LIVE_PAGE.exists()), reason="no copy of the LCD page"
+)
 
 
 @needs_page

@@ -3,7 +3,7 @@
  "gated": {
   "evidence_recall": 0.49606299212598426,
   "span_validity": 1.0,
-  "support_precision": 0.8552631578947368
+  "support_precision": 0.9302325581395349
  },
  "labels_sha256": "501e68b4f9f5ddd3d27c8e370d8c4beb7992c19f1b547e42f6dfb4480aa1cee0",
  "metrics": {
@@ -172,10 +172,10 @@
   },
   "refuting_citation_precision": {
    "confidence": 0.95,
-   "high": 0.9438239984906773,
-   "low": 0.7619518261679701,
-   "n": 50,
-   "point": 0.88,
+   "high": 0.9780546147945668,
+   "low": 0.8283738581687556,
+   "n": 47,
+   "point": 0.9361702127659575,
    "successes": 44
   },
   "span_validity": {
@@ -188,11 +188,11 @@
   },
   "support_precision": {
    "confidence": 0.95,
-   "high": 0.9172148373084233,
-   "low": 0.7591255101452948,
-   "n": 76,
-   "point": 0.8552631578947368,
-   "successes": 65
+   "high": 0.9628638419560946,
+   "low": 0.8727186711042658,
+   "n": 129,
+   "point": 0.9302325581395349,
+   "successes": 120
   },
   "system_outcomes": {
    "ESCALATE": 18,
@@ -200,13 +200,14 @@
   }
  },
  "versions": {
+  "confidence": "confidence-v1",
   "extraction": "extract-v3",
   "extraction_sampling": "3 samples: 0 at the model default, then temperature 0.7 with seeds 1-2",
   "model:extraction": "nvidia/nemotron-3.5-lightning:free",
   "model:retrieval": "hybrid_reordered k=5 pool=20 BAAI/bge-m3@5617a9f61b02:1024:bfloat16 BAAI/bge-reranker-v2-m3@953dc6f6f85a",
-  "model:stage2": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli@b3546ea6b034",
-  "pipeline": "pipeline-v3",
+  "model:stage2": "policylens-verifier-v1/lr3e-05-won-e5-s20261030@6d3664b6333a",
+  "pipeline": "pipeline-v4",
   "stage2": "support-v1",
-  "stage2_mode": "advisory"
+  "stage2_mode": "gate"
  }
 }

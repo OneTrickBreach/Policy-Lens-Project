@@ -64,7 +64,9 @@ from policylens.verify.temporal import record_start, too_recent
 
 PIPELINE_VERSION = "pipeline-v4"
 STAGE2_MODES = decide.STAGE2_MODES
-STAGE2_MODE = "advisory"  # D-047: C9.3's measurement, Nov 3
+# D-047 made stage 2 advisory (Nov 3); D-056 returns it to gating with C10.3's verifier,
+# accepted by Track A on Nov 17 (verify.nli.gating_nli).
+STAGE2_MODE = "gate"
 
 
 def onset_citations(case: PARequest, tree: CriteriaTree) -> list[EvidenceCandidate]:

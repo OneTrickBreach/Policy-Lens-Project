@@ -42,6 +42,21 @@ Card F2, fields 3 and 5. The row is Track A's; Track C built its code and runs i
    - plus `criteria/hypotheses.py` and `data/criteria/hypotheses.v1.json`;
    - after the leak check (`labels/exposure.py`) on all of them.
 
+## The result and the freeze (Nov 17)
+
+Track C ran the 12 trials at `763f11e`, clean, in 10 GPU-seconds (`evals/results/2026-11-17-f2-baseline-trials/`, PR #49). Each row's context width is its own (D-057).
+
+| Template | Width | Mapping | Silver-validation macro-F1 |
+|---|---|---|---|
+| claim | 0 | argmax | 0.3455 (support-v1) |
+| **claim** | **1** | **argmax** | **0.3815 (chosen)** |
+| negation | 1 | argmax | 0.3711 |
+| framed | 1 | argmax | 0.3743 |
+
+- **Width 1 helped every template.** The margin changed little, and `negation` did worst at width 0.
+- **The gold check** (settled gold validation, gating leaves): disagreement 237/644 = 0.368, against the pinned model's 0.438 at width 0. False acceptance on spans people rejected rose from 23/164 = 0.140 to 33/164 = 0.201. Gold was the check, not an input, so the choice stands. Card F2's write-up reports both.
+- **Frozen** as `F2/baseline`, with the files above and the trials' `selection.json`. The leak check found no exposed phrase in any of them.
+
 ## Known limits
 
 - **Wording can't fix screens or C15's presumption** (rubric v1, "Stage 2 and what a quote settles"). A one-item screen ("No fever") refutes C5 by the rubric, but it doesn't entail C5's negation ("none of these: …"), and it doesn't contradict the claim either. The baseline will read it as `NOT_ENTAILED` under every template.

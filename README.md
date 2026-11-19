@@ -50,17 +50,19 @@ All three systems run on the same cases, labels, frozen tree and metrics, from t
 <!-- BEGIN BASELINES -->
 | System | Labels | Coverage | Decision accuracy | Evidence recall | Support precision | Logged run |
 |---|---|---|---|---|---|---|
-| **B0**, keyword rules, no model | silver | 10/40 | 35/40 | 0.850 (363/427) | n/a (no stage 2) | `evals/results/2026-11-15-b0-validation-silver-c10` |
-| **B1**, BM25 and one LLM call | silver | 6/40 | 12/40 | 0.311 (133/427) | n/a (no stage 2) | `evals/results/2026-11-15-b1-validation-silver-c10` |
-| **PolicyLens** | silver | 0/40 | 11/40 | 0.541 (231/427) | 0.663 (108/163) | `evals/results/2026-11-15-pipeline-validation-silver-c10` |
-| **B0**, keyword rules, no model | gold | 7/40 | 30/40 | 0.769 (390/507) | n/a (no stage 2) | `evals/results/2026-11-15-b0-validation-gold-c10` |
-| **B1**, BM25 and one LLM call | gold | 6/40 | 14/40 | 0.308 (156/507) | n/a (no stage 2) | `evals/results/2026-11-15-b1-validation-gold-c10` |
-| **PolicyLens** | gold | 0/40 | 13/40 | 0.450 (228/507) | 0.795 (120/151) | `evals/results/2026-11-15-pipeline-validation-gold-c10` |
+| **B0**, keyword rules, no model | silver | 10/40 | 35/40 | 0.850 (363/427) | n/a (no stage 2) | `evals/results/2026-11-17-b0-validation-silver-d056` |
+| **B1**, BM25 and one LLM call | silver | 6/40 | 12/40 | 0.311 (133/427) | n/a (no stage 2) | `evals/results/2026-11-17-b1-validation-silver-d056` |
+| **PolicyLens** | silver | 1/40 | 12/40 | 0.541 (231/427) | 0.882 (246/279) | `evals/results/2026-11-17-pipeline-validation-silver-d056` |
+| **B0**, keyword rules, no model | gold | 7/40 | 30/40 | 0.769 (390/507) | n/a (no stage 2) | `evals/results/2026-11-17-b0-validation-gold-d056` |
+| **B1**, BM25 and one LLM call | gold | 6/40 | 14/40 | 0.308 (156/507) | n/a (no stage 2) | `evals/results/2026-11-17-b1-validation-gold-d056` |
+| **PolicyLens** | gold | 0/40 | 13/40 | 0.450 (228/507) | 0.892 (222/249) | `evals/results/2026-11-17-pipeline-validation-gold-d056` |
 <!-- END BASELINES -->
 
 Every proportion in the run's `metrics.json` carries its Wilson 95% interval. How to read these numbers:
 - **Validation is the tuning set, and B0's author saw its answers.** B0's rules were revised on validation. While tuning them, Track C's session read validation's concept manifests, which hold the planned statuses silver labels are written from (D-033). So B0's numbers here are tuning numbers, and optimistic. That, and chart lines that code writes in a few fixed phrasings (D-034), is why plain keyword rules score above the pipeline on these cases ([`docs/leakage.md`](docs/leakage.md)).
-- **PolicyLens approves nothing yet,** by design. Its stage-2 verifier disagreed with gold on 43% of spans (C9.3), so stage 2 is advisory and every approvable case escalates (D-047) until the fine-tuned verifier passes.
+- **PolicyLens approves almost nothing yet.** Stage 2 was advisory while its off-the-shelf verifier disagreed with gold on 43% of spans (C9.3, D-047). Since Nov 17 it gates with the fine-tuned verifier, which disagrees on 7.9% (D-056).
+  - On validation, one silver case approves, correctly, and no gold case does.
+  - The limit is now extraction: the samples disagree on documentation criteria (F-010).
 - **The labels:** silver labels come from the generator. Gold labels come from people, settled between the labelers (B7.2), and are reported apart. Each pool has its own 40 cases.
 - **What the contract asks:**
   - **coverage at a false-approval ceiling:** the share auto-approved while the false-approval rate's 95% upper bound stays at or below 5%;

@@ -21,12 +21,12 @@ Each folder is one run, `<date>-<name>/`. Its `config.json` holds:
 <!-- BEGIN CURRENT RUNS -->
 | Run | System | Labels | Logged at | Replayed from |
 |---|---|---|---|---|
-| `2026-11-15-b0-validation-silver-c10` | **B0**, keyword rules, no model | silver | `9fdef46`, clean | (no model to replay) |
-| `2026-11-15-b1-validation-silver-c10` | **B1**, BM25 and one LLM call | silver | `9fdef46`, clean | `evals/suites/repro` |
-| `2026-11-15-pipeline-validation-silver-c10` | **PolicyLens** | silver | `9fdef46`, clean | `evals/suites/repro` |
-| `2026-11-15-b0-validation-gold-c10` | **B0**, keyword rules, no model | gold | `c422d67`, clean | (no model to replay) |
-| `2026-11-15-b1-validation-gold-c10` | **B1**, BM25 and one LLM call | gold | `c422d67`, clean | `evals/suites/repro-gold` |
-| `2026-11-15-pipeline-validation-gold-c10` | **PolicyLens** | gold | `c422d67`, clean | `evals/suites/repro-gold` |
+| `2026-11-17-b0-validation-silver-d056` | **B0**, keyword rules, no model | silver | `ed921a4`, clean | (no model to replay) |
+| `2026-11-17-b1-validation-silver-d056` | **B1**, BM25 and one LLM call | silver | `ed921a4`, clean | `evals/suites/repro` |
+| `2026-11-17-pipeline-validation-silver-d056` | **PolicyLens** | silver | `ed921a4`, clean | `evals/suites/repro` |
+| `2026-11-17-b0-validation-gold-d056` | **B0**, keyword rules, no model | gold | `cc50bc8`, clean | (no model to replay) |
+| `2026-11-17-b1-validation-gold-d056` | **B1**, BM25 and one LLM call | gold | `cc50bc8`, clean | `evals/suites/repro-gold` |
+| `2026-11-17-pipeline-validation-gold-d056` | **PolicyLens** | gold | `cc50bc8`, clean | `evals/suites/repro-gold` |
 <!-- END CURRENT RUNS -->
 
 **Other current runs:**
@@ -34,13 +34,19 @@ Each folder is one run, `<date>-<name>/`. Its `config.json` holds:
 | Run | What it is |
 |---|---|
 | `2026-11-15-stage2-validation-gold-settled`, `…-silver-b9.2-fix` | C9.3 re-measured on settled gold and the fixed silver: the pinned DeBERTa-v3-large NLI disagrees on 0.438 (gold) and 0.412 (silver), so it stays advisory (D-047) |
-| `2026-11-15-stage2-validation-gold-verifier-v1`, `…-s20261031`, `…-s20261032`, `…-silver-verifier-v1` | C9.3 for C10.3's fine-tuned verifier: 0.079 for the selected seed, 0.057 and 0.054 for the others (gold); it passes the 10% rule (D-056, proposed) |
+| `2026-11-15-stage2-validation-gold-verifier-v1`, `…-s20261031`, `…-s20261032`, `…-silver-verifier-v1` | C9.3 for C10.3's fine-tuned verifier: 0.079 for the selected seed, 0.057 and 0.054 for the others (gold); it passes the 10% rule (D-056, accepted Nov 17) |
 | `2026-11-15-c10.3-verifier-v1` | C10.3: card F2's grid, 36 runs, with the selection (silver validation only) |
 | `2026-11-15-c10.2-risk-coverage-nli-large`, `…-verifier-v1` | C10.2: the risk–coverage curves in gate mode and the operating points (D-055) |
+| `2026-11-17-f2-baseline-trials`, `2026-11-17-stage2-validation-gold-f2-baseline-claim-w1-argmax` | Card F2's baseline trials (F2/baseline, Track A's spec `docs/specs/f2-baseline.md`; C11.1 brought forward to the row freeze). The 12 settings on C10.3's 405 silver-validation items chose `claim`, width 1, `argmax`: macro-F1 0.381, against support-v1's 0.346. Its gold C9.3 check: disagreement 237/644 = 0.368 [0.332, 0.406], false acceptance 0.201 |
+| `2026-11-17-f2-foundation-trials`, `2026-11-17-stage2-validation-gold-f2-foundation` | Card F2's foundation trials (F2/foundation, the Inkling Small judge at fp4, D-057). The 12 prompt versions, one sample on each of 40 silver-validation cases (560 items at ±1), chose `judge-v1-brief-k3`: macro-F1 0.751, against `judge-v0`'s 0.670; 480 calls, $0.40. Its 3-sample gold C9.3 check: disagreement 86/644 = 0.134 [0.109, 0.162], false acceptance 0.323; $0.08 |
 | `2026-11-02-retrieval-ablation-v1-silver-train-validation-ordered`, `…-ordered-k7` | C8.4: the retrieval ablation after D-039 (the reranker orders fusion's passages) |
 | `env/` | The Track C machine's checks: the local models on the GPU (C5.5), the LLM endpoints, the pipeline on fixtures, the judge |
 
-**The labels.** The silver runs score validation's 40 silver cases on `data/gold/silver_dev.jsonl` after Track B's silver rule fix (B9.2, Nov 14), which changed no decision. The gold runs score its 40 gold cases on `data/gold/dev.jsonl` after the gold settle (B7.2, PR #32, Nov 9), logged for WC12 in `docs/walkthrough-readiness.md`. The `-c10` runs are the pipeline at `pipeline-v4` (C10.1, C10.2: the rules in `decide/`, confidence-v1, rule 5), with every decision and number as before.
+**The labels.** The silver runs score validation's 40 silver cases on `data/gold/silver_dev.jsonl` after Track B's silver rule fix (B9.2, Nov 14), which changed no decision. The gold runs score its 40 gold cases on `data/gold/dev.jsonl` after the gold settle (B7.2, PR #32, Nov 9), logged for WC12 in `docs/walkthrough-readiness.md`. The `-d056` runs (Nov 17) have stage 2 gating on C10.3's verifier (D-056, accepted by Track A), rule 5 at 0.3161 (D-055), and D-054's two routing fixes: the records request in Track A's words, and the care path asked for first. Against the `-c10` runs:
+- one silver case the curve approves now auto-approves, correctly, and no gold case does;
+- the pipeline's support precision rises to 0.882 (silver) and 0.892 (gold);
+- B0 and B1 change only in their records requests' wording;
+- one pipeline case per pool asks for other leaves (decision 5).
 
 ## Superseded
 
@@ -48,6 +54,7 @@ Kept as the record of how the numbers moved. Those before Nov 4 read case and la
 
 | Runs | Why they were superseded |
 |---|---|
+| `2026-11-15-b0-validation-silver-c10`, `2026-11-15-b1-…`, `2026-11-15-pipeline-…`; the same three `…-gold-c10` | before D-056's gating and D-054's routing fixes (Nov 17): stage 2 advisory on the pinned model, and "Records showing: <claim>" requests |
 | `2026-11-14-b0-validation-silver-b9.2-fix`, `2026-11-14-b1-…`, `2026-11-14-pipeline-…`; `2026-11-09-b0-validation-gold`, `2026-11-09-b1-…`, `2026-11-09-pipeline-…` | the same runs before `pipeline-v4` (Nov 15): the same decisions and numbers; the pipeline's confidence (v0) and provenance differ |
 | `2026-11-03-stage2-validation-gold-round1`, `2026-11-03-stage2-validation-silver` | C9.3 on round 1's gold (before the settle) and the Nov 3 silver (before B9.2's fix); re-measured Nov 14 |
 | `2026-11-05-b0-validation-silver-nov3-silver`, `2026-11-05-b1-validation-silver-nov3-silver`, `2026-11-05-pipeline-validation-silver-nov3-silver` | the same three on the Nov 3 silver, before B9.2's rule fix (logged at `2157969` by PR #14). The decisions are the same; evidence recall was 0.882, 0.298 and 0.510, and the pipeline's support precision 0.626 |

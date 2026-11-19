@@ -6,9 +6,11 @@
   AUTO_APPROVE (a false approval), with its Wilson interval. Gold and silver are separate
   curves (§11.1).
 - **The operating point rule** (`operating_point`, fixed before any curve was drawn): the
-  lowest τ at which no dev pool has a false approval. Raising τ only removes approvals, so
-  every higher τ keeps that. If even the highest-confidence would-be approval is a false
-  one, no threshold approves: the point is recorded as approving nothing.
+  lowest candidate τ (a would-be approval's confidence) at which no dev pool has a false
+  approval, so the point is always a real case's confidence (D-055, Decision 3). Raising τ
+  only removes approvals, so every higher τ keeps that. If even the highest-confidence
+  would-be approval is a false one, no threshold approves: the point is recorded as
+  approving nothing.
 - **Per verifier.** The confidence includes the lowest stage-2 score on the approval path,
   so a new verifier moves the curve: card F2's technical-debt note ("any verifier change
   forces F3's threshold to be chosen again"). `OPERATING_POINTS` maps a verifier's name to
@@ -65,7 +67,8 @@ def curve(points: Sequence[Point]) -> list[dict]:
 
 
 def operating_point(pools: Mapping[str, Sequence[Point]]) -> dict:
-    """The lowest threshold at which no pool has a false approval (the rule above)."""
+    """The lowest candidate threshold, a would-be approval's confidence, at which no pool
+    has a false approval (the rule above)."""
     candidates = sorted({p.confidence for ps in pools.values() for p in ps if p.would_approve})
     for tau in candidates:
         if all(not any(p.would_approve and p.confidence >= tau and p.gold != "AUTO_APPROVE"

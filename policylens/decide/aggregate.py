@@ -12,7 +12,8 @@ its own. In order:
    flag, and no MET on a single reading).
 4. `outcome`, `status_outcome`: the tree walk and rules 1 to 4.
 5. `case_outcome`: rule 1 under the stage-2 mode (D-047), and the leaves to ask records for.
-6. `missing_items`: the records request itself (D-002).
+6. `missing_items`: the records request itself (D-002), in Track A's words
+   (`criteria/routing.py`, `data/criteria/requests.<version>.json`, A8.1).
 
 Rule 5, the confidence threshold, is C10.2's (`decide/confidence.py`).
 
@@ -24,6 +25,7 @@ records request.
 """
 
 import hashlib
+import json
 from collections.abc import Collection, Mapping, Sequence
 
 from policylens.schemas import (
@@ -129,8 +131,15 @@ def satisfied(node: Criterion, status: Mapping[str, CriterionStatus]) -> bool:
 
 
 def missing_for_a_path(node: Criterion, status: Mapping[str, CriterionStatus]) -> list[str] | None:
-    """The NOT_DOCUMENTED leaves whose records would complete the easiest satisfying path,
-    or None if every path is blocked by a NOT_MET or NEEDS_JUDGMENT leaf."""
+    """The NOT_DOCUMENTED leaves whose records would complete a satisfying path, or None if
+    every path is blocked by a NOT_MET or NEEDS_JUDGMENT leaf.
+
+    Under an OR, a child that already holds needs nothing. Otherwise the request is for the
+    first open child in the tree's order, not the one missing the fewest leaves: the tree puts
+    the no-red-flag path (C14) before the red flags under C1, so a chart silent on both asks
+    for conservative-care records, not for a red flag (Track A's decision 5, draft.md; D-054,
+    Track A's review of Nov 17). A shortest-path rule asked only for C4's trauma records
+    there, since one red flag is one leaf and the care path two."""
     if node.operator == "LEAF":
         s = status[node.id]
         return [] if s == "MET" else [node.id] if s == "NOT_DOCUMENTED" else None
@@ -139,8 +148,9 @@ def missing_for_a_path(node: Criterion, status: Mapping[str, CriterionStatus]) -
         if any(p is None for p in parts):
             return None
         return [leaf for p in parts for leaf in p]
-    open_paths = [p for p in parts if p is not None]
-    return min(open_paths, key=len) if open_paths else None  # ties: the first child
+    if any(p == [] for p in parts):
+        return []
+    return next((p for p in parts if p is not None), None)
 
 
 def check_red_flags(tree: CriteriaTree, red_flags: Collection[str]) -> frozenset[str]:
@@ -245,10 +255,49 @@ def case_outcome(
 
 
 def missing_items(tree: CriteriaTree, missing: Sequence[str]) -> list[MissingItem]:
-    """The records request (D-002): one item per NOT_DOCUMENTED leaf of the easiest
-    satisfying path, in the tree's order, naming what the records must show."""
-    return [MissingItem(criterion_id=c, description=f"Records showing: {tree.node(c).claim}")
-            for c in missing]  # fmt: skip
+    """The records request (D-002): one item per NOT_DOCUMENTED leaf of the path asked for,
+    in the tree's order, in Track A's words (`criteria.routing.missing_item`, A8.1).
+
+    A tree with no requests file that matches it (the test fixtures' worlds) names the
+    claim instead. A frozen tree must have one: for it, a missing or broken file raises."""
+    requests = _requests_for(tree)
+    if requests is None:
+        return [MissingItem(criterion_id=c, description=f"Records showing: {tree.node(c).claim}")
+                for c in missing]  # fmt: skip
+    from policylens.criteria import routing  # routing reads ALWAYS_ESCALATE from here
+
+    return [routing.missing_item(tree, c, requests) for c in missing]
+
+
+def _requests_for(tree: CriteriaTree) -> dict | None:
+    """Track A's requests file for this tree, if there is one and it covers the tree. None
+    only for a tree that isn't frozen (a test fixture). A tree in Track A's freeze record
+    (D-032) whose file is missing or doesn't cover it raises (Track A's review, Nov 17), so a
+    broken requests file can't put the claims back in place of Track A's wording unnoticed."""
+    from policylens.criteria import routing
+
+    try:
+        requests = routing.load_requests(tree.tree_version)
+    except ValueError as e:  # no file for this version
+        problems = [str(e)]
+    else:
+        if not (problems := routing.check_requests(tree, requests)):
+            return requests
+    if _is_frozen(tree):
+        raise ValueError(f"tree {tree.tree_version} is frozen (D-032), so its records requests "
+                         f"must cover it: {'; '.join(problems)}")  # fmt: skip
+    return None
+
+
+def _is_frozen(tree: CriteriaTree) -> bool:
+    """Whether this is the tree Track A froze as its version (`frozen.json`, D-032)."""
+    from policylens.config import CRITERIA_DIR
+
+    path = CRITERIA_DIR / "frozen.json"
+    if not path.exists():
+        return False
+    entry = json.loads(path.read_text(encoding="utf-8")).get(tree.tree_version)
+    return entry is not None and entry["tree_sha256"] == tree_sha256(tree)
 
 
 def tree_sha256(tree: CriteriaTree) -> str:

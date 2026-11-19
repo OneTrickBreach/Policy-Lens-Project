@@ -32,7 +32,7 @@ from policylens.eval import runner, stage2
 from policylens.eval.derive import resolve
 from policylens.eval.gate import one_label_each
 from policylens.schemas import CriteriaTree, GoldLabel, PARequest
-from policylens.verify.support import STAGE2_VERSION
+from policylens.verify.support import MAPPINGS, STAGE2_VERSION, TEMPLATES
 
 LABELS = {"gold": GOLD_DEV, "silver": SILVER_DEV}
 
@@ -47,6 +47,18 @@ def main(argv=None) -> int:
     p.add_argument("--pool", choices=sorted(LABELS), required=True)
     p.add_argument("--unblinded", action="append", default=[], metavar="HANDLE")
     p.add_argument("--neighbors", type=int, default=0, help="the pipeline's context width")
+    p.add_argument(
+        "--template",
+        default="claim",
+        choices=TEMPLATES,
+        help="card F2's baseline hypothesis template (support-v1: claim)",
+    )
+    p.add_argument(
+        "--mapping",
+        default="argmax",
+        choices=MAPPINGS,
+        help="card F2's baseline verdict mapping (support-v1: argmax)",
+    )
     p.add_argument("--name", required=True)
     p.add_argument("--out", type=Path, default=RESULTS_DIR)
     which = p.add_mutually_exclusive_group()
@@ -88,7 +100,8 @@ def main(argv=None) -> int:
     if out.exists():
         print(f"{out} exists; pick another name", file=sys.stderr)
         return 1
-    rows = stage2.judged(tree, cases, chosen, scorer, neighbors=args.neighbors)
+    rows = stage2.judged(tree, cases, chosen, scorer, neighbors=args.neighbors,
+                         template=args.template, mapping=args.mapping)  # fmt: skip
     result = stage2.summarize(rows, unblinded=args.unblinded)
     config = {
         "task": "C9.3",
@@ -105,7 +118,15 @@ def main(argv=None) -> int:
         "cases": len(cases),
         "unblinded": sorted(args.unblinded),
         "provisional": provisional,
-        "stage2": {"version": STAGE2_VERSION, "scorer": scorer.name, "neighbors": args.neighbors},
+        # Width, template and mapping are always recorded: STAGE2_VERSION stays support-v1
+        # under every option (Track A's review, Nov 17).
+        "stage2": {
+            "version": STAGE2_VERSION,
+            "scorer": scorer.name,
+            "neighbors": args.neighbors,
+            "template": args.template,
+            "mapping": args.mapping,
+        },
     }
     if args.checkpoint is not None:
         config["stage2"]["checkpoint"] = {

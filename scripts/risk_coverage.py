@@ -146,7 +146,8 @@ def main(argv=None) -> int:
         if model is None
         else classical.CONFIDENCE_VERSION,
         "inputs": inputs,
-        "rule": "the lowest threshold at which no pool has a false approval",
+        "rule": "the lowest would-be approval's confidence at which no pool has a false "
+        "approval (D-055, Decision 3)",
     }
     if args.checkpoint is not None:
         from policylens.verify.nli import weights_sha256

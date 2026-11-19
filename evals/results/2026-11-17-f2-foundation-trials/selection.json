@@ -1,0 +1,140 @@
+{
+  "version": "judge-v1-brief-k3",
+  "point": "judge-v1-brief-k3",
+  "median_seed": 0,
+  "median_run": "judge-v1-brief-k3-s0",
+  "table": [
+    {
+      "point": "judge-v1-brief-k3",
+      "settings": {
+        "wording": "brief",
+        "shots": 3,
+        "wording_rank": 3
+      },
+      "mean_macro_f1": 0.7506,
+      "sd_macro_f1": 0.0,
+      "seeds": 1
+    },
+    {
+      "point": "judge-v1-careful-k3",
+      "settings": {
+        "wording": "careful",
+        "shots": 3,
+        "wording_rank": 1
+      },
+      "mean_macro_f1": 0.7454,
+      "sd_macro_f1": 0.0,
+      "seeds": 1
+    },
+    {
+      "point": "judge-v1-careful-k6",
+      "settings": {
+        "wording": "careful",
+        "shots": 6,
+        "wording_rank": 1
+      },
+      "mean_macro_f1": 0.7325,
+      "sd_macro_f1": 0.0,
+      "seeds": 1
+    },
+    {
+      "point": "judge-v1-base-k6",
+      "settings": {
+        "wording": "base",
+        "shots": 6,
+        "wording_rank": 0
+      },
+      "mean_macro_f1": 0.7291,
+      "sd_macro_f1": 0.0,
+      "seeds": 1
+    },
+    {
+      "point": "judge-v1-brief-k6",
+      "settings": {
+        "wording": "brief",
+        "shots": 6,
+        "wording_rank": 3
+      },
+      "mean_macro_f1": 0.7247,
+      "sd_macro_f1": 0.0,
+      "seeds": 1
+    },
+    {
+      "point": "judge-v1-strict-k3",
+      "settings": {
+        "wording": "strict",
+        "shots": 3,
+        "wording_rank": 2
+      },
+      "mean_macro_f1": 0.7226,
+      "sd_macro_f1": 0.0,
+      "seeds": 1
+    },
+    {
+      "point": "judge-v1-strict-k6",
+      "settings": {
+        "wording": "strict",
+        "shots": 6,
+        "wording_rank": 2
+      },
+      "mean_macro_f1": 0.7225,
+      "sd_macro_f1": 0.0,
+      "seeds": 1
+    },
+    {
+      "point": "judge-v1-base-k3",
+      "settings": {
+        "wording": "base",
+        "shots": 3,
+        "wording_rank": 0
+      },
+      "mean_macro_f1": 0.7199,
+      "sd_macro_f1": 0.0,
+      "seeds": 1
+    },
+    {
+      "point": "judge-v1-brief-k0",
+      "settings": {
+        "wording": "brief",
+        "shots": 0,
+        "wording_rank": 3
+      },
+      "mean_macro_f1": 0.6953,
+      "sd_macro_f1": 0.0,
+      "seeds": 1
+    },
+    {
+      "point": "judge-v1-strict-k0",
+      "settings": {
+        "wording": "strict",
+        "shots": 0,
+        "wording_rank": 2
+      },
+      "mean_macro_f1": 0.6785,
+      "sd_macro_f1": 0.0,
+      "seeds": 1
+    },
+    {
+      "point": "judge-v1-careful-k0",
+      "settings": {
+        "wording": "careful",
+        "shots": 0,
+        "wording_rank": 1
+      },
+      "mean_macro_f1": 0.6727,
+      "sd_macro_f1": 0.0,
+      "seeds": 1
+    },
+    {
+      "point": "judge-v0",
+      "settings": {
+        "wording": "base",
+        "shots": 0,
+        "wording_rank": 0
+      },
+      "mean_macro_f1": 0.6698,
+      "sd_macro_f1": 0.0,
+      "seeds": 1
+    }
+  ]
+}

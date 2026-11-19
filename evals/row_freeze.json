@@ -1,5 +1,13 @@
 {
   "rows": {
+    "F1/llm_draft": {
+      "owner": "track-a",
+      "frozen_on": "2026-11-17",
+      "files": {
+        "policylens/criteria/extract.py": "b1b454594a6336fef3186299d5f3d0d75e9950d4a0292f93e004632e7a8b449c",
+        "policylens/llm/models.py": "79845ec8192360a9a9423a69a4841a6116f3163ed6059350ed4395e235d1e480"
+      }
+    },
     "F1/rules": {
       "owner": "track-c",
       "frozen_on": "2026-11-03",
@@ -8,16 +16,98 @@
         "policylens/criteria/rules/f1_rules.json": "5f6148dd444d58c7a5b1eed332f2dba472b8b84ae94689e9e84c90175906d0e9"
       }
     },
+    "F2/baseline": {
+      "owner": "track-a",
+      "frozen_on": "2026-11-17",
+      "files": {
+        "policylens/verify/support.py": "6c7f4e3379f82d22db61ffdefb8337e2ca671275b1a526578792eaa46a4214e1",
+        "policylens/verify/nli.py": "ae3fb6ca46086a2c9adcf926282060b3510552e41da5999defc6f0d66bffa75e",
+        "policylens/verify/temporal.py": "ce0b92453c8d073e85e66fdfdffb1f5dc6743b96eef131b02a9c9c9b95d1392e",
+        "policylens/local_models.py": "930825800a656dbcdb7a282df9acb498d45d5f172cbbe3ebba3ad652dd1d17ed",
+        "policylens/criteria/hypotheses.py": "e57d2377a94aa6d637dfd10203f8d2df01aa829027dc51a838d099f295f90676",
+        "data/criteria/hypotheses.v1.json": "fff9a70e9a48dda066b5252f89519f4ae8387556aff8d68d3c1eb53e0389dc59",
+        "evals/results/2026-11-17-f2-baseline-trials/selection.json": "d49f12cb287307bd03bb849fe37004c42042a529d47a01c97f0fcfeebc2ecb3b"
+      }
+    },
     "F2/classical": {
       "owner": "track-b",
-      "frozen_on": "2026-11-15",
+      "frozen_on": "2026-11-18",
       "files": {
         "policylens/classical/f2.py": "bb0591a2f9a0f0e39920f2b80290713bcfa3a6a445a956579486ed2bd45640c8",
         "policylens/classical/tfidf.py": "34c4739b7c8643c5d8d4fafff8c80de73b780ab03d7d97c549cead961828bd72",
         "policylens/classical/negex.py": "c1da78d169134758dda5650c477ad3b2c774bfda27e7fcdf58f3a00bbf9d4b90",
         "policylens/classical/durations.py": "16452d22b4adf4dab1eae818304b6a0c2d61e812579406950018f10fb5d57d14",
         "policylens/classical/logreg.py": "c2ee8ae88f37eb0cd7f5b264b2a4f18ddee4853645a49c88b97d07390ac4ac23",
-        "policylens/classical/models/f2_classical.v1.json": "f8985e20270df4b171d978e1776686f5573839e935d4c477a4ecc86b1cb4a0a0"
+        "policylens/classical/models/f2_classical.v1.json": "f8985e20270df4b171d978e1776686f5573839e935d4c477a4ecc86b1cb4a0a0",
+        "policylens/operating_points/F2-classical.json": "ce33421c170f9ee8af866cd9af59c5a98b159e88e2ec641fc6a6c62c86915929"
+      }
+    },
+    "F2/deep": {
+      "owner": "track-c",
+      "frozen_on": "2026-11-17",
+      "files": {
+        "policylens/train/verifier_data.py": "3d7112b68d168b2567bc51938dc80e77967256bc1af27ebef36724a414354c4d",
+        "policylens/train/finetune.py": "5b23b7fa046ee3ed15e1ea8b3b9e518e6f2b0e7b71665e7db0a4421a6734fcf6",
+        "policylens/verify/support.py": "6c7f4e3379f82d22db61ffdefb8337e2ca671275b1a526578792eaa46a4214e1",
+        "policylens/verify/nli.py": "ae3fb6ca46086a2c9adcf926282060b3510552e41da5999defc6f0d66bffa75e",
+        "scripts/train_verifier.py": "3804f328dc5efc552bd656ed260565f0639a39bd6750795e12ffbf96463cdf34",
+        "evals/results/2026-11-15-c10.3-verifier-v1/selection.json": "45fe21a7c701ef1d29be09d1ba7c2308fa87f3d5f1553a73f192330ffe83e7af"
+      }
+    },
+    "F2/foundation": {
+      "owner": "track-c",
+      "frozen_on": "2026-11-17",
+      "files": {
+        "policylens/verify/judge.py": "d2bc58cbef4481862526d15db43a58a2928ab7265c87396c174025f0ea59eb5d",
+        "policylens/verify/judge_examples.v1.json": "1a4e853c4c1877ecd5949fe901a8711fb2c1e08b9cf7fa9a48b01932a9dd5e6e",
+        "policylens/verify/support.py": "6c7f4e3379f82d22db61ffdefb8337e2ca671275b1a526578792eaa46a4214e1",
+        "policylens/llm/models.py": "79845ec8192360a9a9423a69a4841a6116f3163ed6059350ed4395e235d1e480",
+        "scripts/f2_foundation_trials.py": "d280c138d3212fbd92e50d4146a73ffa373922b9677a5236f9adbf403b28b63c",
+        "evals/results/2026-11-17-f2-foundation-trials/selection.json": "533efee65244c23ff3a1a8daebdd7b77529d4825e5478d29b740b9d661a6b323"
+      }
+    },
+    "F3/b0": {
+      "owner": "track-a",
+      "frozen_on": "2026-11-17",
+      "files": {
+        "policylens/baselines/b0_keywords.py": "371353f905a4d8b516776c75dc531cc8dc88ea475a9c9f3b6514bb75aa1d3fb3",
+        "policylens/baselines/rules/b0_rules.v2.json": "df8ca9341473953b4c2ea64d1da56733038e584fdd5294f946aca149d824f9a5",
+        "policylens/verify/temporal.py": "ce0b92453c8d073e85e66fdfdffb1f5dc6743b96eef131b02a9c9c9b95d1392e",
+        "policylens/retrieval/chunk.py": "33523d2f233f5152b8f72338b7c4071fd20a1fee4e3ef94dbeb76669968ee9ae"
+      }
+    },
+    "F3/b1": {
+      "owner": "track-c",
+      "frozen_on": "2026-11-17",
+      "files": {
+        "policylens/baselines/b1_naive.py": "266402bd1114769c49b4463a1dc1527964b01817996b618585642e479a4aaff3",
+        "policylens/extract/spans.py": "99277517e5f3ffb0171b3ef49ea3cece43eeeb8c4cd058690b47b315fc4403c6",
+        "policylens/retrieval/bm25.py": "deb925281bbd623709ad3fce0ff9d38d8328fe11fdc5d0b4ccc234b3671311ed",
+        "policylens/retrieval/chunk.py": "33523d2f233f5152b8f72338b7c4071fd20a1fee4e3ef94dbeb76669968ee9ae",
+        "policylens/retrieval/hybrid.py": "81fc74b043d7785ed219e2f68b27afa63cb1895b008997f11092856a9e84f75a",
+        "policylens/llm/models.py": "79845ec8192360a9a9423a69a4841a6116f3163ed6059350ed4395e235d1e480"
+      }
+    },
+    "F3/policylens": {
+      "owner": "track-c",
+      "frozen_on": "2026-11-18",
+      "files": {
+        "policylens/pipeline.py": "8c2217c14862a2cc0e254c173d0e6110438cbeb720d3b2c5bf2151463b5302d7",
+        "policylens/retrieval/chunk.py": "33523d2f233f5152b8f72338b7c4071fd20a1fee4e3ef94dbeb76669968ee9ae",
+        "policylens/retrieval/bm25.py": "deb925281bbd623709ad3fce0ff9d38d8328fe11fdc5d0b4ccc234b3671311ed",
+        "policylens/retrieval/dense.py": "e9b4e00ccd08a5909a4122d61bea29f7f518e130a276af33da4e75bbbde82246",
+        "policylens/retrieval/fuse.py": "bdf000fbba20fc5ea23831cd86b65fbbd429e19594279614773c97b139b04cfb",
+        "policylens/retrieval/rerank.py": "0abd6a2c1addf40718941e862c1a57322680bf32791db06475a9d7ff91809d8f",
+        "policylens/retrieval/hybrid.py": "81fc74b043d7785ed219e2f68b27afa63cb1895b008997f11092856a9e84f75a",
+        "policylens/extract/spans.py": "99277517e5f3ffb0171b3ef49ea3cece43eeeb8c4cd058690b47b315fc4403c6",
+        "policylens/verify/support.py": "6c7f4e3379f82d22db61ffdefb8337e2ca671275b1a526578792eaa46a4214e1",
+        "policylens/verify/nli.py": "ae3fb6ca46086a2c9adcf926282060b3510552e41da5999defc6f0d66bffa75e",
+        "policylens/verify/temporal.py": "ce0b92453c8d073e85e66fdfdffb1f5dc6743b96eef131b02a9c9c9b95d1392e",
+        "policylens/decide/aggregate.py": "ec53e8db4981a53d21c096a2bef2141974cf531fcd330c6ed60a2f3c2f892b88",
+        "policylens/decide/confidence.py": "00cb10e94ea709a3d3935d4ff050ee6e5f4097d2adb19559ddd85fa6207e5618",
+        "policylens/decide/thresholds.py": "44250d658446498e2a6f7d7a7e07d7acdd226f8f06ad6b4f284e839799ce49f9",
+        "policylens/llm/models.py": "79845ec8192360a9a9423a69a4841a6116f3163ed6059350ed4395e235d1e480",
+        "policylens/local_models.py": "930825800a656dbcdb7a282df9acb498d45d5f172cbbe3ebba3ad652dd1d17ed"
       }
     }
   }

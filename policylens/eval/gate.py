@@ -185,10 +185,10 @@ def record(
         from policylens.retrieval.rerank import CrossEncoderReranker
 
         reranker = CrossEncoderReranker()
-    if nli is None:
-        from policylens.verify.nli import DebertaNLI
+    if nli is None:  # D-056: the verifier stage 2 gates with
+        from policylens.verify.nli import gating_nli
 
-        nli = DebertaNLI()
+        nli = gating_nli()
     fresh = recorded.with_name(recorded.name + ".new")
     if fresh.exists():
         shutil.rmtree(fresh)

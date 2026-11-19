@@ -7,8 +7,8 @@
  "red_flags_file": "data/criteria/red_flags.v1.json",
  "b0_rules": "policylens/baselines/rules/b0_rules.v2.json",
  "logged": {
-  "b0": "evals/results/2026-11-15-b0-validation-silver-c10",
-  "b1": "evals/results/2026-11-15-b1-validation-silver-c10",
-  "pipeline": "evals/results/2026-11-15-pipeline-validation-silver-c10"
+  "b0": "evals/results/2026-11-17-b0-validation-silver-d056",
+  "b1": "evals/results/2026-11-17-b1-validation-silver-d056",
+  "pipeline": "evals/results/2026-11-17-pipeline-validation-silver-d056"
  }
 }

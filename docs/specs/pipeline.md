@@ -55,9 +55,11 @@ The structural components (D-005, `decide/confidence.py`) are measured on the le
 
 **`confidence-v1`** is the weakest of the four fractional components, and 0 when a citation on the path failed stage 1. **Rule 5:** a would-be approval whose confidence is below its verifier's recorded threshold escalates (`decide/thresholds.py`). A verifier with no recorded threshold approves nothing, so a new verifier can't approve before its curve is drawn. `scripts/risk_coverage.py` draws the curve on validation and applies the operating point rule (D-055). v0 (pipeline-v3) took the same minimum without the stage-1 zero, and had no threshold.
 
-## Stage 2 is advisory (pipeline-v3, D-047)
+## Stage 2's mode: advisory (D-047, Nov 3), gating again (D-056, Nov 17)
 
-C9.3 found stage 2 disagrees with gold support labels on 43% of spans, past its 10% line. So `Pipeline(stage2="advisory")` is the default: a case that would auto-approve escalates instead, with every status, citation and verdict unchanged, and the provenance records `stage2_mode`. Stage 2's rejections still escalate. `stage2="gate"` restores approval once a verifier passes C9.3.
+C9.3 found the pinned NLI model disagrees with gold support labels on 43% of spans, past its 10% line. So from Nov 3, `Pipeline(stage2="advisory")` was the default: a case that would auto-approve escalates instead, with every status, citation and verdict unchanged, and the provenance records `stage2_mode`. Stage 2's rejections still escalate.
+
+C10.3's fine-tuned verifier passes C9.3 (0.079). With Track A's acceptance of D-056 on Nov 17, `STAGE2_MODE = "gate"` and stage 2 is that verifier (`verify.nli.gating_nli`, refused unless its weights are the archived ones). Rule 5 applies at its recorded threshold (D-055).
 
 ## Not yet
 

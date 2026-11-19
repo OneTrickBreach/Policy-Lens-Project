@@ -34,7 +34,6 @@ from policylens.schemas import (
     CriterionResult,
     Decision,
     Evidence,
-    MissingItem,
     PARequest,
     Provenance,
 )
@@ -270,10 +269,7 @@ def decide_case(
                 (e.support_score for e in spans if e.support_score is not None), default=None
             ),
         ),
-        missing_documentation=[
-            MissingItem(criterion_id=cid, description=f"Records showing: {tree.node(cid).claim}")
-            for cid in missing
-        ],
+        missing_documentation=decide.missing_items(tree, missing),
         provenance=Provenance(
             schema_version=SCHEMA_VERSION,
             tree_version=tree.tree_version,

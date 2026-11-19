@@ -2,7 +2,7 @@
 
 **Status (Nov 16):** Trials and operating point done on validation, after Track C's revised hook (main `6d0b736`); ready to freeze. Dev-test isn't read (D-042).
 - **Files:** the code is `policylens/classical/f2.py`, and the chosen model is `policylens/classical/models/f2_classical.v1.json`. The trials' full record is `f2_trials.v1.json` beside it.
-- **The operating point** is recorded in `decide/thresholds.py`, with its curve in `evals/results/2026-11-16-c10.2-risk-coverage-classical-f2-v1/`.
+- **The operating point** is recorded in `policylens/operating_points/F2-classical.json` (frozen with this row; #57), with its curve in `evals/results/2026-11-16-c10.2-risk-coverage-classical-f2-v1/`.
 
 ## What it is
 
@@ -69,7 +69,7 @@ Silver-validation macro-F1 per seed, in the order 20261030 / 20261031 / 20261032
 | Silver validation | 1 | 0 | 12 |
 | Gold validation | 0 | 0 | 13 |
 
-**Recorded: 0.3161375661375661**, under `classical-f2-v1@f8985e20270d`. It approves that one silver case, correctly.
+**Recorded: 0.3161375661375661**, under `classical-f2-v1@f8985e20270d`, in `policylens/operating_points/F2-classical.json`. It approves that one silver case, correctly.
 - **The same value as F2/deep's point** (`verifier-v1`), from the same single silver case. That case's weakest link is a confidence component other than stage 2's score, so the scorer doesn't move it.
 - **Stage 2 isn't what limits approvals here.** Under either verifier, only one validation case would approve at all, before any threshold.
 
@@ -108,8 +108,9 @@ At the chosen class weight, n-grams and seed (balanced, 1–2, 20261032):
 
 - **Files:**
   - `policylens/classical/f2.py`, `tfidf.py`, `negex.py`, `durations.py`, `logreg.py`;
-  - `policylens/classical/models/f2_classical.v1.json`.
+  - `policylens/classical/models/f2_classical.v1.json`;
+  - `policylens/operating_points/F2-classical.json`: the operating point.
 
-  The model file holds the chosen settings, the weights, the TF-IDF vocabulary and the claims. The trials record isn't a row file: it is the record of how the model was chosen. The operating point sits in `decide/thresholds.py`, keyed by the weights' hash.
-- **Leak check** (`labels/exposure.py`, Nov 16): no exposed-only phrase in any of the six files. A person from another track judges it at the freeze PR.
+  The model file holds the chosen settings, the weights, the TF-IDF vocabulary and the claims. The trials record isn't a row file: it is the record of how the model was chosen. The operating point is `policylens/operating_points/F2-classical.json`, under the weights' hash; `decide/thresholds.py`, frozen with F3/policylens, holds only PolicyLens's own points and isn't touched.
+- **Leak check** (`labels/exposure.py`, Nov 18, with the operating-point file): no exposed-only phrase in any of the seven files. A person from another track judges it at the freeze PR.
 - **Selecting this row** would add a verifier the specification doesn't name, so it would need a signed amendment before it gates approvals (card F2, field 10).

@@ -145,6 +145,12 @@
    "source": "The criteria tree, its red flags, rubric, sign-offs, freeze record and drafts (Track A: A6.2, A7.1)",
    "changed_on": "2026-11-01"
   },
+  "data/criteria/hypotheses.v1.json": {
+   "sha256": "fff9a70e9a48dda066b5252f89519f4ae8387556aff8d68d3c1eb53e0389dc59",
+   "bytes": 1627,
+   "source": "The criteria tree, its red flags, rubric, sign-offs, freeze record and drafts (Track A: A6.2, A7.1)",
+   "changed_on": "2026-11-17"
+  },
   "data/criteria/red_flags.v0.json": {
    "sha256": "0804402fec508a08ac85f3bb185dfd3048d9a53d1ffb619482772a140fae70d6",
    "bytes": 113,
@@ -412,6 +418,13 @@
     "generator": "google/gemma-4-31b-it",
     "judge": "thinkingmachines/inkling-small"
    }
+  },
+  "verifier": {
+   "name": "policylens-verifier-v1/lr3e-05-won-e5-s20261030@6d3664b6333a",
+   "weights_sha256": "6d3664b6333adb95563d3a1dbbdc4261951bca0f589e130f5039d86dac044158",
+   "archive": "GitHub Release verifier-v1 on the team's private repository",
+   "path": ".cache/verifier/v1/lr3e-05-won-e5-s20261030 (git-ignored)",
+   "archived_on": "2026-11-17"
   },
   "holdout": "never read here; data/splits/holdout_hashes.v1.json and the freeze record cover it (D-008, D-031)"
  }

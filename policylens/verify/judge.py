@@ -13,12 +13,21 @@ verdict is the one more than half the samples return, else NOT_ENTAILED. A pair 
 gives no readable label for counts as NEITHER in that sample, so with three samples the score
 takes card F2's four values (0, 1/3, 2/3, 1). If every sample fails, the evidence stays
 UNCHECKED and `failed` says why: a failure is never turned into a verdict.
+
+Card F2's 12 prompt versions (C11.1's trials, brought forward to the row freeze): four
+wordings of the instructions, each with 0, 3 or 6 worked examples from silver-train
+(`judge_examples.v1.json`, drawn once by `scripts/judge_examples.py` and committed, so a
+version's text never depends on data read at run time). Every version keeps the same rules
+on what the model sees: the items only, no stance, rubric or guideline text, and the same
+JSON answer. The base wording with no examples is `judge-v0`, the default.
 """
 
 import json
 from collections import Counter
 from collections.abc import Sequence
 from dataclasses import dataclass, field
+from functools import cache
+from pathlib import Path
 
 from policylens.extract.spans import _json_payload  # the same reader as extraction's answers
 from policylens.llm import (
@@ -59,6 +68,84 @@ Answer with JSON only, one entry per item, in exactly this shape:
 {"verdicts": [{"item": 1, "label": "ENTAILS"}]}"""
 
 
+ANSWER = """Answer with JSON only, one entry per item, in exactly this shape:
+{"verdicts": [{"item": 1, "label": "ENTAILS"}]}"""
+
+# The four wordings card F2's trials compare. Each says only how to read a passage against a
+# claim, in general terms; none carries the stance, the rubric or any guideline's text.
+WORDINGS = {
+    "base": SYSTEM.removesuffix(ANSWER).rstrip("\n"),
+    "careful": SYSTEM.removesuffix(ANSWER).rstrip("\n")
+    + """
+5. Read negation exactly: "no", "denies" or "negative for" a finding shows the finding is \
+absent, and only that finding.
+6. A plan, recommendation, referral or question shows only that it was planned, \
+recommended, referred or asked, not that it happened.
+7. Read time exactly: a stated duration or date shows only what it states, and a past \
+episode isn't the present one unless the passage says so.""",
+    "strict": """\
+You check evidence for a utilization-review nurse, as a natural-language inference task. \
+Each item gives a claim about a patient and a passage from that patient's chart.
+
+Rules:
+1. "ENTAILS" only if a careful reader would conclude from the passage alone that the claim \
+is true for this patient.
+2. "CONTRADICTS" only if a careful reader would conclude from the passage alone that the \
+claim is false for this patient.
+3. "NEITHER" otherwise, including a passage on the same topic that doesn't settle it. When \
+unsure, answer "NEITHER".
+4. Each item stands alone: use only its own passage.""",
+    "brief": """\
+For each item, say whether the chart passage shows the claim about the patient is true \
+("ENTAILS"), shows it is false ("CONTRADICTS"), or settles neither ("NEITHER"). Judge each \
+item on its own passage only.""",
+}
+SHOTS = (0, 3, 6)
+EXAMPLES_PATH = Path(__file__).with_name("judge_examples.v1.json")
+
+
+@dataclass(frozen=True)
+class Prompt:
+    """One prompt version: its name and its system message."""
+
+    version: str
+    system: str
+
+
+@cache
+def examples() -> tuple[dict, ...]:
+    """The committed worked examples, in order: labels alternate, so the first 3 hold one of
+    each and the first 6 two of each."""
+    data = json.loads(EXAMPLES_PATH.read_text(encoding="utf-8"))
+    return tuple(data["examples"])
+
+
+def _with_examples(wording: str, k: int) -> str:
+    if not k:
+        return WORDINGS[wording]
+    lines = ["", "Worked examples, from other patients' charts:"]
+    for x in examples()[:k]:
+        lines += ["", f"Claim: {x['claim']}", f"Passage: {x['passage']}", f"Label: {x['label']}"]
+    return WORDINGS[wording] + "\n".join(lines)
+
+
+def prompt(wording: str = "base", shots: int = 0) -> Prompt:
+    """Card F2's prompt version for one wording and example count. base with 0 is judge-v0."""
+    if wording not in WORDINGS or shots not in SHOTS:
+        raise ValueError(f"wording must be one of {sorted(WORDINGS)} and shots one of {SHOTS}")
+    if (wording, shots) == ("base", 0):
+        return Prompt(PROMPT_VERSION, SYSTEM)
+    return Prompt(f"judge-v1-{wording}-k{shots}", f"{_with_examples(wording, shots)}\n\n{ANSWER}")
+
+
+def prompt_versions() -> list[Prompt]:
+    """The 12 versions card F2's trials compare, in a fixed order."""
+    return [prompt(w, k) for w in WORDINGS for k in SHOTS]
+
+
+DEFAULT = Prompt(PROMPT_VERSION, SYSTEM)
+
+
 @dataclass(frozen=True)
 class Item:
     n: int  # what the model refers to: 1, 2, ...
@@ -88,8 +175,8 @@ class Judgment:
     failed: str | None = None  # every sample failed: the evidence is left UNCHECKED
 
 
-def verifier_id(n: int) -> str:
-    return f"{models.JUDGE}@{PROMPT_VERSION}:n={n}"
+def verifier_id(n: int, version: str = PROMPT_VERSION) -> str:
+    return f"{models.JUDGE}@{version}:n={n}"
 
 
 def items_for(
@@ -113,12 +200,12 @@ def items_for(
     return [Item(n, p, c) for (p, c), n in numbered.items()], item_of
 
 
-def build_messages(items: Sequence[Item]) -> list[dict]:
+def build_messages(items: Sequence[Item], version: Prompt = DEFAULT) -> list[dict]:
     lines = []
     for item in items:
         lines += [f"Item {item.n}", f"Claim: {item.claim}", f"Passage: {item.premise}", ""]
     return [
-        {"role": "system", "content": SYSTEM},
+        {"role": "system", "content": version.system},
         {"role": "user", "content": "\n".join(lines).rstrip() + "\n"},
     ]
 
@@ -170,13 +257,15 @@ def judge_sample(
     seed: int | None = None,
     client=None,
     tree_sha256: str | None = None,
+    version: Prompt = DEFAULT,
 ) -> Sample:
-    """One paid call for one case's items (D-041). A failed call or an unreadable answer is
-    reported in `failed`; an unreadable or truncated one is sent again once first.
+    """One paid call for one case's items (D-041), under one prompt version. A failed call
+    or an unreadable answer is reported in `failed`; an unreadable or truncated one is sent
+    again once first.
 
     A missing cache entry offline, the daily free limit and a paid-model refusal (including
     the run's spending cap) are raised instead: they would fail every case alike."""
-    messages = build_messages(items)
+    messages = build_messages(items, version)
     call = client.generate if client is not None else generate
 
     def attempt(seed: int | None) -> tuple[Sample, bool]:
@@ -185,7 +274,7 @@ def judge_sample(
             r = call(
                 messages,
                 role="judge",
-                prompt_version=PROMPT_VERSION,
+                prompt_version=version.version,
                 sample_index=sample_index,
                 temperature=temperature,
                 seed=seed,
@@ -239,6 +328,7 @@ def verify_support_judge(
     neighbors: int = 0,
     client=None,
     tree_sha256: str | None = None,
+    version: Prompt = DEFAULT,
 ) -> Judgment:
     """`verify_support` with the judge as the verifier: the same evidence, in order, with a
     verdict on every stage-1-verified span. Sample 0 uses the model's default temperature and
@@ -250,7 +340,7 @@ def verify_support_judge(
     samples = [
         judge_sample(case, items, sample_index=i, client=client, tree_sha256=tree_sha256,
                      temperature=None if i == 0 else SAMPLE_TEMPERATURE,
-                     seed=None if i == 0 else i)
+                     seed=None if i == 0 else i, version=version)
         for i in range(n)
     ]  # fmt: skip
     if all(s.failed for s in samples):
@@ -264,5 +354,5 @@ def verify_support_judge(
         verdict, score = combine(e.stance, labels, n)
         out.append(Evidence(criterion_id=e.criterion_id, span=e.span, stance=e.stance,
                             span_verified=True, support_verdict=verdict, support_score=score,
-                            verifier=verifier_id(n)))  # fmt: skip
+                            verifier=verifier_id(n, version.version)))  # fmt: skip
     return Judgment(out, items, samples)

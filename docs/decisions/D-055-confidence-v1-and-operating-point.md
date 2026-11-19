@@ -1,7 +1,8 @@
 # D-055: Confidence v1, rule 5 per verifier, and the operating point on dev (C10.2)
 
-- **Status:** Proposed (Nov 14) by Track C (C10.2).
-  - **Track B approved it on Nov 15,** asking for two additions, made the same day: the silver it used (the B9.2-fixed silver), and the freeze at the row freeze (Decision 6). Track A's review is open.
+- **Status:** Accepted (Nov 17). Proposed by Track C (C10.2) on Nov 14.
+  - **Track B approved it on Nov 15,** asking for two additions, made the same day: the silver it used (the B9.2-fixed silver), and the freeze at the row freeze (Decision 6).
+  - **Track A approved it on Nov 17,** with one note: Decision 3 as worded read as 0, since no threshold has a false approval here. The rule is now stated as the code applies it.
   - The operating point is recorded before holdout read #2, as PLAN.md §11.1 asks, and frozen at the row freeze, before dev-test is scored.
 - **Date:** 2026-11-14
 - **Decided by:** Track C
@@ -22,7 +23,10 @@
    - A would-be approval below its verifier's recorded threshold escalates.
    - Thresholds are recorded per verifier name, including the weights' hash (`decide/thresholds.py`, `OPERATING_POINTS`).
    - **A verifier with no recorded threshold approves nothing**, so no verifier can approve before its curve is drawn.
-3. **The operating point rule**, fixed before any curve was drawn: **the lowest threshold at which no dev pool (silver or gold validation) has a false approval.** Raising the threshold only removes approvals, so every higher threshold also has none.
+3. **The operating point rule**, fixed before any curve was drawn: **the candidate thresholds are the confidences of the would-be approvals, and the point is the lowest candidate at which no dev pool (silver or gold validation) has a false approval** (`thresholds.operating_point`).
+   - Raising the threshold only removes approvals, so every higher candidate also has none.
+   - The point is always a real would-be approval's confidence, never a value between them. Below the lowest candidate every threshold approves the same cases, so "the lowest threshold" alone would read as 0.
+   - Here the one would-be approval (a silver case, correct) has confidence 0.3161, so that is the point.
 4. **The curves** (`scripts/risk_coverage.py`, results `evals/results/2026-11-15-c10.2-risk-coverage-*`, at fb256e5, clean):
    - The pipeline runs in gate mode, with retrieval and extraction replayed, so no LLM calls are made.
    - A case's would-be outcome is rules 1 to 4.

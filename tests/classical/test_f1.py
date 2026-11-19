@@ -6,6 +6,7 @@ import pytest
 
 from policylens.classical import f1
 from policylens.criteria.rules_draft import load_rules
+from policylens.ingest import lcd
 
 RULES = load_rules()
 
@@ -48,6 +49,11 @@ def test_the_group_rule_refuses_a_text_it_does_not_fit(texts):
         f1.assign_groups(_sentences(*texts))
 
 
+# as tests/criteria/test_tree.py: the pinned LCD page is git-ignored (D-014), so CI lacks it
+needs_page = pytest.mark.skipif(not lcd.PAGE_PATH.exists(), reason="the pinned page isn't here")
+
+
+@needs_page
 def test_the_pinned_policy_groups_follow_the_rule():
     _, us, _, _ = f1.policy()
     val = [u for u in us if u.section == f1.VALIDATION_SECTION]

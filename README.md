@@ -53,9 +53,9 @@ All three systems run on the same cases, labels, frozen tree and metrics, from t
 | **B0**, keyword rules, no model | silver | 10/40 | 35/40 | 0.850 (363/427) | n/a (no stage 2) | `evals/results/2026-11-19-b0-validation-silver-d059` |
 | **B1**, BM25 and one LLM call | silver | 6/40 | 12/40 | 0.311 (133/427) | n/a (no stage 2) | `evals/results/2026-11-19-b1-validation-silver-d059` |
 | **PolicyLens** | silver | 1/40 | 12/40 | 0.541 (231/427) | 0.882 (246/279) | `evals/results/2026-11-19-pipeline-validation-silver-d059` |
-| **B0**, keyword rules, no model | gold | 7/40 | 30/40 | 0.769 (390/507) | n/a (no stage 2) | `evals/results/2026-11-17-b0-validation-gold-d056` |
-| **B1**, BM25 and one LLM call | gold | 6/40 | 14/40 | 0.308 (156/507) | n/a (no stage 2) | `evals/results/2026-11-17-b1-validation-gold-d056` |
-| **PolicyLens** | gold | 0/40 | 13/40 | 0.450 (228/507) | 0.892 (222/249) | `evals/results/2026-11-17-pipeline-validation-gold-d056` |
+| **B0**, keyword rules, no model | gold | 7/40 | 30/40 | 0.769 (390/507) | n/a (no stage 2) | `evals/results/2026-11-19-b0-validation-gold-d059` |
+| **B1**, BM25 and one LLM call | gold | 6/40 | 14/40 | 0.308 (156/507) | n/a (no stage 2) | `evals/results/2026-11-19-b1-validation-gold-d059` |
+| **PolicyLens** | gold | 0/40 | 13/40 | 0.450 (228/507) | 0.892 (222/249) | `evals/results/2026-11-19-pipeline-validation-gold-d059` |
 <!-- END BASELINES -->
 
 Every proportion in the run's `metrics.json` carries its Wilson 95% interval. How to read these numbers:

@@ -24,9 +24,9 @@ Each folder is one run, `<date>-<name>/`. Its `config.json` holds:
 | `2026-11-19-b0-validation-silver-d059` | **B0**, keyword rules, no model | silver | `dec05eb`, clean | (no model to replay) |
 | `2026-11-19-b1-validation-silver-d059` | **B1**, BM25 and one LLM call | silver | `dec05eb`, clean | `evals/suites/repro` |
 | `2026-11-19-pipeline-validation-silver-d059` | **PolicyLens** | silver | `dec05eb`, clean | `evals/suites/repro` |
-| `2026-11-17-b0-validation-gold-d056` | **B0**, keyword rules, no model | gold | `cc50bc8`, clean | (no model to replay) |
-| `2026-11-17-b1-validation-gold-d056` | **B1**, BM25 and one LLM call | gold | `cc50bc8`, clean | `evals/suites/repro-gold` |
-| `2026-11-17-pipeline-validation-gold-d056` | **PolicyLens** | gold | `cc50bc8`, clean | `evals/suites/repro-gold` |
+| `2026-11-19-b0-validation-gold-d059` | **B0**, keyword rules, no model | gold | `81a6b7a`, clean | (no model to replay) |
+| `2026-11-19-b1-validation-gold-d059` | **B1**, BM25 and one LLM call | gold | `81a6b7a`, clean | `evals/suites/repro-gold` |
+| `2026-11-19-pipeline-validation-gold-d059` | **PolicyLens** | gold | `81a6b7a`, clean | `evals/suites/repro-gold` |
 <!-- END CURRENT RUNS -->
 
 **Other current runs:**
@@ -50,12 +50,15 @@ Each folder is one run, `<date>-<name>/`. Its `config.json` holds:
 - B0 and B1 change only in their records requests' wording;
 - one pipeline case per pool asks for other leaves (decision 5).
 
+**The `-d059` runs (Nov 19)** are the `-d056` runs logged again on A10.1's lock (D-059), which adds FastAPI, Starlette, uvicorn and opentelemetry-api and changes no other package's version. Every decision, metric and input hash is the same; only `uv_lock_sha256` differs. They ran in the Track C machine's environment, as the `-d056` runs did, and B0, B1 and the pipeline import none of the four new packages.
+
 ## Superseded
 
 Kept as the record of how the numbers moved. Those before Nov 4 read case and label subsets from the git-ignored `.cache/`, so a fresh clone can't rebuild them. The current runs above replace them.
 
 | Runs | Why they were superseded |
 |---|---|
+| `2026-11-17-b0-validation-silver-d056`, `2026-11-17-b1-…`, `2026-11-17-pipeline-…`; the same three `…-gold-d056` | before A10.1's lock (D-059, Nov 19): the same decisions, numbers and inputs; only `uv_lock_sha256` differs |
 | `2026-11-15-b0-validation-silver-c10`, `2026-11-15-b1-…`, `2026-11-15-pipeline-…`; the same three `…-gold-c10` | before D-056's gating and D-054's routing fixes (Nov 17): stage 2 advisory on the pinned model, and "Records showing: <claim>" requests |
 | `2026-11-14-b0-validation-silver-b9.2-fix`, `2026-11-14-b1-…`, `2026-11-14-pipeline-…`; `2026-11-09-b0-validation-gold`, `2026-11-09-b1-…`, `2026-11-09-pipeline-…` | the same runs before `pipeline-v4` (Nov 15): the same decisions and numbers; the pipeline's confidence (v0) and provenance differ |
 | `2026-11-03-stage2-validation-gold-round1`, `2026-11-03-stage2-validation-silver` | C9.3 on round 1's gold (before the settle) and the Nov 3 silver (before B9.2's fix); re-measured Nov 14 |

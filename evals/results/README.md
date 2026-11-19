@@ -21,9 +21,9 @@ Each folder is one run, `<date>-<name>/`. Its `config.json` holds:
 <!-- BEGIN CURRENT RUNS -->
 | Run | System | Labels | Logged at | Replayed from |
 |---|---|---|---|---|
-| `2026-11-17-b0-validation-silver-d056` | **B0**, keyword rules, no model | silver | `ed921a4`, clean | (no model to replay) |
-| `2026-11-17-b1-validation-silver-d056` | **B1**, BM25 and one LLM call | silver | `ed921a4`, clean | `evals/suites/repro` |
-| `2026-11-17-pipeline-validation-silver-d056` | **PolicyLens** | silver | `ed921a4`, clean | `evals/suites/repro` |
+| `2026-11-19-b0-validation-silver-d059` | **B0**, keyword rules, no model | silver | `dec05eb`, clean | (no model to replay) |
+| `2026-11-19-b1-validation-silver-d059` | **B1**, BM25 and one LLM call | silver | `dec05eb`, clean | `evals/suites/repro` |
+| `2026-11-19-pipeline-validation-silver-d059` | **PolicyLens** | silver | `dec05eb`, clean | `evals/suites/repro` |
 | `2026-11-17-b0-validation-gold-d056` | **B0**, keyword rules, no model | gold | `cc50bc8`, clean | (no model to replay) |
 | `2026-11-17-b1-validation-gold-d056` | **B1**, BM25 and one LLM call | gold | `cc50bc8`, clean | `evals/suites/repro-gold` |
 | `2026-11-17-pipeline-validation-gold-d056` | **PolicyLens** | gold | `cc50bc8`, clean | `evals/suites/repro-gold` |

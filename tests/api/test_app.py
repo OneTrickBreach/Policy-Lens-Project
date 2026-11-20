@@ -4,7 +4,10 @@ files, or decisions that don't match the run's cases (D-008, D-016, D-059)."""
 
 import hashlib
 import json
-from datetime import date
+import threading
+import time
+from concurrent.futures import ThreadPoolExecutor
+from datetime import date, datetime
 
 import pytest
 from fastapi.testclient import TestClient
@@ -108,6 +111,60 @@ def test_a_live_decision_is_the_pipelines_own_and_isnt_stored(tmp_path):
     assert client.get("/cases/lbp-a/decision").json()["outcome"] == "AUTO_APPROVE"  # the run's
     wrong = _client(tmp_path / "w", decider=lambda c: _decision("lbp-b", "ESCALATE"))
     assert wrong.post("/cases/lbp-a/decide").status_code == 500
+
+
+def _provenance(**update):
+    p = _decision("lbp-a", "ESCALATE").provenance
+    return p.model_copy(update=update)
+
+
+def test_the_pipeline_differences_are_its_tree_models_and_prompts_not_its_commit_or_time():
+    logged = _provenance()
+    later = _provenance(git_sha="81a6b7a", created_at=datetime(2026, 11, 19, 18, 0))
+    assert api.pipeline_differences(logged, later) == []
+    newer = _provenance(tree_sha256="b" * 64, models={"extraction": "nvidia/nemotron",
+                                                      "stage2": "verifier"},
+                        prompt_versions={"extraction": "v2"})  # fmt: skip
+    assert api.pipeline_differences(logged, newer) == [
+        "tree_sha256", "models.stage2", "prompt_versions.extraction"]  # fmt: skip
+
+
+def test_live_decisions_turn_off_at_the_first_from_another_pipeline(tmp_path):
+    calls = []
+
+    def older_run(case):  # today's pipeline, serving a run logged with an earlier prompt
+        calls.append(case.case_id)
+        d = _decision(case.case_id, "ESCALATE")
+        return d.model_copy(
+            update={"provenance": _provenance(prompt_versions={"extraction": "v2"})}
+        )
+
+    client = _client(tmp_path, decider=older_run)
+    first = client.post("/cases/lbp-a/decide")
+    assert first.status_code == 409 and "prompt_versions.extraction" in first.json()["detail"]
+    assert client.post("/cases/lbp-b/decide").status_code == 409
+    assert calls == ["lbp-a"]  # the second wasn't decided at all
+    assert client.get("/health").json()["live"] is False
+    assert client.get("/cases/lbp-a/decision").json()["outcome"] == "AUTO_APPROVE"  # still served
+
+
+def test_live_decisions_run_one_at_a_time(tmp_path):
+    active, most, lock = [0], [0], threading.Lock()
+
+    def slow(case):
+        with lock:
+            active[0] += 1
+            most[0] = max(most[0], active[0])
+        time.sleep(0.05)
+        with lock:
+            active[0] -= 1
+        return _decision(case.case_id, "ESCALATE")
+
+    client = _client(tmp_path, decider=slow)
+    with ThreadPoolExecutor(4) as pool:
+        codes = list(pool.map(lambda k: client.post(f"/cases/{k}/decide").status_code,
+                              ["lbp-a", "lbp-b", "lbp-c", "lbp-a"]))  # fmt: skip
+    assert codes == [200] * 4 and most[0] == 1
 
 
 def test_a_holdout_read_is_refused_by_its_folder_before_anything_in_it_is_opened(tmp_path):

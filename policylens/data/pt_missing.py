@@ -1,18 +1,18 @@
-"""PT-missing copies (B10.1, first part; docs/specs/pt-missing-copies.md).
+"""PT-missing copies (B10.1, transform T1; docs/specs/pt-missing-copies.md).
 
 A copy of a dev-test case with all conservative care removed, from the rendered record and
 from every note, so its outcome becomes INSUFFICIENT_DOCUMENTATION (acceptance criterion 5).
 No LLM: notes lose whole sentences, deterministically, and every surviving planted span is
 located again in the new text.
 
-    uv run python -m policylens.data.pt_missing --tree data/criteria/criteria_tree.v1.json \\
-        --concept-map data/manifests/concept_map.v1.json --red-flags data/criteria/red_flags.v1.json
+The copies are written, with the adversarial pool's other transforms, by one command
+(`policylens.data.adversarial`, docs/specs/adversarial-subset.md), since it rewrites the
+pool's three files in full.
 
 Dev-test only. Sources are drawn gold first, then silver, in a seeded order; each copy must
 pass silver's stand-in check before it is kept. The command prints counts, never case text.
 """
 
-import argparse
 import hashlib
 import json
 import re
@@ -111,6 +111,8 @@ def eligible(record: dict) -> bool:
             # IMG and PURPOSE: the order's prior-imaging line (C12) and clinical question (C10)
             and all(s.get(c) == "MET" for c in ("TX", "ORD", "EXAM", "IMG", "PURPOSE"))
             and "CONTRADICTION" not in record["hard"]
+            # a vague duration already reads INSUFFICIENT_DOCUMENTATION in silver (D-060)
+            and "VAGUE" not in record["hard"]
             and not any(p["role"] == "REFUTING" and p["concept"] != "RF"
                         for p in record["planted"]))  # fmt: skip
 
@@ -277,48 +279,3 @@ def load_resources(facts_path: Path, cohort_dir: Path, patient_ids: set[str]) ->
         if row["patient_id"] in patient_ids:
             rows[row["patient_id"]] = row
     return {pid: cohort.load(cohort_dir / row["bundle"]) for pid, row in rows.items()}
-
-
-def main(argv: list[str] | None = None) -> int:
-    from policylens.data import cases as case_io
-    from policylens.data.notes import generate as g
-    from policylens.labels import silver
-    from policylens.schemas import CriteriaTree
-
-    ap = argparse.ArgumentParser(description="PT-missing copies of dev-test cases (B10.1)")
-    ap.add_argument("--tree", type=Path, required=True)
-    ap.add_argument("--concept-map", type=Path, required=True)
-    ap.add_argument("--red-flags", type=Path, required=True)
-    ap.add_argument("--n", type=int, default=TARGET)
-    ap.add_argument("--seed", default=SEED)
-    a = ap.parse_args(argv)
-    tree = CriteriaTree.model_validate_json(a.tree.read_text(encoding="utf-8"))
-    map_obj = json.loads(a.concept_map.read_text(encoding="utf-8"))
-    leaf_map, templates = silver.load_map(map_obj, tree), silver.load_templates(map_obj)
-    red_flags = json.loads(a.red_flags.read_text(encoding="utf-8"))["red_flags"]
-
-    cases = {c.case_id: c for c in case_io.read_cases(case_io.dev_path("dev-test"))}
-    records = g.read_records(g.record_path("dev-test"))
-    order = [r for r in draw(records, a.seed) if r["case_id"] in cases]
-    resources = load_resources(g.COHORT_DIR / "facts.jsonl", g.COHORT_DIR,
-                               {cases[r["case_id"]].patient_id for r in order})  # fmt: skip
-    sources = [(cases[r["case_id"]], r, resources[cases[r["case_id"]].patient_id])
-               for r in order]  # fmt: skip
-
-    def check(src, cp):
-        return check_copy(src, cp, tree, leaf_map, templates, red_flags)
-
-    made, skipped = make_copies(sources, a.n, check)
-    write_copies(made, a.seed)
-    pools = Counter(r["pool"] for r in order)
-    from_gold = sum(c.source["source_pool"] == "gold" for c in made)
-    print(f"dev-test: {len(order)} eligible sources ({pools['gold']} gold, {pools['silver']} "
-          f"silver); {len(made)} copies ({from_gold} from gold sources); skipped: "
-          f"{dict(skipped) or 'none'}")  # fmt: skip
-    if len(made) < a.n:
-        print(f"fewer than {a.n} copies: the eligible sources ran out")
-    return 0
-
-
-if __name__ == "__main__":
-    raise SystemExit(main())

@@ -25,7 +25,7 @@ KEEP = ["Continues statin therapy for cholesterol.", "PT/INR was normal last spr
         "Exercise tolerance is good."]  # fmt: skip
 
 
-def _source(partition="dev-test", visits=13):
+def _source(partition="dev-test", visits=13, extra=()):
     res = bundle(visits=visits, order_offset=70, extra=[
         med("n1", m.NSAIDS[1], ONSET + timedelta(days=3), "ep"),
         proc("ref", m.SURGERY_REFERRAL, ONSET + timedelta(days=60), "ep")])  # fmt: skip
@@ -41,6 +41,7 @@ def _source(partition="dev-test", visits=13):
         k: [
             f"{k.title()} note for low back pain.",
             *KEEP,
+            *extra,
             "Routine neutral detail follows here as filler text. " * 25,
         ]
         for k in plan.notes
@@ -105,6 +106,12 @@ def test_deterministic():
     a = ptm.make_copy(gc.case, gc.record, res, f.requested_on)
     b = ptm.make_copy(gc.case, gc.record, res, f.requested_on)
     assert a.case.model_dump_json() == b.case.model_dump_json() and a.record == b.record
+
+
+def test_a_vague_duration_source_is_not_eligible():
+    gc, _, _ = _source()
+    assert ptm.eligible(gc.record)
+    assert not ptm.eligible({**gc.record, "hard": ["VAGUE"]})  # silver reads it as a request
 
 
 def test_ineligible_sources_are_refused():
@@ -227,11 +234,3 @@ def test_only_the_named_patients_bundles_are_opened(tmp_path):
     facts = tmp_path / "facts.jsonl"
     facts.write_text("".join(json.dumps(r) + "\n" for r in rows))
     assert ptm.load_resources(facts, tmp_path, {"pa"}) == {"pa": [{"id": "r1"}]}
-
-
-def test_the_command_reads_only_dev_test_and_never_a_holdout_path():
-    import inspect
-
-    src = inspect.getsource(ptm.main)
-    assert 'dev_path("dev-test")' in src and 'record_path("dev-test")' in src
-    assert "holdout" not in src.lower()

@@ -200,10 +200,10 @@
    "changed_on": "2026-11-01"
   },
   "data/gold/dev.jsonl": {
-   "sha256": "bb7f7e15625dcc1a3a5b47b74183a0bc3824d56682e4fdb25a302472affbba05",
-   "bytes": 755789,
+   "sha256": "921f087fdf4f953104a9511755e1e4272737826fab06a055cb72f2e44a48412a",
+   "bytes": 999460,
    "source": "Gold dev labels, collected from the sealed files (labels/batches.py, B7.2)",
-   "changed_on": "2026-11-09"
+   "changed_on": "2026-11-20"
   },
   "data/gold/labels/deva.jsonl": {
    "sha256": "3f0ec8443cac8d740617a2995c68bdcfe73456b7992b322e80b9d1056ff4b67d",
@@ -234,6 +234,24 @@
    "bytes": 47832,
    "source": "Each labeler's sealed gold label file (labels/batches.py, B7.2)",
    "changed_on": "2026-11-02"
+  },
+  "data/gold/labels/round2b/deva.jsonl": {
+   "sha256": "eee5093ff1ed29bcf92a42c628e13ba7a5f200a6234ae7af97580a85e6581dac",
+   "bytes": 97230,
+   "source": "Each labeler's sealed gold label file (labels/batches.py, B7.2)",
+   "changed_on": "2026-11-20"
+  },
+  "data/gold/labels/round2b/ishan.jsonl": {
+   "sha256": "e054b2dd588ca899aa23d131903f86d616c78d8f14709fca5cdc8aad10d7dc39",
+   "bytes": 91511,
+   "source": "Each labeler's sealed gold label file (labels/batches.py, B7.2)",
+   "changed_on": "2026-11-20"
+  },
+  "data/gold/labels/round2b/teja.jsonl": {
+   "sha256": "628acc32637a17eda4a4b72dd8c72d3d49cc4e94bec55ac5d48cfdcbc72d62ee",
+   "bytes": 91267,
+   "source": "Each labeler's sealed gold label file (labels/batches.py, B7.2)",
+   "changed_on": "2026-11-20"
   },
   "data/gold/labels/teja.jsonl": {
    "sha256": "b362e0c7c32c74b8273d8ff2530e53b86ec7fd0b4a589af31399e28514199d08",

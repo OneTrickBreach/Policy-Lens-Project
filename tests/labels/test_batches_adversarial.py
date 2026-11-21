@@ -23,18 +23,23 @@ def _side(n_gold=2, n_silver=2):
     return rows
 
 
-SPLIT = {"lbp-s0": "deva", "lbp-s1": "teja", "lbp-s2": "ishan", "lbp-s3": "deva"}
+# gold sources s0 and s1 to one person each; silver s2 and s3 dealt one copy per person
+SPLIT = {"lbp-s0": "deva", "lbp-s1": "teja", "lbp-s2": ("ishan", "deva"),
+         "lbp-s3": ("teja", "ishan")}  # fmt: skip
 
 
-def test_the_plan_assigns_each_copy_once_by_source_prefilled_or_blank():
+def test_the_plan_assigns_each_copy_once_prefilled_or_blank():
     plan = b.make_adversarial_plan(_side(), SPLIT, {"lbp-s0": {"teja"}})
     copies = [c for cs in plan["single"].values() for c in cs]
     assert sorted(copies) == sorted(r["case_id"] for r in _side()) and len(set(copies)) == 8
     assert plan["shared"] == [] and plan["round"] == b.ADVERSARIAL  # one labeler per copy
     assert plan["prefill"] == ["lbp-c0i", "lbp-c0q", "lbp-c1i", "lbp-c1q"]
     assert plan["blank"] == ["lbp-c2i", "lbp-c2q", "lbp-c3i", "lbp-c3q"]
-    assert plan["single"]["deva"] == ["lbp-c0i", "lbp-c0q", "lbp-c3i", "lbp-c3q"]
-    assert plan["prefill_opens_after"] == "round 2b collect"
+    # a silver source's copies are dealt in case-ID order, one per person
+    assert plan["single"] == {"deva": ["lbp-c0i", "lbp-c0q", "lbp-c2q"],
+                              "teja": ["lbp-c1i", "lbp-c1q", "lbp-c3i"],
+                              "ishan": ["lbp-c2i", "lbp-c3q"]}  # fmt: skip
+    assert plan["prefill_opens_after"] == "round 2b collect" and plan["read_together"] == []
     assert "no kappa" in plan["rule"]
 
 
@@ -42,16 +47,27 @@ def test_the_plan_assigns_each_copy_once_by_source_prefilled_or_blank():
     ({**SPLIT, "lbp-s0": "teja"}, {"lbp-s0": {"teja"}}, "labeled the source"),
     ({k: v for k, v in SPLIT.items() if k != "lbp-s3"}, {}, "no labeler in the split"),
     ({**SPLIT, "lbp-s9": "deva"}, {}, "no copy of it"),
-    ({**SPLIT, "lbp-s3": "someone"}, {}, "isn't an annotator"),
+    ({**SPLIT, "lbp-s3": ("teja", "someone")}, {}, "isn't an annotator"),
+    ({**SPLIT, "lbp-s0": ("deva", "ishan")}, {}, "a gold source's copies go to one person"),
+    ({**SPLIT, "lbp-s2": "ishan"}, {}, "2 copies of one silver source to ishan"),
+    ({**SPLIT, "lbp-s2": ("ishan", "ishan")}, {}, "need 2 different people"),
+    ({**SPLIT, "lbp-s2": ("ishan",)}, {}, "need 2 different people"),
 ])  # fmt: skip
 def test_the_plan_refuses_a_split_that_breaks_its_rule(split, labeled_by, why):
     with pytest.raises(b.BatchError, match=why):
         b.make_adversarial_plan(_side(), split, labeled_by)
 
 
-def test_a_silver_source_may_go_to_anyone():
-    # the rule binds gold sources only: a silver source has no gold labeler
-    b.make_adversarial_plan(_side(), {**SPLIT, "lbp-s2": "teja"}, {"lbp-s2": {"teja"}})
+def test_a_silver_source_read_together_may_stay_with_one_person():
+    plan = b.make_adversarial_plan(_side(), {**SPLIT, "lbp-s2": "deva"}, {},
+                                   read_together=["lbp-s2"])  # fmt: skip
+    assert {"lbp-c2i", "lbp-c2q"} <= set(plan["single"]["deva"])
+    assert plan["read_together"] == ["lbp-s2"]
+
+
+def test_a_silver_source_has_no_labeler_to_avoid():
+    # the second-reading rule binds gold sources only: a silver source has no gold labeler
+    b.make_adversarial_plan(_side(), SPLIT, {"lbp-s2": {"ishan", "deva"}})
 
 
 def test_the_committed_plan_is_the_one_plan_adversarial_writes():
@@ -61,12 +77,22 @@ def test_the_committed_plan_is_the_one_plan_adversarial_writes():
         for h, cs in json.loads(path.read_text(encoding="utf-8"))["single"].items():
             for c in cs:
                 singles.setdefault(c, set()).add(h)
-    want = b.make_adversarial_plan(side, b.ADVERSARIAL_SPLIT, singles)
+    want = b.make_adversarial_plan(side, b.ADVERSARIAL_SPLIT, singles,
+                                   b.ADVERSARIAL_READ_TOGETHER)  # fmt: skip
     got = json.loads(b.ROUND_PLANS[b.ADVERSARIAL].read_text(encoding="utf-8"))
     assert got == want
     counts = {h: (sum(c in got["blank"] for c in cs), sum(c in got["prefill"] for c in cs))
               for h, cs in got["single"].items()}  # fmt: skip
-    assert counts == {"deva": (5, 9), "teja": (5, 9), "ishan": (6, 8)}
+    assert counts == {"deva": (6, 9), "teja": (5, 9), "ishan": (5, 8)}
+    # Nov 21: nobody holds two copies of one silver source, except the two deva had labeled
+    src = {r["case_id"]: r for r in side}
+    held = {}
+    for h, cs in got["single"].items():
+        for c in cs:
+            if src[c]["source_pool"] == "silver":
+                held.setdefault((src[c]["derived_from"], h), []).append(c)
+    twice = sorted({s for (s, _), cs in held.items() if len(cs) > 1})
+    assert twice == sorted(b.ADVERSARIAL_READ_TOGETHER)
 
 
 def test_the_rounds_paths_and_gold_file_are_its_own():

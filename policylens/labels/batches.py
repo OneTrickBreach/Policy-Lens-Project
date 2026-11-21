@@ -27,7 +27,7 @@ import hashlib
 import io
 import json
 import re
-from collections.abc import Mapping, Sequence
+from collections.abc import Collection, Mapping, Sequence
 from datetime import date
 from pathlib import Path
 
@@ -60,18 +60,24 @@ ROUND_PLANS = {  # round 1's is PLAN
 ADVERSARIAL = "adversarial"
 GOLD_ADVERSARIAL = config.GOLD_DIR / "adversarial_dev.jsonl"
 SIDE_FILE = config.MANIFESTS_DIR / "pt_missing_sources.jsonl"
-# Who labels each source's copies (B10.1, Nov 19): every copy of a source goes to one person,
-# and a gold source's copies to someone other than its own labeler, so the confirmation is a
-# second reading. Silver sources' copies are labeled blank, gold sources' pre-filled.
-ADVERSARIAL_SPLIT = {
-    "lbp-8b5b68d433": "deva", "lbp-a72917d90a": "deva",
+# Who labels each source's copies (B10.1; Nov 19, re-dealt Nov 21):
+# - a gold source's copies (pre-filled): one person, never the source's own labeler, so the
+#   confirmation is a second reading;
+# - a silver source's copies (blank): at most one per person, so nobody reads two copies of one
+#   chart: a tuple of distinct people, dealt to its copies in case-ID order;
+# - except ADVERSARIAL_READ_TOGETHER: two silver sources whose 5 copies deva labeled before the
+#   re-deal, kept with her and disclosed in the datasheet.
+ADVERSARIAL_SPLIT: dict[str, str | tuple[str, ...]] = {
     "lbp-b049179607": "deva", "lbp-e1f76ef8b9": "deva", "lbp-b20a423970": "deva",
-    "lbp-5675f5f73e": "teja", "lbp-e8bfe1243b": "teja",
     "lbp-e1d0dc6496": "teja", "lbp-a6aef275b4": "teja", "lbp-76e0b3cdc0": "teja",
     "lbp-091ee7665e": "teja",
-    "lbp-a3c859f2de": "ishan", "lbp-22d86e3d5c": "ishan", "lbp-a0f68526c9": "ishan",
     "lbp-9ceac969df": "ishan", "lbp-420d73b9bc": "ishan", "lbp-37684294fe": "ishan",
+    "lbp-8b5b68d433": "deva", "lbp-a72917d90a": "deva",
+    "lbp-5675f5f73e": ("deva", "teja", "ishan"),
+    "lbp-e8bfe1243b": ("teja", "ishan"), "lbp-a3c859f2de": ("teja", "ishan"),
+    "lbp-22d86e3d5c": ("teja", "ishan"), "lbp-a0f68526c9": ("teja", "ishan"),
 }  # fmt: skip
+ADVERSARIAL_READ_TOGETHER = ("lbp-8b5b68d433", "lbp-a72917d90a")
 ROUND2_LEAVES = ("C2.conservative_mgmt", "C10.treatment_change", "C15.aggressive_treatment")
 # The rubric decisions round 2 labels under: D-040, and D-044's C10 reading of a question
 # asking for the cause of a red-flag finding.
@@ -259,37 +265,66 @@ def require_open(plan: Mapping, decisions: Path | None = None,
                          + "; ".join(why))  # fmt: skip
 
 
-def make_adversarial_plan(side: Sequence[Mapping], split: Mapping[str, str],
-                          labeled_by: Mapping[str, set[str]]) -> dict:  # fmt: skip
-    """The adversarial round: every copy in the side file, assigned by its source (`split`);
-    a gold source's copies pre-filled, a silver source's blank. `labeled_by` is each gold
-    source's gold labelers: none of them may confirm its copies."""
+def make_adversarial_plan(side: Sequence[Mapping], split: Mapping[str, str | Sequence[str]],
+                          labeled_by: Mapping[str, set[str]],
+                          read_together: Collection[str] = ()) -> dict:  # fmt: skip
+    """The adversarial round: every copy in the side file, assigned by `split`. A gold source's
+    copies go to one person, never one of its labelers (`labeled_by`), and are pre-filled. A
+    silver source's copies are blank and go one per person (a tuple of distinct handles, dealt
+    in case-ID order), except a source in `read_together`, which one person keeps."""
     annotators = ["deva", "teja", "ishan"]
     sources = {r["derived_from"]: r["source_pool"] for r in side}
+    copies: dict[str, list[str]] = {}
+    for r in side:
+        copies.setdefault(r["derived_from"], []).append(r["case_id"])
     problems = [f"{s}: no labeler in the split" for s in sorted(sources.keys() - split.keys())]
-    problems += [
-        f"{s}: in the split, but no copy of it" for s in sorted(split.keys() - sources.keys())
-    ]
-    problems += [f"{s}: {h} isn't an annotator" for s, h in split.items() if h not in annotators]
-    problems += [f"{s}: {split[s]} labeled the source, so can't confirm its copies"
-                 for s, pool in sources.items() if pool == "gold" and s in split
-                 and split[s] in labeled_by.get(s, set())]  # fmt: skip
+    problems += [f"{s}: in the split, but no copy of it"
+                 for s in sorted(split.keys() - sources.keys())]  # fmt: skip
+    owner: dict[str, str] = {}
+    for src, who in sorted(split.items()):
+        if src not in sources:
+            continue
+        mine = sorted(copies[src])
+        handles = [who] if isinstance(who, str) else list(who)
+        if bad := [h for h in handles if h not in annotators]:
+            problems.append(f"{src}: {', '.join(bad)} isn't an annotator")
+            continue
+        if sources[src] == "gold":
+            if not isinstance(who, str):
+                problems.append(f"{src}: a gold source's copies go to one person")
+                continue
+            if who in labeled_by.get(src, set()):
+                problems.append(f"{src}: {who} labeled the source, so can't confirm its copies")
+                continue
+            owner.update({c: who for c in mine})
+        elif isinstance(who, str):
+            if len(mine) > 1 and src not in read_together:
+                problems.append(f"{src}: {len(mine)} copies of one silver source to {who}; "
+                                "deal them to different people")  # fmt: skip
+                continue
+            owner.update({c: who for c in mine})
+        else:
+            if len(handles) != len(mine) or len(set(handles)) != len(handles):
+                problems.append(f"{src}: its {len(mine)} copies need {len(mine)} different "
+                                f"people, not {handles}")  # fmt: skip
+                continue
+            owner.update(dict(zip(mine, handles, strict=True)))
     if problems:
         raise BatchError("\n".join(problems))
-    single = {h: sorted(r["case_id"] for r in side if split[r["derived_from"]] == h)
-              for h in annotators}  # fmt: skip
+    single = {h: sorted(c for c, o in owner.items() if o == h) for h in annotators}
     return {
-        "version": "adversarial-v1",
+        "version": "adversarial-v2",
         "round": ADVERSARIAL,
-        "rule": "every copy of a source to one person (ADVERSARIAL_SPLIT); a gold source's "
-        "copies to someone other than its labelers, pre-filled from its settled gold; "
-        "a silver source's copies blank, labeled in full; one labeler per copy, no kappa",
+        "rule": "a gold source's copies to one person other than its labelers, pre-filled from "
+        "its settled gold; a silver source's copies blank, at most one per person (dealt in "
+        "case-ID order), except read_together; one labeler per copy, no kappa",
         "annotators": annotators,
         "shared": [],
         "single": single,
         "prefill": sorted(r["case_id"] for r in side if r["source_pool"] == "gold"),
         "blank": sorted(r["case_id"] for r in side if r["source_pool"] == "silver"),
-        "by_source": dict(sorted(split.items())),
+        "by_source": {k: (v if isinstance(v, str) else list(v)) for k, v in sorted(split.items())},
+        "read_together": sorted(read_together),
         "opens_after": "row freeze (D-042)",
         "prefill_opens_after": "round 2b collect",
         "gold": "data/gold/adversarial_dev.jsonl",
@@ -570,7 +605,8 @@ def main() -> None:
                 for h, cs in rp["single"].items():
                     for c in cs:
                         gold_by.setdefault(c, set()).add(h)
-            plan = make_adversarial_plan(side, ADVERSARIAL_SPLIT, gold_by)
+            plan = make_adversarial_plan(side, ADVERSARIAL_SPLIT, gold_by,
+                                         ADVERSARIAL_READ_TOGETHER)  # fmt: skip
             print(write_plan(plan, ROUND_PLANS[ADVERSARIAL], replace=a.replace))
             print(f"  {len(plan['blank'])} blank, {len(plan['prefill'])} pre-filled: "
                   f"{ {h: len(cs) for h, cs in plan['single'].items()} }")  # fmt: skip

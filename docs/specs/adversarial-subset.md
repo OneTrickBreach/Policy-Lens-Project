@@ -96,15 +96,19 @@ uv run python -m policylens.data.adversarial --tree data/criteria/criteria_tree.
 The copies' gold labels come from people (D-007). They go to `data/gold/adversarial_dev.jsonl`, never `dev.jsonl`, through the batch flow every round uses: export, seal, post the hash, collect.
 
 - **The plan** (`data/splits/labeling_batches.v1.adversarial.json`, written by `batches plan-adversarial` from `ADVERSARIAL_SPLIT`):
-  - every copy of a source goes to one person, so they read one chart family;
+  - a gold source's copies (pre-filled) go to one person;
+  - a silver source's copies (blank) go at most one per person (Nov 21), so nobody reads two copies of one chart and labels the second from memory of the first. They're dealt to different people in case-ID order (a tuple in `ADVERSARIAL_SPLIT`);
+  - **one exception, disclosed:** deva had labeled her 5 blank copies (sources `lbp-8b5b68d433`, 3 copies, and `lbp-a72917d90a`, 2) before the re-deal, so they stay with her (`ADVERSARIAL_READ_TOGETHER`). Those 5 were read by one labeler who saw the sibling copies;
   - a gold source's copies go to someone other than its single labeler in round 1 or 2b, so the confirmation is a second reading. A round-2b shared source was labeled by all three, so anyone may confirm it;
   - **one labeler per copy, so no κ on this pool.**
 
   | Person | Silver sources: blank | Gold sources: pre-filled | Copies |
   |---|---|---|---|
-  | deva | 5 | 9 | 14 |
+  | deva | 6 | 9 | 15 |
   | teja | 5 | 9 | 14 |
-  | ishan | 6 | 8 | 14 |
+  | ishan | 5 | 8 | 13 |
+
+  The re-deal (Nov 21) moved the 11 unlabeled silver-source copies. A source with 3 copies needs 3 people, so deva takes one copy of `lbp-5675f5f73e`, and each 2-copy source goes one copy to teja and one to ishan. The pre-filled assignments didn't change. That's as balanced as the rule allows without moving gold-source copies.
 
 - **A silver source's copy gets a blank sheet,** labeled in full like round 2b's. Nothing on it says which transform made the copy, so the labeler finds what's missing from the chart.
 - **A gold source's copy gets a pre-filled sheet** (`labels/prefill.py`) to confirm or correct:

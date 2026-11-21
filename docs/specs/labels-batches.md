@@ -130,6 +130,7 @@ The 42 copies are a round of their own: `plan-adversarial` writes `data/splits/l
 - **Cases and labels:** the round reads `data/cases/dev/adversarial.jsonl` and collects into `data/gold/adversarial_dev.jsonl`, under `.cache/labeling/adversarial/` and `data/gold/labels/adversarial/`.
 - **Sheets:** blank for a silver source's copy; pre-filled from the source's settled gold for a gold source's copy, once round 2b is collected (`collected`).
 - **One labeler per copy:** no shared copies, so no κ.
+- **At most one copy of a silver source per person** (Nov 21), except the two sources deva labeled before the re-deal (`ADVERSARIAL_READ_TOGETHER`, disclosed). A gold source's copies go to one person other than its single labeler.
 
 See `docs/specs/adversarial-subset.md`, "Labeling the copies".
 

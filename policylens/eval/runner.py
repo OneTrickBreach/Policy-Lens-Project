@@ -16,6 +16,9 @@ Each label pool (gold, silver, adversarial) is scored on its own cases, the ones
 `pool` it names, and must label every one of them. Every proportion carries its Wilson
 interval. Annotators named `unblinded` saw the generation manifests (D-033): a blind
 annotator's spans are used before theirs, and each pool counts the labels still theirs.
+B10.1's copies that the scored pool drops (data/gold/adversarial_dropped.json, Track B's
+labels/adversarial_pool.py) are left out of any run with the adversarial pool, before anything
+is decided, so they are neither run nor scored; the list is one of the run's inputs.
 
 A run writes `evals/results/<date>-<name>/`, and never over an existing run:
 - config.json: the system, every input file with its SHA-256, the git commit and whether the
@@ -45,6 +48,7 @@ from policylens.config import REPO_ROOT, RESULTS_DIR
 from policylens.eval import metrics
 from policylens.eval.derive import derive_outcomes, resolve
 from policylens.eval.wilson import Proportion
+from policylens.labels import adversarial_pool
 from policylens.llm import spend
 from policylens.schemas import (
     CriteriaTree,
@@ -89,6 +93,8 @@ class Inputs:
     classical_arg: Path | None = None
     scorer: str | None = None
     scorer_arg: Path | None = None
+    # B10.1's scored pool: the copies a run with the adversarial pool leaves out (Track B's list)
+    adversarial_dropped: Path = adversarial_pool.DROPPED_PATH
 
 
 def _same_file(a: Path, b: Path) -> bool:
@@ -164,12 +170,28 @@ def load(
     """The tree, cases and labels, after every guard. `decides=False` is for a run that
     decides no outcome (the retrieval ablation), whose red flags aren't checked against the
     freeze."""
-    tree, cases, labels, _ = _load(inputs, decides=decides)
+    tree, cases, labels, _, _ = _load(inputs, decides=decides)
     return tree, cases, labels
 
 
+def adversarial_dropped(inputs: Inputs, cases: Sequence[PARequest]) -> set[str] | None:
+    """The copy IDs the scored adversarial pool drops, for a run with that pool's labels or
+    cases; None for any other run, which never reads the list. Without the list an adversarial
+    run is refused, rather than scoring every copy (B10.1, docs/specs/adversarial-subset.md)."""
+    if "adversarial" not in inputs.labels and not any(c.pool == "adversarial" for c in cases):
+        return None
+    path = refuse_holdout(inputs.adversarial_dropped)
+    if not path.is_file():
+        raise FileNotFoundError(
+            f"{inputs.adversarial_dropped}: a run with the adversarial pool needs the scored "
+            "pool's list (labels/adversarial_pool.py)"
+        )
+    return adversarial_pool.dropped(path)
+
+
 def _load(inputs: Inputs, *, decides: bool = True):
-    """`load`, plus each label file's (kept, read) counts when `inputs.pools` selects cases."""
+    """`load`, plus each label file's (kept, read) counts when `inputs.pools` selects cases, and
+    the copies an adversarial run left out (None for any other run)."""
     if unknown := sorted(set(inputs.labels) - set(POOLS)):
         raise ValueError(f"label pools must be among {POOLS}, not {unknown}")
     if isinstance(inputs.pools, str) or (unknown := sorted(set(inputs.pools) - set(POOLS))):
@@ -190,6 +212,13 @@ def _load(inputs: Inputs, *, decides: bool = True):
         raise PermissionError(f"cases outside the dev split, e.g. {wrong[:3]}: refused (D-008)")
     if inputs.pools:
         cases = [c for c in cases if c.pool in inputs.pools]
+    dropped = adversarial_dropped(inputs, cases)
+    left_out = None
+    if dropped is not None:
+        # Before any label is read: the copies are neither run nor scored, and their labels
+        # drop out with the other cases outside the run (counted in labels_kept with --pool).
+        left_out = sorted(c.case_id for c in cases if c.case_id in dropped)
+        cases = [c for c in cases if c.case_id not in dropped]
     if not cases:
         where = f" in pools {list(inputs.pools)}" if inputs.pools else ""
         raise ValueError(f"no cases to run{where}")
@@ -206,10 +235,13 @@ def _load(inputs: Inputs, *, decides: bool = True):
         kept = {pool: [sum(g.case_id in run_ids for g in rows), len(rows)]
                 for pool, rows in labels.items()}  # fmt: skip
         labels = {pool: [g for g in rows if g.case_id in run_ids] for pool, rows in labels.items()}
+    if dropped:  # without --pool too, where a dropped copy's labels would be refused as strays
+        labels = {pool: [g for g in rows if g.case_id not in dropped]
+                  for pool, rows in labels.items()}  # fmt: skip
     annotators = {g.annotator for rows in labels.values() for g in rows}
     if unknown := sorted(set(inputs.unblinded) - annotators):
         raise ValueError(f"unblinded annotators who labeled nothing here: {unknown}")
-    return tree, cases, labels, kept
+    return tree, cases, labels, kept, left_out
 
 
 def default_pipeline(inputs: Inputs, client=None):
@@ -442,7 +474,7 @@ def run(
     out = refuse_holdout(Path(out_root) / f"{now.date().isoformat()}-{name}")
     if out.exists():
         raise FileExistsError(f"{out} exists; a run is never overwritten. Pick another name.")
-    tree, cases, labels, kept = _load(inputs)
+    tree, cases, labels, kept, left_out = _load(inputs)
     manifests = _read_jsonl(inputs.manifests, InjectionManifest) if inputs.manifests else []
     frozen = check_frozen(tree, inputs.red_flags, inputs.frozen)  # load() refused a bad one
     commit = commit or git_sha()
@@ -456,6 +488,7 @@ def run(
     files += [inputs.b0_rules] if system == "b0" and inputs.b0_rules else []
     plugin = _plugin(system, inputs)
     files += [plugin["arg"]] if plugin and plugin["arg"] else []
+    files += [inputs.adversarial_dropped] if left_out is not None else []
     config = {
         "system": system,
         "name": name,
@@ -479,6 +512,8 @@ def run(
     }
     if plugin:  # only when another row's model ran, so other runs' configs are unchanged
         config["plugin"] = {**plugin, "arg": _portable(plugin["arg"]) if plugin["arg"] else None}
+    if left_out is not None:  # only with the adversarial pool, so other runs' configs are unchanged
+        config["adversarial_dropped"] = left_out  # the listed copies this run left out
     result = {
         "system": system,
         "extraction_failures": sum(

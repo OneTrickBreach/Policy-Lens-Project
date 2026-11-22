@@ -273,7 +273,8 @@ def make_copy(source: PARequest, record: dict, resources: list[dict], requested_
     side = {"case_id": cid, "derived_from": source.case_id, "source_pool": record["pool"],
             "transform": t.name, "lexicon_version": CUES_VERSION,
             "partition": record["partition"]}  # fmt: skip
-    return pm.Copy(case, copy_record, side)
+    notes = {old: (nd.document_id, cuts_by_doc[old]) for old, nd in new_by_old.items()}
+    return pm.Copy(case, copy_record, side, notes)
 
 
 # --- silver's stand-in check, the draw and the files ------------------------------------------

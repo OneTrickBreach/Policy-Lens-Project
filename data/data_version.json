@@ -343,6 +343,12 @@
    "source": "The seeded, patient-level split (data/splits.py, B6.4), the holdout's hashes, the labeling batches and the audit sample",
    "changed_on": "2026-11-14"
   },
+  "data/splits/labeling_batches.v1.adversarial.json": {
+   "sha256": "2a2c54f678c69beaea8877b6d9345db295691d0ebbe928e8d9688e126501e9cb",
+   "bytes": 3335,
+   "source": "The seeded, patient-level split (data/splits.py, B6.4), the holdout's hashes, the labeling batches and the audit sample",
+   "changed_on": "2026-11-21"
+  },
   "data/splits/labeling_batches.v1.json": {
    "sha256": "5dd51f046308b34c4b1e0409f3affc16cb91d82f93a4eec047134b1147b1eb8c",
    "bytes": 1816,

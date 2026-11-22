@@ -91,6 +91,40 @@ uv run python -m policylens.data.adversarial --tree data/criteria/criteria_tree.
 - **Track A's ruling:** T3 also removes the V4 plan sentence there. It is C10's evidence (D-044) and part of the referring clinician's record. The 5 copies that keep C15 through their surgery or injection line are T3; the 4 that would lose C15 are dropped and counted.
 - **T3b** (removing C15's evidence instead) isn't built. While the order's question names the treatment decision, silver's C15 rule cites it, so C15 is never silent there.
 
+## Labeling the copies (`batches --round adversarial`, Nov 19)
+
+The copies' gold labels come from people (D-007). They go to `data/gold/adversarial_dev.jsonl`, never `dev.jsonl`, through the batch flow every round uses: export, seal, post the hash, collect.
+
+- **The plan** (`data/splits/labeling_batches.v1.adversarial.json`, written by `batches plan-adversarial` from `ADVERSARIAL_SPLIT`):
+  - a gold source's copies (pre-filled) go to one person;
+  - a silver source's copies (blank) go at most one per person (Nov 21), so nobody reads two copies of one chart and labels the second from memory of the first. They're dealt to different people in case-ID order (a tuple in `ADVERSARIAL_SPLIT`);
+  - **one exception, disclosed:** deva had labeled her 5 blank copies (sources `lbp-8b5b68d433`, 3 copies, and `lbp-a72917d90a`, 2) before the re-deal, so they stay with her (`ADVERSARIAL_READ_TOGETHER`). Those 5 were read by one labeler who saw the sibling copies;
+  - a gold source's copies go to someone other than its single labeler in round 1 or 2b, so the confirmation is a second reading. A round-2b shared source was labeled by all three, so anyone may confirm it;
+  - **one labeler per copy, so no κ on this pool.**
+
+  | Person | Silver sources: blank | Gold sources: pre-filled | Copies |
+  |---|---|---|---|
+  | deva | 6 | 9 | 15 |
+  | teja | 5 | 9 | 14 |
+  | ishan | 5 | 8 | 13 |
+
+  The re-deal (Nov 21) moved the 11 unlabeled silver-source copies. A source with 3 copies needs 3 people, so deva takes one copy of `lbp-5675f5f73e`, and each 2-copy source goes one copy to teja and one to ishan. The pre-filled assignments didn't change. That's as balanced as the rule allows without moving gold-source copies.
+
+- **A silver source's copy gets a blank sheet,** labeled in full like round 2b's. Nothing on it says which transform made the copy, so the labeler finds what's missing from the chart.
+- **A gold source's copy gets a pre-filled sheet** (`labels/prefill.py`) to confirm or correct:
+  - it starts from the source's resolved gold (`derive.resolve` on `dev.jsonl`);
+  - every gold span is moved to its place in the copy: a note's by the copy's exact cuts, a rendered line's at the same offsets, since the copy renders the same resource unchanged. Every moved span is checked verbatim;
+  - the removed leaf is `NOT_DOCUMENTED`, with no evidence;
+  - a leaf whose gold span fell in removed text keeps its other spans but no status. The person decides it again, and the sheet can't be imported until they do. `<copy>.prefill.md` beside the sheet lists those leaves;
+  - an over-ask copy removes no leaf, so every status is kept;
+  - each copy is rebuilt from its source by its transform first, and must equal the committed copy byte for byte, so the cuts used are the ones that made it;
+  - the label's annotator is the confirmer, and its note says `derived from <source> by <transform>`.
+- **When each opens:**
+  - the blank sheets open now (the round opens after the row freeze, which is complete);
+  - the pre-filled sheets open after **round 2b's collect**, because round 2b relabels C2, C10 and C15 on the round-1 sources and labels the other gold sources in full. Until then `export` writes the blank sheets and says the pre-filled ones wait.
+- **Anchoring.** A pre-filled sheet anchors its confirmer on the source's labels. The PT-missing spec accepted that for gold sources; the datasheet names it.
+- **Checked on the real copies** (counts only, no text read): all 26 pre-filled copies rebuild byte-identical. The round-1 sources' current gold spans move onto their copies, except those in removed text.
+
 ## Tests (`tests/data/test_adversarial.py`, fixture cases only)
 
 - T2 removes the order's line and its one joining space, and nothing else. Every other span is re-found verbatim.

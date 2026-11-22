@@ -18,7 +18,7 @@ import json
 import re
 from collections import Counter
 from collections.abc import Callable, Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import date
 from pathlib import Path
 
@@ -67,9 +67,10 @@ def mentions_care(text: str) -> bool:
     return bool(CARE_TERMS.search(cleaned) or PT_ABBREV.search(cleaned))
 
 
-def drop_care_sentences(text: str) -> str:
-    """The text without every sentence that mentions conservative care. Deterministic."""
-    out, last = [], 0
+def care_cuts(text: str) -> list[tuple[int, int]]:
+    """The (start, end) of every sentence that mentions conservative care, with the spaces
+    that follow it on the same line. Deterministic, in order, never overlapping."""
+    cuts = []
     for mm in SENTENCE.finditer(text):
         s, e = mm.span()
         while s < e and text[s] == " ":  # the space before belongs to the previous sentence
@@ -77,11 +78,19 @@ def drop_care_sentences(text: str) -> str:
         if s == e:
             continue
         if mentions_care(text[s:e]):
-            out.append(text[last:s])
             # also drop the whitespace that followed the sentence on the same line
             while e < len(text) and text[e] == " ":
                 e += 1
-            last = e
+            cuts.append((s, e))
+    return cuts
+
+
+def drop_care_sentences(text: str) -> str:
+    """The text without every sentence that mentions conservative care. Deterministic."""
+    out, last = [], 0
+    for s, e in care_cuts(text):
+        out.append(text[last:s])
+        last = e
     out.append(text[last:])
     return "".join(out)
 
@@ -100,6 +109,9 @@ class Copy:
     case: PARequest
     record: dict  # the copy's generation record (concept level)
     source: dict  # the side-file row: derived_from, transform, lexicon version
+    # the source's note document ID -> (the copy's, the cuts made in it); never written, used
+    # to move a source's gold spans onto the copy (labels/prefill.py)
+    notes: dict[str, tuple[str, list[tuple[int, int]]]] = field(default_factory=dict)
 
 
 def eligible(record: dict) -> bool:
@@ -127,15 +139,18 @@ def make_copy(source: PARequest, record: dict, resources: list[dict],
     docs = render.render_case(strip_record(resources), cid, requested_on)
     old_docs = {d.document_id: d for d in source.documents}
     new_by_old: dict[str, Document] = {}
+    note_cuts: dict[str, tuple[str, list[tuple[int, int]]]] = {}
     for d in source.documents:
         if d.kind != "note":
             continue
+        cuts = care_cuts(d.text)
         text = canonical_text(drop_care_sentences(d.text))
         if not text.strip():
             raise NotEligible(f"{source.case_id}: a note would be empty")
         owner = d.document_id.split(":")[1].replace(source.case_id, cid, 1)
         nd = Document.build(kind="note", owner_id=owner, text=text, source=d.source, case_id=cid)
         new_by_old[d.document_id] = nd
+        note_cuts[d.document_id] = (nd.document_id, cuts)
         docs.append(nd)
     planted = []
     for p in record["planted"]:
@@ -169,7 +184,7 @@ def make_copy(source: PARequest, record: dict, resources: list[dict],
     side = {"case_id": cid, "derived_from": source.case_id, "source_pool": record["pool"],
             "transform": TRANSFORM, "lexicon_version": LEXICON_VERSION,
             "partition": record["partition"]}  # fmt: skip
-    return Copy(case, copy_record, side)
+    return Copy(case, copy_record, side, note_cuts)
 
 
 # --- choosing sources and writing copies (spec, "Which cases are copied") -------------------

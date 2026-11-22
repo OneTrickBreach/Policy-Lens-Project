@@ -8,7 +8,11 @@ toward 60 (B7.3; docs/specs/labels-batches.md).
     uv run python -m policylens.labels.batches collect --tree <tree.json> --expect <h>=<sha256> ...
 
 Round 2 (the D-040 relabel) adds `plan-round2`, and `--round 2a` or `--round 2b` on export,
-seal and collect.
+seal and collect. The adversarial copies (B10.1) are a round of their own, `--round
+adversarial`, planned with `plan-adversarial`: one labeler per copy, so no kappa, and their
+labels go to data/gold/adversarial_dev.jsonl. A copy of a silver source gets a blank sheet;
+a copy of a gold source gets a sheet pre-filled from the source's settled gold
+(labels/prefill.py), which opens only once round 2b is collected.
 
 Sealing keeps the shared cases independent: each person imports their own sheets into a sealed
 file and posts only its SHA-256. Files are exchanged, and collected into data/gold/dev.jsonl,
@@ -23,7 +27,7 @@ import hashlib
 import io
 import json
 import re
-from collections.abc import Mapping, Sequence
+from collections.abc import Collection, Mapping, Sequence
 from datetime import date
 from pathlib import Path
 
@@ -51,7 +55,29 @@ LABELS_DIR = config.GOLD_DIR / "labels"  # each person's sealed file, committed 
 ROUND_PLANS = {  # round 1's is PLAN
     "2a": config.DATA_DIR / "splits" / "labeling_batches.v1.round2a.json",
     "2b": config.DATA_DIR / "splits" / "labeling_batches.v1.round2b.json",
+    "adversarial": config.DATA_DIR / "splits" / "labeling_batches.v1.adversarial.json",
 }
+ADVERSARIAL = "adversarial"
+GOLD_ADVERSARIAL = config.GOLD_DIR / "adversarial_dev.jsonl"
+SIDE_FILE = config.MANIFESTS_DIR / "pt_missing_sources.jsonl"
+# Who labels each source's copies (B10.1; Nov 19, re-dealt Nov 21):
+# - a gold source's copies (pre-filled): one person, never the source's own labeler, so the
+#   confirmation is a second reading;
+# - a silver source's copies (blank): at most one per person, so nobody reads two copies of one
+#   chart: a tuple of distinct people, dealt to its copies in case-ID order;
+# - except ADVERSARIAL_READ_TOGETHER: two silver sources whose 5 copies deva labeled before the
+#   re-deal, kept with her and disclosed in the datasheet.
+ADVERSARIAL_SPLIT: dict[str, str | tuple[str, ...]] = {
+    "lbp-b049179607": "deva", "lbp-e1f76ef8b9": "deva", "lbp-b20a423970": "deva",
+    "lbp-e1d0dc6496": "teja", "lbp-a6aef275b4": "teja", "lbp-76e0b3cdc0": "teja",
+    "lbp-091ee7665e": "teja",
+    "lbp-9ceac969df": "ishan", "lbp-420d73b9bc": "ishan", "lbp-37684294fe": "ishan",
+    "lbp-8b5b68d433": "deva", "lbp-a72917d90a": "deva",
+    "lbp-5675f5f73e": ("deva", "teja", "ishan"),
+    "lbp-e8bfe1243b": ("teja", "ishan"), "lbp-a3c859f2de": ("teja", "ishan"),
+    "lbp-22d86e3d5c": ("teja", "ishan"), "lbp-a0f68526c9": ("teja", "ishan"),
+}  # fmt: skip
+ADVERSARIAL_READ_TOGETHER = ("lbp-8b5b68d433", "lbp-a72917d90a")
 ROUND2_LEAVES = ("C2.conservative_mgmt", "C10.treatment_change", "C15.aggressive_treatment")
 # The rubric decisions round 2 labels under: D-040, and D-044's C10 reading of a question
 # asking for the cause of a red-flag finding.
@@ -200,6 +226,8 @@ def round_dirs(plan: Mapping) -> tuple[Path, Path, Path]:
     n = round_of(plan)
     if n == "1":
         return EXPORT_DIR / "round1", SEALED_DIR, LABELS_DIR
+    if n == ADVERSARIAL:
+        return EXPORT_DIR / n, SEALED_DIR / n, LABELS_DIR / n
     return EXPORT_DIR / f"round{n}", SEALED_DIR / f"round{n}", LABELS_DIR / f"round{n}"
 
 
@@ -235,6 +263,156 @@ def require_open(plan: Mapping, decisions: Path | None = None,
         raise BatchError(f"round {round_of(plan)} labels dev-test, so it opens only after the "
                          f"row freeze (D-042), and the record isn't complete: "
                          + "; ".join(why))  # fmt: skip
+
+
+def make_adversarial_plan(side: Sequence[Mapping], split: Mapping[str, str | Sequence[str]],
+                          labeled_by: Mapping[str, set[str]],
+                          read_together: Collection[str] = ()) -> dict:  # fmt: skip
+    """The adversarial round: every copy in the side file, assigned by `split`. A gold source's
+    copies go to one person, never one of its labelers (`labeled_by`), and are pre-filled. A
+    silver source's copies are blank and go one per person (a tuple of distinct handles, dealt
+    in case-ID order), except a source in `read_together`, which one person keeps."""
+    annotators = ["deva", "teja", "ishan"]
+    sources = {r["derived_from"]: r["source_pool"] for r in side}
+    copies: dict[str, list[str]] = {}
+    for r in side:
+        copies.setdefault(r["derived_from"], []).append(r["case_id"])
+    problems = [f"{s}: no labeler in the split" for s in sorted(sources.keys() - split.keys())]
+    problems += [f"{s}: in the split, but no copy of it"
+                 for s in sorted(split.keys() - sources.keys())]  # fmt: skip
+    owner: dict[str, str] = {}
+    for src, who in sorted(split.items()):
+        if src not in sources:
+            continue
+        mine = sorted(copies[src])
+        handles = [who] if isinstance(who, str) else list(who)
+        if bad := [h for h in handles if h not in annotators]:
+            problems.append(f"{src}: {', '.join(bad)} isn't an annotator")
+            continue
+        if sources[src] == "gold":
+            if not isinstance(who, str):
+                problems.append(f"{src}: a gold source's copies go to one person")
+                continue
+            if who in labeled_by.get(src, set()):
+                problems.append(f"{src}: {who} labeled the source, so can't confirm its copies")
+                continue
+            owner.update({c: who for c in mine})
+        elif isinstance(who, str):
+            if len(mine) > 1 and src not in read_together:
+                problems.append(f"{src}: {len(mine)} copies of one silver source to {who}; "
+                                "deal them to different people")  # fmt: skip
+                continue
+            owner.update({c: who for c in mine})
+        else:
+            if len(handles) != len(mine) or len(set(handles)) != len(handles):
+                problems.append(f"{src}: its {len(mine)} copies need {len(mine)} different "
+                                f"people, not {handles}")  # fmt: skip
+                continue
+            owner.update(dict(zip(mine, handles, strict=True)))
+    if problems:
+        raise BatchError("\n".join(problems))
+    single = {h: sorted(c for c, o in owner.items() if o == h) for h in annotators}
+    return {
+        "version": "adversarial-v2",
+        "round": ADVERSARIAL,
+        "rule": "a gold source's copies to one person other than its labelers, pre-filled from "
+        "its settled gold; a silver source's copies blank, at most one per person (dealt in "
+        "case-ID order), except read_together; one labeler per copy, no kappa",
+        "annotators": annotators,
+        "shared": [],
+        "single": single,
+        "prefill": sorted(r["case_id"] for r in side if r["source_pool"] == "gold"),
+        "blank": sorted(r["case_id"] for r in side if r["source_pool"] == "silver"),
+        "by_source": {k: (v if isinstance(v, str) else list(v)) for k, v in sorted(split.items())},
+        "read_together": sorted(read_together),
+        "opens_after": "row freeze (D-042)",
+        "prefill_opens_after": "round 2b collect",
+        "gold": "data/gold/adversarial_dev.jsonl",
+        "unblinded": [],
+    }
+
+
+def collected(plan: Mapping, tree: CriteriaTree, labels_dir: Path, gold: Path) -> list[str]:
+    """Why `plan`'s round isn't collected yet (empty when it is): every annotator's sealed
+    file committed to `labels_dir`, complete, and merged into `gold`."""
+    why = []
+    for h in plan["annotators"]:
+        path = labels_dir / f"{h}.jsonl"
+        if not path.exists():
+            why.append(f"{h}'s round-{round_of(plan)} labels aren't committed ({path.name})")
+            continue
+        mine = [GoldLabel.model_validate_json(x) for x in
+                path.read_text(encoding="utf-8").splitlines() if x]  # fmt: skip
+        if progress(plan, mine, tree, h) != (len(plan["shared"]), len(plan["single"][h])):
+            why.append(f"{h}'s round-{round_of(plan)} batch is incomplete")
+    if not why:
+        merged = {(x.case_id, x.criterion_id, x.annotator) for x in read_labels(gold)}
+        for h in plan["annotators"]:
+            text = (labels_dir / f"{h}.jsonl").read_text(encoding="utf-8")
+            if any(
+                (x.case_id, x.criterion_id, x.annotator) not in merged
+                for x in map(GoldLabel.model_validate_json, filter(None, text.splitlines()))
+            ):
+                why.append(f"{h}'s round-{round_of(plan)} labels aren't collected into "
+                           f"{gold.name}")  # fmt: skip
+    return why
+
+
+def gold_path(rnd: str) -> Path:
+    """Where a round's collected labels go: the adversarial copies' own file, else dev's."""
+    return GOLD_ADVERSARIAL if rnd == ADVERSARIAL else config.GOLD_DEV
+
+
+def round_cases(plan: Mapping) -> list[PARequest]:
+    """The cases a round labels: the adversarial copies for that round, else dev's."""
+    if round_of(plan) == ADVERSARIAL:
+        return case_io.read_cases(case_io.dev_path(ADVERSARIAL))
+    return _dev_inputs()[1]
+
+
+def export_adversarial(plan: Mapping, tree: CriteriaTree, out: Path, handles: Sequence[str],
+                       gold: Path = config.GOLD_DEV) -> dict[str, dict]:  # fmt: skip
+    """Each handle's sheets: blank for a silver source's copy; pre-filled for a gold source's,
+    only once round 2b is collected and the source's gold resolves. Returns counts and, for
+    pre-filled sheets, the leaves to decide again (IDs only)."""
+    from policylens.data import pt_missing as pm
+    from policylens.data.notes import generate as g
+    from policylens.eval.derive import resolve
+    from policylens.labels import prefill
+
+    copies = {c.case_id: c for c in round_cases(plan)}
+    side = {r["case_id"]: r for r in map(json.loads,
+            SIDE_FILE.read_text(encoding="utf-8").splitlines())}  # fmt: skip
+    r2b = json.loads(ROUND_PLANS["2b"].read_text(encoding="utf-8"))
+    _, _, r2b_labels = round_dirs(r2b)
+    waiting = collected(r2b, tree, r2b_labels, gold)
+    report: dict[str, dict] = {}
+    for h in handles:
+        mine = plan["single"][h]
+        blank = [c for c in mine if c in plan["blank"]]
+        sheets.export([copies[c] for c in blank], tree, out / h)
+        rep = {"blank": len(blank), "prefill": 0, "prefill_assigned": len(mine) - len(blank),
+               "waiting": waiting, "redecide": {}}  # fmt: skip
+        pre = [c for c in mine if c in plan["prefill"]]
+        if pre and not waiting:
+            src_ids = {side[c]["derived_from"] for c in pre}
+            dev = {c.case_id: c for c in case_io.read_cases(case_io.dev_path("dev-test"))}
+            records = {r["case_id"]: r for r in g.read_records(g.record_path("dev-test"))}
+            res = pm.load_resources(g.COHORT_DIR / "facts.jsonl", g.COHORT_DIR,
+                                    {dev[s].patient_id for s in src_ids})  # fmt: skip
+            labels = [x for x in read_labels(gold) if x.case_id in src_ids]
+            for c in pre:
+                s = side[c]["derived_from"]
+                made = prefill.rebuild(copies[c], side[c], dev[s], records[s],
+                                       res[dev[s].patient_id])  # fmt: skip
+                made.source.update(side[c])
+                mine_gold = {k[1]: v for k, v in resolve([x for x in labels if x.case_id == s])
+                             .items()}  # fmt: skip
+                rep["redecide"][c] = [x[0] for x in prefill.export(made, dev[s], mine_gold, tree,
+                                                                   out / h)]  # fmt: skip
+                rep["prefill"] += 1
+        report[h] = rep
+    return report
 
 
 def assigned(plan: Mapping, handle: str) -> list[str]:
@@ -376,7 +554,8 @@ def main() -> None:
                    "the export on their own machine)")  # fmt: skip
     s = sub.add_parser("status")
     s.add_argument("--tree", type=Path, required=True)
-    s.add_argument("--labels", type=Path, default=config.GOLD_DEV)
+    s.add_argument("--labels", type=Path, help="default: the round's gold file (gold_path)")
+    s.add_argument("--round", choices=("1", *ROUND_PLANS), default="1")
     se = sub.add_parser("seal")
     se.add_argument("--annotator", required=True)
     se.add_argument("--tree", type=Path, required=True)
@@ -391,7 +570,11 @@ def main() -> None:
         nargs="+",
         help="default: data/gold/labels[/round<n>]/<handle>.jsonl for each annotator",
     )
-    co.add_argument("--out", type=Path, default=config.GOLD_DEV)
+    co.add_argument("--out", type=Path,
+                    help="default: data/gold/dev.jsonl; the adversarial round's, "
+                         "data/gold/adversarial_dev.jsonl")  # fmt: skip
+    pa = sub.add_parser("plan-adversarial", help="the adversarial copies' round (B10.1)")
+    pa.add_argument("--replace", action="store_true")
     for x in (e, se, co):
         x.add_argument("--round", choices=("1", *ROUND_PLANS), default="1")
     a = ap.parse_args()
@@ -412,6 +595,22 @@ def main() -> None:
                       f"{ {h: len(cs) for h, cs in r2['single'].items()} }, "
                       f"{len(r2['full'])} labeled in full")  # fmt: skip
             return
+        if a.cmd == "plan-adversarial":
+            side = [json.loads(x) for x in SIDE_FILE.read_text(encoding="utf-8").splitlines()]
+            # a source's single labeler in round 1 or 2b; a shared source's labelers are all
+            # three, so anyone may confirm its copies
+            gold_by: dict[str, set[str]] = {}
+            for name in ("1", "2b"):
+                rp = json.loads((PLAN if name == "1" else ROUND_PLANS[name]).read_text("utf-8"))
+                for h, cs in rp["single"].items():
+                    for c in cs:
+                        gold_by.setdefault(c, set()).add(h)
+            plan = make_adversarial_plan(side, ADVERSARIAL_SPLIT, gold_by,
+                                         ADVERSARIAL_READ_TOGETHER)  # fmt: skip
+            print(write_plan(plan, ROUND_PLANS[ADVERSARIAL], replace=a.replace))
+            print(f"  {len(plan['blank'])} blank, {len(plan['prefill'])} pre-filled: "
+                  f"{ {h: len(cs) for h, cs in plan['single'].items()} }")  # fmt: skip
+            return
         rnd = getattr(a, "round", "1")
         plan = json.loads((PLAN if rnd == "1" else ROUND_PLANS[rnd]).read_text(encoding="utf-8"))
         sheet_dir, sealed_dir, labels_dir = round_dirs(plan)
@@ -420,7 +619,22 @@ def main() -> None:
             sheets.require_frozen(tree)  # D-032, before any sheet, seal or collect
         except ValueError as e:
             raise BatchError(str(e)) from None
-        if a.cmd == "export":
+        if a.cmd == "export" and rnd == ADVERSARIAL:
+            require_open(plan)
+            if a.annotator and a.annotator not in plan["annotators"]:
+                raise BatchError(f"{a.annotator} is not an annotator in the plan")
+            handles = [a.annotator] if a.annotator else plan["annotators"]
+            out_dir = a.out or sheet_dir
+            for h, r in export_adversarial(plan, tree, out_dir, handles).items():
+                print(f"{h}: {r['blank']} blank sheets; {r['prefill']} of "
+                      f"{r['prefill_assigned']} pre-filled in {out_dir / h}")  # fmt: skip
+                if r["prefill_assigned"] and r["waiting"]:
+                    print("  pre-filled sheets wait for round 2b's collect: "
+                          + "; ".join(r["waiting"]))  # fmt: skip
+                for c, leaves in r["redecide"].items():
+                    if leaves:
+                        print(f"  {c}: decide again {leaves}")
+        elif a.cmd == "export":
             require_open(plan)
             out_dir = a.out or sheet_dir
             _, cases = _dev_inputs()
@@ -432,7 +646,7 @@ def main() -> None:
                     sheets.export([by_id[c]], tree, out_dir / h, case_leaves(plan, tree, c))
                 print(f"{h}: {len(assigned(plan, h))} cases in {out_dir / h}")
         elif a.cmd == "seal":
-            _, cases = _dev_inputs()
+            cases = round_cases(plan)
             labels = seal(plan, a.annotator, a.sheets or sheet_dir / a.annotator, cases, tree,
                           a.labeled_on)  # fmt: skip
             text = sealed_text(labels)
@@ -452,11 +666,13 @@ def main() -> None:
             texts = {p.name: p.read_text(encoding="utf-8") for p in paths}
             require_open(plan)  # nobody's labels are merged before the round's rulings are in
             labels = collect(plan, texts, tree, expect)
-            sheets.merge(a.out, labels)  # a relabel replaces the unit's earlier label
-            print(f"{len(labels)} labels from {len(texts)} sealed files merged into {a.out}; "
+            out = a.out or gold_path(rnd)
+            sheets.merge(out, labels)  # a relabel replaces the unit's earlier label
+            print(f"{len(labels)} labels from {len(texts)} sealed files merged into {out}; "
                   f"hashes match")  # fmt: skip
         else:
-            labels = read_labels(a.labels) if a.labels.exists() else []
+            path = a.labels or gold_path(rnd)
+            labels = read_labels(path) if path.exists() else []
             r = status(plan, labels, tree)
             print(json.dumps(r, indent=2))
             if r["shared_complete"] == len(plan["shared"]):

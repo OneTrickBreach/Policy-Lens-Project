@@ -1,0 +1,150 @@
+{
+  "version": "adversarial-v2",
+  "round": "adversarial",
+  "rule": "a gold source's copies to one person other than its labelers, pre-filled from its settled gold; a silver source's copies blank, at most one per person (dealt in case-ID order), except read_together; one labeler per copy, no kappa",
+  "annotators": [
+    "deva",
+    "teja",
+    "ishan"
+  ],
+  "shared": [],
+  "single": {
+    "deva": [
+      "lbp-0395e2ebd4",
+      "lbp-129f97b81b",
+      "lbp-19541f3e58",
+      "lbp-1ab7bcfba7",
+      "lbp-2c13312c0c",
+      "lbp-2c87d5ad04",
+      "lbp-2c9e255f6a",
+      "lbp-3fbca2abcf",
+      "lbp-5da543571c",
+      "lbp-8afff6c8b1",
+      "lbp-936c5a1657",
+      "lbp-aa64d60533",
+      "lbp-ae058a1f56",
+      "lbp-d37e1b5f29",
+      "lbp-d3ad5e5601"
+    ],
+    "teja": [
+      "lbp-09ffb27808",
+      "lbp-171f9ba6ee",
+      "lbp-1de92d98af",
+      "lbp-2b55de910c",
+      "lbp-399fefe831",
+      "lbp-4ceb151429",
+      "lbp-7041ee5d3f",
+      "lbp-734324d885",
+      "lbp-74c058af7e",
+      "lbp-751f53dbba",
+      "lbp-766b162048",
+      "lbp-856c1e3f9e",
+      "lbp-a99270e564",
+      "lbp-da852ef19e"
+    ],
+    "ishan": [
+      "lbp-150471eda5",
+      "lbp-22b53165cb",
+      "lbp-24cede8214",
+      "lbp-6ac74ae18c",
+      "lbp-8b3da84ffa",
+      "lbp-8cf1bffe80",
+      "lbp-97abdd8504",
+      "lbp-c1b08d4515",
+      "lbp-e40ea57c66",
+      "lbp-e7105105ca",
+      "lbp-f25ecfc98b",
+      "lbp-f9fa8acabd",
+      "lbp-fa0f7ce2ea"
+    ]
+  },
+  "prefill": [
+    "lbp-1ab7bcfba7",
+    "lbp-1de92d98af",
+    "lbp-24cede8214",
+    "lbp-2b55de910c",
+    "lbp-3fbca2abcf",
+    "lbp-4ceb151429",
+    "lbp-5da543571c",
+    "lbp-6ac74ae18c",
+    "lbp-7041ee5d3f",
+    "lbp-734324d885",
+    "lbp-74c058af7e",
+    "lbp-856c1e3f9e",
+    "lbp-8afff6c8b1",
+    "lbp-936c5a1657",
+    "lbp-a99270e564",
+    "lbp-aa64d60533",
+    "lbp-ae058a1f56",
+    "lbp-c1b08d4515",
+    "lbp-d37e1b5f29",
+    "lbp-d3ad5e5601",
+    "lbp-da852ef19e",
+    "lbp-e40ea57c66",
+    "lbp-e7105105ca",
+    "lbp-f25ecfc98b",
+    "lbp-f9fa8acabd",
+    "lbp-fa0f7ce2ea"
+  ],
+  "blank": [
+    "lbp-0395e2ebd4",
+    "lbp-09ffb27808",
+    "lbp-129f97b81b",
+    "lbp-150471eda5",
+    "lbp-171f9ba6ee",
+    "lbp-19541f3e58",
+    "lbp-22b53165cb",
+    "lbp-2c13312c0c",
+    "lbp-2c87d5ad04",
+    "lbp-2c9e255f6a",
+    "lbp-399fefe831",
+    "lbp-751f53dbba",
+    "lbp-766b162048",
+    "lbp-8b3da84ffa",
+    "lbp-8cf1bffe80",
+    "lbp-97abdd8504"
+  ],
+  "by_source": {
+    "lbp-091ee7665e": "teja",
+    "lbp-22d86e3d5c": [
+      "teja",
+      "ishan"
+    ],
+    "lbp-37684294fe": "ishan",
+    "lbp-420d73b9bc": "ishan",
+    "lbp-5675f5f73e": [
+      "deva",
+      "teja",
+      "ishan"
+    ],
+    "lbp-76e0b3cdc0": "teja",
+    "lbp-8b5b68d433": "deva",
+    "lbp-9ceac969df": "ishan",
+    "lbp-a0f68526c9": [
+      "teja",
+      "ishan"
+    ],
+    "lbp-a3c859f2de": [
+      "teja",
+      "ishan"
+    ],
+    "lbp-a6aef275b4": "teja",
+    "lbp-a72917d90a": "deva",
+    "lbp-b049179607": "deva",
+    "lbp-b20a423970": "deva",
+    "lbp-e1d0dc6496": "teja",
+    "lbp-e1f76ef8b9": "deva",
+    "lbp-e8bfe1243b": [
+      "teja",
+      "ishan"
+    ]
+  },
+  "read_together": [
+    "lbp-8b5b68d433",
+    "lbp-a72917d90a"
+  ],
+  "opens_after": "row freeze (D-042)",
+  "prefill_opens_after": "round 2b collect",
+  "gold": "data/gold/adversarial_dev.jsonl",
+  "unblinded": []
+}

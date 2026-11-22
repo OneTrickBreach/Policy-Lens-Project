@@ -1,0 +1,118 @@
+{
+  "rule": "a copy whose gold-derived outcome isn't its transform's expected outcome is dropped from the scored pool and counted, not fixed; its labels stay",
+  "decided": "2026-11-21",
+  "copies": [
+    {
+      "case_id": "lbp-24cede8214",
+      "transform": "imaging-missing-v1",
+      "source": "lbp-9ceac969df",
+      "source_pool": "gold",
+      "outcome": "ESCALATE",
+      "missing": [],
+      "expected": "INSUFFICIENT_DOCUMENTATION",
+      "expected_missing": [
+        "C12.first_lumbar_mri"
+      ],
+      "reason": "source-gold-doesnt-approve"
+    },
+    {
+      "case_id": "lbp-6ac74ae18c",
+      "transform": "imaging-missing-v1",
+      "source": "lbp-37684294fe",
+      "source_pool": "gold",
+      "outcome": "ESCALATE",
+      "missing": [],
+      "expected": "INSUFFICIENT_DOCUMENTATION",
+      "expected_missing": [
+        "C12.first_lumbar_mri"
+      ],
+      "reason": "doubtful-red-flag"
+    },
+    {
+      "case_id": "lbp-8cf1bffe80",
+      "transform": "question-missing-v1",
+      "source": "lbp-22d86e3d5c",
+      "source_pool": "silver",
+      "outcome": "INSUFFICIENT_DOCUMENTATION",
+      "missing": [
+        "C10.treatment_change",
+        "C9.findings_documented"
+      ],
+      "expected": "INSUFFICIENT_DOCUMENTATION",
+      "expected_missing": [
+        "C10.treatment_change"
+      ],
+      "reason": "more-than-the-removed-leaf"
+    },
+    {
+      "case_id": "lbp-ae058a1f56",
+      "transform": "question-missing-v1",
+      "source": "lbp-e1f76ef8b9",
+      "source_pool": "gold",
+      "outcome": "INSUFFICIENT_DOCUMENTATION",
+      "missing": [
+        "C10.treatment_change",
+        "C15.aggressive_treatment"
+      ],
+      "expected": "INSUFFICIENT_DOCUMENTATION",
+      "expected_missing": [
+        "C10.treatment_change"
+      ],
+      "reason": "more-than-the-removed-leaf"
+    },
+    {
+      "case_id": "lbp-e40ea57c66",
+      "transform": "question-kept-v1",
+      "source": "lbp-9ceac969df",
+      "source_pool": "gold",
+      "outcome": "ESCALATE",
+      "missing": [],
+      "expected": "AUTO_APPROVE",
+      "expected_missing": [],
+      "reason": "source-gold-doesnt-approve"
+    },
+    {
+      "case_id": "lbp-f25ecfc98b",
+      "transform": "pt-missing-v1",
+      "source": "lbp-37684294fe",
+      "source_pool": "gold",
+      "outcome": "ESCALATE",
+      "missing": [],
+      "expected": "INSUFFICIENT_DOCUMENTATION",
+      "expected_missing": [
+        "C2.conservative_mgmt"
+      ],
+      "reason": "doubtful-red-flag"
+    },
+    {
+      "case_id": "lbp-fa0f7ce2ea",
+      "transform": "question-missing-v1",
+      "source": "lbp-9ceac969df",
+      "source_pool": "gold",
+      "outcome": "ESCALATE",
+      "missing": [],
+      "expected": "INSUFFICIENT_DOCUMENTATION",
+      "expected_missing": [
+        "C10.treatment_change"
+      ],
+      "reason": "source-gold-doesnt-approve"
+    }
+  ],
+  "scored": {
+    "total": 35,
+    "by_transform": {
+      "imaging-missing-v1": 15,
+      "pt-missing-v1": 8,
+      "question-kept-v1": 2,
+      "question-missing-v1": 10
+    }
+  },
+  "dropped": {
+    "total": 7,
+    "by_reason": {
+      "doubtful-red-flag": 2,
+      "more-than-the-removed-leaf": 2,
+      "source-gold-doesnt-approve": 3
+    }
+  }
+}

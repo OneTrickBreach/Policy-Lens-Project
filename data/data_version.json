@@ -205,6 +205,12 @@
    "source": "Gold dev labels, collected from the sealed files (labels/batches.py, B7.2)",
    "changed_on": "2026-11-22"
   },
+  "data/gold/adversarial_dropped.json": {
+   "sha256": "9ab97f883ed38482eb6546ac673316222f32aa619d3924fe606398ebefeda854",
+   "bytes": 3208,
+   "source": "Gold dev labels, collected from the sealed files (labels/batches.py, B7.2)",
+   "changed_on": "2026-11-22"
+  },
   "data/gold/dev.jsonl": {
    "sha256": "4de4c40fc306c8d1ebaceb7fea64e40a9aa6a5fc6ef9142b7ea9c41ecdb7513a",
    "bytes": 1070281,

@@ -32,3 +32,7 @@
 - **`pt_missing.py` loses its command.** `policylens.data.adversarial` writes the pool's three files. The side file keeps its name, `pt_missing_sources.jsonl`, and now holds every transform's rows.
 - **The data version** is rewritten for the three files.
 - **Spec:** `docs/specs/adversarial-subset.md`.
+- **Nov 21 note (after labeling):** by the plan's rule, fixed before labeling, a copy whose gold-derived outcome isn't its transform's expected outcome is dropped and counted, not fixed.
+  - **7 of the 42 are dropped:** 3 copies whose source's own gold doesn't approve; 2 sent to a nurse by a doubtful red flag (D-021); 2 asking for more than the removed leaf.
+  - **The scored pool is 35:** T1 8, T2 15, T3 10, over-ask 2.
+  - **Where it's recorded:** the list is `data/gold/adversarial_dropped.json`, and the labels stay in `adversarial_dev.jsonl`.

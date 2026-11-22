@@ -1,14 +1,18 @@
-"""The review report wireframe (A8.2): one Decision rendered as a static HTML page.
+"""The review report (A11.1, from the A8.2 wireframe): one Decision as a static HTML page.
 
-A mock for the A11.1 report, rendered from a real Decision, its case and the criteria tree. It
-shows every rule's verbatim policy clause, and each leaf's type and status. Each quote is shown
-in its context, with its two checks kept apart (acceptance criterion 3): check 1, found word for
-word in this chart (stage 1); check 2, does what it claims (stage 2). Each quote is also marked
-in its source document. The override control is a placeholder; A11.1 makes it live and logs it.
+Rendered from a logged Decision, its case and the criteria tree. It shows every rule's verbatim
+policy clause, and each leaf's type and status. Each quote is shown in its context, with its two
+checks kept apart (acceptance criterion 3): check 1, found word for word in this chart (stage 1);
+check 2, does what it claims (stage 2). Each quote is also marked in its source document.
+
+Served by the service (`api/app.py`, `served=True`), each rule has an override control: the
+reviewer's status and a required reason, appended to the review log (acceptance criterion 7,
+`api/overrides.py`, D-061). The service's index and review-log pages are here too. A page
+written by the command below is the same report, with the control shown but off.
 
     uv run python -m policylens.api.report --decisions DECISIONS.jsonl --cases CASES.jsonl \\
-        --case-id lbp-0627d55c4a --tree data/criteria/criteria_tree.v0.json \\
-        --red-flags data/criteria/red_flags.v0.json --out web/wireframe/<name>.html
+        --case-id <case_id> --tree data/criteria/criteria_tree.v1.json \\
+        --red-flags data/criteria/red_flags.v1.json --out <page>.html
 
 This only shows a Decision; it decides nothing. There is no denial outcome (D-001).
 """
@@ -17,10 +21,14 @@ import argparse
 import html
 import json
 import sys
+from collections.abc import Mapping, Sequence
 from pathlib import Path
 from string import Template
+from urllib.parse import quote
 
 from policylens import decide
+from policylens.api import pas
+from policylens.api.overrides import REASON_MAX, STATUSES, Override
 from policylens.config import REPO_ROOT
 from policylens.criteria import tree as tree_mod
 from policylens.schemas import CriteriaTree, Criterion, Decision, Evidence, PARequest
@@ -123,15 +131,42 @@ def _evidence(ev: Evidence, docs: dict, anchors: dict, key: str, judgment: bool)
             f'</div><p class="counts">{counts}</p></div>')  # fmt: skip
 
 
-def _leaf(leaf: Criterion, result, docs: dict, anchors: dict, red_flags: set) -> str:
+def _control(leaf: Criterion, status: str, logged: Sequence[Override], action: str | None) -> str:
+    """The rule's override control, under the overrides already logged for it. With no
+    `action` (a page written to a file), the control is shown but off."""
+    rows = "".join(f'<li><span class="chip {o.reviewer_status}">{STATUS[o.reviewer_status]}'
+                   f"</span> {esc(o.reason)} <span class=\"muted\">· "
+                   f"{o.logged_at:%Y-%m-%d %H:%M} UTC</span></li>" for o in logged)  # fmt: skip
+    history = (f'<div class="logged"><div class="label">Overrides logged</div><ul>{rows}</ul>'
+               "</div>" if logged else "")  # fmt: skip
+    if action is None:
+        return (f'{history}<div class="override" aria-disabled="true"><label>Your status '
+                "<select disabled><option>Agree with the system</option></select></label>"
+                '<p class="muted">Open this case in the PolicyLens service to override a rule. '
+                "Every override is logged with its reason.</p></div>")  # fmt: skip
+    options = "".join(f'<option value="{s}">{STATUS[s]}</option>' for s in STATUSES if s != status)
+    return (f'{history}<form class="override" method="post" action="{esc(action)}">'
+            f'<input type="hidden" name="criterion_id" value="{esc(leaf.id)}">'
+            '<label>Your status <select name="status" required><option value="">Choose…</option>'
+            f'{options}</select></label><label class="reason">Reason <textarea name="reason" '
+            f'required maxlength="{REASON_MAX}" rows="2" placeholder="What in the chart supports '
+            'your status? No names or personal details."></textarea></label>'
+            '<button type="submit">Log override</button></form>')  # fmt: skip
+
+
+def _leaf(leaf: Criterion, result, docs: dict, anchors: dict, red_flags: set,
+          logged: Sequence[Override] = (), action: str | None = None) -> str:  # fmt: skip
     s = result.status
     judgment = leaf.type in decide.ALWAYS_ESCALATE
     tags = [f'<span class="chip">{leaf.type.value.upper()}</span>']
     tags += ['<span class="chip">RED FLAG</span>'] if leaf.id in red_flags else []
+    if logged:  # the latest override, beside the system's status
+        r = logged[-1].reviewer_status
+        tags.append(f'<span class="chip reviewer {r}">Reviewer: {STATUS[r]}</span>')
     src = leaf.policy_source
     parts = [f'<section class="panel" id="{esc(leaf.id)}"><div class="leaf-head">'
              f"<h3>{esc(leaf.id)}</h3>{''.join(tags)}"
-             f'<span class="chip {s}">{STATUS[s]}</span></div>',
+             f'<span class="chip {s}">System: {STATUS[s]}</span></div>',
              f'<div class="label">Policy clause · LCD L34220, characters {src.start_char}–'
              f"{src.end_char}</div><blockquote>{esc(leaf.text)}</blockquote>",
              f'<div class="label">What is checked</div><p>{esc(leaf.claim)}</p>']  # fmt: skip
@@ -145,13 +180,7 @@ def _leaf(leaf: Criterion, result, docs: dict, anchors: dict, red_flags: set) ->
         reasons = ", ".join(sorted({r.reason for r in result.rejected}))
         parts.append(f'<p class="muted">{len(result.rejected)} quote(s) dropped at check 1 '
                      f"({esc(reasons)}).</p>")  # fmt: skip
-    parts.append('<div class="override" aria-disabled="true"><label>Your call <select disabled>'
-                 "<option>Agree with the system</option><option>Override: met</option>"
-                 "<option>Override: not met</option><option>Override: not documented</option>"
-                 '</select></label><label>Reason <input disabled placeholder="Required for an '
-                 'override"></label><p class="muted">Wireframe only: A11.1 makes this live, '
-                 "and every override is logged (acceptance criterion 7).</p></div>"
-                 "</section>")  # fmt: skip
+    parts.append(_control(leaf, s, logged, action) + "</section>")
     return "".join(parts)
 
 
@@ -175,9 +204,11 @@ def _why(decision: Decision, tree: CriteriaTree, status: dict) -> str:
     return f"<p>Rules not met or needing judgment: {', '.join(held)}.</p>" if held else ""
 
 
-def render(decision: Decision, case: PARequest, tree: CriteriaTree, red_flags=()) -> str:
+def render(decision: Decision, case: PARequest, tree: CriteriaTree, red_flags=(),
+           overrides: Sequence[Override] = (), served: bool = False) -> str:  # fmt: skip
     """The review page for one Decision. Raises if the Decision isn't for this case or tree,
-    or cites a document the case doesn't have."""
+    or cites a document the case doesn't have. `overrides` are the case's logged overrides;
+    `served` makes the override controls live (the service's page)."""
     if decision.case_id != case.case_id:
         raise ValueError(f"the decision is for {decision.case_id}, not {case.case_id}")
     if decision.provenance.tree_sha256 != decide.tree_sha256(tree):
@@ -210,8 +241,15 @@ def render(decision: Decision, case: PARequest, tree: CriteriaTree, red_flags=()
     c, p = decision.confidence_components, decision.provenance
     weakest = (f", weakest support among the quotes the decision relies on "
                f"{c.min_support_score:.2f}" if c.min_support_score is not None else "")  # fmt: skip
-    body = [f'<main><h1>Review · case {esc(case.case_id)}</h1><p class="muted">Lumbar spine MRI, '
-            f"requested {case.requested_on.isoformat()} · synthetic data only</p>",
+    action = f"/cases/{quote(case.case_id)}/overrides" if served else None
+    logged: dict[str, list[Override]] = {}
+    for o in overrides:
+        if o.case_id != case.case_id:
+            raise ValueError(f"an override for {o.case_id} on the page of {case.case_id}")
+        logged.setdefault(o.criterion_id, []).append(o)
+    body = [f"<main>{NAV if served else ''}<h1>Review · case {esc(case.case_id)}</h1>"
+            f'<p class="muted">Lumbar spine MRI, requested {case.requested_on.isoformat()} · '
+            "synthetic data only</p>",
             f'<section class="panel banner {decision.outcome}"><div class="outcome">{title}</div>'
             f"<p>{meaning}</p>{_why(decision, tree, status)}<p class=\"muted\">Structural "
             f"confidence {decision.confidence:.2f}: typed {c.typed_fraction:.2f}, retrieval "
@@ -225,7 +263,8 @@ def render(decision: Decision, case: PARequest, tree: CriteriaTree, red_flags=()
         body.append(f'<h2>Records requested</h2><section class="panel"><ul>{items}</ul></section>')
     body.append(f'<h2>The rules</h2><section class="panel tree"><ul>{_outline(tree.root, status)}'
                 "</ul></section>")  # fmt: skip
-    body += [_leaf(leaf, results[leaf.id], docs, anchors, set(red_flags)) for leaf in tree.leaves()]
+    body += [_leaf(leaf, results[leaf.id], docs, anchors, set(red_flags), logged.get(leaf.id, ()),
+                   action) for leaf in tree.leaves()]  # fmt: skip
 
     body.append("<h2>The chart</h2>")
     for doc in case.documents:
@@ -244,12 +283,76 @@ def render(decision: Decision, case: PARequest, tree: CriteriaTree, red_flags=()
     body.append(f"<footer><table>{models}<tr><th>tree</th><td>{p.tree_version} "
                 f"({p.tree_sha256[:12]})</td></tr><tr><th>prompts</th><td>{prompts}</td></tr>"
                 f"<tr><th>run</th><td>git {p.git_sha[:10]}, {p.created_at.isoformat()}</td></tr>"
-                "</table><p>Wireframe (A8.2): a static mock rendered from a real Decision. The "
-                "full report is A11.1.</p></footer></main>")  # fmt: skip
+                f"</table><p>{esc(pas.NOTICE)}</p></footer></main>")  # fmt: skip
+    return _page(f"Review · {case.case_id}", "\n".join(body))
 
+
+NAV = '<nav class="nav"><a href="/">All cases</a> · <a href="/log">Review log</a></nav>'
+HOW_TO = (  # for a reviewer who has never seen PolicyLens (acceptance criterion 9)
+    "<ol><li>Open a case. Its banner says what PolicyLens recommends, and why.</li>"
+    "<li>Each rule shows the policy's own words, the rule's type, and the quotes PolicyLens found "
+    "in the chart. Every quote carries two separate checks: found word for word in the chart, and "
+    "does what it claims. <em>Show in the chart</em> jumps to the quote in its document.</li>"
+    "<li>If you read a rule differently, choose your status, say why, and log it. Your override "
+    "goes into the review log; it changes no decision.</li></ol>"
+)
+
+
+def _page(title: str, body: str) -> str:
     page = Template(TEMPLATE.read_text(encoding="utf-8"))
     css = STYLES.read_text(encoding="utf-8")
-    return page.substitute(title=esc(f"Review · {case.case_id}"), css=css, body="\n".join(body))
+    return page.substitute(title=esc(title), css=css, body=body)
+
+
+def _case_link(case_id: str, criterion_id: str | None = None) -> str:
+    href = f"/cases/{quote(case_id)}" + (f"#{quote(criterion_id)}" if criterion_id else "")
+    return f'<a href="{esc(href)}">{esc(criterion_id or case_id)}</a>'
+
+
+def index_page(run: str, decisions: Mapping[str, Decision], overrides: Sequence[Override],
+               about: Mapping[str, str]) -> str:  # fmt: skip
+    """The service's front page: how to review, and the run's cases."""
+    counts: dict[str, int] = {}
+    for o in overrides:
+        counts[o.case_id] = counts.get(o.case_id, 0) + 1
+    rows = "".join(f"<tr><td>{_case_link(k)}</td><td><span class=\"chip outcome {d.outcome}\">"
+                   f"{OUTCOMES[d.outcome][0]}</span></td><td>{d.confidence:.2f}</td>"
+                   f"<td>{counts.get(k, 0) or ''}</td></tr>"
+                   for k, d in sorted(decisions.items()))  # fmt: skip
+    facts = "".join(f"<tr><th>{esc(k)}</th><td>{esc(v)}</td></tr>" for k, v in about.items())
+    body = (f'<main>{NAV}<h1>PolicyLens · review</h1><p class="muted">Lumbar spine MRI prior '
+            f"authorization · {len(decisions)} synthetic cases</p>"
+            f'<section class="panel banner"><p>{esc(pas.NOTICE)}</p></section>'
+            f'<h2>How to review a case</h2><section class="panel">{HOW_TO}</section>'
+            '<h2>Cases</h2><section class="panel"><table><tr><th>Case</th><th>Recommendation'
+            "</th><th>Structural confidence</th><th>Overrides</th></tr>"
+            f"{rows}</table></section><footer><table>{facts}</table></footer></main>")  # fmt: skip
+    return _page("PolicyLens · review", body)
+
+
+def log_page(run: str, overrides: Sequence[Override]) -> str:
+    """The review log: every override on the run, newest first (acceptance criterion 7)."""
+    rows = "".join(f"<tr><td>{o.logged_at:%Y-%m-%d %H:%M:%S} UTC</td><td>{_case_link(o.case_id)}"
+                   f"</td><td>{_case_link(o.case_id, o.criterion_id)}</td>"
+                   f'<td><span class="chip {o.system_status}">{STATUS[o.system_status]}</span></td>'
+                   f'<td><span class="chip {o.reviewer_status}">{STATUS[o.reviewer_status]}'
+                   f"</span></td><td>{esc(o.reason)}</td></tr>"
+                   for o in reversed(overrides))  # fmt: skip
+    table = ("<table><tr><th>Logged</th><th>Case</th><th>Rule</th><th>System</th><th>Reviewer"
+             f"</th><th>Reason</th></tr>{rows}</table>" if overrides
+             else '<p class="muted">No override has been logged on this run yet.</p>')  # fmt: skip
+    body = (f"<main>{NAV}<h1>Review log</h1><p class=\"muted\">Run {esc(run)} · "
+            f"{len(overrides)} overrides · as JSON: <a href=\"/overrides\">/overrides</a></p>"
+            f'<section class="panel">{table}</section><footer><p>{esc(pas.NOTICE)}</p></footer>'
+            "</main>")  # fmt: skip
+    return _page("PolicyLens · review log", body)
+
+
+def message_page(title: str, text: str, back: str) -> str:
+    """A short page for a form that couldn't be logged, with a way back."""
+    body = (f'<main>{NAV}<h1>{esc(title)}</h1><section class="panel"><p>{esc(text)}</p>'
+            f'<p><a href="{esc(back)}">Back</a></p></section></main>')  # fmt: skip
+    return _page(f"PolicyLens · {title}", body)
 
 
 def _find(path: Path, case_id: str, model):

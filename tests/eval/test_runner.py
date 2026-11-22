@@ -429,6 +429,50 @@ def test_the_command_line_takes_the_adversarial_pool_and_unblinded(files, tmp_pa
     assert read(out, "config.json")["unblinded"] == ["test-fixture"]
 
 
+def dropped_list(tmp_path, *ids):
+    """A scored-pool list in Track B's format (labels/adversarial_pool.py)."""
+    path = tmp_path / "adversarial_dropped.json"
+    path.write_text(json.dumps({"copies": [{"case_id": i} for i in ids]}), encoding="utf-8")
+    return path
+
+
+@pytest.mark.parametrize("pools", [("gold", "adversarial"), ()])
+def test_an_adversarial_run_leaves_out_the_copies_the_scored_pool_drops(files, tmp_path, pools):
+    # B10.1: a copy whose gold-derived outcome isn't its transform's is neither run nor scored,
+    # with --pool (its labels drop out with the run's other strays) and without it.
+    adversarial = split_pools(files, pool="adversarial")
+    listed = dropped_list(tmp_path, "fx-05-silent", "lbp-not-in-this-run")
+    out = runner.run("b0", inputs(files, labels={"gold": files["gold"], "adversarial": adversarial},
+                                  pools=pools, adversarial_dropped=listed),
+                     name="adv", out_root=tmp_path / "runs", commit="abc1234", now=NOW)  # fmt: skip
+    config, pools_out = read(out, "config.json"), read(out, "metrics.json")["pools"]
+    assert config["cases"] == 6 and pools_out["adversarial"]["cases"] == 1
+    assert "fx-05-silent" not in {d["case_id"] for d in read(out, "decisions.jsonl")}
+    assert config["adversarial_dropped"] == ["fx-05-silent"]
+    assert config["inputs"][runner._portable(listed)] == runner._sha256(listed)
+    rows = [json.loads(r)["case_id"] for r in adversarial.read_text(encoding="utf-8").splitlines()]
+    kept = [rows.count("fx-06-copy-forward"), len(rows)]
+    assert config["labels_kept"] == ({"gold": [len(fx.gold()) - len(rows)] * 2,
+                                      "adversarial": kept} if pools else None)  # fmt: skip
+
+
+def test_an_adversarial_run_without_the_scored_pools_list_is_refused(files, tmp_path):
+    adversarial = split_pools(files, pool="adversarial")
+    with pytest.raises(FileNotFoundError, match="scored pool's list"):
+        runner.run("b0", inputs(files, labels={"adversarial": adversarial}, pools=("adversarial",),
+                                adversarial_dropped=tmp_path / "none.json"),
+                   name="adv", out_root=tmp_path / "runs", commit="abc1234", now=NOW)  # fmt: skip
+    assert not (tmp_path / "runs").exists()  # refused before anything was decided or written
+
+
+def test_a_run_without_the_adversarial_pool_never_reads_the_list(files, tmp_path):
+    # Every logged gold and silver run keeps the config it had: no list, no new key.
+    out = runner.run("b0", inputs(files, adversarial_dropped=tmp_path / "none.json"), name="b0",
+                     out_root=tmp_path, commit="abc1234", now=NOW)  # fmt: skip
+    config = read(out, "config.json")
+    assert "adversarial_dropped" not in config and len(config["inputs"]) == 4
+
+
 def test_every_section_11_1_metric_lands_in_the_run_with_each_cases_time_and_cost(files, tmp_path):
     # C9.1: B1 with a perfect extractor cites exactly the gold spans, so every stage-2 count
     # is known: 18 accepted spans, 8 of them refutations, and fx-04's red flag approved.

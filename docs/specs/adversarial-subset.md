@@ -1,6 +1,6 @@
 # The adversarial fragmented-care subset (B10.1)
 
-**Status (Nov 19):** 42 copies built, by code, from 17 dev-test sources (D-060). T3 now also runs on the conservative path, by Track A's ruling of Nov 19 (below). Their gold labels are out of scope here: people write them (`data/gold/adversarial_dev.jsonl`, `docs/specs/pt-missing-copies.md`, "Gold labels").
+**Status (Nov 22):** 42 copies built, by code, from 17 dev-test sources (D-060), and labeled by people (420 labels, one labeler per copy). **35 are scored**: 7 whose gold-derived outcome isn't their transform's expected one are dropped and counted, under the rule fixed before labeling ("The scored pool", below).
 
 PLAN.md §9.4's adversarial pool: about 40 dev cases "derived from dev cases with documentation removed". Each copy removes one part of a fragmented chart, so the record a reviewer needs isn't there. The system has to ask for that record, and only that one. The "doesn't over-ask" copies check the other side: when the chart still documents the leaf, the system must not ask.
 
@@ -124,6 +124,31 @@ The copies' gold labels come from people (D-007). They go to `data/gold/adversar
   - the pre-filled sheets open after **round 2b's collect**, because round 2b relabels C2, C10 and C15 on the round-1 sources and labels the other gold sources in full. Until then `export` writes the blank sheets and says the pre-filled ones wait.
 - **Anchoring.** A pre-filled sheet anchors its confirmer on the source's labels. The PT-missing spec accepted that for gold sources; the datasheet names it.
 - **Checked on the real copies** (counts only, no text read): all 26 pre-filled copies rebuild byte-identical. The round-1 sources' current gold spans move onto their copies, except those in removed text.
+
+## The scored pool (Nov 21, `labels/adversarial_pool.py`)
+
+**The rule, fixed with the plan before labeling:** a copy whose gold-derived outcome isn't its transform's expected outcome is dropped from the scored pool and counted, never fixed. Expected means:
+- a records request missing exactly the removed leaf, for T1, T2 and T3;
+- `AUTO_APPROVE`, for an over-ask copy.
+
+The outcome is derived the way the runner derives it (`derive.gold_statuses`, then `decide.status_outcome`). The dropped copies' labels stay in `data/gold/adversarial_dev.jsonl`.
+
+| Transform | Copies | Scored | Dropped |
+|---|---|---|---|
+| T1 `pt-missing-v1` | 9 | 8 | 1 |
+| T2 `imaging-missing-v1` | 17 | 15 | 2 |
+| T3 `question-missing-v1` | 13 | 10 | 3 |
+| T3 over-ask `question-kept-v1` | 3 | 2 | 1 |
+| **All** | **42** | **35** | **7** |
+
+**Why the 7 are off** (classified from the statuses and the source's gold):
+- **The source's own settled gold doesn't approve (3):** the copies of gold source `lbp-9ceac969df` (`lbp-24cede8214` T2, `lbp-fa0f7ce2ea` T3, `lbp-e40ea57c66` over-ask). Silver, the stand-in when the copies were made, read it as approvable. Each copy differs from the source's gold only in its removed leaf, so the copies escalate as their source does.
+- **A doubtful red flag (2, D-021):** the copies of `lbp-37684294fe` (`lbp-6ac74ae18c` T2, `lbp-f25ecfc98b` T1). The source's gold approves, but has C6 as `NEEDS_JUDGMENT`, so once a leaf is missing the case goes to a nurse, not to a records request.
+- **A records request for more than the removed leaf (2):**
+  - `lbp-ae058a1f56` (T3): C10 and C15. Track A's Nov 19 ruling says such a copy isn't T3;
+  - `lbp-8cf1bffe80` (T3, silver source): C10 and C9.
+
+**The list** is `data/gold/adversarial_dropped.json`. It holds each dropped copy's ID, transform, source, outcome, missing leaves and reason, and the pool that stays, per transform. `python -m policylens.labels.adversarial_pool --write` writes it from the labels, and without `--write` it checks the committed list, as a test does. A run on the adversarial pool leaves those copies out (`adversarial_pool.dropped()`, Track C's runner). Results on the pool are reported per transform on the 35.
 
 ## Tests (`tests/data/test_adversarial.py`, fixture cases only)
 

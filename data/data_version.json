@@ -199,11 +199,41 @@
    "source": "The criteria tree, its red flags, rubric, sign-offs, freeze record and drafts (Track A: A6.2, A7.1)",
    "changed_on": "2026-11-01"
   },
+  "data/gold/adversarial_dev.jsonl": {
+   "sha256": "6f2e10a3958ee473f13006163ce80de9905f6ac3ebdc0e5417ea7542a2357b7d",
+   "bytes": 238169,
+   "source": "Gold dev labels, collected from the sealed files (labels/batches.py, B7.2)",
+   "changed_on": "2026-11-22"
+  },
+  "data/gold/adversarial_dropped.json": {
+   "sha256": "9ab97f883ed38482eb6546ac673316222f32aa619d3924fe606398ebefeda854",
+   "bytes": 3208,
+   "source": "Gold dev labels, collected from the sealed files (labels/batches.py, B7.2)",
+   "changed_on": "2026-11-22"
+  },
   "data/gold/dev.jsonl": {
    "sha256": "4de4c40fc306c8d1ebaceb7fea64e40a9aa6a5fc6ef9142b7ea9c41ecdb7513a",
    "bytes": 1070281,
    "source": "Gold dev labels, collected from the sealed files (labels/batches.py, B7.2)",
    "changed_on": "2026-11-21"
+  },
+  "data/gold/labels/adversarial/deva.jsonl": {
+   "sha256": "ebf9c4132f7912917c1aac9f7cb826155d3a80ea03cdd50b9a45078fda5e5259",
+   "bytes": 74242,
+   "source": "Each labeler's sealed gold label file (labels/batches.py, B7.2)",
+   "changed_on": "2026-11-22"
+  },
+  "data/gold/labels/adversarial/ishan.jsonl": {
+   "sha256": "7457c2c78a29dc4807e7a54b611f643f3af22a0e4d91cf68ea3064c1c4288794",
+   "bytes": 82408,
+   "source": "Each labeler's sealed gold label file (labels/batches.py, B7.2)",
+   "changed_on": "2026-11-22"
+  },
+  "data/gold/labels/adversarial/teja.jsonl": {
+   "sha256": "fc3305d5dd45ccc152e6094f8038b6fb0cff967dcaaccfca24254f2d31d333be",
+   "bytes": 81519,
+   "source": "Each labeler's sealed gold label file (labels/batches.py, B7.2)",
+   "changed_on": "2026-11-22"
   },
   "data/gold/labels/deva.jsonl": {
    "sha256": "3f0ec8443cac8d740617a2995c68bdcfe73456b7992b322e80b9d1056ff4b67d",

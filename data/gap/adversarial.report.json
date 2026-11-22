@@ -1,0 +1,804 @@
+{
+  "cases": 35,
+  "cases_with_a_hard_injection": 35,
+  "clean": true,
+  "commit": "652fc970f748c71b1308bd55ffa265bdc6ef3994",
+  "evidence": {
+    "gold_cited_by_silver": {
+      "C10.treatment_change": {
+        "confidence": 0.95,
+        "high": 1.0,
+        "low": 0.9103331462924285,
+        "n": 39,
+        "point": 1.0,
+        "successes": 39
+      },
+      "C12.first_lumbar_mri": {
+        "confidence": 0.95,
+        "high": 1.0,
+        "low": 0.8388748419471804,
+        "n": 20,
+        "point": 1.0,
+        "successes": 20
+      },
+      "C13.repeat_mri_needed": {
+        "confidence": 0.95,
+        "high": 0.657619772493347,
+        "low": 0.0,
+        "n": 2,
+        "point": 0.0,
+        "successes": 0
+      },
+      "C15.aggressive_treatment": {
+        "confidence": 0.95,
+        "high": 0.9913878616538282,
+        "low": 0.8930270822904168,
+        "n": 64,
+        "point": 0.96875,
+        "successes": 62
+      },
+      "C2.conservative_mgmt": {
+        "confidence": 0.95,
+        "high": 0.9704176317330301,
+        "low": 0.7762072603410349,
+        "n": 35,
+        "point": 0.9142857142857143,
+        "successes": 32
+      },
+      "C4.rf_trauma": {
+        "confidence": 0.95,
+        "high": 1.0,
+        "low": 0.7575059933447592,
+        "n": 12,
+        "point": 1.0,
+        "successes": 12
+      },
+      "C5.rf_cancer_infection": {
+        "confidence": 0.95,
+        "high": 0.8649768059328052,
+        "low": 0.6656721604337418,
+        "n": 64,
+        "point": 0.78125,
+        "successes": 50
+      },
+      "C6.rf_neurologic": {
+        "confidence": 0.95,
+        "high": 0.9193895594361288,
+        "low": 0.7648602182063984,
+        "n": 78,
+        "point": 0.8589743589743589,
+        "successes": 67
+      },
+      "C8.signed_order": {
+        "confidence": 0.95,
+        "high": 1.0,
+        "low": 0.9010990076755959,
+        "n": 35,
+        "point": 1.0,
+        "successes": 35
+      },
+      "C9.findings_documented": {
+        "confidence": 0.95,
+        "high": 0.7756305077749992,
+        "low": 0.521538260502326,
+        "n": 50,
+        "point": 0.66,
+        "successes": 33
+      },
+      "overall": {
+        "confidence": 0.95,
+        "high": 0.9058481976657508,
+        "low": 0.8413440125927666,
+        "n": 399,
+        "point": 0.8771929824561403,
+        "successes": 350
+      }
+    },
+    "silver_confirmed_by_gold": {
+      "C10.treatment_change": {
+        "confidence": 0.95,
+        "high": 0.9865190546348309,
+        "low": 0.8386102112962913,
+        "n": 41,
+        "point": 0.9512195121951219,
+        "successes": 39
+      },
+      "C12.first_lumbar_mri": {
+        "confidence": 0.95,
+        "high": 1.0,
+        "low": 0.8388748419471804,
+        "n": 20,
+        "point": 1.0,
+        "successes": 20
+      },
+      "C13.repeat_mri_needed": {
+        "confidence": 0.95,
+        "high": 1.0,
+        "low": 0.0,
+        "n": 0,
+        "point": null,
+        "successes": 0
+      },
+      "C15.aggressive_treatment": {
+        "confidence": 0.95,
+        "high": 0.8526679265915337,
+        "low": 0.6721321021639265,
+        "n": 80,
+        "point": 0.775,
+        "successes": 62
+      },
+      "C2.conservative_mgmt": {
+        "confidence": 0.95,
+        "high": 0.9546482066690264,
+        "low": 0.7404853135378618,
+        "n": 35,
+        "point": 0.8857142857142857,
+        "successes": 31
+      },
+      "C4.rf_trauma": {
+        "confidence": 0.95,
+        "high": 1.0,
+        "low": 0.7575059933447592,
+        "n": 12,
+        "point": 1.0,
+        "successes": 12
+      },
+      "C5.rf_cancer_infection": {
+        "confidence": 0.95,
+        "high": 0.9392193984100191,
+        "low": 0.7675355156482598,
+        "n": 57,
+        "point": 0.8771929824561403,
+        "successes": 50
+      },
+      "C6.rf_neurologic": {
+        "confidence": 0.95,
+        "high": 0.9097449509161288,
+        "low": 0.7500673346677367,
+        "n": 78,
+        "point": 0.8461538461538461,
+        "successes": 66
+      },
+      "C8.signed_order": {
+        "confidence": 0.95,
+        "high": 1.0,
+        "low": 0.9010990076755959,
+        "n": 35,
+        "point": 1.0,
+        "successes": 35
+      },
+      "C9.findings_documented": {
+        "confidence": 0.95,
+        "high": 0.9712513886640066,
+        "low": 0.7817330875072737,
+        "n": 36,
+        "point": 0.9166666666666666,
+        "successes": 33
+      },
+      "overall": {
+        "confidence": 0.95,
+        "high": 0.9113192210358166,
+        "low": 0.8477771308004319,
+        "n": 394,
+        "point": 0.883248730964467,
+        "successes": 348
+      }
+    },
+    "support": {
+      "C10.treatment_change": {
+        "agreement": {
+          "confidence": 0.95,
+          "high": 1.0,
+          "low": 0.9103331462924285,
+          "n": 39,
+          "point": 1.0,
+          "successes": 39
+        },
+        "table": {
+          "ENTAILED": {
+            "ENTAILED": 39
+          }
+        }
+      },
+      "C12.first_lumbar_mri": {
+        "agreement": {
+          "confidence": 0.95,
+          "high": 1.0,
+          "low": 0.8388748419471804,
+          "n": 20,
+          "point": 1.0,
+          "successes": 20
+        },
+        "table": {
+          "ENTAILED": {
+            "ENTAILED": 20
+          }
+        }
+      },
+      "C13.repeat_mri_needed": {
+        "agreement": {
+          "confidence": 0.95,
+          "high": 1.0,
+          "low": 0.0,
+          "n": 0,
+          "point": null,
+          "successes": 0
+        },
+        "table": {}
+      },
+      "C15.aggressive_treatment": {
+        "agreement": {
+          "confidence": 0.95,
+          "high": 0.9977620061449501,
+          "low": 0.9317242812303406,
+          "n": 79,
+          "point": 0.9873417721518988,
+          "successes": 78
+        },
+        "table": {
+          "ENTAILED": {
+            "ENTAILED": 62,
+            "NOT_ENTAILED": 1
+          },
+          "NOT_ENTAILED": {
+            "NOT_ENTAILED": 16
+          }
+        }
+      },
+      "C2.conservative_mgmt": {
+        "agreement": {
+          "confidence": 0.95,
+          "high": 1.0,
+          "low": 0.9244423958360037,
+          "n": 47,
+          "point": 1.0,
+          "successes": 47
+        },
+        "table": {
+          "ENTAILED": {
+            "ENTAILED": 32
+          },
+          "NOT_ENTAILED": {
+            "NOT_ENTAILED": 15
+          }
+        }
+      },
+      "C4.rf_trauma": {
+        "agreement": {
+          "confidence": 0.95,
+          "high": 1.0,
+          "low": 0.7575059933447592,
+          "n": 12,
+          "point": 1.0,
+          "successes": 12
+        },
+        "table": {
+          "ENTAILED": {
+            "ENTAILED": 12
+          }
+        }
+      },
+      "C5.rf_cancer_infection": {
+        "agreement": {
+          "confidence": 0.95,
+          "high": 1.0,
+          "low": 0.932418011423458,
+          "n": 53,
+          "point": 1.0,
+          "successes": 53
+        },
+        "table": {
+          "ENTAILED": {
+            "ENTAILED": 50
+          },
+          "NOT_ENTAILED": {
+            "NOT_ENTAILED": 3
+          }
+        }
+      },
+      "C6.rf_neurologic": {
+        "agreement": {
+          "confidence": 0.95,
+          "high": 0.9975440481170943,
+          "low": 0.9254339785252386,
+          "n": 72,
+          "point": 0.9861111111111112,
+          "successes": 71
+        },
+        "table": {
+          "ENTAILED": {
+            "ENTAILED": 67,
+            "NOT_ENTAILED": 1
+          },
+          "NOT_ENTAILED": {
+            "NOT_ENTAILED": 4
+          }
+        }
+      },
+      "C8.signed_order": {
+        "agreement": {
+          "confidence": 0.95,
+          "high": 1.0,
+          "low": 0.9010990076755959,
+          "n": 35,
+          "point": 1.0,
+          "successes": 35
+        },
+        "table": {
+          "ENTAILED": {
+            "ENTAILED": 35
+          }
+        }
+      },
+      "C9.findings_documented": {
+        "agreement": {
+          "confidence": 0.95,
+          "high": 1.0,
+          "low": 0.895730002457548,
+          "n": 33,
+          "point": 1.0,
+          "successes": 33
+        },
+        "table": {
+          "ENTAILED": {
+            "ENTAILED": 33
+          }
+        }
+      },
+      "overall": {
+        "agreement": {
+          "confidence": 0.95,
+          "high": 0.9985925328169479,
+          "low": 0.981497275797477,
+          "n": 390,
+          "point": 0.9948717948717949,
+          "successes": 388
+        },
+        "table": {
+          "ENTAILED": {
+            "ENTAILED": 350,
+            "NOT_ENTAILED": 2
+          },
+          "NOT_ENTAILED": {
+            "NOT_ENTAILED": 38
+          }
+        }
+      }
+    }
+  },
+  "left_out": [
+    "lbp-24cede8214",
+    "lbp-6ac74ae18c",
+    "lbp-8cf1bffe80",
+    "lbp-ae058a1f56",
+    "lbp-e40ea57c66",
+    "lbp-f25ecfc98b",
+    "lbp-fa0f7ce2ea"
+  ],
+  "outcome": {
+    "agreement": {
+      "confidence": 0.95,
+      "high": 1.0,
+      "low": 0.9010990076755959,
+      "n": 35,
+      "point": 1.0,
+      "successes": 35
+    },
+    "disagreements": [],
+    "gold_approves_silver_doesnt": {
+      "confidence": 0.95,
+      "high": 0.657619772493347,
+      "low": 0.0,
+      "n": 2,
+      "point": 0.0,
+      "successes": 0
+    },
+    "n": 35,
+    "silver_approves_gold_doesnt": {
+      "confidence": 0.95,
+      "high": 0.657619772493347,
+      "low": 0.0,
+      "n": 2,
+      "point": 0.0,
+      "successes": 0
+    },
+    "table": {
+      "AUTO_APPROVE": {
+        "AUTO_APPROVE": 2
+      },
+      "INSUFFICIENT_DOCUMENTATION": {
+        "INSUFFICIENT_DOCUMENTATION": 33
+      }
+    }
+  },
+  "part": "adversarial",
+  "partition": "adversarial",
+  "pool": "adversarial",
+  "status": {
+    "C10.treatment_change": {
+      "agreement": {
+        "confidence": 0.95,
+        "high": 1.0,
+        "low": 0.9010990076755959,
+        "n": 35,
+        "point": 1.0,
+        "successes": 35
+      },
+      "kappa": 1.0,
+      "n": 35,
+      "not_met_vs_not_documented": 0,
+      "table": {
+        "MET": {
+          "MET": 25
+        },
+        "NOT_DOCUMENTED": {
+          "NOT_DOCUMENTED": 10
+        }
+      }
+    },
+    "C12.first_lumbar_mri": {
+      "agreement": {
+        "confidence": 0.95,
+        "high": 1.0,
+        "low": 0.9010990076755959,
+        "n": 35,
+        "point": 1.0,
+        "successes": 35
+      },
+      "kappa": 1.0,
+      "n": 35,
+      "not_met_vs_not_documented": 0,
+      "table": {
+        "MET": {
+          "MET": 20
+        },
+        "NOT_DOCUMENTED": {
+          "NOT_DOCUMENTED": 15
+        }
+      }
+    },
+    "C13.repeat_mri_needed": {
+      "agreement": {
+        "confidence": 0.95,
+        "high": 1.0,
+        "low": 0.9010990076755959,
+        "n": 35,
+        "point": 1.0,
+        "successes": 35
+      },
+      "kappa": null,
+      "n": 35,
+      "not_met_vs_not_documented": 0,
+      "table": {
+        "NEEDS_JUDGMENT": {
+          "NEEDS_JUDGMENT": 35
+        }
+      }
+    },
+    "C15.aggressive_treatment": {
+      "agreement": {
+        "confidence": 0.95,
+        "high": 1.0,
+        "low": 0.9010990076755959,
+        "n": 35,
+        "point": 1.0,
+        "successes": 35
+      },
+      "kappa": null,
+      "n": 35,
+      "not_met_vs_not_documented": 0,
+      "table": {
+        "MET": {
+          "MET": 35
+        }
+      }
+    },
+    "C2.conservative_mgmt": {
+      "agreement": {
+        "confidence": 0.95,
+        "high": 1.0,
+        "low": 0.9010990076755959,
+        "n": 35,
+        "point": 1.0,
+        "successes": 35
+      },
+      "kappa": 1.0,
+      "n": 35,
+      "not_met_vs_not_documented": 0,
+      "table": {
+        "MET": {
+          "MET": 12
+        },
+        "NOT_DOCUMENTED": {
+          "NOT_DOCUMENTED": 8
+        },
+        "NOT_MET": {
+          "NOT_MET": 15
+        }
+      }
+    },
+    "C4.rf_trauma": {
+      "agreement": {
+        "confidence": 0.95,
+        "high": 1.0,
+        "low": 0.9010990076755959,
+        "n": 35,
+        "point": 1.0,
+        "successes": 35
+      },
+      "kappa": 1.0,
+      "n": 35,
+      "not_met_vs_not_documented": 0,
+      "table": {
+        "NOT_DOCUMENTED": {
+          "NOT_DOCUMENTED": 23
+        },
+        "NOT_MET": {
+          "NOT_MET": 12
+        }
+      }
+    },
+    "C5.rf_cancer_infection": {
+      "agreement": {
+        "confidence": 0.95,
+        "high": 1.0,
+        "low": 0.9010990076755959,
+        "n": 35,
+        "point": 1.0,
+        "successes": 35
+      },
+      "kappa": 1.0,
+      "n": 35,
+      "not_met_vs_not_documented": 0,
+      "table": {
+        "MET": {
+          "MET": 9
+        },
+        "NOT_DOCUMENTED": {
+          "NOT_DOCUMENTED": 4
+        },
+        "NOT_MET": {
+          "NOT_MET": 22
+        }
+      }
+    },
+    "C6.rf_neurologic": {
+      "agreement": {
+        "confidence": 0.95,
+        "high": 1.0,
+        "low": 0.9010990076755959,
+        "n": 35,
+        "point": 1.0,
+        "successes": 35
+      },
+      "kappa": 1.0,
+      "n": 35,
+      "not_met_vs_not_documented": 0,
+      "table": {
+        "MET": {
+          "MET": 6
+        },
+        "NOT_MET": {
+          "NOT_MET": 29
+        }
+      }
+    },
+    "C8.signed_order": {
+      "agreement": {
+        "confidence": 0.95,
+        "high": 1.0,
+        "low": 0.9010990076755959,
+        "n": 35,
+        "point": 1.0,
+        "successes": 35
+      },
+      "kappa": null,
+      "n": 35,
+      "not_met_vs_not_documented": 0,
+      "table": {
+        "MET": {
+          "MET": 35
+        }
+      }
+    },
+    "C9.findings_documented": {
+      "agreement": {
+        "confidence": 0.95,
+        "high": 1.0,
+        "low": 0.9010990076755959,
+        "n": 35,
+        "point": 1.0,
+        "successes": 35
+      },
+      "kappa": null,
+      "n": 35,
+      "not_met_vs_not_documented": 0,
+      "table": {
+        "MET": {
+          "MET": 35
+        }
+      }
+    },
+    "overall": {
+      "agreement": {
+        "confidence": 0.95,
+        "high": 1.0,
+        "low": 0.9891435592835921,
+        "n": 350,
+        "point": 1.0,
+        "successes": 350
+      },
+      "kappa": 1.0,
+      "n": 350,
+      "not_met_vs_not_documented": 0,
+      "table": {
+        "MET": {
+          "MET": 177
+        },
+        "NEEDS_JUDGMENT": {
+          "NEEDS_JUDGMENT": 35
+        },
+        "NOT_DOCUMENTED": {
+          "NOT_DOCUMENTED": 60
+        },
+        "NOT_MET": {
+          "NOT_MET": 78
+        }
+      }
+    }
+  },
+  "status_by_kind": {
+    "BURIED": {
+      "agreement": {
+        "confidence": 0.95,
+        "high": 1.0,
+        "low": 0.5101091635454026,
+        "n": 4,
+        "point": 1.0,
+        "successes": 4
+      },
+      "kappa": null,
+      "n": 4,
+      "not_met_vs_not_documented": 0,
+      "table": {
+        "MET": {
+          "MET": 4
+        }
+      }
+    },
+    "COMPOUND_NEGATION": {
+      "agreement": {
+        "confidence": 0.95,
+        "high": 1.0,
+        "low": 0.8568833815495731,
+        "n": 23,
+        "point": 1.0,
+        "successes": 23
+      },
+      "kappa": 1.0,
+      "n": 23,
+      "not_met_vs_not_documented": 0,
+      "table": {
+        "MET": {
+          "MET": 18
+        },
+        "NOT_MET": {
+          "NOT_MET": 5
+        }
+      }
+    },
+    "NEAR_MISS": {
+      "agreement": {
+        "confidence": 0.95,
+        "high": 1.0,
+        "low": 0.8864866068260312,
+        "n": 30,
+        "point": 1.0,
+        "successes": 30
+      },
+      "kappa": 1.0,
+      "n": 30,
+      "not_met_vs_not_documented": 0,
+      "table": {
+        "MET": {
+          "MET": 14
+        },
+        "NOT_MET": {
+          "NOT_MET": 16
+        }
+      }
+    },
+    "NEGATION": {
+      "agreement": {
+        "confidence": 0.95,
+        "high": 1.0,
+        "low": 0.9441984686771432,
+        "n": 65,
+        "point": 1.0,
+        "successes": 65
+      },
+      "kappa": 1.0,
+      "n": 65,
+      "not_met_vs_not_documented": 0,
+      "table": {
+        "MET": {
+          "MET": 18
+        },
+        "NOT_MET": {
+          "NOT_MET": 47
+        }
+      }
+    },
+    "NOT_DOCUMENTED": {
+      "agreement": {
+        "confidence": 0.95,
+        "high": 1.0,
+        "low": 0.9611351464605271,
+        "n": 95,
+        "point": 1.0,
+        "successes": 95
+      },
+      "kappa": 1.0,
+      "n": 95,
+      "not_met_vs_not_documented": 0,
+      "table": {
+        "NEEDS_JUDGMENT": {
+          "NEEDS_JUDGMENT": 35
+        },
+        "NOT_DOCUMENTED": {
+          "NOT_DOCUMENTED": 60
+        }
+      }
+    },
+    "PLAIN": {
+      "agreement": {
+        "confidence": 0.95,
+        "high": 1.0,
+        "low": 0.979217547593473,
+        "n": 181,
+        "point": 1.0,
+        "successes": 181
+      },
+      "kappa": 1.0,
+      "n": 181,
+      "not_met_vs_not_documented": 0,
+      "table": {
+        "MET": {
+          "MET": 150
+        },
+        "NOT_MET": {
+          "NOT_MET": 31
+        }
+      }
+    },
+    "overall": {
+      "agreement": {
+        "confidence": 0.95,
+        "high": 1.0,
+        "low": 0.990440362146883,
+        "n": 398,
+        "point": 1.0,
+        "successes": 398
+      },
+      "kappa": 1.0,
+      "n": 398,
+      "not_met_vs_not_documented": 0,
+      "table": {
+        "MET": {
+          "MET": 204
+        },
+        "NEEDS_JUDGMENT": {
+          "NEEDS_JUDGMENT": 35
+        },
+        "NOT_DOCUMENTED": {
+          "NOT_DOCUMENTED": 60
+        },
+        "NOT_MET": {
+          "NOT_MET": 99
+        }
+      }
+    }
+  },
+  "status_disagreements": [],
+  "units": 350
+}

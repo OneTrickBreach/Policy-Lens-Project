@@ -1,6 +1,6 @@
 # D-061: The reviewer's overrides go to an append-only review log, outside the run, and change no decision
 
-- **Status:** Accepted (Nov 23). Track C accepted it in A11.1's review (#69), with five notes that A11.2 carries out (below). Track B confirms in A11.2's pull request.
+- **Status:** Accepted (Nov 23). Track C accepted it in A11.1's review (#69), with five notes that A11.2 carries out (below). Track B confirmed it in A11.2's pull request (#73).
 - **Date:** 2026-11-20
 - **Decided by:** Track A
 

@@ -1,6 +1,6 @@
 # D-062: The deployed image is built from an allowlist bundle, on the deployer's machine, and serves without authentication
 
-- **Status:** Proposed (Nov 23) by Track A. Tracks B and C review it in A11.2's pull request.
+- **Status:** Accepted (Nov 23). Proposed by Track A, approved by Tracks B and C in #73.
 - **Date:** 2026-11-23
 - **Decided by:** Track A
 

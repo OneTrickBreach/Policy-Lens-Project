@@ -1,6 +1,6 @@
 # The service (A10.1, Track A)
 
-**Status (Nov 20):** built, in `policylens/api/app.py` (D-059). It serves one logged run, read-only, and on the Track C machine it can also decide that run's cases live. Since A11.1 it also serves the review report's pages and logs the reviewer's overrides outside the run (`docs/specs/review-report.md`, D-061). The deployment is A11.2.
+**Status (Nov 20):** built, in `policylens/api/app.py` (D-059). It serves one logged run, read-only, and on the Track C machine it can also decide that run's cases live. Since A11.1 it also serves the review report's pages and logs the reviewer's overrides outside the run (`docs/specs/review-report.md`, D-061). A11.2 deploys it on Azure Container Apps (`docs/specs/deploy.md`, D-062).
 
 ## Running it
 
@@ -10,7 +10,7 @@ uv run --extra serve python -m policylens.api.app --run evals/results/2026-11-19
 uv run --extra serve --extra track-c python -m policylens.api.app --run <run> --live
 ```
 
-It listens on `127.0.0.1:8000` (`--host`, `--port`). FastAPI's interactive docs are at `/docs`. The review log is `--override-log`, else `$POLICYLENS_OVERRIDE_LOG`, else `.cache/overrides/<run>.jsonl`. A run it can't serve, or a log path it won't write, prints `REFUSED: <why>` and exits 1, before any server starts.
+It listens on `127.0.0.1:8000` (`--host`, `--port`). `--run` defaults to `$POLICYLENS_RUN`, which the container sets. FastAPI's interactive docs are at `/docs`. The review log is `--override-log`, else `$POLICYLENS_OVERRIDE_LOG`, else `.cache/overrides/<run>.jsonl`. A run it can't serve, or a log it won't or can't write, prints `REFUSED: <why>` and exits 1, before any server starts. Lines of the log it can't read are reported by number at start-up, and skipped.
 
 ## Endpoints
 
@@ -20,7 +20,7 @@ It listens on `127.0.0.1:8000` (`--host`, `--port`). FastAPI's interactive docs 
 | `GET /cases/{case_id}` | page: the case's review report, with a live override form per rule (A11.1) |
 | `GET /log` | page: the review log, newest first (A11.1) |
 | `GET /overrides` | the run's logged overrides as JSON, oldest first (A11.1, D-061) |
-| `POST /cases/{case_id}/overrides` | logs one override, sent as a form (redirects 303 back to the rule) or JSON (201 with what was logged). A refused override is 422, and nothing is written (`review-report.md`) |
+| `POST /cases/{case_id}/overrides` | logs one override, sent as a form (redirects 303 back to the rule) or JSON (201 with what was logged). A refused override is 422, a body past 16 KB is 413 (by its Content-Length, before it is read), and a full log is 507. Nothing is written (`review-report.md`) |
 | `GET /health` | the run's name, system, commit and tree hash, its case count, whether live decisions are on, and the decision-support notice |
 | `GET /cases` | each case ID with its outcome and structural confidence (D-005), sorted |
 | `GET /cases/{case_id}/decision` | the run's `Decision` (`schemas/results.py`), as logged |
@@ -62,5 +62,5 @@ A case the run doesn't hold is 404.
 
 ## Not here
 
-- **Deployment** (A11.2). It serves a run without `--live` (D-018), with the review log on an Azure Files share.
-- **Authentication.** The service binds to `127.0.0.1` by default and serves synthetic data only. The override log keeps no names. A11.2 decides what the public deployment needs.
+- **Deployment:** `docs/specs/deploy.md` (A11.2, D-062). It serves a run without `--live` (D-018), with the review log on an Azure Files share.
+- **Authentication.** Out of scope (Appendix A §6). The service binds to `127.0.0.1` by default and serves synthetic data only, and the override log keeps no names. The deployment runs without it (D-062).

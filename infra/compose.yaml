@@ -1,0 +1,17 @@
+# A11.2: the review service on this machine, from the bundle (docs/specs/deploy.md). It is also
+# the contract's fallback for the deploy (Docker Compose and a recorded demo, D-018).
+#
+#   uv run python -m policylens.api.deploy bundle
+#   docker compose -f infra/compose.yaml up --build
+#   # then open http://127.0.0.1:8000/
+services:
+  policylens:
+    build:
+      context: ../.cache/deploy/bundle  # the bundle only, never the repository
+      dockerfile: infra/Dockerfile
+    ports:
+      - "127.0.0.1:8000:8000"
+    volumes:
+      - overrides:/mnt/overrides  # the review log, kept across restarts
+volumes:
+  overrides: {}

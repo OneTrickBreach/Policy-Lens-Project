@@ -1,8 +1,8 @@
 # Review report (A11.1, from the A8.2 wireframe)
 
-**Status (Nov 20):**
+**Status (Nov 23):**
 - **A11.1 is built:** the review report, rendered from a logged run's decisions on tree v1. The FastAPI service (`policylens/api/app.py`, A10.1) serves it, with a live override per rule, logged with its reason (acceptance criterion 7, D-061). See `docs/specs/review-report.md`.
-- **Next is A11.2:** the deploy on Azure Container Apps, so that a stranger can open the URL and review a case (Nov 24).
+- **A11.2 deploys it** on Azure Container Apps, so that a stranger can open the URL and review a case (Nov 24): `infra/`, `docs/specs/deploy.md`, D-062. The image holds `templates/` and `static/`, not `wireframe/`.
 
 - `templates/review.html` and `static/review.css` are the page shell and its styles. `policylens/api/report.py` inlines both, so each page is one self-contained file.
 - `wireframe/` holds the A8.2 mocks (Nov 1, tree v0), kept as they were. They are synthetic data only, from silver train cases, which nobody gold-labels.

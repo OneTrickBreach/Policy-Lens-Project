@@ -330,8 +330,9 @@ def index_page(run: str, decisions: Mapping[str, Decision], overrides: Sequence[
     return _page("PolicyLens · review", body)
 
 
-def log_page(run: str, overrides: Sequence[Override]) -> str:
-    """The review log: every override on the run, newest first (acceptance criterion 7)."""
+def log_page(run: str, overrides: Sequence[Override], unreadable: Sequence[int] = ()) -> str:
+    """The review log: every override on the run, newest first (acceptance criterion 7), and the
+    numbers of any lines of the log that couldn't be read, which are skipped."""
     rows = "".join(f"<tr><td>{o.logged_at:%Y-%m-%d %H:%M:%S} UTC</td><td>{_case_link(o.case_id)}"
                    f"</td><td>{_case_link(o.case_id, o.criterion_id)}</td>"
                    f'<td><span class="chip {o.system_status}">{STATUS[o.system_status]}</span></td>'
@@ -341,10 +342,13 @@ def log_page(run: str, overrides: Sequence[Override]) -> str:
     table = ("<table><tr><th>Logged</th><th>Case</th><th>Rule</th><th>System</th><th>Reviewer"
              f"</th><th>Reason</th></tr>{rows}</table>" if overrides
              else '<p class="muted">No override has been logged on this run yet.</p>')  # fmt: skip
+    skipped = (f'<p class="unreadable">{len(unreadable)} lines of the review log couldn\'t be '
+               f"read and aren't shown (lines {', '.join(map(str, unreadable))}).</p>"
+               if unreadable else "")  # fmt: skip
     body = (f"<main>{NAV}<h1>Review log</h1><p class=\"muted\">Run {esc(run)} · "
             f"{len(overrides)} overrides · as JSON: <a href=\"/overrides\">/overrides</a></p>"
-            f'<section class="panel">{table}</section><footer><p>{esc(pas.NOTICE)}</p></footer>'
-            "</main>")  # fmt: skip
+            f'{skipped}<section class="panel">{table}</section><footer><p>{esc(pas.NOTICE)}'
+            "</p></footer></main>")  # fmt: skip
     return _page("PolicyLens · review log", body)
 
 

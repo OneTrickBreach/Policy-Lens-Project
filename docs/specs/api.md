@@ -1,6 +1,6 @@
 # The service (A10.1, Track A)
 
-**Status (Nov 19):** built, in `policylens/api/app.py` (D-059). It serves one logged run, read-only, and on the Track C machine it can also decide that run's cases live. The review page is A11.1, and the deployment A11.2.
+**Status (Nov 20):** built, in `policylens/api/app.py` (D-059). It serves one logged run, read-only, and on the Track C machine it can also decide that run's cases live. Since A11.1 it also serves the review report's pages and logs the reviewer's overrides outside the run (`docs/specs/review-report.md`, D-061). The deployment is A11.2.
 
 ## Running it
 
@@ -10,12 +10,17 @@ uv run --extra serve python -m policylens.api.app --run evals/results/2026-11-19
 uv run --extra serve --extra track-c python -m policylens.api.app --run <run> --live
 ```
 
-It listens on `127.0.0.1:8000` (`--host`, `--port`). FastAPI's interactive docs are at `/docs`. A run it can't serve prints `REFUSED: <why>` and exits 1, before any server starts.
+It listens on `127.0.0.1:8000` (`--host`, `--port`). FastAPI's interactive docs are at `/docs`. The review log is `--override-log`, else `$POLICYLENS_OVERRIDE_LOG`, else `.cache/overrides/<run>.jsonl`. A run it can't serve, or a log path it won't write, prints `REFUSED: <why>` and exits 1, before any server starts.
 
 ## Endpoints
 
 | Method and path | Returns |
 |---|---|
+| `GET /` | page: how to review a case, and the run's cases (A11.1) |
+| `GET /cases/{case_id}` | page: the case's review report, with a live override form per rule (A11.1) |
+| `GET /log` | page: the review log, newest first (A11.1) |
+| `GET /overrides` | the run's logged overrides as JSON, oldest first (A11.1, D-061) |
+| `POST /cases/{case_id}/overrides` | logs one override, sent as a form (redirects 303 back to the rule) or JSON (201 with what was logged). A refused override is 422, and nothing is written (`review-report.md`) |
 | `GET /health` | the run's name, system, commit and tree hash, its case count, whether live decisions are on, and the decision-support notice |
 | `GET /cases` | each case ID with its outcome and structural confidence (D-005), sorted |
 | `GET /cases/{case_id}/decision` | the run's `Decision` (`schemas/results.py`), as logged |
@@ -37,7 +42,9 @@ A case the run doesn't hold is 404.
    - a case whose split isn't `dev` is refused.
 2. **The cases are the run's.** Each case file the run recorded must match its SHA-256 in `config.json`, so every quote's offsets index the text the run read (D-016). A run whose case file has changed since won't load until it is re-logged.
 3. **One decision per case:** none for a case outside the run's cases or pools, none twice, none missing, as many as the config records, and each under the run's tree hash.
-4. **No denial (D-001):** the schemas hold none, and the PAS mapping certifies (A1) or pends (A4) only.
+4. **The tree is the decisions' tree** (A11.1). The tree file the run recorded is read, hash-checked, and must hash to the tree the decisions name, so the report shows the rules they were decided under.
+5. **No denial (D-001):** the schemas hold none, the PAS mapping certifies (A1) or pends (A4) only, and an override chooses among the four criterion statuses.
+6. **The run is never written** (D-059). The review log is refused inside the run, `evals/`, `data/` or the holdout (D-061).
 
 ## Live decisions (Track C machine)
 
@@ -55,6 +62,5 @@ A case the run doesn't hold is 404.
 
 ## Not here
 
-- **The review page** (A11.1) and the static site (`web/`). A11.1 adds the chart and the override log.
-- **Deployment** (A11.2). It serves a run without `--live` (D-018).
-- **Authentication.** The service binds to `127.0.0.1` by default and serves synthetic data only. A11.2 decides what the public deployment needs.
+- **Deployment** (A11.2). It serves a run without `--live` (D-018), with the review log on an Azure Files share.
+- **Authentication.** The service binds to `127.0.0.1` by default and serves synthetic data only. The override log keeps no names. A11.2 decides what the public deployment needs.

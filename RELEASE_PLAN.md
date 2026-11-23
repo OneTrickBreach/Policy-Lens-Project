@@ -51,5 +51,9 @@ Two members tag every slice error (card F2, field 9). Each new mechanism joins t
 ## Known limits
 
 - **F3 on the same 40 gold dev-test cases approves none,** where gold would approve 9. So there are no false approvals, and no automation yet.
-- **The learned rows miss most of C15's near-misses** (Track B's slice by criterion, slide 4). Each group has 13 or fewer near-misses, so these are directions, not estimates.
+- **By group, the slice is too small to estimate** (35 near-misses):
+  - slide 4 breaks it down by the model card's factors, and the learned rows fail most on patients under 65 (Track B);
+  - by criterion, the same rows miss most of C15's near-misses (Track C).
+
+  Neither breakdown is a logged run yet (B11.1), and every group is small, so these are directions, not estimates.
 - **Deep's slice catch rate swings by seed** (0.610 ± 0.135 over 3 seeds).

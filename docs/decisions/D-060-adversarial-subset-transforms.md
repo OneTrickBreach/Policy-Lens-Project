@@ -1,6 +1,6 @@
 # D-060: The adversarial subset's transforms: T1 without vague durations, T2 (prior imaging) and T3 (clinical question, with the V4 plan sentence on the conservative path), with "doesn't over-ask" copies for T3 only
 
-- **Status:** Accepted (Nov 18) by Track B, as asked by the team. Decision 3 was revised on Nov 19 by Track A's ruling, before the record merged and before any result. Track C reviews it with B10.1's PR.
+- **Status:** Accepted (Nov 18) by Track B, as asked by the team. Decision 3 was revised on Nov 19 by Track A's ruling, before the record merged and before any result. Track C approved it in B10.1's PR (#64, Nov 19).
 - **Date:** 2026-11-18
 - **Decided by:** Track B
 

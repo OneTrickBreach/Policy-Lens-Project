@@ -81,6 +81,12 @@ def test_the_data_readme_has_a_source():
     assert dv._source("data/README.md") != "unlisted"
 
 
+def test_every_committed_data_file_has_its_source():
+    # A new data folder gets its line in SOURCES in the change that commits it (data/gap/, B10.2)
+    files = dv.read()["files"]
+    assert files and not sorted(rel for rel, f in files.items() if f["source"] == "unlisted")
+
+
 def test_a_changed_added_or_removed_file_is_a_problem(repo):
     dv.write()
     (repo / "data" / "cases" / "dev" / "validation.jsonl").write_text("changed\n", "utf-8")

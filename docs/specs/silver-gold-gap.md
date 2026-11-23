@@ -39,7 +39,7 @@ uv run python -m policylens.labels.gap --part dev-test --annotator <handle> ... 
 
   An unclean run says so and isn't a result. The command prints counts only.
 - **`validation.report.json` stays unshared until all three round-2b seals are in** (Track C, Nov 15). It lists every disagreeing unit, and a labeler who hasn't sealed shouldn't see silver's reading set against gold. The validation part runs after one person's seal, so the report is neither committed nor shared before then. Its printed counts may be shared.
-- **When the outputs are committed,** the data version is rewritten in the same change. `data/gap/` then needs a line in `data_version.py`'s sources (Track C's file); until then it is listed as "unlisted".
+- **When the outputs are committed,** the data version is rewritten in the same change. `data/gap/` has its line in `data_version.py`'s sources (Track C's file, Nov 22), and a test holds every committed data file to a listed source.
 
 ## What `compare` reports
 

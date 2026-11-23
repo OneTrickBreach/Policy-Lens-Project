@@ -1,6 +1,6 @@
 # The review report (A11.1, Track A)
 
-**Status (Nov 20):** built, in `policylens/api/report.py`, with the override log in `policylens/api/overrides.py` (D-061). The service (`api/app.py`, `docs/specs/api.md`) serves it. It grew out of the A8.2 wireframe (`web/wireframe/`, kept as it was), and A11.2 deploys it.
+**Status (Nov 23):** built, in `policylens/api/report.py`, with the override log in `policylens/api/overrides.py` (D-061). The service (`api/app.py`, `docs/specs/api.md`) serves it. It grew out of the A8.2 wireframe (`web/wireframe/`, kept as it was), and A11.2 deploys it.
 
 ## Running it
 
@@ -42,12 +42,15 @@ A11.2 serves the same run. Its 40 cases are silver validation cases, which nobod
   - a button that logs it. The page then returns to that rule and shows the override under it.
 - **The record:** the case, the rule, the system's status and the reviewer's, the reason, the run, the decision's tree hash and commit, and the time (UTC). No reviewer name, and no outcome.
 - **An override changes no decision.** The Decision, its outcome and the logged run stay as they are (D-059). There is no denial to choose (D-001).
-- **The log** is append-only JSONL. It is `--override-log`, else `$POLICYLENS_OVERRIDE_LOG`, else `.cache/overrides/<run>.jsonl`. The service refuses a log path inside the run, `evals/`, `data/` or the holdout.
+- **The log** is append-only JSONL. It is `--override-log`, else `$POLICYLENS_OVERRIDE_LOG`, else `.cache/overrides/<run>.jsonl`. The service refuses a log path inside the run, `evals/`, `data/` or the holdout. At start-up it checks that it can append to the log, and reports any lines it can't read.
+- **A line that can't be read** (a torn write, a hand edit) is skipped, and `/log` says which. It hides no other override and breaks no page. An append after a torn line starts a new line.
+- **Overrides never become gold labels and never enter a metric** (D-061).
 - **Refused, with nothing written:**
   - an unknown case (404) or criterion;
   - a status that isn't one of the four, or is the system's own;
   - an empty or too-long reason;
-  - a body that isn't a form or JSON (415), or over 16 KB (413).
+  - a body that isn't a form or JSON (415), or over 16 KB (413: by its Content-Length before any of it is read, else as soon as it passes 16 KB);
+  - any override once the log reaches its 2 MB cap (507). The logged ones stay.
 
   A form gets a short page saying why, with a link back. JSON gets a 422 with the reason.
 - **Reasons are shown as text,** escaped on every page, never as markup.
@@ -69,11 +72,12 @@ A11.2 serves the same run. Its 40 cases are silver validation cases, which nobod
   - eight concurrent overrides are all kept;
   - the log shows only the served run's overrides;
   - where the log may live;
-  - the recorded tree must be the decisions' tree.
+  - the recorded tree must be the decisions' tree;
+  - for the public deployment (A11.2, Track C's notes on #69): a body past the cap is refused before it is read, the append runs off the event loop, an unreadable line is reported and skipped, a torn last line doesn't swallow the next override, a full log refuses new overrides and keeps the old, and the log is checked at start-up.
 - **Nov 20, on the silver `-d059` run:** the index and all 40 case pages render. One override was logged to a scratch file, shown, and read back.
 
 ## Not here
 
-- **The deployment** (A11.2): the container, Azure Container Apps, and the Azure Files share for the log.
-- **Authentication.** The data is synthetic, and the log keeps no names. A11.2 records what the public deployment needs.
+- **The deployment:** `docs/specs/deploy.md` (A11.2, D-062), with the log on an Azure Files share and one replica at most.
+- **Authentication.** Out of scope (Appendix A §6). The data is synthetic, and the log keeps no names.
 - **Editing or deleting an override.** The log is append-only. A changed mind is a new override.

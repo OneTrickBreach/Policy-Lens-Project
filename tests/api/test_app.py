@@ -4,8 +4,10 @@ files, or decisions that don't match the run's cases (D-008, D-016, D-059)."""
 
 import hashlib
 import json
+import sys
 import threading
 import time
+import types
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime
 
@@ -14,6 +16,7 @@ from fastapi.testclient import TestClient
 
 from policylens import decide
 from policylens.api import app as api
+from policylens.api import overrides as ov
 from policylens.api import pas, report
 from policylens.schemas import MissingItem, PARequest
 from tests.schemas import factories as f
@@ -400,3 +403,110 @@ def test_main_refuses_a_run_it_cant_serve_without_starting_a_server(tmp_path, ca
     read.mkdir()
     assert api.main(["--run", str(read)]) == 1
     assert "REFUSED" in capsys.readouterr().err
+
+
+# --- A11.2: the review log's guards for the public deployment (#69's review) ---------------
+
+
+def test_a_body_past_the_cap_is_refused_before_it_is_read(tmp_path):
+    client, log = _review(tmp_path)
+    url, kind = "/cases/lbp-a/overrides", {"content-type": "application/json"}
+    small = json.dumps(OVERRIDE).encode()
+    declared = client.post(
+        url, content=small, headers={**kind, "content-length": str(api.OVERRIDE_BODY_MAX + 1)}
+    )
+    assert declared.status_code == 413  # by its Content-Length alone
+    assert client.post(url, content=small, headers={**kind, "content-length": "lots"}
+                       ).status_code == 400  # fmt: skip
+    chunks = (b"x" * 4096 for _ in range(8))  # no Content-Length: refused while it is read
+    assert client.post(url, content=chunks, headers=kind).status_code == 413
+    assert client.post(url, content=small, headers=kind).status_code == 201  # under the cap
+    assert len(log.read()) == 1
+
+
+def test_the_append_runs_off_the_event_loop(tmp_path, monkeypatch):
+    ran = []
+
+    async def threadpool(fn, *args):
+        ran.append(fn.__name__)
+        return fn(*args)
+
+    monkeypatch.setattr(api, "run_in_threadpool", threadpool)
+    client, log = _review(tmp_path)
+    assert client.post("/cases/lbp-a/overrides", json=OVERRIDE).status_code == 201
+    assert ran == ["append"] and len(log.read()) == 1
+
+
+def test_an_unreadable_log_line_is_reported_and_skipped(tmp_path):
+    client, log = _review(tmp_path)
+    client.post("/cases/lbp-a/overrides", json=OVERRIDE)
+    with log.path.open("ab") as out:
+        out.write(b'{"case_id": "lbp-a", "torn\n')  # line 2: a torn write
+        out.write(b"\xff\xfe not text\n")  # line 3: not UTF-8
+    client.post("/cases/lbp-b/overrides", json=OVERRIDE)
+    scan = log.scan()
+    assert [o.case_id for o in scan.overrides] == ["lbp-a", "lbp-b"] and scan.unreadable == [2, 3]
+    page = client.get("/log").text
+    assert "2 lines of the review log couldn't be read and aren't shown (lines 2, 3)" in page
+    assert (
+        client.get("/cases/lbp-a").status_code == 200 and len(client.get("/overrides").json()) == 2
+    )
+
+
+def test_a_torn_last_line_doesnt_swallow_the_next_override(tmp_path):
+    client, log = _review(tmp_path)
+    client.post("/cases/lbp-a/overrides", json=OVERRIDE)
+    with log.path.open("ab") as out:
+        out.write(b'{"case_id": "lbp-a"')  # the process died mid-line: no newline
+    client.post("/cases/lbp-b/overrides", json=OVERRIDE)
+    scan = log.scan()
+    assert [o.case_id for o in scan.overrides] == ["lbp-a", "lbp-b"] and scan.unreadable == [2]
+
+
+def test_a_full_log_refuses_new_overrides_and_keeps_the_old(tmp_path):
+    run, root = _run(tmp_path)
+    served = api.load_run(run, root)
+    log = ov.OverrideLog(tmp_path / "log.jsonl")
+    assert log.max_bytes == ov.LOG_MAX_BYTES
+    client = TestClient(api.create_app(served, log=log), follow_redirects=False)
+    assert client.post("/cases/lbp-a/overrides", json=OVERRIDE).status_code == 201
+    size = log.path.stat().st_size
+    log.max_bytes = size + 10  # no room for another
+    full = client.post("/cases/lbp-b/overrides", json=OVERRIDE)
+    assert full.status_code == 507 and "the review log is full" in full.json()["detail"]
+    page = client.post("/cases/lbp-b/overrides", data=OVERRIDE)
+    assert page.status_code == 507 and "Override not logged" in page.text
+    assert log.path.stat().st_size == size and [o.case_id for o in log.read()] == ["lbp-a"]
+
+
+def _fake_server(monkeypatch, served):
+    """main() on `served`, with a stand-in for uvicorn that records where it would listen."""
+    started = []
+    monkeypatch.setattr(api, "load_run", lambda path: served)
+    fake = types.SimpleNamespace(run=lambda app, host, port: started.append((host, port)))
+    monkeypatch.setitem(sys.modules, "uvicorn", fake)
+    return started
+
+
+def test_main_checks_the_review_log_before_it_starts(tmp_path, monkeypatch, capsys):
+    run, root = _run(tmp_path)
+    started = _fake_server(monkeypatch, api.load_run(run, root))
+    blocked = tmp_path / "a-folder.jsonl"
+    blocked.mkdir()  # a log that can't be opened for appending
+    assert api.main(["--run", "x", "--override-log", str(blocked)]) == 1
+    assert "can't be written" in capsys.readouterr().err and started == []
+    log = tmp_path / "share" / "log.jsonl"  # created by the check
+    assert api.main(["--run", "x", "--override-log", str(log)]) == 0
+    assert log.is_file() and started == [("127.0.0.1", 8000)]
+    with log.open("ab") as out:
+        out.write(b"not json\n")
+    assert api.main(["--run", "x", "--override-log", str(log), "--host", "0.0.0.0"]) == 0
+    assert "1 lines of the review log can't be read and are skipped (lines 1)" in (
+        capsys.readouterr().err)  # fmt: skip
+
+
+def test_main_takes_the_run_from_the_environment(tmp_path, monkeypatch, capsys):
+    read = tmp_path / "2026-11-20-read-2"  # refused by its name, so no server starts
+    read.mkdir()
+    monkeypatch.setenv(api.RUN_ENV, str(read))
+    assert api.main([]) == 1 and "holdout read" in capsys.readouterr().err

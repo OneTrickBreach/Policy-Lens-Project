@@ -8,25 +8,38 @@ and the reviewer's, the reason, the run it was made on, and when.
 - **No outcome.** An override changes no Decision and no logged run (D-059), and there is no
   denial to record (D-001): it records one person's reading of one criterion.
 - **Append-only.** Nothing here edits or removes a logged override.
+- **Never a label.** Overrides never become gold labels and never enter a metric (D-061).
+
+A line of the log that can't be read (a torn write, a hand edit) is reported by its line number
+and skipped, so one bad line never hides the others or breaks a page. The log has a size cap
+(LOG_MAX_BYTES), so a public form can't fill the share (A11.2).
 """
 
 import os
 import threading
+from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import get_args
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, ValidationError
 
 from policylens.schemas import CriterionStatus, Decision
 
 STATUSES: tuple[str, ...] = get_args(CriterionStatus)
 REASON_MAX = 1000  # characters
 ENV = "POLICYLENS_OVERRIDE_LOG"  # where the deployed service keeps its log (A11.2)
+# About 1,400 overrides with the longest reason, each line at most ~1.4 KB. Every page reads the
+# whole log, so it stays small; a full log refuses new overrides and keeps the old ones.
+LOG_MAX_BYTES = 2_000_000
 
 
 class OverrideRefused(ValueError):
     """The override isn't logged. Nothing was written."""
+
+
+class LogFull(OverrideRefused):
+    """The review log is at its size cap. Nothing was written."""
 
 
 class Override(BaseModel):
@@ -67,27 +80,70 @@ def make(decision: Decision, run: str, criterion_id: str, status: str, reason: s
                     logged_at=now or datetime.now(UTC))  # fmt: skip
 
 
-class OverrideLog:
-    """The review log: a JSONL file, appended to one override at a time."""
+@dataclass(frozen=True)
+class Scan:
+    """The log as read: its overrides in the order they were made, and the numbers (from 1) of
+    the lines that couldn't be read, which are skipped."""
 
-    def __init__(self, path: Path):
+    overrides: list[Override]
+    unreadable: list[int]
+
+
+class OverrideLog:
+    """The review log: a JSONL file, appended to one override at a time. The lock covers one
+    process. The deployed service runs one replica (A11.2), so no other process writes it."""
+
+    def __init__(self, path: Path, max_bytes: int = LOG_MAX_BYTES):
         self.path = Path(path)
+        self.max_bytes = max_bytes
         self._lock = threading.Lock()  # the endpoints run in a threadpool
 
     def append(self, override: Override) -> None:
-        line = override.model_dump_json() + "\n"
+        """Append one override, or raise LogFull with nothing written. A last line left without
+        its newline (a torn write) is ended first, so it can't swallow this one."""
+        line = (override.model_dump_json() + "\n").encode("utf-8")
         with self._lock:
             self.path.parent.mkdir(parents=True, exist_ok=True)
-            with self.path.open("a", encoding="utf-8", newline="\n") as out:
+            size = self.path.stat().st_size if self.path.is_file() else 0
+            if size:
+                with self.path.open("rb") as last:
+                    last.seek(-1, os.SEEK_END)
+                    if last.read(1) != b"\n":
+                        line = b"\n" + line
+            if size + len(line) > self.max_bytes:
+                raise LogFull(f"the review log is full ({self.max_bytes:,} bytes), so no more "
+                              "overrides can be logged on this deployment")  # fmt: skip
+            with self.path.open("ab") as out:
                 out.write(line)
                 out.flush()
                 os.fsync(out.fileno())
 
+    def scan(self) -> Scan:
+        """Every override in the log, and the lines that couldn't be read. Each line is decoded
+        on its own, so a bad byte spoils only its line."""
+        if not self.path.is_file():
+            return Scan([], [])
+        with self._lock:
+            raw = self.path.read_bytes()
+        logged, unreadable = [], []
+        for number, line in enumerate(raw.split(b"\n"), 1):
+            if not line.strip():
+                continue
+            try:
+                logged.append(Override.model_validate_json(line.decode("utf-8")))
+            except (UnicodeDecodeError, ValidationError):
+                unreadable.append(number)
+        return Scan(logged, unreadable)
+
     def read(self, run: str | None = None) -> list[Override]:
         """The logged overrides in the order they were made, only `run`'s if it is given."""
-        if not self.path.is_file():
-            return []
+        return [o for o in self.scan().overrides if run is None or o.run == run]
+
+    def check(self) -> Scan:
+        """The start-up check: the log can be appended to (creating it if need be: an OSError
+        says why not), and how it reads."""
         with self._lock:
-            lines = self.path.read_text(encoding="utf-8").splitlines()
-        logged = [Override.model_validate_json(x) for x in lines if x.strip()]
-        return [o for o in logged if run is None or o.run == run]
+            self.path.parent.mkdir(parents=True, exist_ok=True)
+            with self.path.open("ab"):
+                pass
+        return self.scan()

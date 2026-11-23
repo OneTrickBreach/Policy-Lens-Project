@@ -57,6 +57,7 @@ blockquote { margin: 8px 0; padding: 8px 12px; border-left: 3px solid var(--line
 .logged ul { margin: 4px 0; padding-left: 18px; }
 .chip.reviewer { outline: 1px solid currentColor; }
 .nav { font-size: 0.9rem; margin-bottom: 12px; }
+.unreadable { color: var(--not-met); font-size: 0.9rem; }
 a { color: var(--judgment); }
 .doc { white-space: pre-wrap; font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
        font-size: 0.85rem; overflow-wrap: anywhere; }

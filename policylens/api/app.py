@@ -7,6 +7,9 @@ review report's pages and the reviewer's overrides, appended to a review log out
     uv run --extra serve python -m policylens.api.app --run evals/results/<run>
     uv run --extra serve --extra track-c python -m policylens.api.app --run <run> --live
 
+`--run` defaults to $POLICYLENS_RUN, which A11.2's container sets (infra/Dockerfile,
+docs/specs/deploy.md).
+
 Pages: GET / (the cases and how to review them), GET /cases/{case_id} (the review report),
 GET /log (the review log). JSON: GET /health, GET /cases, GET /cases/{case_id}/decision,
 GET /cases/{case_id}/claim-response, GET /overrides, POST /cases/{case_id}/overrides (a form
@@ -37,6 +40,7 @@ from pathlib import Path, PurePosixPath
 from urllib.parse import parse_qs, quote
 
 from fastapi import FastAPI, HTTPException, Request
+from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 
 from policylens import decide
@@ -58,6 +62,8 @@ NOT_LIVE = ("Live decisions run only on the Track C machine (--live). This servi
             "logged run's decisions.")  # fmt: skip
 OVERRIDE_BODY_MAX = 16_384  # bytes: a criterion ID, a status and a reason of at most 1,000 chars
 LOG_REFUSED = ("evals", "data")  # the logged runs and the data are never written by the service
+RUN_ENV = "POLICYLENS_RUN"  # the run to serve when --run isn't given (A11.2's container)
+FORM, JSON_BODY = "application/x-www-form-urlencoded", "application/json"
 
 Decider = Callable[[PARequest], Decision]
 
@@ -177,6 +183,23 @@ def override_log(run: ServedRun, path: Path | None = None) -> ov.OverrideLog:
     return ov.OverrideLog(log)
 
 
+async def _body(request: Request, limit: int = OVERRIDE_BODY_MAX) -> bytes:
+    """The request's body, refused (413) once it passes `limit` bytes: by its Content-Length
+    before any of it is read, else while it is read, so no more than `limit` is ever held."""
+    declared = request.headers.get("content-length")
+    if declared is not None:
+        if not declared.strip().isdigit():
+            raise HTTPException(400, "Content-Length isn't a number")
+        if int(declared) > limit:
+            raise HTTPException(413, f"an override is at most {limit} bytes")
+    body = bytearray()
+    async for chunk in request.stream():
+        body += chunk
+        if len(body) > limit:
+            raise HTTPException(413, f"an override is at most {limit} bytes")
+    return bytes(body)
+
+
 def live_decider(run: ServedRun) -> Decider:
     """PolicyLens on the local models (Track C machine: GPU and weights), deciding the run's own
     cases with the run's tree and red flags. Refused for a run of another system or another
@@ -255,7 +278,9 @@ def create_app(run: ServedRun, decider: Decider | None = None,
 
     @app.get("/log", response_class=HTMLResponse)
     def review_log() -> str:
-        return report.log_page(run.name, logged())
+        scan = log.scan()
+        ours = [o for o in scan.overrides if o.run == run.name]
+        return report.log_page(run.name, ours, unreadable=scan.unreadable)
 
     @app.get("/overrides")
     def overrides() -> list[dict]:
@@ -264,23 +289,23 @@ def create_app(run: ServedRun, decider: Decider | None = None,
     @app.post("/cases/{case_id}/overrides")
     async def override(case_id: str, request: Request):
         """A reviewer's override of one criterion: an HTML form (redirects back to the rule) or
-        JSON (answers 201 with the logged override). Appended to the review log, nothing else."""
+        JSON (answers 201 with the logged override). Appended to the review log, nothing else.
+        The body is refused past OVERRIDE_BODY_MAX before more of it is read, and the append runs
+        in the threadpool, off the event loop (it waits on the lock and on fsync)."""
         case_of(case_id)
         kind = request.headers.get("content-type", "").split(";")[0].strip().lower()
-        raw = await request.body()
-        if len(raw) > OVERRIDE_BODY_MAX:
-            raise HTTPException(413, f"an override is at most {OVERRIDE_BODY_MAX} bytes")
-        form = kind == "application/x-www-form-urlencoded"
+        if kind not in (FORM, JSON_BODY):
+            raise HTTPException(415, "send the override as a form or as JSON")
+        raw = await _body(request)
+        form = kind == FORM
         if form:
             fields = {k: v[0] for k, v in parse_qs(raw.decode("utf-8", "replace"),
                                                     keep_blank_values=True).items()}  # fmt: skip
-        elif kind == "application/json":
+        else:
             try:
                 fields = json.loads(raw)
             except ValueError:
                 raise HTTPException(422, "the body isn't JSON") from None
-        else:
-            raise HTTPException(415, "send the override as a form or as JSON")
         if not isinstance(fields, dict):
             raise HTTPException(422, "send criterion_id, status and reason")
         values = [fields.get(k, "") for k in ("criterion_id", "status", "reason")]
@@ -288,14 +313,15 @@ def create_app(run: ServedRun, decider: Decider | None = None,
             if not all(isinstance(v, str) for v in values):
                 raise ov.OverrideRefused("criterion_id, status and reason must be text")
             o = ov.make(run.decisions[case_id], run.name, *values)
+            await run_in_threadpool(log.append, o)
         except ov.OverrideRefused as e:
+            code = 507 if isinstance(e, ov.LogFull) else 422
             if form:
                 page = report.message_page(
                     "Override not logged", str(e), f"/cases/{quote(case_id)}"
                 )
-                return HTMLResponse(page, status_code=422)
-            raise HTTPException(422, str(e)) from None
-        log.append(o)
+                return HTMLResponse(page, status_code=code)
+            raise HTTPException(code, str(e)) from None
         if form:
             return RedirectResponse(f"/cases/{quote(case_id)}#{quote(o.criterion_id)}", 303)
         return JSONResponse(o.model_dump(mode="json"), status_code=201)
@@ -347,7 +373,9 @@ def create_app(run: ServedRun, decider: Decider | None = None,
 
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    p.add_argument("--run", type=Path, required=True, help="a logged run: evals/results/<run>")
+    default_run = os.environ.get(RUN_ENV)
+    p.add_argument("--run", type=Path, default=default_run, required=not default_run,
+                   help=f"a logged run: evals/results/<run> (default: ${RUN_ENV})")  # fmt: skip
     p.add_argument("--live", action="store_true",
                    help="also decide the run's cases live (the Track C machine only)")  # fmt: skip
     p.add_argument("--host", default="127.0.0.1")
@@ -361,6 +389,10 @@ def main(argv: list[str] | None = None) -> int:
     try:
         run = load_run(a.run)
         log = override_log(run, a.override_log)
+        try:
+            scan = log.check()  # before any server starts: a log it can't write is refused
+        except OSError as e:
+            raise RunRefused(f"the review log {log.path} can't be written: {e}") from None
         decider = live_decider(run) if a.live else None
     except RunRefused as e:
         print(f"REFUSED: {e}", file=sys.stderr)
@@ -368,7 +400,12 @@ def main(argv: list[str] | None = None) -> int:
     import uvicorn  # the `serve` extra
 
     print(f"serving {run.name}: {len(run.decisions)} decisions, live={decider is not None}, "
-          f"review log {log.path}")  # fmt: skip
+          f"review log {log.path} ({len(scan.overrides)} overrides)")  # fmt: skip
+    if scan.unreadable:
+        shown = ", ".join(map(str, scan.unreadable[:10]))
+        more = ", ..." if len(scan.unreadable) > 10 else ""
+        print(f"WARNING: {len(scan.unreadable)} lines of the review log can't be read and are "
+              f"skipped (lines {shown}{more})", file=sys.stderr)  # fmt: skip
     uvicorn.run(create_app(run, decider, log), host=a.host, port=a.port)
     return 0
 

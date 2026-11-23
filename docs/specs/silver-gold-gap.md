@@ -14,7 +14,7 @@ Three parts, each reported on its own:
 |---|---|---|
 | `validation` | the 40 gold validation cases, settled | the person running it has sealed their own round-2b batch, complete |
 | `dev-test` | the gold dev-test cases | all three round-2b batches are sealed, collected (`data/gold/labels/round2b/`) and merged into `data/gold/dev.jsonl` |
-| `adversarial` | the B10.1 copies, once a person has confirmed their gold labels (`data/gold/adversarial_dev.jsonl`) | the same as dev-test, since the copies are dev-test cases; and their gold file exists |
+| `adversarial` | the B10.1 copies, once a person has confirmed their gold labels (`data/gold/adversarial_dev.jsonl`), less the copies the scored pool drops (`adversarial_pool.dropped()`, Nov 21), which the report names under `left_out` | the same as dev-test, since the copies are dev-test cases; and their gold file exists |
 
 The timing keeps labelers blind: nobody sees silver's reading of a case they still have to label. `validation` reports each status figure twice, with and without the labels of the annotator who saw the validation manifests (D-033). The other parts don't, because D-033 covers validation only.
 
@@ -39,7 +39,7 @@ uv run python -m policylens.labels.gap --part dev-test --annotator <handle> ... 
 
   An unclean run says so and isn't a result. The command prints counts only.
 - **`validation.report.json` stays unshared until all three round-2b seals are in** (Track C, Nov 15). It lists every disagreeing unit, and a labeler who hasn't sealed shouldn't see silver's reading set against gold. The validation part runs after one person's seal, so the report is neither committed nor shared before then. Its printed counts may be shared.
-- **When the outputs are committed,** the data version is rewritten in the same change. `data/gap/` then needs a line in `data_version.py`'s sources (Track C's file); until then it is listed as "unlisted".
+- **When the outputs are committed,** the data version is rewritten in the same change. `data/gap/` has its line in `data_version.py`'s sources (Track C's file, Nov 22), and a test holds every committed data file to a listed source.
 
 ## What `compare` reports
 
@@ -63,6 +63,7 @@ The report holds IDs, statuses and counts, never case text.
 
 - **The outcome-level gap** goes into read 2's pre-registration, as a dev number fixed before the read. That covers outcome agreement, and the cases silver approves that gold doesn't, from the validation and dev-test parts.
 - **The criterion-level gap** (status, evidence and difficulty type) goes in the report.
+- **The validation part isn't fully independent** (Nov 19). On validation, the settled gold labels (mostly settled Nov 9) and the fixed silver rules (Nov 12, B9.2) both follow Track A's Nov 9 rulings, so the two sides share those rulings, and validation's gap may understate the true one. The dev-test part, labeled in round 2b after the rules were fixed, is the out-of-sample measure. The report says so beside the validation figures.
 
 ## Known: C2 on vague-duration cases
 

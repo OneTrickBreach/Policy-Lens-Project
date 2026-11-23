@@ -199,6 +199,42 @@
    "source": "The criteria tree, its red flags, rubric, sign-offs, freeze record and drafts (Track A: A6.2, A7.1)",
    "changed_on": "2026-11-01"
   },
+  "data/gap/adversarial.report.json": {
+   "sha256": "27473c0c7b7ed50679021621c459f1bb9848ae3f0d4c634a11d92e92ab6770df",
+   "bytes": 17394,
+   "source": "The silver-gold gap (B10.2, labels/gap.py): per part, silver labels derived by the silver rules for cases gold labels, and the report. Never joined to silver_dev.jsonl, and read by no training or scored run",
+   "changed_on": "2026-11-22"
+  },
+  "data/gap/adversarial.silver.jsonl": {
+   "sha256": "b08f268de6f8409f93a608e19d25155939c509c0507becedacaed60670b22f29",
+   "bytes": 190289,
+   "source": "The silver-gold gap (B10.2, labels/gap.py): per part, silver labels derived by the silver rules for cases gold labels, and the report. Never joined to silver_dev.jsonl, and read by no training or scored run",
+   "changed_on": "2026-11-22"
+  },
+  "data/gap/dev-test.report.json": {
+   "sha256": "15df2f3308b89b256c30c7e097c99ec10177008e3cdcf789f5a9d24940f91383",
+   "bytes": 19049,
+   "source": "The silver-gold gap (B10.2, labels/gap.py): per part, silver labels derived by the silver rules for cases gold labels, and the report. Never joined to silver_dev.jsonl, and read by no training or scored run",
+   "changed_on": "2026-11-22"
+  },
+  "data/gap/dev-test.silver.jsonl": {
+   "sha256": "97d95f4315069dae720287a97cb030ec143ba3cccafbc888859ccc32219f1b40",
+   "bytes": 219352,
+   "source": "The silver-gold gap (B10.2, labels/gap.py): per part, silver labels derived by the silver rules for cases gold labels, and the report. Never joined to silver_dev.jsonl, and read by no training or scored run",
+   "changed_on": "2026-11-22"
+  },
+  "data/gap/validation.report.json": {
+   "sha256": "2313f9bd0aca0049a49a339c683183db76e3dc092e07daa47d65c8be88082180",
+   "bytes": 23275,
+   "source": "The silver-gold gap (B10.2, labels/gap.py): per part, silver labels derived by the silver rules for cases gold labels, and the report. Never joined to silver_dev.jsonl, and read by no training or scored run",
+   "changed_on": "2026-11-22"
+  },
+  "data/gap/validation.silver.jsonl": {
+   "sha256": "fd8635035c13ce6886efc703a2e9d317d2bc305c61cdf6c19558391a886ca06d",
+   "bytes": 218803,
+   "source": "The silver-gold gap (B10.2, labels/gap.py): per part, silver labels derived by the silver rules for cases gold labels, and the report. Never joined to silver_dev.jsonl, and read by no training or scored run",
+   "changed_on": "2026-11-22"
+  },
   "data/gold/adversarial_dev.jsonl": {
    "sha256": "6f2e10a3958ee473f13006163ce80de9905f6ac3ebdc0e5417ea7542a2357b7d",
    "bytes": 238169,

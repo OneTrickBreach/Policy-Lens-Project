@@ -263,3 +263,16 @@ def test_every_input_path_is_checked_for_the_holdout_before_anything_opens(tmp_p
     argv += [x for k, v in args.items() for x in (k, v)]
     with pytest.raises(PermissionError, match="D-008"):
         gap.main(argv, plan_path=tmp_path / "plan.json", out_dir=tmp_path / "gap")
+
+
+def test_the_adversarial_part_leaves_out_the_copies_the_scored_pool_drops():
+    cases, gold = fx.cases(), fx.gold()
+    copies = [c.model_copy(update={"pool": "adversarial"}) for c in cases]
+    drop = {cases[0].case_id}
+    _, adv = gap.run("adversarial", copies, _records(cases), gold, fx.TREE, _map(), {},
+                     fx.RED_FLAGS, fallback=DAY, leave_out=drop)  # fmt: skip
+    assert adv["left_out"] == [cases[0].case_id]
+    assert adv["cases"] == len(cases) - 1
+    _, full = gap.run("adversarial", copies, _records(cases), gold, fx.TREE, _map(), {},
+                      fx.RED_FLAGS, fallback=DAY)  # fmt: skip
+    assert "left_out" not in full and full["cases"] == len(cases)

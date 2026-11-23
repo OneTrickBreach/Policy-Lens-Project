@@ -1,0 +1,854 @@
+{
+  "summary": {
+    "baseline": {
+      "median_seed": "only",
+      "eligible": false,
+      "checks": {
+        "precision_low": false,
+        "disagreement": false,
+        "recall": false,
+        "ece": true
+      },
+      "support_precision": {
+        "mean": 0.7206477732793523,
+        "sd": 0.0,
+        "seeds": 1
+      },
+      "catch_rate": {
+        "mean": 0.9714285714285714,
+        "sd": 0.0,
+        "seeds": 1
+      },
+      "disagreement": {
+        "mean": 0.3406998158379374,
+        "sd": 0.0,
+        "seeds": 1
+      },
+      "support_recall": {
+        "mean": 0.6222707423580786,
+        "sd": 0.0,
+        "seeds": 1
+      },
+      "ece": {
+        "mean": 0.07442571653248836,
+        "sd": 0.0,
+        "seeds": 1
+      },
+      "brier": {
+        "mean": 0.12358984009636027,
+        "sd": 0.0,
+        "seeds": 1
+      },
+      "ms_per_pair": {
+        "mean": 18.8,
+        "sd": 0.0,
+        "seeds": 1
+      },
+      "judge_calls": 0,
+      "spent_usd": 0.0
+    },
+    "classical": {
+      "median_seed": "only",
+      "eligible": false,
+      "checks": {
+        "precision_low": false,
+        "disagreement": false,
+        "recall": false,
+        "ece": false
+      },
+      "support_precision": {
+        "mean": 0.8038461538461539,
+        "sd": 0.0,
+        "seeds": 1
+      },
+      "catch_rate": {
+        "mean": 0.9714285714285714,
+        "sd": 0.0,
+        "seeds": 1
+      },
+      "disagreement": {
+        "mean": 0.21731123388581952,
+        "sd": 0.0,
+        "seeds": 1
+      },
+      "support_recall": {
+        "mean": 0.7532751091703057,
+        "sd": 0.0,
+        "seeds": 1
+      },
+      "ece": {
+        "mean": 0.10106724100187454,
+        "sd": 0.0,
+        "seeds": 1
+      },
+      "brier": {
+        "mean": 0.11354208253312317,
+        "sd": 0.0,
+        "seeds": 1
+      },
+      "ms_per_pair": {
+        "mean": 0.14,
+        "sd": 0.0,
+        "seeds": 1
+      },
+      "judge_calls": 0,
+      "spent_usd": 0.0
+    },
+    "deep": {
+      "median_seed": "s20261032",
+      "eligible": false,
+      "checks": {
+        "precision_low": false,
+        "disagreement": true,
+        "recall": true,
+        "ece": true
+      },
+      "support_precision": {
+        "mean": 0.8512099921935987,
+        "sd": 0.010799725241253338,
+        "seeds": 3
+      },
+      "catch_rate": {
+        "mean": 0.6095238095238095,
+        "sd": 0.1350233036072174,
+        "seeds": 3
+      },
+      "disagreement": {
+        "mean": 0.08225905463474524,
+        "sd": 0.018446874403089897,
+        "seeds": 3
+      },
+      "support_recall": {
+        "mean": 0.9352256186317321,
+        "sd": 0.02414943234794332,
+        "seeds": 3
+      },
+      "ece": {
+        "mean": 0.06404039368070372,
+        "sd": 0.011039016711767189,
+        "seeds": 3
+      },
+      "brier": {
+        "mean": 0.06827688924528125,
+        "sd": 0.0066359467895754,
+        "seeds": 3
+      },
+      "ms_per_pair": {
+        "mean": 3.0533333333333332,
+        "sd": 1.0364522822268922,
+        "seeds": 3
+      },
+      "judge_calls": 0,
+      "spent_usd": 0.0
+    },
+    "foundation": {
+      "median_seed": "run1",
+      "eligible": false,
+      "checks": {
+        "precision_low": false,
+        "disagreement": false,
+        "recall": true,
+        "ece": true
+      },
+      "support_precision": {
+        "mean": 0.6735754309966381,
+        "sd": 0.008698652383077219,
+        "seeds": 3
+      },
+      "catch_rate": {
+        "mean": 0.6190476190476191,
+        "sd": 0.03299144395369291,
+        "seeds": 3
+      },
+      "disagreement": {
+        "mean": 0.13627992633517497,
+        "sd": 0.0031897804927603713,
+        "seeds": 3
+      },
+      "support_recall": {
+        "mean": 0.9177583697234352,
+        "sd": 0.00549478488738772,
+        "seeds": 3
+      },
+      "ece": {
+        "mean": 0.053911792552809173,
+        "sd": 0.0005987099789466957,
+        "seeds": 3
+      },
+      "brier": {
+        "mean": 0.10658378535620146,
+        "sd": 0.0019392274758321434,
+        "seeds": 3
+      },
+      "ms_per_pair": {
+        "mean": 410.6466666666667,
+        "sd": 24.798680072401698,
+        "seeds": 3
+      },
+      "judge_calls": 360,
+      "spent_usd": 0.224475
+    }
+  },
+  "mcnemar_slice": {
+    "baseline vs classical": {
+      "only_a": 1,
+      "only_b": 1,
+      "p": 1.0
+    },
+    "baseline vs deep": {
+      "only_a": 12,
+      "only_b": 1,
+      "p": 0.00341796875
+    },
+    "baseline vs foundation": {
+      "only_a": 14,
+      "only_b": 1,
+      "p": 0.0009765625
+    },
+    "classical vs deep": {
+      "only_a": 12,
+      "only_b": 1,
+      "p": 0.00341796875
+    },
+    "classical vs foundation": {
+      "only_a": 14,
+      "only_b": 1,
+      "p": 0.0009765625
+    },
+    "deep vs foundation": {
+      "only_a": 5,
+      "only_b": 3,
+      "p": 0.7265625
+    }
+  },
+  "rule": {
+    "chosen": null,
+    "advisory": true,
+    "veto": "baseline",
+    "steps": [
+      "baseline: not eligible",
+      "classical: not eligible",
+      "deep: not eligible",
+      "foundation: not eligible",
+      "no row is eligible: stage 2 stays advisory (field 11), and baseline, the best near-miss catcher, runs as a veto"
+    ]
+  },
+  "runs": [
+    {
+      "row": "baseline",
+      "seed": "only",
+      "support_precision": {
+        "successes": 178,
+        "n": 247,
+        "point": 0.7206477732793523,
+        "low": 0.6616413095027565,
+        "high": 0.77289610912195,
+        "confidence": 0.95
+      },
+      "disagreement": {
+        "successes": 185,
+        "n": 543,
+        "point": 0.3406998158379374,
+        "low": 0.3020798467348874,
+        "high": 0.3815578928522174,
+        "confidence": 0.95
+      },
+      "false_acceptance": {
+        "successes": 12,
+        "n": 85,
+        "point": 0.1411764705882353,
+        "low": 0.08264232932726706,
+        "high": 0.23074130023340517,
+        "confidence": 0.95
+      },
+      "false_rejection": {
+        "successes": 173,
+        "n": 458,
+        "point": 0.3777292576419214,
+        "low": 0.33451835205887004,
+        "high": 0.4229741859952264,
+        "confidence": 0.95
+      },
+      "gold_spans_gating": 543,
+      "support_recall": {
+        "successes": 285,
+        "n": 458,
+        "point": 0.6222707423580786,
+        "low": 0.5770258140047735,
+        "high": 0.6654816479411299,
+        "confidence": 0.95
+      },
+      "calibration": {
+        "platt": {
+          "a": 1.7862600520241827,
+          "b": 0.38903328116030944,
+          "fit_on": 652
+        },
+        "n": 533,
+        "ece": 0.07442571653248836,
+        "brier": 0.12358984009636027,
+        "ece_raw": 0.30855104986882753,
+        "brier_raw": 0.3099994788317934
+      },
+      "slice": {
+        "catch_rate": {
+          "successes": 34,
+          "n": 35,
+          "point": 0.9714285714285714,
+          "low": 0.8546691276638632,
+          "high": 0.9949385081445556,
+          "confidence": 0.95
+        },
+        "label_errors": 0,
+        "planted": 35
+      },
+      "cost": {
+        "seconds": 16.4,
+        "ms_per_pair": 18.8,
+        "judge_calls": 0,
+        "failed_cases": 0,
+        "spent_usd": 0.0,
+        "scorer": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli@b3546ea6b034"
+      }
+    },
+    {
+      "row": "classical",
+      "seed": "only",
+      "support_precision": {
+        "successes": 209,
+        "n": 260,
+        "point": 0.8038461538461539,
+        "low": 0.751304547293923,
+        "high": 0.8475399281202929,
+        "confidence": 0.95
+      },
+      "disagreement": {
+        "successes": 118,
+        "n": 543,
+        "point": 0.21731123388581952,
+        "low": 0.18467376390319157,
+        "high": 0.25392037513288446,
+        "confidence": 0.95
+      },
+      "false_acceptance": {
+        "successes": 5,
+        "n": 85,
+        "point": 0.058823529411764705,
+        "low": 0.025385160033412513,
+        "high": 0.13041438450839765,
+        "confidence": 0.95
+      },
+      "false_rejection": {
+        "successes": 113,
+        "n": 458,
+        "point": 0.24672489082969432,
+        "low": 0.2094577470026852,
+        "high": 0.2882053675379434,
+        "confidence": 0.95
+      },
+      "gold_spans_gating": 543,
+      "support_recall": {
+        "successes": 345,
+        "n": 458,
+        "point": 0.7532751091703057,
+        "low": 0.7117946324620565,
+        "high": 0.7905422529973147,
+        "confidence": 0.95
+      },
+      "calibration": {
+        "platt": {
+          "a": 5.496410215826841,
+          "b": -1.066972627166638,
+          "fit_on": 652
+        },
+        "n": 533,
+        "ece": 0.10106724100187454,
+        "brier": 0.11354208253312317,
+        "ece_raw": 0.24197446875342446,
+        "brier_raw": 0.19848228329283457
+      },
+      "slice": {
+        "catch_rate": {
+          "successes": 34,
+          "n": 35,
+          "point": 0.9714285714285714,
+          "low": 0.8546691276638632,
+          "high": 0.9949385081445556,
+          "confidence": 0.95
+        },
+        "label_errors": 0,
+        "planted": 35
+      },
+      "cost": {
+        "seconds": 0.1,
+        "ms_per_pair": 0.14,
+        "judge_calls": 0,
+        "failed_cases": 0,
+        "spent_usd": 0.0,
+        "scorer": "classical-f2-v1@f8985e20270d"
+      }
+    },
+    {
+      "row": "deep",
+      "seed": "s20261030",
+      "support_precision": {
+        "successes": 256,
+        "n": 305,
+        "point": 0.839344262295082,
+        "low": 0.7939522653173647,
+        "high": 0.8762945363601884,
+        "confidence": 0.95
+      },
+      "disagreement": {
+        "successes": 55,
+        "n": 543,
+        "point": 0.10128913443830571,
+        "low": 0.07864769476176314,
+        "high": 0.12953231241289778,
+        "confidence": 0.95
+      },
+      "false_acceptance": {
+        "successes": 15,
+        "n": 85,
+        "point": 0.17647058823529413,
+        "low": 0.10996363561495573,
+        "high": 0.2709560303823717,
+        "confidence": 0.95
+      },
+      "false_rejection": {
+        "successes": 40,
+        "n": 458,
+        "point": 0.08733624454148471,
+        "low": 0.0647922472830181,
+        "high": 0.11674506864955783,
+        "confidence": 0.95
+      },
+      "gold_spans_gating": 543,
+      "support_recall": {
+        "successes": 418,
+        "n": 458,
+        "point": 0.9126637554585153,
+        "low": 0.8832549313504422,
+        "high": 0.9352077527169819,
+        "confidence": 0.95
+      },
+      "calibration": {
+        "platt": {
+          "a": 4.343406742188011,
+          "b": -0.977445556789922,
+          "fit_on": 652
+        },
+        "n": 533,
+        "ece": 0.06934848323356675,
+        "brier": 0.07524258611548228,
+        "ece_raw": 0.08348297643947748,
+        "brier_raw": 0.10119993815168332
+      },
+      "slice": {
+        "catch_rate": {
+          "successes": 25,
+          "n": 35,
+          "point": 0.7142857142857143,
+          "low": 0.5494506513681738,
+          "high": 0.836734637635653,
+          "confidence": 0.95
+        },
+        "label_errors": 0,
+        "planted": 35
+      },
+      "cost": {
+        "seconds": 3.7,
+        "ms_per_pair": 4.25,
+        "judge_calls": 0,
+        "failed_cases": 0,
+        "spent_usd": 0.0,
+        "scorer": "policylens-verifier-v1/lr3e-05-won-e5-s20261030@6d3664b6333a"
+      }
+    },
+    {
+      "row": "deep",
+      "seed": "s20261031",
+      "support_precision": {
+        "successes": 259,
+        "n": 301,
+        "point": 0.8604651162790697,
+        "low": 0.8167611161197628,
+        "high": 0.8950843160582733,
+        "confidence": 0.95
+      },
+      "disagreement": {
+        "successes": 35,
+        "n": 543,
+        "point": 0.06445672191528545,
+        "low": 0.046708356475599476,
+        "high": 0.08832430725099313,
+        "confidence": 0.95
+      },
+      "false_acceptance": {
+        "successes": 17,
+        "n": 85,
+        "point": 0.2,
+        "low": 0.12878998144012688,
+        "high": 0.29715370884830405,
+        "confidence": 0.95
+      },
+      "false_rejection": {
+        "successes": 18,
+        "n": 458,
+        "point": 0.039301310043668124,
+        "low": 0.025002270197374204,
+        "high": 0.06126425711359684,
+        "confidence": 0.95
+      },
+      "gold_spans_gating": 543,
+      "support_recall": {
+        "successes": 440,
+        "n": 458,
+        "point": 0.9606986899563319,
+        "low": 0.9387357428864032,
+        "high": 0.9749977298026258,
+        "confidence": 0.95
+      },
+      "calibration": {
+        "platt": {
+          "a": 5.153187002890096,
+          "b": -1.1503711890107975,
+          "fit_on": 652
+        },
+        "n": 533,
+        "ece": 0.05135001347062088,
+        "brier": 0.062029065199360675,
+        "ece_raw": 0.05774978843347539,
+        "brier_raw": 0.07269594364074985
+      },
+      "slice": {
+        "catch_rate": {
+          "successes": 16,
+          "n": 35,
+          "point": 0.45714285714285713,
+          "low": 0.3046601928840721,
+          "high": 0.6181027493151624,
+          "confidence": 0.95
+        },
+        "label_errors": 0,
+        "planted": 35
+      },
+      "cost": {
+        "seconds": 2.2,
+        "ms_per_pair": 2.47,
+        "judge_calls": 0,
+        "failed_cases": 0,
+        "spent_usd": 0.0,
+        "scorer": "policylens-verifier-v1/lr3e-05-won-e5-s20261031@962d68c9ab02"
+      }
+    },
+    {
+      "row": "deep",
+      "seed": "s20261032",
+      "support_precision": {
+        "successes": 257,
+        "n": 301,
+        "point": 0.8538205980066446,
+        "low": 0.8094534707517611,
+        "high": 0.8892703866395832,
+        "confidence": 0.95
+      },
+      "disagreement": {
+        "successes": 44,
+        "n": 543,
+        "point": 0.08103130755064457,
+        "low": 0.06091441877425278,
+        "high": 0.1070345495039706,
+        "confidence": 0.95
+      },
+      "false_acceptance": {
+        "successes": 13,
+        "n": 85,
+        "point": 0.15294117647058825,
+        "low": 0.09161380494530418,
+        "high": 0.2442818367609198,
+        "confidence": 0.95
+      },
+      "false_rejection": {
+        "successes": 31,
+        "n": 458,
+        "point": 0.06768558951965066,
+        "low": 0.04809066721933256,
+        "high": 0.09447223518622322,
+        "confidence": 0.95
+      },
+      "gold_spans_gating": 543,
+      "support_recall": {
+        "successes": 427,
+        "n": 458,
+        "point": 0.9323144104803494,
+        "low": 0.9055277648137767,
+        "high": 0.9519093327806674,
+        "confidence": 0.95
+      },
+      "calibration": {
+        "platt": {
+          "a": 4.984586054355748,
+          "b": -1.162266198887755,
+          "fit_on": 652
+        },
+        "n": 533,
+        "ece": 0.07142268433792352,
+        "brier": 0.0675590164210008,
+        "ece_raw": 0.07553089511913634,
+        "brier_raw": 0.0832938399041595
+      },
+      "slice": {
+        "catch_rate": {
+          "successes": 23,
+          "n": 35,
+          "point": 0.6571428571428571,
+          "low": 0.4915194951399626,
+          "high": 0.7916830501295105,
+          "confidence": 0.95
+        },
+        "label_errors": 0,
+        "planted": 35
+      },
+      "cost": {
+        "seconds": 2.1,
+        "ms_per_pair": 2.44,
+        "judge_calls": 0,
+        "failed_cases": 0,
+        "spent_usd": 0.0,
+        "scorer": "policylens-verifier-v1/lr3e-05-won-e5-s20261032@a35ff740e319"
+      }
+    },
+    {
+      "row": "foundation",
+      "seed": "run0",
+      "support_precision": {
+        "successes": 252,
+        "n": 373,
+        "point": 0.675603217158177,
+        "low": 0.6265128246349482,
+        "high": 0.7211134700141538,
+        "confidence": 0.95
+      },
+      "disagreement": {
+        "successes": 75,
+        "n": 543,
+        "point": 0.13812154696132597,
+        "low": 0.11163396441151895,
+        "high": 0.1696933862112103,
+        "confidence": 0.95
+      },
+      "false_acceptance": {
+        "successes": 37,
+        "n": 85,
+        "point": 0.43529411764705883,
+        "low": 0.33495777427196094,
+        "high": 0.5412261589275046,
+        "confidence": 0.95
+      },
+      "false_rejection": {
+        "successes": 38,
+        "n": 458,
+        "point": 0.08296943231441048,
+        "low": 0.061043511563468024,
+        "high": 0.11183282358532567,
+        "confidence": 0.95
+      },
+      "gold_spans_gating": 543,
+      "support_recall": {
+        "successes": 420,
+        "n": 458,
+        "point": 0.9170305676855895,
+        "low": 0.8881671764146744,
+        "high": 0.938956488436532,
+        "confidence": 0.95
+      },
+      "calibration": {
+        "platt": {
+          "a": 3.552796845392817,
+          "b": -1.3605501931274988,
+          "fit_on": 652
+        },
+        "n": 533,
+        "ece": 0.053605549096387,
+        "brier": 0.10778304027392789,
+        "ece_raw": 0.12820512820512825,
+        "brier_raw": 0.13070669168230145
+      },
+      "slice": {
+        "catch_rate": {
+          "successes": 21,
+          "n": 35,
+          "point": 0.6,
+          "low": 0.43572709012892497,
+          "high": 0.7444927114061941,
+          "confidence": 0.95
+        },
+        "label_errors": 0,
+        "planted": 35
+      },
+      "cost": {
+        "seconds": 333.2,
+        "ms_per_pair": 382.56,
+        "judge_calls": 120,
+        "failed_cases": 0,
+        "spent_usd": 0.086931,
+        "scorer": "thinkingmachines/inkling-small@judge-v1-brief-k3:n=3"
+      }
+    },
+    {
+      "row": "foundation",
+      "seed": "run1",
+      "support_precision": {
+        "successes": 253,
+        "n": 381,
+        "point": 0.6640419947506562,
+        "low": 0.6151864152428244,
+        "high": 0.7096226642753991,
+        "confidence": 0.95
+      },
+      "disagreement": {
+        "successes": 72,
+        "n": 543,
+        "point": 0.13259668508287292,
+        "low": 0.10663609858043745,
+        "high": 0.16371915052508149,
+        "confidence": 0.95
+      },
+      "false_acceptance": {
+        "successes": 37,
+        "n": 85,
+        "point": 0.43529411764705883,
+        "low": 0.33495777427196094,
+        "high": 0.5412261589275046,
+        "confidence": 0.95
+      },
+      "false_rejection": {
+        "successes": 35,
+        "n": 458,
+        "point": 0.07641921397379912,
+        "low": 0.05545834176022895,
+        "high": 0.10442652221289134,
+        "confidence": 0.95
+      },
+      "gold_spans_gating": 543,
+      "support_recall": {
+        "successes": 423,
+        "n": 458,
+        "point": 0.9235807860262009,
+        "low": 0.8955734777871085,
+        "high": 0.944541658239771,
+        "confidence": 0.95
+      },
+      "calibration": {
+        "platt": {
+          "a": 3.552796845392817,
+          "b": -1.3605501931274988,
+          "fit_on": 652
+        },
+        "n": 533,
+        "ece": 0.05352815097383608,
+        "brier": 0.10434649372701699,
+        "ece_raw": 0.11944965603502189,
+        "brier_raw": 0.1248697102355639
+      },
+      "slice": {
+        "catch_rate": {
+          "successes": 21,
+          "n": 35,
+          "point": 0.6,
+          "low": 0.43572709012892497,
+          "high": 0.7444927114061941,
+          "confidence": 0.95
+        },
+        "label_errors": 0,
+        "planted": 35
+      },
+      "cost": {
+        "seconds": 374.1,
+        "ms_per_pair": 429.52,
+        "judge_calls": 120,
+        "failed_cases": 0,
+        "spent_usd": 0.070231,
+        "scorer": "thinkingmachines/inkling-small@judge-v1-brief-k3:n=3"
+      }
+    },
+    {
+      "row": "foundation",
+      "seed": "run2",
+      "support_precision": {
+        "successes": 252,
+        "n": 370,
+        "point": 0.6810810810810811,
+        "low": 0.6319400283692278,
+        "high": 0.7265006871755684,
+        "confidence": 0.95
+      },
+      "disagreement": {
+        "successes": 75,
+        "n": 543,
+        "point": 0.13812154696132597,
+        "low": 0.11163396441151895,
+        "high": 0.1696933862112103,
+        "confidence": 0.95
+      },
+      "false_acceptance": {
+        "successes": 35,
+        "n": 85,
+        "point": 0.4117647058823529,
+        "low": 0.3131700550532416,
+        "high": 0.5179898538551204,
+        "confidence": 0.95
+      },
+      "false_rejection": {
+        "successes": 40,
+        "n": 458,
+        "point": 0.08733624454148471,
+        "low": 0.0647922472830181,
+        "high": 0.11674506864955783,
+        "confidence": 0.95
+      },
+      "gold_spans_gating": 543,
+      "support_recall": {
+        "successes": 418,
+        "n": 458,
+        "point": 0.9126637554585153,
+        "low": 0.8832549313504422,
+        "high": 0.9352077527169819,
+        "confidence": 0.95
+      },
+      "calibration": {
+        "platt": {
+          "a": 3.552796845392817,
+          "b": -1.3605501931274988,
+          "fit_on": 652
+        },
+        "n": 533,
+        "ece": 0.054601677588204445,
+        "brier": 0.10762182206765952,
+        "ece_raw": 0.1319574734208881,
+        "brier_raw": 0.13112361892849697
+      },
+      "slice": {
+        "catch_rate": {
+          "successes": 23,
+          "n": 35,
+          "point": 0.6571428571428571,
+          "low": 0.4915194951399626,
+          "high": 0.7916830501295105,
+          "confidence": 0.95
+        },
+        "label_errors": 0,
+        "planted": 35
+      },
+      "cost": {
+        "seconds": 365.7,
+        "ms_per_pair": 419.86,
+        "judge_calls": 120,
+        "failed_cases": 0,
+        "spent_usd": 0.067313,
+        "scorer": "thinkingmachines/inkling-small@judge-v1-brief-k3:n=3"
+      }
+    }
+  ]
+}

@@ -38,6 +38,9 @@ SOURCES = (
      "labels/silver.py)"),
     ("data/gold/silver_dev.jsonl", "Silver dev labels, written from the manifests by "
      "labels/silver.py (B7.1)"),
+    ("data/gap/", "The silver-gold gap (B10.2, labels/gap.py): per part, silver labels derived "
+     "by the silver rules for cases gold labels, and the report. Never joined to "
+     "silver_dev.jsonl, and read by no training or scored run"),
     ("data/gold/labels/", "Each labeler's sealed gold label file (labels/batches.py, B7.2)"),
     ("data/gold/", "Gold dev labels, collected from the sealed files (labels/batches.py, B7.2)"),
     ("data/audit/", "The silver audit: its plan and each checker's sealed verdicts "

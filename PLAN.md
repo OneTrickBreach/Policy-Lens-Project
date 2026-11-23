@@ -46,7 +46,7 @@ Timeline: course Week 5 (Oct 7) to Week 14 (Dec 15, 2026)
     - **The adversarial part** agrees on 350 of 350 and 35 of 35, on a selected pool.
     - **No NOT_MET ↔ NOT_DOCUMENTED swap** in any part. The gap is mostly in evidence: silver cites 84–89% of gold's entailed spans.
 - **Now:**
-  - Phase 6 (A11.1, A11.2, B11.1, C11.1, E11.1). The review report and its override log (A11.1, D-061) are in review in PR #69.
+  - Phase 6 (A11.1, A11.2, B11.1, C11.1, E11.1). The review report and its override log (A11.1, D-061) are merged (PR #69). C11.1's part for the presentation is logged: card F2's four rows on gold dev-test (`evals/results/2026-11-23-f2-dev-test`). Under the card's rule no row is eligible, so stage 2's fallback applies (advisory, with the baseline as a veto). Read 2's pre-registration (C12.1) is to settle whether read 2 runs stage 2 advisory.
   - The results presentation (Nov 24, a course deliverable). Its numbers and `RELEASE_PLAN.md` come from one commit, tagged `week11-release`.
 - **Next:**
   - Phase 7: read 2's pre-registration, with B10.2's outcome-level gap and D-056's known limits, then holdout read 2 (C12.1);

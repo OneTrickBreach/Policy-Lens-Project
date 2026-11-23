@@ -1,5 +1,6 @@
-"""A8.2: the review wireframe shows each rule's clause, both checks apart, and each quote in
-place."""
+"""A11.1 (from the A8.2 wireframe): the review report shows each rule's clause, both checks
+apart, and each quote in place; served, each rule has a live override, and the logged ones are
+shown (acceptance criteria 3 and 7)."""
 
 import json
 import re
@@ -8,6 +9,7 @@ from datetime import UTC, date, datetime
 import pytest
 
 from policylens import decide
+from policylens.api import overrides as ov
 from policylens.api import report
 from policylens.criteria import tree
 from policylens.schemas import (
@@ -188,11 +190,55 @@ def test_quoted_documents_are_shown_and_the_rest_folded():
     assert "<summary>note: Radiology order</summary>" in PAGE
 
 
-def test_no_denial_wording_and_a_placeholder_override_per_rule():
+def test_no_denial_wording_and_a_page_on_file_shows_the_override_off():
     # The chart itself may say "Denies fever."; the page's own words never deny (D-001).
     own_words = PAGE.replace(report.esc(NOTE.text), "").replace("Denies fever.", "")
     assert not re.search(r"\bden(y|ied|ial)\b", own_words, re.I)
     assert PAGE.count('class="override" aria-disabled="true"') == len(TREE.leaves())
+    assert "<form" not in PAGE and "wireframe" not in PAGE.lower()
+
+
+def _override(cid="C3.care", status="NOT_DOCUMENTED", reason="Dates <unclear> & short."):
+    return ov.make(_decision(), "run-1", cid, status, reason,
+                   now=datetime(2026, 11, 20, 9, 30, tzinfo=UTC))  # fmt: skip
+
+
+def test_a_served_page_has_a_live_override_per_rule_without_its_own_status():
+    page = report.render(_decision(), CASE, TREE, red_flags=["C2.rf"], served=True)
+    forms = re.findall(r'<form class="override" method="post" action="/cases/case-1/overrides">'
+                       r"(.*?)</form>", page, re.S)  # fmt: skip
+    assert len(forms) == len(TREE.leaves())
+    care = next(x for x in forms if 'value="C3.care"' in x)  # the system found it MET
+    assert 'value="MET"' not in care and 'value="NOT_MET"' in care
+    assert 'name="reason" required maxlength="1000"' in care
+    assert '<a href="/log">Review log</a>' in page
+
+
+def test_logged_overrides_show_under_their_rule_beside_the_systems_status():
+    page = report.render(_decision(), CASE, TREE, overrides=[_override()], served=True)
+    card = page.split('id="C3.care"')[1].split("</section>")[0]
+    assert "Reviewer: Not documented" in card and "System: Met" in card
+    assert "Dates &lt;unclear&gt; &amp; short." in card and "2026-11-20 09:30 UTC" in card
+    assert "Reviewer:" not in page.split('id="C2.rf"')[1].split("</section>")[0]
+
+
+def test_an_override_of_another_case_is_never_shown_on_this_page():
+    other = _override().model_copy(update={"case_id": "case-2"})
+    with pytest.raises(ValueError, match="an override for case-2"):
+        report.render(_decision(), CASE, TREE, overrides=[other])
+
+
+def test_the_index_and_the_review_log_pages():
+    o = _override()
+    index = report.index_page("run-1", {"case-1": _decision()}, [o], {"run": "run-1"})
+    assert '<a href="/cases/case-1">case-1</a>' in index and "Records requested" in index
+    assert "How to review a case" in index and ">1</td></tr>" in index
+    log = report.log_page("run-1", [o])
+    assert '<a href="/cases/case-1#C3.care">C3.care</a>' in log
+    assert "Dates &lt;unclear&gt; &amp; short." in log and "1 overrides" in log
+    assert "No override has been logged" in report.log_page("run-1", [])
+    for page in (index, log, report.message_page("Override not logged", "x", "/")):
+        assert not re.search(r"\bden(y|ied|ial)\b", page, re.I)
 
 
 def test_the_page_is_deterministic():

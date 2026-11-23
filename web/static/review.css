@@ -1,4 +1,4 @@
-/* Review report wireframe (A8.2). Plain CSS, no external assets: the page is one file. */
+/* The review report (A11.1). Plain CSS, no external assets: each page is one file. */
 :root {
   --bg: #f7f7f5; --panel: #ffffff; --ink: #1d1d1b; --muted: #5f5f5a; --line: #deded8;
   --mark: #fff1a8; --mark-strong: #ffd84d; --met: #1f7a3d; --not-met: #9a3412; --not-documented: #6b5b16;
@@ -42,9 +42,22 @@ blockquote { margin: 8px 0; padding: 8px 12px; border-left: 3px solid var(--line
 .checks { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; margin-top: 6px; }
 .check { background: var(--bg); border-radius: 6px; padding: 6px 10px; font-size: 0.9rem; }
 .counts { font-weight: 600; }
-.override { margin-top: 12px; padding-top: 10px; border-top: 1px dashed var(--line); font-size: 0.9rem; }
-.override label { margin-right: 12px; }
-.override select, .override input { font: inherit; }
+.override { margin-top: 12px; padding-top: 10px; border-top: 1px dashed var(--line); font-size: 0.9rem;
+            display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: flex-end; }
+.override label { display: flex; flex-direction: column; gap: 2px; }
+.override .reason { flex: 1 1 320px; }
+.override select, .override input, .override textarea, .override button { font: inherit; color: inherit; }
+.override select, .override textarea { background: var(--bg); border: 1px solid var(--line); border-radius: 6px;
+                                       padding: 4px 8px; }
+.override textarea { width: 100%; resize: vertical; }
+.override button { background: var(--judgment); color: #fff; border: 0; border-radius: 6px; padding: 6px 14px;
+                   cursor: pointer; }
+.override[aria-disabled="true"] { display: block; }
+.logged { margin-top: 12px; font-size: 0.9rem; }
+.logged ul { margin: 4px 0; padding-left: 18px; }
+.chip.reviewer { outline: 1px solid currentColor; }
+.nav { font-size: 0.9rem; margin-bottom: 12px; }
+a { color: var(--judgment); }
 .doc { white-space: pre-wrap; font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
        font-size: 0.85rem; overflow-wrap: anywhere; }
 mark { background: var(--mark); color: inherit; padding: 0 1px; }

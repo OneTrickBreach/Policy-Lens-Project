@@ -1,12 +1,16 @@
 """A10.1: the FastAPI service (PLAN.md §5, "Serving"). It serves one logged run, read-only: each
 case's Decision, and the same Decision as a PAS-shaped ClaimResponse (A9.1, D-051). On the
-Track C machine it can also decide one of the run's own cases live (`--live`).
+Track C machine it can also decide one of the run's own cases live (`--live`). A11.1 adds the
+review report's pages and the reviewer's overrides, appended to a review log outside the run
+(`api/report.py`, `api/overrides.py`, D-061).
 
     uv run --extra serve python -m policylens.api.app --run evals/results/<run>
     uv run --extra serve --extra track-c python -m policylens.api.app --run <run> --live
 
-Endpoints: GET /health, GET /cases, GET /cases/{case_id}/decision,
-GET /cases/{case_id}/claim-response, and POST /cases/{case_id}/decide (501 without --live).
+Pages: GET / (the cases and how to review them), GET /cases/{case_id} (the review report),
+GET /log (the review log). JSON: GET /health, GET /cases, GET /cases/{case_id}/decision,
+GET /cases/{case_id}/claim-response, GET /overrides, POST /cases/{case_id}/overrides (a form
+or JSON), and POST /cases/{case_id}/decide (501 without --live).
 
 Guards, all checked before anything is served (docs/specs/api.md, D-059):
 - never a holdout read's folder or config, a holdout path or a holdout case (D-008);
@@ -23,19 +27,25 @@ logged decision's) turns live decisions off for the session (409).
 import argparse
 import hashlib
 import json
+import os
 import re
 import sys
 import threading
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
+from urllib.parse import parse_qs, quote
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 
-from policylens.api import pas
+from policylens import decide
+from policylens.api import overrides as ov
+from policylens.api import pas, report
 from policylens.config import REPO_ROOT
+from policylens.criteria import tree as tree_mod
 from policylens.eval.runner import refuse_holdout
-from policylens.schemas import Decision, PARequest, Provenance
+from policylens.schemas import CriteriaTree, Decision, PARequest, Provenance
 
 API_VERSION = "api-v1"
 # eval/holdout.py writes each read to `evals/results/<date>-<read>/`. That folder is refused by
@@ -46,6 +56,8 @@ CASES_PREFIX = ("data", "cases")  # the runner records inputs repo-relative (run
 TREE_FILE = re.compile(r"data/criteria/criteria_tree\.v\d+\.json")
 NOT_LIVE = ("Live decisions run only on the Track C machine (--live). This service serves the "
             "logged run's decisions.")  # fmt: skip
+OVERRIDE_BODY_MAX = 16_384  # bytes: a criterion ID, a status and a reason of at most 1,000 chars
+LOG_REFUSED = ("evals", "data")  # the logged runs and the data are never written by the service
 
 Decider = Callable[[PARequest], Decision]
 
@@ -69,6 +81,8 @@ class ServedRun:
     root: Path  # what the recorded input paths are relative to
     tree_input: tuple[str, str] | None  # the tree file the run recorded, and its SHA-256
     plugin: bool  # another row's model ran in it (runner._plugin)
+    folder: Path  # the run's own folder, which the service never writes
+    tree: CriteriaTree | None  # that tree file, read and checked against the decisions' tree
 
 
 def _refuse_holdout(path: Path) -> Path:
@@ -138,11 +152,29 @@ def load_run(run_dir: Path, root: Path = REPO_ROOT) -> ServedRun:
     if len(decisions) != config.get("cases"):
         raise RunRefused(f"{len(decisions)} decisions, but the run records {config.get('cases')}")
     tree = next(((n, inputs[n]) for n in sorted(inputs) if TREE_FILE.fullmatch(n)), None)
+    criteria = None
+    if tree is not None:  # the review pages show it, so it must be the decisions' own tree
+        criteria = tree_mod.load_tree(_recorded(root, *tree))
+        if decide.tree_sha256(criteria) != config.get("tree_sha256"):
+            raise RunRefused(f"{tree[0]} isn't the tree the run's decisions were made under")
     return ServedRun(name=config["name"], system=config["system"], git_sha=config["git_sha"],
                      created_at=config["created_at"], tree_sha256=config["tree_sha256"],
                      red_flags=tuple(config.get("red_flags") or ()), cases=cases,
                      decisions=decisions, root=root, tree_input=tree,
-                     plugin=bool(config.get("plugin")))  # fmt: skip
+                     plugin=bool(config.get("plugin")), folder=run_dir.resolve(),
+                     tree=criteria)  # fmt: skip
+
+
+def override_log(run: ServedRun, path: Path | None = None) -> ov.OverrideLog:
+    """The review log for `run`: `path`, else $POLICYLENS_OVERRIDE_LOG, else
+    `.cache/overrides/<run>.jsonl` (git-ignored). Never inside the run, the logged runs or the
+    data, and never a holdout path (D-008, D-059)."""
+    raw = path or os.environ.get(ov.ENV) or run.root / ".cache" / "overrides" / f"{run.name}.jsonl"
+    log = _refuse_holdout(Path(raw)).resolve()
+    guarded = [run.folder] + [(run.root / d).resolve() for d in LOG_REFUSED]
+    if any(log == g or g in log.parents for g in guarded):
+        raise RunRefused(f"{log}: the review log is never kept with the runs or the data")
+    return ov.OverrideLog(log)
 
 
 def live_decider(run: ServedRun) -> Decider:
@@ -154,10 +186,8 @@ def live_decider(run: ServedRun) -> Decider:
         raise RunRefused(f"--live runs PolicyLens itself, but {run.name} is {what}")
     if run.tree_input is None:
         raise RunRefused(f"{run.name} records no criteria tree")
-    from policylens import decide
     from policylens.baselines import git_sha
     from policylens.eval import runner
-    from policylens.schemas import CriteriaTree
 
     path = _recorded(run.root, *run.tree_input)
     tree = CriteriaTree.model_validate_json(path.read_text(encoding="utf-8"))
@@ -181,9 +211,12 @@ def pipeline_differences(logged: Provenance, live: Provenance) -> list[str]:
     return out
 
 
-def create_app(run: ServedRun, decider: Decider | None = None) -> FastAPI:
+def create_app(run: ServedRun, decider: Decider | None = None,
+               log: ov.OverrideLog | None = None) -> FastAPI:  # fmt: skip
     """The service for one checked run. `decider` decides a case live; without it, POST
-    /cases/{case_id}/decide answers 501."""
+    /cases/{case_id}/decide answers 501. `log` is the review log (`override_log(run)` if not
+    given)."""
+    log = log or override_log(run)
     app = FastAPI(
         title="PolicyLens",
         version=API_VERSION,
@@ -198,6 +231,74 @@ def create_app(run: ServedRun, decider: Decider | None = None) -> FastAPI:
         if case_id not in run.decisions:
             raise HTTPException(404, f"no case {case_id!r} in the run {run.name}")
         return run.cases[case_id]
+
+    def tree_of() -> CriteriaTree:
+        if run.tree is None:
+            raise HTTPException(501, f"the run {run.name} records no criteria tree to show")
+        return run.tree
+
+    def logged(case_id: str | None = None) -> list[ov.Override]:
+        return [o for o in log.read(run.name) if case_id is None or o.case_id == case_id]
+
+    @app.get("/", response_class=HTMLResponse)
+    def index() -> str:
+        about = {"run": run.name, "system": run.system, "commit": run.git_sha[:10],
+                 "logged": run.created_at, "tree": f"{tree_of().tree_version} "
+                 f"({run.tree_sha256[:12]})"}  # fmt: skip
+        return report.index_page(run.name, run.decisions, logged(), about)
+
+    @app.get("/cases/{case_id}", response_class=HTMLResponse)
+    def review(case_id: str) -> str:
+        case = case_of(case_id)
+        return report.render(run.decisions[case_id], case, tree_of(), run.red_flags,
+                             overrides=logged(case_id), served=True)  # fmt: skip
+
+    @app.get("/log", response_class=HTMLResponse)
+    def review_log() -> str:
+        return report.log_page(run.name, logged())
+
+    @app.get("/overrides")
+    def overrides() -> list[dict]:
+        return [o.model_dump(mode="json") for o in logged()]
+
+    @app.post("/cases/{case_id}/overrides")
+    async def override(case_id: str, request: Request):
+        """A reviewer's override of one criterion: an HTML form (redirects back to the rule) or
+        JSON (answers 201 with the logged override). Appended to the review log, nothing else."""
+        case_of(case_id)
+        kind = request.headers.get("content-type", "").split(";")[0].strip().lower()
+        raw = await request.body()
+        if len(raw) > OVERRIDE_BODY_MAX:
+            raise HTTPException(413, f"an override is at most {OVERRIDE_BODY_MAX} bytes")
+        form = kind == "application/x-www-form-urlencoded"
+        if form:
+            fields = {k: v[0] for k, v in parse_qs(raw.decode("utf-8", "replace"),
+                                                    keep_blank_values=True).items()}  # fmt: skip
+        elif kind == "application/json":
+            try:
+                fields = json.loads(raw)
+            except ValueError:
+                raise HTTPException(422, "the body isn't JSON") from None
+        else:
+            raise HTTPException(415, "send the override as a form or as JSON")
+        if not isinstance(fields, dict):
+            raise HTTPException(422, "send criterion_id, status and reason")
+        values = [fields.get(k, "") for k in ("criterion_id", "status", "reason")]
+        try:
+            if not all(isinstance(v, str) for v in values):
+                raise ov.OverrideRefused("criterion_id, status and reason must be text")
+            o = ov.make(run.decisions[case_id], run.name, *values)
+        except ov.OverrideRefused as e:
+            if form:
+                page = report.message_page(
+                    "Override not logged", str(e), f"/cases/{quote(case_id)}"
+                )
+                return HTMLResponse(page, status_code=422)
+            raise HTTPException(422, str(e)) from None
+        log.append(o)
+        if form:
+            return RedirectResponse(f"/cases/{quote(case_id)}#{quote(o.criterion_id)}", 303)
+        return JSONResponse(o.model_dump(mode="json"), status_code=201)
 
     @app.get("/health")
     def health() -> dict:
@@ -251,17 +352,24 @@ def main(argv: list[str] | None = None) -> int:
                    help="also decide the run's cases live (the Track C machine only)")  # fmt: skip
     p.add_argument("--host", default="127.0.0.1")
     p.add_argument("--port", type=int, default=8000)
+    p.add_argument(
+        "--override-log",
+        type=Path,
+        help=f"the review log (default: ${ov.ENV}, else .cache/overrides/<run>.jsonl)",
+    )
     a = p.parse_args(argv)
     try:
         run = load_run(a.run)
+        log = override_log(run, a.override_log)
         decider = live_decider(run) if a.live else None
     except RunRefused as e:
         print(f"REFUSED: {e}", file=sys.stderr)
         return 1
     import uvicorn  # the `serve` extra
 
-    print(f"serving {run.name}: {len(run.decisions)} decisions, live={decider is not None}")
-    uvicorn.run(create_app(run, decider), host=a.host, port=a.port)
+    print(f"serving {run.name}: {len(run.decisions)} decisions, live={decider is not None}, "
+          f"review log {log.path}")  # fmt: skip
+    uvicorn.run(create_app(run, decider, log), host=a.host, port=a.port)
     return 0
 
 

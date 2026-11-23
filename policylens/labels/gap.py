@@ -40,7 +40,7 @@ from policylens import config, decide
 from policylens.eval.derive import resolve
 from policylens.eval.metrics import _recovered  # the matching evidence_recall uses
 from policylens.eval.wilson import Proportion, wilson
-from policylens.labels import batches, silver
+from policylens.labels import adversarial_pool, batches, silver
 from policylens.labels.agreement import cohen_kappa, read_labels
 from policylens.schemas import CriteriaTree, GoldLabel, InjectionManifest, PARequest
 from policylens.schemas.manifest import ManifestCriterion
@@ -295,18 +295,24 @@ class GapError(Exception):
 def run(part: str, cases: Sequence[PARequest], records: Sequence[Mapping],
         gold: Sequence[GoldLabel], tree: CriteriaTree, leaf_map: Mapping[str, silver.Rule],
         templates: Mapping[str, str], red_flags: Collection[str], *,
-        fallback: date | None = None,
-        unblinded: Collection[str] = ()) -> tuple[list[GoldLabel], dict]:  # fmt: skip
-    """The part's silver labels and report, on its pool's cases that gold labels."""
+        fallback: date | None = None, unblinded: Collection[str] = (),
+        leave_out: Collection[str] = ()) -> tuple[list[GoldLabel], dict]:  # fmt: skip
+    """The part's silver labels and report, on its pool's cases that gold labels, less
+    `leave_out` (the adversarial copies the scored pool drops, adversarial_pool.dropped())."""
     partition, pool, _ = PARTS[part]
     labeled = {x.case_id for x in gold}
-    mine = [c for c in cases if c.pool == pool and c.case_id in labeled]
+    left = sorted(c.case_id for c in cases if c.pool == pool and c.case_id in leave_out)
+    mine = [c for c in cases if c.pool == pool and c.case_id in labeled
+            and c.case_id not in leave_out]  # fmt: skip
     ids = {c.case_id for c in mine}
     manifests, sil = silver_for([r for r in records if r["case_id"] in ids], mine, tree,
                                 leaf_map, fallback, templates)  # fmt: skip
     report = compare([x for x in gold if x.case_id in ids], sil, tree, mine,
                      red_flags=red_flags, manifests=manifests, unblinded=unblinded)  # fmt: skip
-    return sil, {"part": part, "partition": partition, "pool": pool, **report}
+    head = {"part": part, "partition": partition, "pool": pool}
+    if leave_out:
+        head["left_out"] = left  # dropped from the scored pool, so not compared
+    return sil, {**head, **report}
 
 
 def _git(*args: str) -> str:
@@ -349,10 +355,12 @@ def main(argv: Sequence[str] | None = None, *, plan_path: Path = batches.ROUND_P
     base = json.loads(batches.PLAN.read_text(encoding="utf-8"))
     # D-033: one labeler saw the validation manifests, so only validation reports without them
     unblinded = base.get("unblinded", []) if a.part == "validation" else []
+    # the adversarial part compares the scored pool only (B10.1, Nov 21)
+    leave_out = adversarial_pool.dropped() if a.part == "adversarial" else set()
     sil, report = run(a.part, case_io.read_cases(case_io.dev_path(partition)),
                       g.read_records(g.record_path(partition)), read_labels(gold_path), tree,
                       leaf_map, templates, red_flags, fallback=a.generated_on,
-                      unblinded=unblinded)  # fmt: skip
+                      unblinded=unblinded, leave_out=leave_out)  # fmt: skip
     # untracked files count too, as runner._dirty counts them
     report = {**report, "commit": _git("rev-parse", "HEAD"),
               "clean": not _git("status", "--porcelain")}  # fmt: skip

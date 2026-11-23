@@ -12,8 +12,9 @@ from datetime import date, datetime
 import pytest
 from fastapi.testclient import TestClient
 
+from policylens import decide
 from policylens.api import app as api
-from policylens.api import pas
+from policylens.api import pas, report
 from policylens.schemas import MissingItem, PARequest
 from tests.schemas import factories as f
 
@@ -21,6 +22,7 @@ CASES = "data/cases/dev/validation.jsonl"
 TREE = "data/criteria/criteria_tree.v1.json"
 OUTCOMES = {"lbp-a": "AUTO_APPROVE", "lbp-b": "ESCALATE", "lbp-c": "INSUFFICIENT_DOCUMENTATION"}
 MISSING = MissingItem(criterion_id="C8.signed_order", description="The signed, dated order.")
+TREE_SHA = decide.tree_sha256(f.tree())
 
 
 def _case(case_id: str, pool: str = "silver", split: str = "dev") -> PARequest:
@@ -30,8 +32,13 @@ def _case(case_id: str, pool: str = "silver", split: str = "dev") -> PARequest:
 
 
 def _decision(case_id: str, outcome: str):
+    """A decision on f.tree()'s two leaves, under that tree, quoting the case's own note."""
     missing = [MISSING] if outcome == "INSUFFICIENT_DOCUMENTATION" else None
-    return f.decision(outcome, missing=missing).model_copy(update={"case_id": case_id})
+    quote = f.evidence().model_copy(update={"span": f.note_doc(case_id).span(0, 48)})
+    results = [f.result("NOT_DOCUMENTED", ev=[], cid="C1.red_flag"), f.result(ev=[quote])]
+    d = f.decision(outcome, results=results, missing=missing)
+    provenance = d.provenance.model_copy(update={"tree_sha256": TREE_SHA})
+    return d.model_copy(update={"case_id": case_id, "provenance": provenance})
 
 
 def _sha(path) -> str:
@@ -52,7 +59,7 @@ def _run(tmp_path, *, cases=None, decisions=None, config=None, name="2026-11-19-
     run = root / "evals" / "results" / name
     run.mkdir(parents=True)
     cfg = {"system": "pipeline", "name": name.split("-", 3)[-1], "created_at": "2026-11-19T00:00",
-           "git_sha": "61f5210", "tree_version": "v1", "tree_sha256": "a" * 64,
+           "git_sha": "61f5210", "tree_version": "v1", "tree_sha256": TREE_SHA,
            "red_flags": [], "inputs": {TREE: _sha(tree_file), CASES: _sha(case_file)},
            "cases": len(decisions), "pools": ["silver"]}  # fmt: skip
     cfg.update(config or {})
@@ -223,6 +230,148 @@ def test_a_decision_under_another_tree_is_refused(tmp_path):
     run, root = _run(tmp_path, config={"tree_sha256": "b" * 64})
     with pytest.raises(api.RunRefused, match="another tree"):
         api.load_run(run, root)
+
+
+def test_the_recorded_tree_must_be_the_one_the_decisions_name(tmp_path):
+    # Decisions and config agree on a tree, but the tree file the run recorded is another one:
+    # the review pages would show the wrong rules, so the run isn't served.
+    other = "c" * 64
+    decisions = [_decision(k, o) for k, o in OUTCOMES.items()]
+    decisions = [d.model_copy(update={"provenance": d.provenance.model_copy(
+        update={"tree_sha256": other})}) for d in decisions]  # fmt: skip
+    run, root = _run(tmp_path, decisions=decisions, config={"tree_sha256": other})
+    with pytest.raises(api.RunRefused, match="isn't the tree the run's decisions were made under"):
+        api.load_run(run, root)
+
+
+# --- A11.1: the review pages and the override log ------------------------------------------
+
+
+def _review(tmp_path, **kw):
+    """A client on a fresh run with its review log in tmp_path, and that log."""
+    run, root = _run(tmp_path, **kw)
+    served = api.load_run(run, root)
+    log = api.override_log(served, tmp_path / "log" / "overrides.jsonl")
+    return TestClient(api.create_app(served, log=log), follow_redirects=False), log
+
+
+OVERRIDE = {"criterion_id": "C2.conservative", "status": "NOT_DOCUMENTED",
+            "reason": "The PT note gives no dates, so four weeks isn't shown."}  # fmt: skip
+
+
+def test_the_index_lists_every_case_and_says_how_to_review(tmp_path):
+    client, _ = _review(tmp_path)
+    page = client.get("/").text
+    assert "How to review a case" in page and pas.NOTICE in page
+    for case_id in OUTCOMES:
+        assert f'<a href="/cases/{case_id}">{case_id}</a>' in page
+    assert "wireframe" not in page.lower()
+
+
+def test_each_rule_has_a_live_override_without_its_own_status(tmp_path):
+    client, _ = _review(tmp_path)
+    page = client.get("/cases/lbp-a").text
+    forms = page.split('<form class="override" method="post" action="/cases/lbp-a/overrides">')
+    assert len(forms) == 1 + len(f.tree().leaves())
+    met = forms[2].split("</form>")[0]  # C2.conservative, which the system found MET
+    assert 'value="C2.conservative"' in met and 'value="MET"' not in met
+    assert 'value="NOT_MET"' in met and "required" in met
+
+
+def test_an_override_is_logged_and_shown_on_every_page(tmp_path):
+    client, log = _review(tmp_path)
+    r = client.post("/cases/lbp-a/overrides", data=OVERRIDE)
+    assert r.status_code == 303 and r.headers["location"] == "/cases/lbp-a#C2.conservative"
+    [o] = log.read()
+    assert (o.case_id, o.criterion_id, o.system_status, o.reviewer_status) == (
+        "lbp-a", "C2.conservative", "MET", "NOT_DOCUMENTED")  # fmt: skip
+    assert (o.run, o.tree_sha256, o.decision_git_sha) == ("pipeline-test", TREE_SHA, "61f5210")
+    assert "reviewer" not in o.model_dump() and "outcome" not in o.model_dump()  # D-001
+    case = client.get("/cases/lbp-a").text
+    shown = report.esc(OVERRIDE["reason"])
+    assert "Reviewer: Not documented" in case and shown in case
+    assert shown in client.get("/log").text and ">1</td>" in client.get("/").text
+    assert client.get("/overrides").json() == [o.model_dump(mode="json")]
+    assert client.get("/cases/lbp-a/decision").json()["outcome"] == "AUTO_APPROVE"  # unchanged
+
+
+def test_an_override_sent_as_json_answers_with_what_was_logged(tmp_path):
+    client, log = _review(tmp_path)
+    r = client.post("/cases/lbp-b/overrides", json=OVERRIDE)
+    assert r.status_code == 201 and r.json() == log.read()[0].model_dump(mode="json")
+
+
+@pytest.mark.parametrize(
+    ("body", "match"),
+    [
+        ({**OVERRIDE, "criterion_id": "C9.none"}, "has no criterion"),
+        ({**OVERRIDE, "status": "DENIED"}, "isn't one of"),  # there is no denial (D-001)
+        ({**OVERRIDE, "status": "MET"}, "is MET already"),
+        ({**OVERRIDE, "reason": "   "}, "needs a reason"),
+        ({**OVERRIDE, "reason": "x" * 1001}, "the most is 1000"),
+    ],
+)  # fmt: skip
+def test_an_override_that_cant_be_logged_is_refused_and_nothing_is_written(tmp_path, body, match):
+    client, log = _review(tmp_path)
+    r = client.post("/cases/lbp-a/overrides", json=body)
+    assert r.status_code == 422 and match in r.json()["detail"]
+    page = client.post("/cases/lbp-a/overrides", data=body)
+    assert page.status_code == 422 and "Override not logged" in page.text
+    assert log.read() == [] and not log.path.exists()
+
+
+def test_malformed_overrides_are_refused(tmp_path):
+    client, log = _review(tmp_path)
+    assert client.post("/cases/lbp-z/overrides", json=OVERRIDE).status_code == 404
+    assert client.post("/cases/lbp-a/overrides", content=b"x",
+                       headers={"content-type": "text/plain"}).status_code == 415  # fmt: skip
+    assert client.post("/cases/lbp-a/overrides", json=["C2"]).status_code == 422
+    assert client.post("/cases/lbp-a/overrides", json={**OVERRIDE, "status": 3}).status_code == 422
+    big = {**OVERRIDE, "reason": "x" * api.OVERRIDE_BODY_MAX}
+    assert client.post("/cases/lbp-a/overrides", json=big).status_code == 413
+    assert log.read() == []
+
+
+def test_a_reason_is_shown_as_text_never_as_markup(tmp_path):
+    client, _ = _review(tmp_path)
+    client.post("/cases/lbp-a/overrides", data={**OVERRIDE, "reason": "<script>x()</script>"})
+    for path in ("/cases/lbp-a", "/log"):
+        page = client.get(path).text
+        assert "<script>" not in page and "&lt;script&gt;x()&lt;/script&gt;" in page
+
+
+def test_overrides_logged_at_once_are_all_kept(tmp_path):
+    client, log = _review(tmp_path)
+    reasons = [f"reason {i}" for i in range(8)]
+    with ThreadPoolExecutor(4) as pool:
+        codes = list(pool.map(lambda x: client.post("/cases/lbp-c/overrides",
+                                                    json={**OVERRIDE, "reason": x}).status_code,
+                              reasons))  # fmt: skip
+    assert codes == [201] * 8 and sorted(o.reason for o in log.read()) == reasons
+
+
+def test_the_log_shows_only_the_served_runs_overrides(tmp_path):
+    client, log = _review(tmp_path)
+    client.post("/cases/lbp-a/overrides", json=OVERRIDE)
+    other = log.read()[0].model_copy(update={"run": "pipeline-older"})
+    log.append(other)
+    assert len(log.read()) == 2 and len(client.get("/overrides").json()) == 1
+
+
+def test_the_review_log_is_never_kept_with_the_runs_or_the_data(tmp_path, monkeypatch):
+    run, root = _run(tmp_path)
+    served = api.load_run(run, root)
+    for path in (run / "overrides.jsonl", root / "evals" / "overrides.jsonl",
+                 root / "data" / "overrides.jsonl"):  # fmt: skip
+        with pytest.raises(api.RunRefused, match="never kept with the runs or the data"):
+            api.override_log(served, path)
+    with pytest.raises(api.RunRefused, match="D-008"):
+        api.override_log(served, root / ("data/cases/" + "holdout" + "/overrides.jsonl"))
+    assert (
+        api.override_log(served).path == (root / ".cache/overrides/pipeline-test.jsonl").resolve()
+    )
+    monkeypatch.setenv("POLICYLENS_OVERRIDE_LOG", str(tmp_path / "share" / "log.jsonl"))
+    assert api.override_log(served).path == (tmp_path / "share" / "log.jsonl").resolve()
 
 
 def test_only_the_runs_pools_are_served(tmp_path):

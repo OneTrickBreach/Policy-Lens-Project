@@ -1,0 +1,79 @@
+# The review report (A11.1, Track A)
+
+**Status (Nov 20):** built, in `policylens/api/report.py`, with the override log in `policylens/api/overrides.py` (D-061). The service (`api/app.py`, `docs/specs/api.md`) serves it. It grew out of the A8.2 wireframe (`web/wireframe/`, kept as it was), and A11.2 deploys it.
+
+## Running it
+
+```bash
+uv run --extra serve python -m policylens.api.app --run evals/results/2026-11-19-pipeline-validation-silver-d059
+# then open http://127.0.0.1:8000/
+```
+
+A11.2 serves the same run. Its 40 cases are silver validation cases, which nobody gold-labels; they come out 37 for a nurse, 2 records requests and 1 approval. One case's page can also be written to a file (`python -m policylens.api.report`, its docstring). That page shows the override control but turned off.
+
+## The pages
+
+| Page | Shows |
+|---|---|
+| `GET /` | the decision-support notice, how to review a case (three steps, for someone who has never seen PolicyLens: acceptance criterion 9), and every case with its recommendation, structural confidence and number of overrides |
+| `GET /cases/{case_id}` | the review report for one case (below) |
+| `GET /log` | the review log: every override on the run, newest first, each linking to its rule |
+
+## What one case's report shows (acceptance criterion 3)
+
+- **The recommendation** in the storyboards' words ("Approved", "For a nurse", "Records requested"), what holds an escalation, and the structural confidence with its parts (D-005). For a records request, the records asked for.
+- **The tree,** each branch with its verbatim clause.
+- **Each rule:**
+  - its verbatim policy clause, with its character range in LCD L34220;
+  - its type, a red-flag mark where it applies, and its claim;
+  - the system's status, and the latest reviewer's status beside it once one is logged.
+- **Each quote:**
+  - shown in its context and marked in its source document, with a link from one to the other;
+  - its two checks shown apart: check 1, found word for word in this chart (stage 1); check 2, does what it claims (stage 2, with its score and verifier);
+  - and whether it counts toward the status.
+- **The chart:** every quoted document in full with its quotes marked; the rest folded.
+- **The provenance:** models, tree and its hash, prompt versions, commit and time.
+
+## Overrides (acceptance criterion 7, D-061)
+
+- **Under each rule, a form:**
+  - the reviewer's status: one of the four, without the system's own;
+  - a required reason, at most 1,000 characters, which asks for no names;
+  - a button that logs it. The page then returns to that rule and shows the override under it.
+- **The record:** the case, the rule, the system's status and the reviewer's, the reason, the run, the decision's tree hash and commit, and the time (UTC). No reviewer name, and no outcome.
+- **An override changes no decision.** The Decision, its outcome and the logged run stay as they are (D-059). There is no denial to choose (D-001).
+- **The log** is append-only JSONL. It is `--override-log`, else `$POLICYLENS_OVERRIDE_LOG`, else `.cache/overrides/<run>.jsonl`. The service refuses a log path inside the run, `evals/`, `data/` or the holdout.
+- **Refused, with nothing written:**
+  - an unknown case (404) or criterion;
+  - a status that isn't one of the four, or is the system's own;
+  - an empty or too-long reason;
+  - a body that isn't a form or JSON (415), or over 16 KB (413).
+
+  A form gets a short page saying why, with a link back. JSON gets a 422 with the reason.
+- **Reasons are shown as text,** escaped on every page, never as markup.
+
+## Tests
+
+- **`tests/api/test_report.py`:**
+  - the clause, type and both checks on every rule;
+  - quotes marked in place, with escaping;
+  - a page written to a file shows the control turned off and uses no denial wording;
+  - a served page has one live form per rule, without the rule's own status;
+  - logged overrides are shown under their rule, and never on another case's page;
+  - the index and log pages.
+- **`tests/api/test_app.py`:**
+  - the pages are served;
+  - an override sent as a form or as JSON is logged, then shown on the case, the log and the index, and the decision is unchanged;
+  - each refusal, with nothing written;
+  - reasons are escaped;
+  - eight concurrent overrides are all kept;
+  - the log shows only the served run's overrides;
+  - where the log may live;
+  - the recorded tree must be the decisions' tree.
+- **Nov 20, on the silver `-d059` run:** the index and all 40 case pages render. One override was logged to a scratch file, shown, and read back.
+
+## Not here
+
+- **The deployment** (A11.2): the container, Azure Container Apps, and the Azure Files share for the log.
+- **Authentication.** The data is synthetic, and the log keeps no names. A11.2 records what the public deployment needs.
+- **Editing or deleting an override.** The log is append-only. A changed mind is a new override.

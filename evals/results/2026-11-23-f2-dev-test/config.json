@@ -1,0 +1,48 @@
+{
+  "task": "C11.1: card F2's comparison on gold dev-test (results presentation, Nov 24)",
+  "created_at": "2026-11-23T03:27:01.473665+00:00",
+  "git_sha": "f90a26ade1b5cdff71d745be9d78e0a9eaecce6b",
+  "git_dirty": false,
+  "tree_version": "v1",
+  "tree_sha256": "c1bdb2801804616143473b4fe88c792ac7bb73311ff3a8e27f64446d6e1faf62",
+  "inputs": {
+    "data/criteria/criteria_tree.v1.json": "6d49fa3a0640aad9c4925d17fcbc1945eccfb9c11ce470504911744ee364e201",
+    "data/cases/dev/dev-test.jsonl": "fc9f01a80cbc88be1b324870e7b9e2e2fce34d05c689b3160ca42421e0268965",
+    "data/gold/dev.jsonl": "4de4c40fc306c8d1ebaceb7fea64e40a9aa6a5fc6ef9142b7ea9c41ecdb7513a",
+    "evals/results/2026-11-23-pipeline-dev-test/config.json": "e8ae05393232334d713eb6b882cb84277dec05e90a0eadb28fa8e900f094429e",
+    "evals/results/2026-11-23-pipeline-dev-test/decisions.jsonl": "4780f6cc86d898cd9d9fbbafb5b3a90c514e49816c3d8e9744737c6025c2d65d",
+    "data/manifests/concept/dev-test.jsonl": "8858c4d917ca1911f3e204552d37fc9db21920ed72c507f73a131749fe1bee34",
+    "data/manifests/concept_map.v1.json": "2989c0d898e8b91f841612effc60819d6c453314a42d87fe43d104afbb343554",
+    "policylens/verify/judge_examples.v1.json": "1a4e853c4c1877ecd5949fe901a8711fb2c1e08b9cf7fa9a48b01932a9dd5e6e",
+    "evals/results/2026-11-15-stage2-validation-gold-verifier-v1/spans.jsonl": "fdd30ec6cbfae8c76c70624449f5aff6767a9e00cf949c0e622acd0bc239753e",
+    "evals/results/2026-11-15-stage2-validation-gold-verifier-v1-s20261031/spans.jsonl": "805de3a082aa704c461952911c33e34198e250ce82f42cd443558e72e64fae03",
+    "evals/results/2026-11-15-stage2-validation-gold-verifier-v1-s20261032/spans.jsonl": "423b345ae3ff7285d8f7978631e5884c32004c1e6a082bb12fafd14ff995b2b9",
+    "evals/results/2026-11-16-stage2-validation-gold-classical-f2/spans.jsonl": "5436544f69f2fd7087e7a25ef8fc73e8449685769c35e8368e93863043b45cd6",
+    "evals/results/2026-11-17-stage2-validation-gold-f2-baseline-claim-w1-argmax/spans.jsonl": "89e8574052ee7e9d78c69b95c5babebbdb77aff35625c48aae9373b7802cc900",
+    "evals/results/2026-11-17-stage2-validation-gold-f2-foundation/spans.jsonl": "32931680bcc489cec5274a0187f9f4e2c242aba1ad41d469d92b59a2132fa9a9"
+  },
+  "partition": "dev-test",
+  "pipeline_run": "evals/results/2026-11-23-pipeline-dev-test",
+  "cases": 40,
+  "pairs": 871,
+  "gold_spans": 549,
+  "planted_near_misses": 35,
+  "rows": {
+    "baseline": [
+      "2026-11-17-stage2-validation-gold-f2-baseline-claim-w1-argmax"
+    ],
+    "classical": [
+      "2026-11-16-stage2-validation-gold-classical-f2"
+    ],
+    "deep": [
+      "2026-11-15-stage2-validation-gold-verifier-v1",
+      "2026-11-15-stage2-validation-gold-verifier-v1-s20261031",
+      "2026-11-15-stage2-validation-gold-verifier-v1-s20261032"
+    ],
+    "foundation": [
+      "2026-11-17-stage2-validation-gold-f2-foundation"
+    ]
+  },
+  "foundation_runs": 3,
+  "spent_usd": 0.224475
+}

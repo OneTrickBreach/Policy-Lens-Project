@@ -1,6 +1,6 @@
 # Card F2's comparison on dev-test (C11.1, Track C)
 
-**Status (Nov 22):** built for the results presentation (Nov 24). Only the part of C11.1 the presentation needs is built: card F2's four rows on gold dev-test. The stage-2 ablation and the cost instrumentation come later.
+**Status (Nov 22):** built for the results presentation (Nov 24). Only the part of C11.1 the presentation needs is built: card F2's four rows on gold dev-test. The stage-2 ablation and the cost and latency instrumentation followed on Nov 25 (`docs/specs/stage2-ablation.md`), which completes C11.1.
 
 ## Running it
 

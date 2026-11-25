@@ -1,0 +1,476 @@
+{
+  "dev-test": {
+    "gate": {
+      "run": "2026-11-25-stage2-ablation-dev-test-gate",
+      "outcomes": {
+        "gold": {
+          "ESCALATE": 39,
+          "INSUFFICIENT_DOCUMENTATION": 1
+        },
+        "silver": {
+          "ESCALATE": 36,
+          "INSUFFICIENT_DOCUMENTATION": 4
+        }
+      },
+      "pools": {
+        "gold": {
+          "cases": 40,
+          "gold_outcomes": {
+            "AUTO_APPROVE": 9,
+            "ESCALATE": 20,
+            "INSUFFICIENT_DOCUMENTATION": 11
+          },
+          "decision_accuracy": {
+            "successes": 19,
+            "n": 40,
+            "point": 0.475,
+            "low": 0.329354701126789,
+            "high": 0.6250263789330753,
+            "confidence": 0.95
+          },
+          "false_approval_rate": {
+            "successes": 0,
+            "n": 0,
+            "point": null,
+            "low": 0.0,
+            "high": 1.0,
+            "confidence": 0.95
+          },
+          "escalation_precision": {
+            "successes": 19,
+            "n": 39,
+            "point": 0.48717948717948717,
+            "low": 0.33865175329861996,
+            "high": 0.6380063711554202,
+            "confidence": 0.95
+          },
+          "support_precision": {
+            "successes": 256,
+            "n": 305,
+            "point": 0.839344262295082,
+            "low": 0.7939522653173647,
+            "high": 0.8762945363601884,
+            "confidence": 0.95
+          },
+          "refuting_citation_precision": {
+            "successes": 89,
+            "n": 107,
+            "point": 0.8317757009345794,
+            "low": 0.749696651648759,
+            "high": 0.8908578913481461,
+            "confidence": 0.95
+          },
+          "red_flag_false_holds": {
+            "successes": 3,
+            "n": 3,
+            "point": 1.0,
+            "low": 0.4385029682449545,
+            "high": 1.0,
+            "confidence": 0.95
+          }
+        },
+        "silver": {
+          "cases": 40,
+          "gold_outcomes": {
+            "AUTO_APPROVE": 7,
+            "ESCALATE": 14,
+            "INSUFFICIENT_DOCUMENTATION": 19
+          },
+          "decision_accuracy": {
+            "successes": 15,
+            "n": 40,
+            "point": 0.375,
+            "low": 0.24222979167233272,
+            "high": 0.529675608626989,
+            "confidence": 0.95
+          },
+          "false_approval_rate": {
+            "successes": 0,
+            "n": 0,
+            "point": null,
+            "low": 0.0,
+            "high": 1.0,
+            "confidence": 0.95
+          },
+          "escalation_precision": {
+            "successes": 13,
+            "n": 36,
+            "point": 0.3611111111111111,
+            "low": 0.22475592946515371,
+            "high": 0.5242492451444196,
+            "confidence": 0.95
+          },
+          "support_precision": {
+            "successes": 273,
+            "n": 324,
+            "point": 0.8425925925925926,
+            "low": 0.798952528315342,
+            "high": 0.8782040485208358,
+            "confidence": 0.95
+          },
+          "refuting_citation_precision": {
+            "successes": 76,
+            "n": 102,
+            "point": 0.7450980392156863,
+            "low": 0.6527012596010672,
+            "high": 0.8197034158173332,
+            "confidence": 0.95
+          },
+          "red_flag_false_holds": {
+            "successes": 4,
+            "n": 4,
+            "point": 1.0,
+            "low": 0.5101091635454026,
+            "high": 1.0,
+            "confidence": 0.95
+          }
+        }
+      },
+      "timing": {
+        "retrieval": {
+          "median": 0.9101,
+          "p95": 1.2057,
+          "n": 80
+        },
+        "extraction": {
+          "median": 0.0355,
+          "p95": 0.0526,
+          "n": 80
+        },
+        "stage1": {
+          "median": 0.0002,
+          "p95": 0.0003,
+          "n": 80
+        },
+        "stage2": {
+          "median": 0.0291,
+          "p95": 0.0688,
+          "n": 80
+        },
+        "llm_calls": {
+          "total": 277,
+          "from_cache": 277
+        }
+      },
+      "matches_logged_run": {
+        "logged": "evals/results/2026-11-23-pipeline-dev-test",
+        "differences": []
+      }
+    },
+    "advisory": {
+      "run": "2026-11-25-stage2-ablation-dev-test-advisory",
+      "outcomes": {
+        "gold": {
+          "ESCALATE": 39,
+          "INSUFFICIENT_DOCUMENTATION": 1
+        },
+        "silver": {
+          "ESCALATE": 36,
+          "INSUFFICIENT_DOCUMENTATION": 4
+        }
+      },
+      "pools": {
+        "gold": {
+          "cases": 40,
+          "gold_outcomes": {
+            "AUTO_APPROVE": 9,
+            "ESCALATE": 20,
+            "INSUFFICIENT_DOCUMENTATION": 11
+          },
+          "decision_accuracy": {
+            "successes": 19,
+            "n": 40,
+            "point": 0.475,
+            "low": 0.329354701126789,
+            "high": 0.6250263789330753,
+            "confidence": 0.95
+          },
+          "false_approval_rate": {
+            "successes": 0,
+            "n": 0,
+            "point": null,
+            "low": 0.0,
+            "high": 1.0,
+            "confidence": 0.95
+          },
+          "escalation_precision": {
+            "successes": 19,
+            "n": 39,
+            "point": 0.48717948717948717,
+            "low": 0.33865175329861996,
+            "high": 0.6380063711554202,
+            "confidence": 0.95
+          },
+          "support_precision": {
+            "successes": 256,
+            "n": 305,
+            "point": 0.839344262295082,
+            "low": 0.7939522653173647,
+            "high": 0.8762945363601884,
+            "confidence": 0.95
+          },
+          "refuting_citation_precision": {
+            "successes": 89,
+            "n": 107,
+            "point": 0.8317757009345794,
+            "low": 0.749696651648759,
+            "high": 0.8908578913481461,
+            "confidence": 0.95
+          },
+          "red_flag_false_holds": {
+            "successes": 3,
+            "n": 3,
+            "point": 1.0,
+            "low": 0.4385029682449545,
+            "high": 1.0,
+            "confidence": 0.95
+          }
+        },
+        "silver": {
+          "cases": 40,
+          "gold_outcomes": {
+            "AUTO_APPROVE": 7,
+            "ESCALATE": 14,
+            "INSUFFICIENT_DOCUMENTATION": 19
+          },
+          "decision_accuracy": {
+            "successes": 15,
+            "n": 40,
+            "point": 0.375,
+            "low": 0.24222979167233272,
+            "high": 0.529675608626989,
+            "confidence": 0.95
+          },
+          "false_approval_rate": {
+            "successes": 0,
+            "n": 0,
+            "point": null,
+            "low": 0.0,
+            "high": 1.0,
+            "confidence": 0.95
+          },
+          "escalation_precision": {
+            "successes": 13,
+            "n": 36,
+            "point": 0.3611111111111111,
+            "low": 0.22475592946515371,
+            "high": 0.5242492451444196,
+            "confidence": 0.95
+          },
+          "support_precision": {
+            "successes": 273,
+            "n": 324,
+            "point": 0.8425925925925926,
+            "low": 0.798952528315342,
+            "high": 0.8782040485208358,
+            "confidence": 0.95
+          },
+          "refuting_citation_precision": {
+            "successes": 76,
+            "n": 102,
+            "point": 0.7450980392156863,
+            "low": 0.6527012596010672,
+            "high": 0.8197034158173332,
+            "confidence": 0.95
+          },
+          "red_flag_false_holds": {
+            "successes": 4,
+            "n": 4,
+            "point": 1.0,
+            "low": 0.5101091635454026,
+            "high": 1.0,
+            "confidence": 0.95
+          }
+        }
+      },
+      "timing": {
+        "retrieval": {
+          "median": 0.0,
+          "p95": 0.0,
+          "n": 80
+        },
+        "extraction": {
+          "median": 0.0011,
+          "p95": 0.0018,
+          "n": 80
+        },
+        "stage1": {
+          "median": 0.0002,
+          "p95": 0.0003,
+          "n": 80
+        },
+        "stage2": {
+          "median": 0.0271,
+          "p95": 0.056,
+          "n": 80
+        },
+        "llm_calls": {
+          "total": 277,
+          "from_cache": 277
+        }
+      }
+    },
+    "off": {
+      "run": "2026-11-25-stage2-ablation-dev-test-off",
+      "outcomes": {
+        "gold": {
+          "AUTO_APPROVE": 1,
+          "ESCALATE": 38,
+          "INSUFFICIENT_DOCUMENTATION": 1
+        },
+        "silver": {
+          "ESCALATE": 36,
+          "INSUFFICIENT_DOCUMENTATION": 4
+        }
+      },
+      "pools": {
+        "gold": {
+          "cases": 40,
+          "gold_outcomes": {
+            "AUTO_APPROVE": 9,
+            "ESCALATE": 20,
+            "INSUFFICIENT_DOCUMENTATION": 11
+          },
+          "decision_accuracy": {
+            "successes": 19,
+            "n": 40,
+            "point": 0.475,
+            "low": 0.329354701126789,
+            "high": 0.6250263789330753,
+            "confidence": 0.95
+          },
+          "false_approval_rate": {
+            "successes": 1,
+            "n": 1,
+            "point": 1.0,
+            "low": 0.20654931437723745,
+            "high": 1.0,
+            "confidence": 0.95
+          },
+          "escalation_precision": {
+            "successes": 19,
+            "n": 38,
+            "point": 0.5,
+            "low": 0.34849928364395105,
+            "high": 0.6515007163560489,
+            "confidence": 0.95
+          },
+          "support_precision": {
+            "successes": 268,
+            "n": 529,
+            "point": 0.5066162570888468,
+            "low": 0.46411820167498047,
+            "high": 0.5490189142234194,
+            "confidence": 0.95
+          },
+          "refuting_citation_precision": {
+            "successes": 99,
+            "n": 262,
+            "point": 0.37786259541984735,
+            "low": 0.32131712430582193,
+            "high": 0.43793788323170824,
+            "confidence": 0.95
+          },
+          "red_flag_false_holds": {
+            "successes": 3,
+            "n": 3,
+            "point": 1.0,
+            "low": 0.4385029682449545,
+            "high": 1.0,
+            "confidence": 0.95
+          }
+        },
+        "silver": {
+          "cases": 40,
+          "gold_outcomes": {
+            "AUTO_APPROVE": 7,
+            "ESCALATE": 14,
+            "INSUFFICIENT_DOCUMENTATION": 19
+          },
+          "decision_accuracy": {
+            "successes": 15,
+            "n": 40,
+            "point": 0.375,
+            "low": 0.24222979167233272,
+            "high": 0.529675608626989,
+            "confidence": 0.95
+          },
+          "false_approval_rate": {
+            "successes": 0,
+            "n": 0,
+            "point": null,
+            "low": 0.0,
+            "high": 1.0,
+            "confidence": 0.95
+          },
+          "escalation_precision": {
+            "successes": 13,
+            "n": 36,
+            "point": 0.3611111111111111,
+            "low": 0.22475592946515371,
+            "high": 0.5242492451444196,
+            "confidence": 0.95
+          },
+          "support_precision": {
+            "successes": 274,
+            "n": 527,
+            "point": 0.5199240986717267,
+            "low": 0.477279508940816,
+            "high": 0.5622803250756399,
+            "confidence": 0.95
+          },
+          "refuting_citation_precision": {
+            "successes": 77,
+            "n": 228,
+            "point": 0.33771929824561403,
+            "low": 0.2794720675299732,
+            "high": 0.4013442956157077,
+            "confidence": 0.95
+          },
+          "red_flag_false_holds": {
+            "successes": 4,
+            "n": 4,
+            "point": 1.0,
+            "low": 0.5101091635454026,
+            "high": 1.0,
+            "confidence": 0.95
+          }
+        }
+      },
+      "timing": {
+        "retrieval": {
+          "median": 0.0,
+          "p95": 0.0,
+          "n": 80
+        },
+        "extraction": {
+          "median": 0.0011,
+          "p95": 0.0017,
+          "n": 80
+        },
+        "stage1": {
+          "median": 0.0002,
+          "p95": 0.0003,
+          "n": 80
+        },
+        "stage2": {
+          "median": 0.0007,
+          "p95": 0.0011,
+          "n": 80
+        },
+        "llm_calls": {
+          "total": 277,
+          "from_cache": 277
+        }
+      }
+    },
+    "extraction_uncached_estimate": {
+      "cases_uncached": 80,
+      "seconds": {
+        "median": 63.3238,
+        "p95": 129.6682,
+        "n": 80
+      }
+    }
+  }
+}

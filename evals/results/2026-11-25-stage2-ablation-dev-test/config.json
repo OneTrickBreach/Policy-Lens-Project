@@ -1,0 +1,18 @@
+{
+  "task": "C11.1: the stage-2 ablation (gate, advisory, off) and per-stage timing",
+  "partition": "dev-test",
+  "created_at": "2026-11-25T01:41:24.181313+00:00",
+  "git_sha": "ca2b997eb4ec565de1cda63751d80ea33d1b2b9e",
+  "git_dirty": false,
+  "arms": [
+    "gate",
+    "advisory",
+    "off"
+  ],
+  "off_verifier": "stage2-off/accept-every-stage-1-quote",
+  "runs": [
+    "2026-11-25-stage2-ablation-dev-test-advisory",
+    "2026-11-25-stage2-ablation-dev-test-gate",
+    "2026-11-25-stage2-ablation-dev-test-off"
+  ]
+}

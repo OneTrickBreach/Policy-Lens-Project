@@ -49,7 +49,8 @@ def plans(partition: str):
             rec = Path(suite.recording)
             source = {"recording": reproduce._repo_rel(rec),
                       "sha256": reproduce.recording_digest(rec),
-                      "note": "every model output replayed from this recording"}  # fmt: skip
+                      "note": "every model output replayed from this recording; cost_and_latency "
+                              "is the replay's timing, not the models'"}  # fmt: skip
             yield (f"validation-{suite.pool}", reproduce.inputs(suite), gate.replay_pipeline(rec),
                    source, Path(suite.logged["pipeline"]))  # fmt: skip
     else:

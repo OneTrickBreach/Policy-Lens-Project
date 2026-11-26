@@ -12,7 +12,7 @@ disagreement and support recall must equal the run's before any table is written
 Three outcomes, each split by subgroup (age band, sex, red flag in gold), the evidence's location
 and difficulty (`policylens/labels/strata.py`):
 - **slice catch rate:** the 35 planted near-misses not judged ENTAILED (card F2, field 6),
-  by injection and template family;
+  by injection and template family, and by age band within family;
 - **disagreement:** gating gold spans where the row's verdict and the person's support label
   differ (C9.3), by the injection of the planted span each matches;
 - **support recall:** gating gold-ENTAILED spans judged ENTAILED.
@@ -40,7 +40,8 @@ from policylens.schemas import CriteriaTree, Decision
 
 ROWS = ("baseline", "classical", "deep", "foundation")
 SUBGROUPS = ("age band", "sex", "red flag (gold)")
-SLICE_FACTORS = (*SUBGROUPS, "evidence location", "injection", "template family")
+CROSS = "age band × template family"  # is an age gap the families' mix?
+SLICE_FACTORS = (*SUBGROUPS, "evidence location", "injection", "template family", CROSS)
 SPAN_FACTORS = (*SUBGROUPS, "evidence location", "injection")
 
 
@@ -132,7 +133,8 @@ def main(argv=None) -> int:
         nm = next(x for x in planted[(s["case_id"], s["criterion_id"])]
                   if x.role == "NEAR_MISS" and (x.span.document_id, x.span.start_char,
                                                 x.span.end_char) == s["key"][1:4])  # fmt: skip
-        near.append({**item(s["case_id"], s["key"]), **strata.near_miss_difficulty(nm)})
+        it = {**item(s["case_id"], s["key"]), **strata.near_miss_difficulty(nm)}
+        near.append({**it, CROSS: f"{it['age band']} / {it['template family']}"})
     spans = []
     for g in gold_rows:
         if not g["gates"]:

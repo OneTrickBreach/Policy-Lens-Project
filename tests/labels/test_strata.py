@@ -1,6 +1,8 @@
 """B11.1's strata on hand-written documents only, never real case text."""
 
+import json
 from datetime import date
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
@@ -9,6 +11,7 @@ from policylens.labels import strata
 from policylens.schemas import Document, PARequest
 from policylens.schemas.manifest import PlantedSpan
 
+RUN = Path(__file__).resolve().parents[2] / "evals/results/2026-11-26-b11.1-stratified-dev-test"
 CID = "lbp-strata0001"
 NOTE = "Advised to stay active. Finished six weeks of PT with no change.\n"
 
@@ -83,3 +86,27 @@ def test_a_table_counts_pairs_and_cases_and_marks_small_groups():
     assert (t["male"]["pairs"], t["male"]["cases"], t["male"]["small"]) == (3, 1, True)
     assert (t["female"]["rows"]["a"]["successes"], t["female"]["rows"]["a"]["n"]) == (5, 10)
     assert t["male"]["rows"]["a"]["point"] == 1.0
+
+
+# The results deck's slide 4 (Nov 24), per group: pairs, cases, then caught by baseline,
+# classical, deep and foundation, each out of the pairs.
+SLIDE_4 = {
+    ("age band", "65+"): (25, 22, 24, 24, 18, 18),
+    ("age band", "under 65"): (10, 7, 10, 10, 5, 3),
+    ("sex", "female"): (21, 18, 21, 21, 12, 10),
+    ("sex", "male"): (14, 11, 13, 13, 11, 11),
+    ("red flag (gold)", "absent"): (27, 22, 26, 26, 18, 18),
+    ("red flag (gold)", "present"): (8, 7, 8, 8, 5, 3),
+    ("evidence location", "note (pcp_visit)"): (31, 26, 31, 30, 19, 17),
+    ("evidence location", "note (pt_progress_note)"): (4, 4, 3, 4, 4, 4),
+}
+
+
+def test_the_logged_slice_tables_are_slide_4():
+    by = json.loads((RUN / "metrics.json").read_text(encoding="utf-8"))["slice_catch_rate"]["by"]
+    for (factor, group), (pairs, cases, *caught) in SLIDE_4.items():
+        x = by[factor][group]
+        assert (x["pairs"], x["cases"], x["small"]) == (pairs, cases, pairs < strata.SMALL)
+        got = [x["rows"][r]["successes"] for r in ("baseline", "classical", "deep", "foundation")]
+        assert got == caught, (factor, group)
+    assert sum(len(by[f]) for f in {f for f, _ in SLIDE_4}) == len(SLIDE_4)

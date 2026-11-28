@@ -21,7 +21,7 @@ A11.2 serves the same run. Its 40 cases are silver validation cases, which nobod
 
 ## What one case's report shows (acceptance criterion 3)
 
-- **The recommendation** in the storyboards' words ("Approved", "For a nurse", "Records requested"), what holds an escalation, and the structural confidence with its parts (D-005). For a records request, the records asked for.
+- **The recommendation** in the storyboards' words ("Approved", "For a nurse", "Records requested"), what holds an escalation, and the structural confidence with its parts (D-005). When it is 0, the page says why, from those parts: a quote on the decision's path failed check 1 in an extraction sample, or a part such as self-consistency is 0 (D-055). For a records request, the records asked for.
 - **The tree,** each branch with its verbatim clause.
 - **Each rule:**
   - its verbatim policy clause, with its character range in LCD L34220;

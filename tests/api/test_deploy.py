@@ -178,5 +178,8 @@ def test_the_image_the_compose_file_and_the_script_agree_with_the_bundle():
     assert f'$Run = "{deploy.DEFAULT_RUN}"' in script
     assert "policylens.api.deploy bundle" in script and "policylens.api.deploy mount" in script
     assert script.count("--max-replicas 1") == 2  # on create and on update
+    # Express-mode environments can't mount Azure Files: ask for workload profiles, stop on Express
+    assert "--enable-workload-profiles true" in script and "properties.environmentMode" in script
+    assert '$Location = "northcentralus"' in script  # where Track C's resource group is
     for never in (r"--live\b", r"\bacr build\b", r"\bcontainerapp up\b", r"\.env\b"):
         assert not re.search(never, script), never

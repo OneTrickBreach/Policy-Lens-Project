@@ -1,6 +1,6 @@
 # The deployment (A11.2, Track A)
 
-**Status (Nov 23):** built, and not yet deployed. Track C's subscription hosts it (D-018: any member's can). The URL goes here once it is live.
+**Status (Nov 28):** live at https://policylens.icyriver-f9328f3b.northcentralus.azurecontainerapps.io since Nov 23, on Track C's Azure for Students subscription (D-018: any member's can host), in `northcentralus`. It serves main's image; Track C redeploys after a merge that changes the service.
 
 The service (`docs/specs/api.md`) and its review report (`docs/specs/review-report.md`) run on Azure Container Apps. They serve the silver `-d059` run read-only: 40 silver validation cases, which nobody gold-labels. They run without `--live`, so there are no local models, no API key and no `.env` (D-018, D-059). The choices are recorded in D-062.
 
@@ -16,13 +16,13 @@ The service (`docs/specs/api.md`) and its review report (`docs/specs/review-repo
 From the repository's root:
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File infra\azure\deploy.ps1 -ResourceGroup policylens-rg -Location eastus -AppName policylens
+powershell -ExecutionPolicy Bypass -File infra\azure\deploy.ps1 -ResourceGroup policylens-rg -Location northcentralus -AppName policylens
 ```
 
 | Parameter | Default | What it is |
 |---|---|---|
 | `-ResourceGroup` | `policylens-rg` | Every resource goes in it, so deleting it removes them all |
-| `-Location` | `eastus` | The region. It must be one your subscription allows (below) |
+| `-Location` | `northcentralus` | The region, where the resource group already is. It must be one your subscription allows (below) |
 | `-AppName` | `policylens` | The container app; the environment is `<AppName>-env` |
 | `-Run` | `evals/results/2026-11-19-pipeline-validation-silver-d059` | The logged run to serve |
 | `-MinReplicas` | `0` | `1` keeps a replica warm (for a presentation); `0` scales to zero |
@@ -36,11 +36,13 @@ The first run takes about 10 minutes. It's safe to run again: what exists is kep
 3. Creates the resource group.
 4. Creates a Basic container registry, builds the image with Docker and pushes it.
 5. Creates a storage account and a 1 GiB Azure Files share for the review log.
-6. Creates the Container Apps environment (no Log Analytics), and adds the share to it.
+6. Creates the Container Apps environment with workload profiles (no Log Analytics), and adds the share to it. It stops on an Express-mode environment (below).
 7. Creates the app (external HTTPS, port 8000, 0.25 vCPU, 0.5 GiB, max replicas 1), and mounts the share at `/mnt/overrides`.
 8. Checks `/health` and that the review log is on the share, then prints the URL.
 
-**If step 3 fails with `RequestDisallowedByAzure`,** your subscription can't deploy to that region. Azure for Students allows a few regions per subscription: the portal lists them under Policy, Assignments, "Allowed resource deployment regions". Rerun with `-Location` set to one of them.
+**If step 3 fails with `RequestDisallowedByAzure`,** your subscription can't deploy to that region. Azure for Students allows a few regions per subscription: the portal lists them under Policy, Assignments, "Allowed resource deployment regions". Rerun with `-Location` set to one of them. Track C's subscription allowed `northcentralus`, `germanywestcentral`, `norwayeast`, `spaincentral` and `denmarkeast` on Nov 23, and blocked `eastus`; each subscription has its own list.
+
+**Step 6 and Express mode.** New Container Apps environments can default to Express mode, which can't mount an Azure Files share or use workload profiles (Microsoft's Container Apps express overview). Track C met this on Nov 23 and recreated the environment with workload profiles. So the script creates the environment with `--enable-workload-profiles true`, and stops if an existing one reports Express mode (`properties.environmentMode`). If the mount in step 7 still fails as unsupported, delete the app and the environment and rerun.
 
 **For a presentation,** rerun with `-MinReplicas 1` an hour before, so the first visitor doesn't wait for a cold start (10 to 20 seconds). Rerun with `-MinReplicas 0` after.
 

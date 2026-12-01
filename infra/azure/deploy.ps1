@@ -131,14 +131,35 @@ $Key = Invoke-Az storage account keys list --resource-group $ResourceGroup --acc
 
 Write-Step "6/8 Container Apps environment $Environment (workload profiles, so it can mount the share)"
 # New environments can default to Express mode, which can't mount Azure Files (Microsoft's
-# Container Apps express overview). So ask for workload profiles, and stop on an Express one.
+# Container Apps express overview). The CLI's `env create` can't ask for another mode, and its
+# `env show` doesn't return the mode, since environmentMode is new in this API version. So the
+# environment is made and checked through the REST API, as Track C did on Nov 23 (#75).
+$EnvApi = "2026-03-02-preview"
+$EnvUrl = "https://management.azure.com/subscriptions/$SubscriptionId/resourceGroups/$ResourceGroup/providers/Microsoft.App/managedEnvironments/${Environment}?api-version=$EnvApi"
 if (-not (Invoke-Az containerapp env list --resource-group $ResourceGroup --query "[?name=='$Environment'].name" -o tsv)) {
-    Invoke-Az containerapp env create --name $Environment --resource-group $ResourceGroup --location $Location `
-        --enable-workload-profiles true --logs-destination none -o none
+    $Body = @{
+        location   = $Location
+        tags       = @{ project = "policylens" }
+        properties = @{  # no Log Analytics: appLogsConfiguration is left out
+            environmentMode  = "WorkloadProfiles"
+            workloadProfiles = @(@{ name = "Consumption"; workloadProfileType = "Consumption" })
+        }
+    }
+    $BodyFile = Join-Path $Deploy "env.json"  # a file, since PowerShell 5.1 mangles quotes passed to az
+    [System.IO.File]::WriteAllText($BodyFile, ($Body | ConvertTo-Json -Depth 5), $Utf8)
+    Invoke-Az rest --method put --url $EnvUrl --body "@$BodyFile" --headers "Content-Type=application/json" -o none
+    Remove-Item $BodyFile
 }
-$Mode = Invoke-Az containerapp env show --name $Environment --resource-group $ResourceGroup --query "properties.environmentMode" -o tsv
-if ("$Mode" -match "express") {
-    throw "$Environment is an Express-mode environment, which can't mount an Azure Files share. Delete the app and the environment (az containerapp delete, then az containerapp env delete), and rerun: the script creates a workload-profiles one (docs/specs/deploy.md, step 6)."
+$State = $null
+for ($i = 0; $i -lt 60 -and $State -ne "Succeeded"; $i++) {  # the PUT returns before it's made
+    $State = Invoke-Az rest --method get --url $EnvUrl --query properties.provisioningState -o tsv
+    if ($State -eq "Failed") { throw "$Environment failed to provision: see it in the portal" }
+    if ($State -ne "Succeeded") { Start-Sleep -Seconds 10 }
+}
+if ($State -ne "Succeeded") { throw "$Environment is still $State after 10 minutes: rerun the script once it's done" }
+$Mode = Invoke-Az rest --method get --url $EnvUrl --query properties.environmentMode -o tsv
+if ($Mode -ne "WorkloadProfiles") {
+    throw "$Environment is a '$Mode' environment, not WorkloadProfiles. An Express one can't mount an Azure Files share. Delete the app and the environment (az containerapp delete, then az containerapp env delete), and rerun: the script makes a workload-profiles one (docs/specs/deploy.md, step 6)."
 }
 Invoke-Az containerapp env storage set --name $Environment --resource-group $ResourceGroup --storage-name $StorageName `
     --azure-file-account-name $Storage "--azure-file-account-key=$Key" --azure-file-share-name $Share `

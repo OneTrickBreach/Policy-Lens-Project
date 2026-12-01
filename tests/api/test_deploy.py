@@ -178,8 +178,13 @@ def test_the_image_the_compose_file_and_the_script_agree_with_the_bundle():
     assert f'$Run = "{deploy.DEFAULT_RUN}"' in script
     assert "policylens.api.deploy bundle" in script and "policylens.api.deploy mount" in script
     assert script.count("--max-replicas 1") == 2  # on create and on update
-    # Express-mode environments can't mount Azure Files: ask for workload profiles, stop on Express
-    assert "--enable-workload-profiles true" in script and "properties.environmentMode" in script
+    # Express-mode environments can't mount Azure Files. The CLI can neither ask for another mode
+    # nor show it (Track C on #75), so the environment is made and checked through the REST API.
+    assert '$EnvApi = "2026-03-02-preview"' in script
+    assert 'environmentMode  = "WorkloadProfiles"' in script
+    assert "rest --method put" in script and "properties.environmentMode -o tsv" in script
+    assert '$Mode -ne "WorkloadProfiles"' in script
     assert '$Location = "northcentralus"' in script  # where Track C's resource group is
-    for never in (r"--live\b", r"\bacr build\b", r"\bcontainerapp up\b", r"\.env\b"):
+    for never in (r"--live\b", r"\bacr build\b", r"\bcontainerapp up\b", r"\.env\b",
+                  r"\benv create\b", r"containerapp env show"):  # fmt: skip
         assert not re.search(never, script), never

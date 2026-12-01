@@ -36,13 +36,18 @@ The first run takes about 10 minutes. It's safe to run again: what exists is kep
 3. Creates the resource group.
 4. Creates a Basic container registry, builds the image with Docker and pushes it.
 5. Creates a storage account and a 1 GiB Azure Files share for the review log.
-6. Creates the Container Apps environment with workload profiles (no Log Analytics), and adds the share to it. It stops on an Express-mode environment (below).
+6. Creates the Container Apps environment in workload-profiles mode (no Log Analytics), waits until it's provisioned, and adds the share to it. It stops on an environment in any other mode, such as Express (below).
 7. Creates the app (external HTTPS, port 8000, 0.25 vCPU, 0.5 GiB, max replicas 1), and mounts the share at `/mnt/overrides`.
 8. Checks `/health` and that the review log is on the share, then prints the URL.
 
 **If step 3 fails with `RequestDisallowedByAzure`,** your subscription can't deploy to that region. Azure for Students allows a few regions per subscription: the portal lists them under Policy, Assignments, "Allowed resource deployment regions". Rerun with `-Location` set to one of them. Track C's subscription allowed `northcentralus`, `germanywestcentral`, `norwayeast`, `spaincentral` and `denmarkeast` on Nov 23, and blocked `eastus`; each subscription has its own list.
 
-**Step 6 and Express mode.** New Container Apps environments can default to Express mode, which can't mount an Azure Files share or use workload profiles (Microsoft's Container Apps express overview). Track C met this on Nov 23 and recreated the environment with workload profiles. So the script creates the environment with `--enable-workload-profiles true`, and stops if an existing one reports Express mode (`properties.environmentMode`). If the mount in step 7 still fails as unsupported, delete the app and the environment and rerun.
+**Step 6 and Express mode.** New Container Apps environments can default to Express mode, which can't mount an Azure Files share or use workload profiles (Microsoft's Container Apps express overview). Track C met this on Nov 23. They deleted the Express environment and recreated it with an `az rest` PUT that sets `environmentMode` to `WorkloadProfiles`. The CLI can't do either step: `az containerapp env create` has no way to ask for the mode, and `env show` doesn't return it, because `environmentMode` is new in API version `2026-03-02-preview` (#75). So step 6 works as Track C did:
+- if the environment doesn't exist, it creates it with a REST PUT at that API version (`environmentMode: WorkloadProfiles`, one Consumption profile, no log destination);
+- it polls a REST GET until the environment is provisioned;
+- it reads `properties.environmentMode` with a REST GET, and stops unless it's `WorkloadProfiles`. The error says to delete the app and the environment and rerun.
+
+If the mount in step 7 still fails as unsupported, do the same.
 
 **For a presentation,** rerun with `-MinReplicas 1` an hour before, so the first visitor doesn't wait for a cold start (10 to 20 seconds). Rerun with `-MinReplicas 0` after.
 
@@ -120,6 +125,7 @@ uv run python -m policylens.api.deploy bundle  # the default run
 - **The image, the compose file and the script agree with the module:**
   - the same run and log path, and uid 1000;
   - max replicas 1 on create and on update;
+  - the environment made and checked through the REST API in workload-profiles mode, never with `env create` or `env show`;
   - no `--live`, ACR Tasks or `.env`.
 
 `tests/api/test_app.py` has the log's guards: Track C's notes on #69, listed in D-061.

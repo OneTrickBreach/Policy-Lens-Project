@@ -1,0 +1,40 @@
+{
+  "task": "B11.1: stratified tables on gold dev-test, from card F2's comparison",
+  "created_at": "2026-11-26T05:16:18.079084+00:00",
+  "git_sha": "4ccb90b725955fae23ac357695f5b7be9c05c5fb",
+  "git_dirty": false,
+  "inputs": {
+    "evals/results/2026-11-23-f2-dev-test/config.json": "d5e09c3b9f4d90d6eb62919d1887adce89556b1a6af682f11a7472844fe11f25",
+    "evals/results/2026-11-23-f2-dev-test/metrics.json": "3536a65705c31d32399b85e7252aba76a69547cea28fcebfae6aa1286e2d64a8",
+    "evals/results/2026-11-23-f2-dev-test/pairs.jsonl": "71823d502fc4b62a2588589e585826c37cf1c6e98c5b5e915bd92a41f50d9f31",
+    "data/criteria/criteria_tree.v1.json": "6d49fa3a0640aad9c4925d17fcbc1945eccfb9c11ce470504911744ee364e201",
+    "data/cases/dev/dev-test.jsonl": "fc9f01a80cbc88be1b324870e7b9e2e2fce34d05c689b3160ca42421e0268965",
+    "data/gold/dev.jsonl": "4de4c40fc306c8d1ebaceb7fea64e40a9aa6a5fc6ef9142b7ea9c41ecdb7513a",
+    "evals/results/2026-11-23-pipeline-dev-test/decisions.jsonl": "4780f6cc86d898cd9d9fbbafb5b3a90c514e49816c3d8e9744737c6025c2d65d",
+    "data/manifests/concept/dev-test.jsonl": "8858c4d917ca1911f3e204552d37fc9db21920ed72c507f73a131749fe1bee34",
+    "data/manifests/concept_map.v1.json": "2989c0d898e8b91f841612effc60819d6c453314a42d87fe43d104afbb343554"
+  },
+  "f2_run": "evals/results/2026-11-23-f2-dev-test",
+  "partition": "dev-test",
+  "cases": 40,
+  "median_seeds": {
+    "baseline": "only",
+    "classical": "only",
+    "deep": "s20261032",
+    "foundation": "run1"
+  },
+  "small_below": 10,
+  "age_bands": {
+    "65+": {
+      "min": 66,
+      "max": 89
+    },
+    "under 65": {
+      "min": 40,
+      "max": 62
+    }
+  },
+  "not_measurable": [
+    "race"
+  ]
+}

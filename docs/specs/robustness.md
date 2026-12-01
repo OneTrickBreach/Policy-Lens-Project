@@ -15,9 +15,13 @@ Each probe changes every clinical note of a case (visit, prior visit, PT progres
 | `reformat-v1` | A header on its own line goes inline ("Medications: ..."), an inline one goes on its own line; a list section's items join with "; "; blank lines between sections close up | Every word, in order |
 | `reorder-v1` | The sections in a seeded shuffle, a title line kept first | Every section's text |
 
-**`null-v1` is the harness check.** Chunks are trimmed of whitespace (`retrieval/chunk.py`), so its prompts are the logged run's, and every extraction answer comes from the cache. It should reproduce the logged decisions exactly. Any flip there comes from the harness or from code changed since the logged run, not from the notes.
+**Extraction samples three times per case:** sample 0 at the model's default temperature with no seed, and samples 1 and 2 at 0.7 with seeds 1 and 2 (`extract/spans.py`). So any arm that makes new calls also resamples, and a flip can come from sampling alone. Two arms measure that noise floor:
+- **`null-v1`.** Chunks are trimmed of whitespace (`retrieval/chunk.py`), so its prompts are the logged run's, word for word. But the LLM cache key includes every document's hash (`llm/cache.py`), so every call is made fresh. For the pipeline it is a draw of the noise floor, and a flip under it is sampling, not a bug. Track C checked the live arm on Dec 1: its requests matched the logged run's in every field but the document hashes.
+- **The resample arm:** the unchanged validation cases with no cached answer. `compare` refuses it unless its trace shows every call made fresh. Track C runs it with the LLM cache moved aside for that one run, then put back.
 
-**The resample arm is the noise floor.** Extraction samples at temperature 0.7, three times, so any probe that makes new calls also resamples. The resample arm runs the unchanged validation cases with no cached answer, and `compare` refuses it unless its trace shows every call made fresh. The LLM cache folder is fixed in `policylens/config.py` (Track C's), so the arm needs an empty cache: a fresh worktree, or an opt-in cache setting that Track C adds. It's Track C's call.
+**For B0**, which calls no model, `null-v1` is the harness check: it must reproduce the logged run exactly, and it does (below).
+
+A probe's flips are read against the two noise draws: only flips well beyond theirs are the probe's.
 
 ## What stays fixed
 
@@ -60,7 +64,7 @@ uv run python scripts/robustness_probes.py compare \
 | PolicyLens | `2026-11-19-pipeline-validation-silver-d059` | `2026-11-21-pipeline-validation-gold-r2b` |
 | B0 | `2026-11-19-b0-validation-silver-d059` | `2026-11-21-b0-validation-gold-r2b` |
 
-**The pipeline's cost.** A probe that changes the prompts makes about 3 free extraction calls per case, at about 63 s per uncached case (C11.1). So the three probes on the 40 silver cases are about 360 calls and 2 hours, and the null arm takes minutes. The group should hear about a bulk run first (`run_eval.py`). The gold pool's 40 cases would double it.
+**The pipeline's cost.** Every arm makes fresh calls, the null and resample arms included: about 3 free extraction calls per case, so about 120 for the 40 silver cases. The five arms are about 600 calls. At C11.1's 63 s per uncached case that is about 45 minutes an arm, and at the free model's slower pace on Dec 1 (about a call a minute) about 2 hours. The group should hear about a bulk run first (`run_eval.py`). The gold pool's 40 cases would double it.
 
 ## What `compare` reports
 
@@ -103,7 +107,7 @@ The spans counted are those in a changed note, every labeler's included. None wa
 | gold | null, reformat, reorder | 0/40 | 0/400 | 0, 0 | 0, as logged |
 | gold | typos | 3/40 | 8/400 (C5 3, C6 3, C2 2) | 1, 2 | 0/6 (logged: 0/7) |
 
-- **The harness adds nothing:** the null arm reproduces both logged runs.
+- **The harness adds nothing:** for B0, which samples nothing, the null arm reproduces both logged runs.
 - **Layout doesn't move a keyword matcher,** since it reads words, not lines.
 - **Typos do.** On silver, B0's one new approval is false. Most of the status flips are on the red-flag leaves (C5, C6) and on conservative care (C2), whose cue words a typo hides.
 

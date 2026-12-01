@@ -2,12 +2,14 @@
 say, with every label span carried across (D-063, docs/specs/robustness.md).
 
 Four probes, each applied to every clinical note of a case (`NOTE_SOURCES`):
-- `null-v1`: one newline added at the end. Every note gets a new document ID and nothing
-  else: chunks are trimmed of whitespace, so the pipeline's prompts are the logged run's and
-  every extraction answer comes from the cache. It checks the harness, which should reproduce
-  the logged decisions exactly. How far fresh samples alone move the pipeline (temperature
-  0.7, three samples) is the resample arm's job, on the unchanged cases with no cached answer
-  (`scripts/robustness_probes.py`).
+- `null-v1`: one newline added at the end. Every note gets a new document hash and nothing
+  else. Chunks are trimmed of whitespace, so the pipeline's prompts are the logged run's, but
+  the LLM cache key includes every document's hash (`llm/cache.py`), so every extraction call
+  is made fresh. For the pipeline it is a draw of the noise floor: the same messages, sampled
+  again (sample 0 at the model's default temperature with no seed, samples 1 and 2 at 0.7 with
+  seeds 1 and 2). So a flip under it is sampling, not the harness. For B0, which calls no
+  model, it must reproduce the logged run exactly. The resample arm
+  (`scripts/robustness_probes.py`) is a second draw: the unchanged cases with no cached answer.
 - `typos-v1`: about one word in 20 of five letters or more gets one typo inside it: two letters
   swapped, one dropped, one doubled, or one replaced by a key beside it. The first and last
   letters are never touched, and nor are digits, so no date, dose or duration changes.

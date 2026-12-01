@@ -1,6 +1,6 @@
 # Robustness probes (A12.1, Track A)
 
-**Status (Dec 1):** built. The probes are `policylens/text/probes.py`, on an offset map in `policylens/text/edits.py`, with `scripts/robustness_probes.py` to make the files and compare the runs (D-063). On Dec 1 every gold and silver label span of validation was carried under all four probes, and a smoke run of B0 from the uncommitted tree went end to end (below). No probe run is logged yet: B0's arms run on any machine, and the pipeline's on Track C's GPU.
+**Status (Dec 1):** built. The probes are `policylens/text/probes.py`, on an offset map in `policylens/text/edits.py`, with `scripts/robustness_probes.py` to make the files and compare the runs (D-063). On Dec 1 every gold and silver label span of validation was carried under all four probes, and B0's arms were logged (below). The pipeline's arms run on Track C's GPU and aren't logged yet.
 
 PLAN.md §12 asks for "robustness probes (reformatted notes, typos, reordered sections)". The question is whether a change in how a note is written, not in what it says, changes the decision.
 
@@ -92,18 +92,20 @@ It writes `evals/results/<date>-<name>/` (`config.json`, `metrics.json`).
 
 The spans counted are those in a changed note, every labeler's included. None was refused.
 
-## B0 smoke (Dec 1, not logged)
+## B0 (Dec 1, logged)
 
-Run from the uncommitted tree into a scratch folder, so `compare`'s clean-run check was lifted for it. The logged runs come after the commit.
+`evals/results/2026-12-01-robustness-b0-validation-{silver,gold}`, at `7442feb`, clean, against `2026-11-19-b0-validation-silver-d059` and `2026-11-21-b0-validation-gold-r2b`:
 
 | Pool | Probe | Outcome flips | Status flips | Approvals gained, lost | False approvals |
 |---|---|---|---|---|---|
-| silver | null, reformat, reorder | 0/40 | 0/400 | 0, 0 | 0 |
-| silver | typos | 2/40 | 8/400 | 1, 1 | 1 (logged run: 0) |
-| gold | null, reformat, reorder | 0/40 | 0/400 | 0, 0 | 0 |
-| gold | typos | 3/40 | 8/400 | 1, 2 | 0 |
+| silver | null, reformat, reorder | 0/40 | 0/400 | 0, 0 | 0/10, as logged |
+| silver | typos | 2/40 | 8/400 (C2 4, C6 2, C9 1, C15 1) | 1, 1 | 1/10 (logged: 0/10) |
+| gold | null, reformat, reorder | 0/40 | 0/400 | 0, 0 | 0, as logged |
+| gold | typos | 3/40 | 8/400 (C5 3, C6 3, C2 2) | 1, 2 | 0/6 (logged: 0/7) |
 
-Typos are what a keyword matcher misses; layout changes didn't move it.
+- **The harness adds nothing:** the null arm reproduces both logged runs.
+- **Layout doesn't move a keyword matcher,** since it reads words, not lines.
+- **Typos do.** On silver, B0's one new approval is false. Most of the status flips are on the red-flag leaves (C5, C6) and on conservative care (C2), whose cue words a typo hides.
 
 ## Tests
 

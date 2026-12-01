@@ -1,0 +1,40 @@
+{
+  "task": "A12.1: robustness probes on validation (D-063)",
+  "created_at": "2026-12-01T22:11:53.120412+00:00",
+  "git_sha": "7442feb98d898dc2bc36757d0dd69ee4a573db24",
+  "git_dirty": false,
+  "system": "b0",
+  "pools": [
+    "gold"
+  ],
+  "seed": 20261030,
+  "inputs": {
+    "data/criteria/criteria_tree.v1.json": "6d49fa3a0640aad9c4925d17fcbc1945eccfb9c11ce470504911744ee364e201",
+    "data/cases/dev/validation.jsonl": "5953b417bfdf9aa452f930d1c5c63e7aa14d7a2719ab32470a273c6ae401fc97",
+    "data/gold/dev.jsonl": "4de4c40fc306c8d1ebaceb7fea64e40a9aa6a5fc6ef9142b7ea9c41ecdb7513a"
+  },
+  "runs": {
+    "logged": {
+      "run": "evals/results/2026-11-21-b0-validation-gold-r2b",
+      "decisions": "bb328000f9a589da83f6bbe99bd3267616ea4f6ee1e5fcf688c52abbdfa4b8c0"
+    },
+    "arms": {
+      "null-v1": {
+        "run": "evals/results/2026-12-01-b0-validation-gold-null-v1",
+        "decisions": "b21b7f0fc5c558f13c540f184024ac1722a80dc090ad3afae527af745624f5b7"
+      },
+      "typos-v1": {
+        "run": "evals/results/2026-12-01-b0-validation-gold-typos-v1",
+        "decisions": "14f7aa357e243f8a342a8a6668dec33342b184fdc1aa11c69d36e0709dda1299"
+      },
+      "reformat-v1": {
+        "run": "evals/results/2026-12-01-b0-validation-gold-reformat-v1",
+        "decisions": "6b8b9882598851ea5d1278d46cdd2fe8f3a028f11f3b46cb327249bdc78af4a2"
+      },
+      "reorder-v1": {
+        "run": "evals/results/2026-12-01-b0-validation-gold-reorder-v1",
+        "decisions": "e66ad996cc198fddbb054dd162d10418f3dab3296b6cffeeda6277339c950cb5"
+      }
+    }
+  }
+}

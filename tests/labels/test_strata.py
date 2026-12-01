@@ -110,3 +110,15 @@ def test_the_logged_slice_tables_are_slide_4():
         got = [x["rows"][r]["successes"] for r in ("baseline", "classical", "deep", "foundation")]
         assert got == caught, (factor, group)
     assert sum(len(by[f]) for f in {f for f, _ in SLIDE_4}) == len(SLIDE_4)
+
+
+def test_a_near_miss_span_is_named_by_stance_role_and_family():
+    case = _case()
+    text = case.documents[0].text
+    advice = _span(case, "Advised to stay active.")
+    planted = [PlantedSpan(span=advice, role="REFUTING", injection="NEAR_MISS",
+                           template_id="NM-CONS-13")]  # fmt: skip
+    assert strata.span_matches(advice, planted, text) == planted
+    assert strata.near_miss_kind(advice, "REFUTES", planted, text) == (
+        "REFUTES, planted REFUTING, CONS F-ADVICE"
+    )

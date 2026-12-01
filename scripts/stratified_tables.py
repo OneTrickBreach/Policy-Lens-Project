@@ -12,10 +12,12 @@ disagreement and support recall must equal the run's before any table is written
 Three outcomes, each split by subgroup (age band, sex, red flag in gold), the evidence's location
 and difficulty (`policylens/labels/strata.py`):
 - **slice catch rate:** the 35 planted near-misses not judged ENTAILED (card F2, field 6),
-  by injection and template family, and by age band within family;
+  by injection and template family, by age band and by sex within family, and by family for
+  each of deep's seeds (the median seed is the table's column; the deployed one may differ);
 - **disagreement:** gating gold spans where the row's verdict and the person's support label
   differ (C9.3), by the injection of the planted span each matches;
-- **support recall:** gating gold-ENTAILED spans judged ENTAILED.
+- **support recall:** gating gold-ENTAILED spans judged ENTAILED, and the spans on a
+  near-miss template by what they are (stance, planted role, template family).
 
 Writes evals/results/<date>-<name>/: config.json and metrics.json (counts and rates, no text).
 Dev-test only, never the holdout (D-008).
@@ -41,7 +43,10 @@ from policylens.schemas import CriteriaTree, Decision
 ROWS = ("baseline", "classical", "deep", "foundation")
 SUBGROUPS = ("age band", "sex", "red flag (gold)")
 CROSS = "age band × template family"  # is an age gap the families' mix?
-SLICE_FACTORS = (*SUBGROUPS, "evidence location", "injection", "template family", CROSS)
+CROSS_SEX = "sex × template family"  # and a sex gap?
+SLICE_FACTORS = (*SUBGROUPS, "evidence location", "injection", "template family", CROSS,
+                 CROSS_SEX)  # fmt: skip
+NEAR_MISS_KIND = "near-miss span"
 SPAN_FACTORS = (*SUBGROUPS, "evidence location", "injection")
 
 
@@ -110,10 +115,11 @@ def main(argv=None) -> int:
         raise ValueError("the rebuilt pairs aren't the F2 run's")
 
     median = {r: met["summary"][r]["median_seed"] for r in ROWS}
+    deep_seeds = [x["seed"] for x in met["runs"] if x["row"] == "deep"]
     verdict = {(x["row"], x["seed"], x["case_id"], x["criterion_id"], x["document_id"],
                 x["start_char"], x["end_char"], x["stance"]): x["verdict"]
                for x in _jsonl(run / "pairs.jsonl")
-               if median.get(x["row"]) == x["seed"]}  # fmt: skip
+               if median.get(x["row"]) == x["seed"] or x["row"] == "deep"}  # fmt: skip
     by_case = {c.case_id: c for c in cases}
     texts = {d.document_id: d.text for c in cases for d in c.documents}
     labels = resolve(gold)
@@ -124,7 +130,9 @@ def main(argv=None) -> int:
         return {"case_id": case_id, **groups[case_id],
                 "evidence location": strata.location(by_case[case_id], key[1]),
                 "entailed": {r: verdict[(r, median[r], case_id, *key)] == "ENTAILED"
-                             for r in ROWS}}  # fmt: skip
+                             for r in ROWS},
+                "deep seeds": {s: verdict[("deep", s, case_id, *key)] == "ENTAILED"
+                               for s in deep_seeds}}  # fmt: skip
 
     near = []
     for s in slice_rows:
@@ -134,7 +142,13 @@ def main(argv=None) -> int:
                   if x.role == "NEAR_MISS" and (x.span.document_id, x.span.start_char,
                                                 x.span.end_char) == s["key"][1:4])  # fmt: skip
         it = {**item(s["case_id"], s["key"]), **strata.near_miss_difficulty(nm)}
-        near.append({**it, CROSS: f"{it['age band']} / {it['template family']}"})
+        near.append(
+            {
+                **it,
+                CROSS: f"{it['age band']} / {it['template family']}",
+                CROSS_SEX: f"{it['sex']} / {it['template family']}",
+            }
+        )
     spans = []
     for g in gold_rows:
         if not g["gates"]:
@@ -145,7 +159,17 @@ def main(argv=None) -> int:
                     == (doc, start, end, g["stance"]))  # fmt: skip
         diff = strata.span_difficulty(span, planted.get((g["case_id"], g["criterion_id"]), []),
                                       texts[doc])  # fmt: skip
-        spans.append({**item(g["case_id"], g["key"]), "injection": diff, "gold": g["gold"]})
+        here = planted.get((g["case_id"], g["criterion_id"]), [])
+        kind = (strata.near_miss_kind(span, g["stance"], here, texts[doc])
+                if diff == "NEAR_MISS" else None)  # fmt: skip
+        spans.append(
+            {
+                **item(g["case_id"], g["key"]),
+                "injection": diff,
+                "gold": g["gold"],
+                NEAR_MISS_KIND: kind,
+            }
+        )
     recall_spans = [s for s in spans if s["gold"] == "ENTAILED"]
 
     def caught(it, r):
@@ -178,6 +202,25 @@ def main(argv=None) -> int:
             "by": {f: strata.table(items, f, ROWS, outcome) for f in factors},
         }
 
+    def caught_by_seed(it, s):
+        return not it["deep seeds"][s]
+
+    seeds_all = strata.table([{**it, "all": "all"} for it in near], "all", deep_seeds,
+                             caught_by_seed)["all"]  # fmt: skip
+    for s in deep_seeds:
+        logged = next(x for x in met["runs"] if x["row"] == "deep" and x["seed"] == s)
+        got, want = seeds_all["rows"][s], logged["slice"]["catch_rate"]
+        if (got["successes"], got["n"]) != (want["successes"], want["n"]):
+            raise ValueError(f"deep {s}: the slice catch rate isn't the run's")
+    tables["slice_catch_rate"]["deep_seeds"] = {
+        "overall": seeds_all,
+        "by": {"template family": strata.table(near, "template family", deep_seeds,
+                                               caught_by_seed)},
+    }  # fmt: skip
+    nm_spans = [s for s in recall_spans if s[NEAR_MISS_KIND] is not None]
+    tables["support_recall"]["near_miss_spans"] = strata.table(nm_spans, NEAR_MISS_KIND, ROWS,
+                                                               recalled)  # fmt: skip
+
     ages = {}
     for c in cases:
         age, _ = strata.age_sex(c)
@@ -191,7 +234,7 @@ def main(argv=None) -> int:
         "created_at": now.isoformat(), "git_sha": git_sha(), "git_dirty": runner._dirty(),
         "inputs": {runner._portable(f): runner._sha256(f) for f in files},
         "f2_run": runner._portable(run), "partition": "dev-test", "cases": len(cases),
-        "median_seeds": median, "small_below": strata.SMALL,
+        "median_seeds": median, "deep_seeds": deep_seeds, "small_below": strata.SMALL,
         "age_bands": {b: {"min": lo, "max": hi} for b, (lo, hi) in sorted(ages.items())},
         "not_measurable": ["race"],
     }  # fmt: skip

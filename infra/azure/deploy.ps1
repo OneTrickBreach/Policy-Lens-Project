@@ -8,7 +8,7 @@ Run it from a clean checkout of main, at the repository's root, with Docker Desk
 `az login` done:
 
     powershell -ExecutionPolicy Bypass -File infra\azure\deploy.ps1 `
-        -ResourceGroup policylens-rg -Location eastus -AppName policylens
+        -ResourceGroup policylens-rg -Location northcentralus -AppName policylens
 
 It is safe to run again: what exists is kept, and the app gets the new image.
 
@@ -26,7 +26,7 @@ Teardown: az group delete --name <ResourceGroup> --yes
 [CmdletBinding()]
 param(
     [string]$ResourceGroup = "policylens-rg",
-    [string]$Location = "eastus",
+    [string]$Location = "northcentralus",  # Track C's subscription; Azure for Students allows a few regions each
     [string]$AppName = "policylens",
     [string]$Run = "evals/results/2026-11-19-pipeline-validation-silver-d059",
     [ValidateRange(0, 1)][int]$MinReplicas = 0
@@ -129,9 +129,37 @@ if ($Exists -ne "true") {
 }
 $Key = Invoke-Az storage account keys list --resource-group $ResourceGroup --account-name $Storage --query "[0].value" -o tsv
 
-Write-Step "6/8 Container Apps environment $Environment"
+Write-Step "6/8 Container Apps environment $Environment (workload profiles, so it can mount the share)"
+# New environments can default to Express mode, which can't mount Azure Files (Microsoft's
+# Container Apps express overview). The CLI's `env create` can't ask for another mode, and its
+# `env show` doesn't return the mode, since environmentMode is new in this API version. So the
+# environment is made and checked through the REST API, as Track C did on Nov 23 (#75).
+$EnvApi = "2026-03-02-preview"
+$EnvUrl = "https://management.azure.com/subscriptions/$SubscriptionId/resourceGroups/$ResourceGroup/providers/Microsoft.App/managedEnvironments/${Environment}?api-version=$EnvApi"
 if (-not (Invoke-Az containerapp env list --resource-group $ResourceGroup --query "[?name=='$Environment'].name" -o tsv)) {
-    Invoke-Az containerapp env create --name $Environment --resource-group $ResourceGroup --location $Location --logs-destination none -o none
+    $Body = @{
+        location   = $Location
+        tags       = @{ project = "policylens" }
+        properties = @{  # no Log Analytics: appLogsConfiguration is left out
+            environmentMode  = "WorkloadProfiles"
+            workloadProfiles = @(@{ name = "Consumption"; workloadProfileType = "Consumption" })
+        }
+    }
+    $BodyFile = Join-Path $Deploy "env.json"  # a file, since PowerShell 5.1 mangles quotes passed to az
+    [System.IO.File]::WriteAllText($BodyFile, ($Body | ConvertTo-Json -Depth 5), $Utf8)
+    Invoke-Az rest --method put --url $EnvUrl --body "@$BodyFile" --headers "Content-Type=application/json" -o none
+    Remove-Item $BodyFile
+}
+$State = $null
+for ($i = 0; $i -lt 60 -and $State -ne "Succeeded"; $i++) {  # the PUT returns before it's made
+    $State = Invoke-Az rest --method get --url $EnvUrl --query properties.provisioningState -o tsv
+    if ($State -eq "Failed") { throw "$Environment failed to provision: see it in the portal" }
+    if ($State -ne "Succeeded") { Start-Sleep -Seconds 10 }
+}
+if ($State -ne "Succeeded") { throw "$Environment is still $State after 10 minutes: rerun the script once it's done" }
+$Mode = Invoke-Az rest --method get --url $EnvUrl --query properties.environmentMode -o tsv
+if ($Mode -ne "WorkloadProfiles") {
+    throw "$Environment is a '$Mode' environment, not WorkloadProfiles. An Express one can't mount an Azure Files share. Delete the app and the environment (az containerapp delete, then az containerapp env delete), and rerun: the script makes a workload-profiles one (docs/specs/deploy.md, step 6)."
 }
 Invoke-Az containerapp env storage set --name $Environment --resource-group $ResourceGroup --storage-name $StorageName `
     --azure-file-account-name $Storage "--azure-file-account-key=$Key" --azure-file-share-name $Share `
@@ -158,7 +186,11 @@ $Show = Invoke-Az containerapp show --name $AppName --resource-group $ResourceGr
 [System.IO.File]::WriteAllText($ShowFile, ($Show -join "`n"), $Utf8)
 uv run python -m policylens.api.deploy mount --app $ShowFile --storage $StorageName --out $SpecFile
 Assert-Exit "the mount"
-Invoke-Az containerapp update --name $AppName --resource-group $ResourceGroup --yaml $SpecFile -o none
+try {
+    Invoke-Az containerapp update --name $AppName --resource-group $ResourceGroup --yaml $SpecFile -o none
+} catch {
+    throw "$_ If it says the volume or its storage type isn't supported, $Environment is probably an Express-mode environment, which can't mount Azure Files (docs/specs/deploy.md, step 6)."
+}
 Remove-Item $ShowFile, $SpecFile
 
 Write-Step "8/8 Checking the URL"

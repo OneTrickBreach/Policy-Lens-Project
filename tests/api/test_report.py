@@ -185,6 +185,27 @@ def test_an_escalation_names_what_holds_it():
     )
 
 
+def _banner(confidence: float, **parts) -> str:
+    """The decision banner of a page whose decision has this confidence and these parts."""
+    d = _decision()
+    c = d.confidence_components.model_copy(update=parts)
+    page = report.render(d.model_copy(update={"confidence": confidence,
+                                              "confidence_components": c}),
+                         CASE, TREE, red_flags=["C2.rf"])  # fmt: skip
+    return page.split('class="panel banner')[1].split("</section>")[0]
+
+
+def test_a_zero_confidence_says_why_from_its_own_parts():
+    failed = _banner(0.0, all_spans_verified=False)
+    assert "It is 0 because a quote on the decision's path failed check 1" in failed
+    split = _banner(0.0, all_spans_verified=True, self_consistency=0.0)
+    assert ("It is 0 because the extraction samples didn't agree on any rule of its path"
+            in split)  # fmt: skip
+    both = _banner(0.0, all_spans_verified=True, typed_fraction=0.0, retrieval_agreement=0.0)
+    assert "every rule on its path needs a person's judgment and keyword and" in both
+    assert "It is 0" not in _banner(0.6) and "It is 0" not in _banner(0.6, self_consistency=0.0)
+
+
 def test_quoted_documents_are_shown_and_the_rest_folded():
     assert '<div class="label">1 more documents, not quoted</div>' in PAGE
     assert "<summary>note: Radiology order</summary>" in PAGE

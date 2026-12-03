@@ -204,6 +204,28 @@ def _why(decision: Decision, tree: CriteriaTree, status: dict) -> str:
     return f"<p>Rules not met or needing judgment: {', '.join(held)}.</p>" if held else ""
 
 
+ZERO_BECAUSE = {  # confidence-v1 (D-055) is the weakest part, so a part at 0 makes it 0
+    "typed_fraction": "every rule on its path needs a person's judgment",
+    "retrieval_agreement": "keyword and meaning-based search agreed on no passage for its path's "
+                           "rules",
+    "self_consistency": "the extraction samples didn't agree on any rule of its path (or fewer "
+                        "than two could be read)",
+    "min_support_score": "a quote the decision relies on has a support score of 0",
+}  # fmt: skip
+
+
+def _why_zero(decision: Decision) -> str:
+    """Why a decision's structural confidence is 0, from its own parts (D-055), for the reader
+    who sees a bare 0.00. The case goes to a person either way."""
+    c = decision.confidence_components
+    if not c.all_spans_verified:
+        return ("It is 0 because a quote on the decision's path failed check 1 in an extraction "
+                "sample: the extractor cited text that isn't word for word in this chart, so its "
+                "reading there can't be relied on (D-055).")  # fmt: skip
+    parts = [why for name, why in ZERO_BECAUSE.items() if getattr(c, name) == 0]
+    return f"It is 0 because {' and '.join(parts)}." if parts else ""
+
+
 def render(decision: Decision, case: PARequest, tree: CriteriaTree, red_flags=(),
            overrides: Sequence[Override] = (), served: bool = False) -> str:  # fmt: skip
     """The review page for one Decision. Raises if the Decision isn't for this case or tree,
@@ -241,6 +263,7 @@ def render(decision: Decision, case: PARequest, tree: CriteriaTree, red_flags=()
     c, p = decision.confidence_components, decision.provenance
     weakest = (f", weakest support among the quotes the decision relies on "
                f"{c.min_support_score:.2f}" if c.min_support_score is not None else "")  # fmt: skip
+    zero = f" {_why_zero(decision)}" if decision.confidence == 0 else ""
     action = f"/cases/{quote(case.case_id)}/overrides" if served else None
     logged: dict[str, list[Override]] = {}
     for o in overrides:
@@ -254,8 +277,8 @@ def render(decision: Decision, case: PARequest, tree: CriteriaTree, red_flags=()
             f"<p>{meaning}</p>{_why(decision, tree, status)}<p class=\"muted\">Structural "
             f"confidence {decision.confidence:.2f}: typed {c.typed_fraction:.2f}, retrieval "
             f"agreement {c.retrieval_agreement:.2f}, self-consistency {c.self_consistency:.2f}, "
-            f"all quotes found {'yes' if c.all_spans_verified else 'no'}{weakest}. Built from "
-            "the case's structure, never from a model's own estimate (D-005).</p>"
+            f"all quotes found {'yes' if c.all_spans_verified else 'no'}{weakest}.{zero} Built "
+            "from the case's structure, never from a model's own estimate (D-005).</p>"
             "</section>"]  # fmt: skip
     if decision.missing_documentation:
         items = "".join(f"<li><strong>{esc(m.criterion_id)}</strong>: {esc(m.description)}</li>"

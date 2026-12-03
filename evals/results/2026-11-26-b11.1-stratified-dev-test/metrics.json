@@ -1,0 +1,2349 @@
+{
+  "slice_catch_rate": {
+    "overall": {
+      "pairs": 35,
+      "cases": 29,
+      "small": false,
+      "rows": {
+        "baseline": {
+          "successes": 34,
+          "n": 35,
+          "point": 0.9714285714285714,
+          "low": 0.8546691276638632,
+          "high": 0.9949385081445556,
+          "confidence": 0.95
+        },
+        "classical": {
+          "successes": 34,
+          "n": 35,
+          "point": 0.9714285714285714,
+          "low": 0.8546691276638632,
+          "high": 0.9949385081445556,
+          "confidence": 0.95
+        },
+        "deep": {
+          "successes": 23,
+          "n": 35,
+          "point": 0.6571428571428571,
+          "low": 0.4915194951399626,
+          "high": 0.7916830501295105,
+          "confidence": 0.95
+        },
+        "foundation": {
+          "successes": 21,
+          "n": 35,
+          "point": 0.6,
+          "low": 0.43572709012892497,
+          "high": 0.7444927114061941,
+          "confidence": 0.95
+        }
+      }
+    },
+    "by": {
+      "age band": {
+        "65+": {
+          "pairs": 25,
+          "cases": 22,
+          "small": false,
+          "rows": {
+            "baseline": {
+              "successes": 24,
+              "n": 25,
+              "point": 0.96,
+              "low": 0.8045593626380625,
+              "high": 0.9929037664980127,
+              "confidence": 0.95
+            },
+            "classical": {
+              "successes": 24,
+              "n": 25,
+              "point": 0.96,
+              "low": 0.8045593626380625,
+              "high": 0.9929037664980127,
+              "confidence": 0.95
+            },
+            "deep": {
+              "successes": 18,
+              "n": 25,
+              "point": 0.72,
+              "low": 0.5242339480963842,
+              "high": 0.8571614614904344,
+              "confidence": 0.95
+            },
+            "foundation": {
+              "successes": 18,
+              "n": 25,
+              "point": 0.72,
+              "low": 0.5242339480963842,
+              "high": 0.8571614614904344,
+              "confidence": 0.95
+            }
+          }
+        },
+        "under 65": {
+          "pairs": 10,
+          "cases": 7,
+          "small": false,
+          "rows": {
+            "baseline": {
+              "successes": 10,
+              "n": 10,
+              "point": 1.0,
+              "low": 0.7224672001371107,
+              "high": 1.0,
+              "confidence": 0.95
+            },
+            "classical": {
+              "successes": 10,
+              "n": 10,
+              "point": 1.0,
+              "low": 0.7224672001371107,
+              "high": 1.0,
+              "confidence": 0.95
+            },
+            "deep": {
+              "successes": 5,
+              "n": 10,
+              "point": 0.5,
+              "low": 0.23659309051256394,
+              "high": 0.7634069094874361,
+              "confidence": 0.95
+            },
+            "foundation": {
+              "successes": 3,
+              "n": 10,
+              "point": 0.3,
+              "low": 0.10779126740630104,
+              "high": 0.6032218525388547,
+              "confidence": 0.95
+            }
+          }
+        }
+      },
+      "sex": {
+        "female": {
+          "pairs": 21,
+          "cases": 18,
+          "small": false,
+          "rows": {
+            "baseline": {
+              "successes": 21,
+              "n": 21,
+              "point": 1.0,
+              "low": 0.845360981075153,
+              "high": 1.0,
+              "confidence": 0.95
+            },
+            "classical": {
+              "successes": 21,
+              "n": 21,
+              "point": 1.0,
+              "low": 0.845360981075153,
+              "high": 1.0,
+              "confidence": 0.95
+            },
+            "deep": {
+              "successes": 12,
+              "n": 21,
+              "point": 0.5714285714285714,
+              "low": 0.3654655436930671,
+              "high": 0.7553003107462404,
+              "confidence": 0.95
+            },
+            "foundation": {
+              "successes": 10,
+              "n": 21,
+              "point": 0.47619047619047616,
+              "low": 0.2834400610153417,
+              "high": 0.6763046541715557,
+              "confidence": 0.95
+            }
+          }
+        },
+        "male": {
+          "pairs": 14,
+          "cases": 11,
+          "small": false,
+          "rows": {
+            "baseline": {
+              "successes": 13,
+              "n": 14,
+              "point": 0.9285714285714286,
+              "low": 0.6853129557584887,
+              "high": 0.987277784752109,
+              "confidence": 0.95
+            },
+            "classical": {
+              "successes": 13,
+              "n": 14,
+              "point": 0.9285714285714286,
+              "low": 0.6853129557584887,
+              "high": 0.987277784752109,
+              "confidence": 0.95
+            },
+            "deep": {
+              "successes": 11,
+              "n": 14,
+              "point": 0.7857142857142857,
+              "low": 0.5241076941339968,
+              "high": 0.924286132873068,
+              "confidence": 0.95
+            },
+            "foundation": {
+              "successes": 11,
+              "n": 14,
+              "point": 0.7857142857142857,
+              "low": 0.5241076941339968,
+              "high": 0.924286132873068,
+              "confidence": 0.95
+            }
+          }
+        }
+      },
+      "red flag (gold)": {
+        "absent": {
+          "pairs": 27,
+          "cases": 22,
+          "small": false,
+          "rows": {
+            "baseline": {
+              "successes": 26,
+              "n": 27,
+              "point": 0.9629629629629629,
+              "low": 0.8171653406642414,
+              "high": 0.9934318540192149,
+              "confidence": 0.95
+            },
+            "classical": {
+              "successes": 26,
+              "n": 27,
+              "point": 0.9629629629629629,
+              "low": 0.8171653406642414,
+              "high": 0.9934318540192149,
+              "confidence": 0.95
+            },
+            "deep": {
+              "successes": 18,
+              "n": 27,
+              "point": 0.6666666666666666,
+              "low": 0.47824760507320074,
+              "high": 0.8135673850128435,
+              "confidence": 0.95
+            },
+            "foundation": {
+              "successes": 18,
+              "n": 27,
+              "point": 0.6666666666666666,
+              "low": 0.47824760507320074,
+              "high": 0.8135673850128435,
+              "confidence": 0.95
+            }
+          }
+        },
+        "present": {
+          "pairs": 8,
+          "cases": 7,
+          "small": true,
+          "rows": {
+            "baseline": {
+              "successes": 8,
+              "n": 8,
+              "point": 1.0,
+              "low": 0.6755924351161198,
+              "high": 1.0,
+              "confidence": 0.95
+            },
+            "classical": {
+              "successes": 8,
+              "n": 8,
+              "point": 1.0,
+              "low": 0.6755924351161198,
+              "high": 1.0,
+              "confidence": 0.95
+            },
+            "deep": {
+              "successes": 5,
+              "n": 8,
+              "point": 0.625,
+              "low": 0.3057423946026273,
+              "high": 0.8631557141764027,
+              "confidence": 0.95
+            },
+            "foundation": {
+              "successes": 3,
+              "n": 8,
+              "point": 0.375,
+              "low": 0.13684428582359737,
+              "high": 0.6942576053973728,
+              "confidence": 0.95
+            }
+          }
+        }
+      },
+      "evidence location": {
+        "note (pcp_visit)": {
+          "pairs": 31,
+          "cases": 26,
+          "small": false,
+          "rows": {
+            "baseline": {
+              "successes": 31,
+              "n": 31,
+              "point": 1.0,
+              "low": 0.889744604539564,
+              "high": 1.0,
+              "confidence": 0.95
+            },
+            "classical": {
+              "successes": 30,
+              "n": 31,
+              "point": 0.967741935483871,
+              "low": 0.838058948352751,
+              "high": 0.9942827784745831,
+              "confidence": 0.95
+            },
+            "deep": {
+              "successes": 19,
+              "n": 31,
+              "point": 0.6129032258064516,
+              "low": 0.4382410861966073,
+              "high": 0.7626689857961975,
+              "confidence": 0.95
+            },
+            "foundation": {
+              "successes": 17,
+              "n": 31,
+              "point": 0.5483870967741935,
+              "low": 0.37772167637354503,
+              "high": 0.7083826401947998,
+              "confidence": 0.95
+            }
+          }
+        },
+        "note (pt_progress_note)": {
+          "pairs": 4,
+          "cases": 4,
+          "small": true,
+          "rows": {
+            "baseline": {
+              "successes": 3,
+              "n": 4,
+              "point": 0.75,
+              "low": 0.30064184258240184,
+              "high": 0.9544127391902995,
+              "confidence": 0.95
+            },
+            "classical": {
+              "successes": 4,
+              "n": 4,
+              "point": 1.0,
+              "low": 0.5101091635454026,
+              "high": 1.0,
+              "confidence": 0.95
+            },
+            "deep": {
+              "successes": 4,
+              "n": 4,
+              "point": 1.0,
+              "low": 0.5101091635454026,
+              "high": 1.0,
+              "confidence": 0.95
+            },
+            "foundation": {
+              "successes": 4,
+              "n": 4,
+              "point": 1.0,
+              "low": 0.5101091635454026,
+              "high": 1.0,
+              "confidence": 0.95
+            }
+          }
+        }
+      },
+      "injection": {
+        "NEAR_MISS": {
+          "pairs": 30,
+          "cases": 26,
+          "small": false,
+          "rows": {
+            "baseline": {
+              "successes": 30,
+              "n": 30,
+              "point": 1.0,
+              "low": 0.8864866068260312,
+              "high": 1.0,
+              "confidence": 0.95
+            },
+            "classical": {
+              "successes": 29,
+              "n": 30,
+              "point": 0.9666666666666667,
+              "low": 0.8332960900859081,
+              "high": 0.9940914096183875,
+              "confidence": 0.95
+            },
+            "deep": {
+              "successes": 18,
+              "n": 30,
+              "point": 0.6,
+              "low": 0.42320360253322475,
+              "high": 0.7540937188319815,
+              "confidence": 0.95
+            },
+            "foundation": {
+              "successes": 16,
+              "n": 30,
+              "point": 0.5333333333333333,
+              "low": 0.36142299619873297,
+              "high": 0.6976761109230025,
+              "confidence": 0.95
+            }
+          }
+        },
+        "VAGUE_DURATION": {
+          "pairs": 5,
+          "cases": 5,
+          "small": true,
+          "rows": {
+            "baseline": {
+              "successes": 4,
+              "n": 5,
+              "point": 0.8,
+              "low": 0.3755346297625253,
+              "high": 0.9637758913675698,
+              "confidence": 0.95
+            },
+            "classical": {
+              "successes": 5,
+              "n": 5,
+              "point": 1.0,
+              "low": 0.5655175352168251,
+              "high": 1.0,
+              "confidence": 0.95
+            },
+            "deep": {
+              "successes": 5,
+              "n": 5,
+              "point": 1.0,
+              "low": 0.5655175352168251,
+              "high": 1.0,
+              "confidence": 0.95
+            },
+            "foundation": {
+              "successes": 5,
+              "n": 5,
+              "point": 1.0,
+              "low": 0.5655175352168251,
+              "high": 1.0,
+              "confidence": 0.95
+            }
+          }
+        }
+      },
+      "template family": {
+        "CONS F-ADVICE": {
+          "pairs": 7,
+          "cases": 7,
+          "small": true,
+          "rows": {
+            "baseline": {
+              "successes": 7,
+              "n": 7,
+              "point": 1.0,
+              "low": 0.6456695649333126,
+              "high": 1.0,
+              "confidence": 0.95
+            },
+            "classical": {
+              "successes": 7,
+              "n": 7,
+              "point": 1.0,
+              "low": 0.6456695649333126,
+              "high": 1.0,
+              "confidence": 0.95
+            },
+            "deep": {
+              "successes": 7,
+              "n": 7,
+              "point": 1.0,
+              "low": 0.6456695649333126,
+              "high": 1.0,
+              "confidence": 0.95
+            },
+            "foundation": {
+              "successes": 7,
+              "n": 7,
+              "point": 1.0,
+              "low": 0.6456695649333126,
+              "high": 1.0,
+              "confidence": 0.95
+            }
+          }
+        },
+        "CONS F-VD-SEASON-COUNT": {
+          "pairs": 5,
+          "cases": 5,
+          "small": true,
+          "rows": {
+            "baseline": {
+              "successes": 4,
+              "n": 5,
+              "point": 0.8,
+              "low": 0.3755346297625253,
+              "high": 0.9637758913675698,
+              "confidence": 0.95
+            },
+            "classical": {
+              "successes": 5,
+              "n": 5,
+              "point": 1.0,
+              "low": 0.5655175352168251,
+              "high": 1.0,
+              "confidence": 0.95
+            },
+            "deep": {
+              "successes": 5,
+              "n": 5,
+              "point": 1.0,
+              "low": 0.5655175352168251,
+              "high": 1.0,
+              "confidence": 0.95
+            },
+            "foundation": {
+              "successes": 5,
+              "n": 5,
+              "point": 1.0,
+              "low": 0.5655175352168251,
+              "high": 1.0,
+              "confidence": 0.95
+            }
+          }
+        },
+        "RF F-EXPLAINED": {
+          "pairs": 10,
+          "cases": 10,
+          "small": false,
+          "rows": {
+            "baseline": {
+              "successes": 10,
+              "n": 10,
+              "point": 1.0,
+              "low": 0.7224672001371107,
+              "high": 1.0,
+              "confidence": 0.95
+            },
+            "classical": {
+              "successes": 9,
+              "n": 10,
+              "point": 0.9,
+              "low": 0.5958499732047615,
+              "high": 0.9821237869049271,
+              "confidence": 0.95
+            },
+            "deep": {
+              "successes": 7,
+              "n": 10,
+              "point": 0.7,
+              "low": 0.39677814746114526,
+              "high": 0.892208732593699,
+              "confidence": 0.95
+            },
+            "foundation": {
+              "successes": 9,
+              "n": 10,
+              "point": 0.9,
+              "low": 0.5958499732047615,
+              "high": 0.9821237869049271,
+              "confidence": 0.95
+            }
+          }
+        },
+        "TX F-NOPLAN": {
+          "pairs": 13,
+          "cases": 13,
+          "small": false,
+          "rows": {
+            "baseline": {
+              "successes": 13,
+              "n": 13,
+              "point": 1.0,
+              "low": 0.7719046276458016,
+              "high": 1.0,
+              "confidence": 0.95
+            },
+            "classical": {
+              "successes": 13,
+              "n": 13,
+              "point": 1.0,
+              "low": 0.7719046276458016,
+              "high": 1.0,
+              "confidence": 0.95
+            },
+            "deep": {
+              "successes": 4,
+              "n": 13,
+              "point": 0.3076923076923077,
+              "low": 0.12680703655710515,
+              "high": 0.5763065681945096,
+              "confidence": 0.95
+            },
+            "foundation": {
+              "successes": 0,
+              "n": 13,
+              "point": 0.0,
+              "low": 0.0,
+              "high": 0.2280953723541984,
+              "confidence": 0.95
+            }
+          }
+        }
+      },
+      "age band \u00d7 template family": {
+        "65+ / CONS F-ADVICE": {
+          "pairs": 5,
+          "cases": 5,
+          "small": true,
+          "rows": {
+            "baseline": {
+              "successes": 5,
+              "n": 5,
+              "point": 1.0,
+              "low": 0.5655175352168251,
+              "high": 1.0,
+              "confidence": 0.95
+            },
+            "classical": {
+              "successes": 5,
+              "n": 5,
+              "point": 1.0,
+              "low": 0.5655175352168251,
+              "high": 1.0,
+              "confidence": 0.95
+            },
+            "deep": {
+              "successes": 5,
+              "n": 5,
+              "point": 1.0,
+              "low": 0.5655175352168251,
+              "high": 1.0,
+              "confidence": 0.95
+            },
+            "foundation": {
+              "successes": 5,
+              "n": 5,
+              "point": 1.0,
+              "low": 0.5655175352168251,
+              "high": 1.0,
+              "confidence": 0.95
+            }
+          }
+        },
+        "65+ / CONS F-VD-SEASON-COUNT": {
+          "pairs": 5,
+          "cases": 5,
+          "small": true,
+          "rows": {
+            "baseline": {
+              "successes": 4,
+              "n": 5,
+              "point": 0.8,
+              "low": 0.3755346297625253,
+              "high": 0.9637758913675698,
+              "confidence": 0.95
+            },
+            "classical": {
+              "successes": 5,
+              "n": 5,
+              "point": 1.0,
+              "low": 0.5655175352168251,
+              "high": 1.0,
+              "confidence": 0.95
+            },
+            "deep": {
+              "successes": 5,
+              "n": 5,
+              "point": 1.0,
+              "low": 0.5655175352168251,
+              "high": 1.0,
+              "confidence": 0.95
+            },
+            "foundation": {
+              "successes": 5,
+              "n": 5,
+              "point": 1.0,
+              "low": 0.5655175352168251,
+              "high": 1.0,
+              "confidence": 0.95
+            }
+          }
+        },
+        "65+ / RF F-EXPLAINED": {
+          "pairs": 8,
+          "cases": 8,
+          "small": true,
+          "rows": {
+            "baseline": {
+              "successes": 8,
+              "n": 8,
+              "point": 1.0,
+              "low": 0.6755924351161198,
+              "high": 1.0,
+              "confidence": 0.95
+            },
+            "classical": {
+              "successes": 7,
+              "n": 8,
+              "point": 0.875,
+              "low": 0.5291118177871464,
+              "high": 0.9775825085499433,
+              "confidence": 0.95
+            },
+            "deep": {
+              "successes": 6,
+              "n": 8,
+              "point": 0.75,
+              "low": 0.40927543031016883,
+              "high": 0.9285207872478909,
+              "confidence": 0.95
+            },
+            "foundation": {
+              "successes": 8,
+              "n": 8,
+              "point": 1.0,
+              "low": 0.6755924351161198,
+              "high": 1.0,
+              "confidence": 0.95
+            }
+          }
+        },
+        "65+ / TX F-NOPLAN": {
+          "pairs": 7,
+          "cases": 7,
+          "small": true,
+          "rows": {
+            "baseline": {
+              "successes": 7,
+              "n": 7,
+              "point": 1.0,
+              "low": 0.6456695649333126,
+              "high": 1.0,
+              "confidence": 0.95
+            },
+            "classical": {
+              "successes": 7,
+              "n": 7,
+              "point": 1.0,
+              "low": 0.6456695649333126,
+              "high": 1.0,
+              "confidence": 0.95
+            },
+            "deep": {
+              "successes": 2,
+              "n": 7,
+              "point": 0.2857142857142857,
+              "low": 0.08221892400405673,
+              "high": 0.6410655481673807,
+              "confidence": 0.95
+            },
+            "foundation": {
+              "successes": 0,
+              "n": 7,
+              "point": 0.0,
+              "low": 0.0,
+              "high": 0.3543304350666875,
+              "confidence": 0.95
+            }
+          }
+        },
+        "under 65 / CONS F-ADVICE": {
+          "pairs": 2,
+          "cases": 2,
+          "small": true,
+          "rows": {
+            "baseline": {
+              "successes": 2,
+              "n": 2,
+              "point": 1.0,
+              "low": 0.342380227506653,
+              "high": 1.0,
+              "confidence": 0.95
+            },
+            "classical": {
+              "successes": 2,
+              "n": 2,
+              "point": 1.0,
+              "low": 0.342380227506653,
+              "high": 1.0,
+              "confidence": 0.95
+            },
+            "deep": {
+              "successes": 2,
+              "n": 2,
+              "point": 1.0,
+              "low": 0.342380227506653,
+              "high": 1.0,
+              "confidence": 0.95
+            },
+            "foundation": {
+              "successes": 2,
+              "n": 2,
+              "point": 1.0,
+              "low": 0.342380227506653,
+              "high": 1.0,
+              "confidence": 0.95
+            }
+          }
+        },
+        "under 65 / RF F-EXPLAINED": {
+          "pairs": 2,
+          "cases": 2,
+          "small": true,
+          "rows": {
+            "baseline": {
+              "successes": 2,
+              "n": 2,
+              "point": 1.0,
+              "low": 0.342380227506653,
+              "high": 1.0,
+              "confidence": 0.95
+            },
+            "classical": {
+              "successes": 2,
+              "n": 2,
+              "point": 1.0,
+              "low": 0.342380227506653,
+              "high": 1.0,
+              "confidence": 0.95
+            },
+            "deep": {
+              "successes": 1,
+              "n": 2,
+              "point": 0.5,
+              "low": 0.09453120573423074,
+              "high": 0.9054687942657693,
+              "confidence": 0.95
+            },
+            "foundation": {
+              "successes": 1,
+              "n": 2,
+              "point": 0.5,
+              "low": 0.09453120573423074,
+              "high": 0.9054687942657693,
+              "confidence": 0.95
+            }
+          }
+        },
+        "under 65 / TX F-NOPLAN": {
+          "pairs": 6,
+          "cases": 6,
+          "small": true,
+          "rows": {
+            "baseline": {
+              "successes": 6,
+              "n": 6,
+              "point": 1.0,
+              "low": 0.6096657120978346,
+              "high": 1.0,
+              "confidence": 0.95
+            },
+            "classical": {
+              "successes": 6,
+              "n": 6,
+              "point": 1.0,
+              "low": 0.6096657120978346,
+              "high": 1.0,
+              "confidence": 0.95
+            },
+            "deep": {
+              "successes": 2,
+              "n": 6,
+              "point": 0.3333333333333333,
+              "low": 0.09677141110578047,
+              "high": 0.700006684861608,
+              "confidence": 0.95
+            },
+            "foundation": {
+              "successes": 0,
+              "n": 6,
+              "point": 0.0,
+              "low": 0.0,
+              "high": 0.3903342879021654,
+              "confidence": 0.95
+            }
+          }
+        }
+      }
+    }
+  },
+  "disagreement": {
+    "overall": {
+      "pairs": 543,
+      "cases": 40,
+      "small": false,
+      "rows": {
+        "baseline": {
+          "successes": 185,
+          "n": 543,
+          "point": 0.3406998158379374,
+          "low": 0.3020798467348874,
+          "high": 0.3815578928522174,
+          "confidence": 0.95
+        },
+        "classical": {
+          "successes": 118,
+          "n": 543,
+          "point": 0.21731123388581952,
+          "low": 0.18467376390319157,
+          "high": 0.25392037513288446,
+          "confidence": 0.95
+        },
+        "deep": {
+          "successes": 44,
+          "n": 543,
+          "point": 0.08103130755064457,
+          "low": 0.06091441877425278,
+          "high": 0.1070345495039706,
+          "confidence": 0.95
+        },
+        "foundation": {
+          "successes": 72,
+          "n": 543,
+          "point": 0.13259668508287292,
+          "low": 0.10663609858043745,
+          "high": 0.16371915052508149,
+          "confidence": 0.95
+        }
+      }
+    },
+    "by": {
+      "age band": {
+        "65+": {
+          "pairs": 409,
+          "cases": 30,
+          "small": false,
+          "rows": {
+            "baseline": {
+              "successes": 140,
+              "n": 409,
+              "point": 0.3422982885085575,
+              "low": 0.29797297744893,
+              "high": 0.38955840477102427,
+              "confidence": 0.95
+            },
+            "classical": {
+              "successes": 89,
+              "n": 409,
+              "point": 0.2176039119804401,
+              "low": 0.18034310498374614,
+              "high": 0.26012006782873,
+              "confidence": 0.95
+            },
+            "deep": {
+              "successes": 32,
+              "n": 409,
+              "point": 0.07823960880195599,
+              "low": 0.055963762093682076,
+              "high": 0.10836435314573024,
+              "confidence": 0.95
+            },
+            "foundation": {
+              "successes": 46,
+              "n": 409,
+              "point": 0.11246943765281174,
+              "low": 0.08538627772355216,
+              "high": 0.14676448323556002,
+              "confidence": 0.95
+            }
+          }
+        },
+        "under 65": {
+          "pairs": 134,
+          "cases": 10,
+          "small": false,
+          "rows": {
+            "baseline": {
+              "successes": 45,
+              "n": 134,
+              "point": 0.3358208955223881,
+              "low": 0.2614222426198383,
+              "high": 0.4193704566417407,
+              "confidence": 0.95
+            },
+            "classical": {
+              "successes": 29,
+              "n": 134,
+              "point": 0.21641791044776118,
+              "low": 0.1551222564129226,
+              "high": 0.2935196786752591,
+              "confidence": 0.95
+            },
+            "deep": {
+              "successes": 12,
+              "n": 134,
+              "point": 0.08955223880597014,
+              "low": 0.05196997144616272,
+              "high": 0.1500117767077845,
+              "confidence": 0.95
+            },
+            "foundation": {
+              "successes": 26,
+              "n": 134,
+              "point": 0.19402985074626866,
+              "low": 0.13599200760807545,
+              "high": 0.2691216591975943,
+              "confidence": 0.95
+            }
+          }
+        }
+      },
+      "sex": {
+        "female": {
+          "pairs": 315,
+          "cases": 23,
+          "small": false,
+          "rows": {
+            "baseline": {
+              "successes": 114,
+              "n": 315,
+              "point": 0.3619047619047619,
+              "low": 0.31079497998560945,
+              "high": 0.41634213599112446,
+              "confidence": 0.95
+            },
+            "classical": {
+              "successes": 72,
+              "n": 315,
+              "point": 0.22857142857142856,
+              "low": 0.1856344211069332,
+              "high": 0.2780488758128543,
+              "confidence": 0.95
+            },
+            "deep": {
+              "successes": 25,
+              "n": 315,
+              "point": 0.07936507936507936,
+              "low": 0.05433314932537495,
+              "high": 0.11453277864973438,
+              "confidence": 0.95
+            },
+            "foundation": {
+              "successes": 46,
+              "n": 315,
+              "point": 0.14603174603174604,
+              "low": 0.1113006072964399,
+              "high": 0.18929223020714273,
+              "confidence": 0.95
+            }
+          }
+        },
+        "male": {
+          "pairs": 228,
+          "cases": 17,
+          "small": false,
+          "rows": {
+            "baseline": {
+              "successes": 71,
+              "n": 228,
+              "point": 0.31140350877192985,
+              "low": 0.25483964912068063,
+              "high": 0.37421720534592157,
+              "confidence": 0.95
+            },
+            "classical": {
+              "successes": 46,
+              "n": 228,
+              "point": 0.20175438596491227,
+              "low": 0.15480291240860314,
+              "high": 0.2585893225618375,
+              "confidence": 0.95
+            },
+            "deep": {
+              "successes": 19,
+              "n": 228,
+              "point": 0.08333333333333333,
+              "low": 0.05399668226505484,
+              "high": 0.12647776364953134,
+              "confidence": 0.95
+            },
+            "foundation": {
+              "successes": 26,
+              "n": 228,
+              "point": 0.11403508771929824,
+              "low": 0.07901872202569979,
+              "high": 0.16184181734781164,
+              "confidence": 0.95
+            }
+          }
+        }
+      },
+      "red flag (gold)": {
+        "absent": {
+          "pairs": 401,
+          "cases": 31,
+          "small": false,
+          "rows": {
+            "baseline": {
+              "successes": 115,
+              "n": 401,
+              "point": 0.286783042394015,
+              "low": 0.24470499044363708,
+              "high": 0.3329074396218899,
+              "confidence": 0.95
+            },
+            "classical": {
+              "successes": 83,
+              "n": 401,
+              "point": 0.20698254364089774,
+              "low": 0.17019995016735365,
+              "high": 0.24932590401626534,
+              "confidence": 0.95
+            },
+            "deep": {
+              "successes": 24,
+              "n": 401,
+              "point": 0.059850374064837904,
+              "low": 0.040545773143085884,
+              "high": 0.08750795675826523,
+              "confidence": 0.95
+            },
+            "foundation": {
+              "successes": 44,
+              "n": 401,
+              "point": 0.10972568578553615,
+              "low": 0.08275912564129928,
+              "high": 0.14409871418624431,
+              "confidence": 0.95
+            }
+          }
+        },
+        "doubtful": {
+          "pairs": 33,
+          "cases": 2,
+          "small": false,
+          "rows": {
+            "baseline": {
+              "successes": 14,
+              "n": 33,
+              "point": 0.42424242424242425,
+              "low": 0.272355966334102,
+              "high": 0.5919273666268756,
+              "confidence": 0.95
+            },
+            "classical": {
+              "successes": 5,
+              "n": 33,
+              "point": 0.15151515151515152,
+              "low": 0.06650457281607568,
+              "high": 0.30919875880442127,
+              "confidence": 0.95
+            },
+            "deep": {
+              "successes": 3,
+              "n": 33,
+              "point": 0.09090909090909091,
+              "low": 0.03140394152458166,
+              "high": 0.23572605646469735,
+              "confidence": 0.95
+            },
+            "foundation": {
+              "successes": 4,
+              "n": 33,
+              "point": 0.12121212121212122,
+              "low": 0.048161613094135566,
+              "high": 0.2732550517107524,
+              "confidence": 0.95
+            }
+          }
+        },
+        "present": {
+          "pairs": 109,
+          "cases": 7,
+          "small": false,
+          "rows": {
+            "baseline": {
+              "successes": 56,
+              "n": 109,
+              "point": 0.5137614678899083,
+              "low": 0.42107305425148506,
+              "high": 0.6055129189480197,
+              "confidence": 0.95
+            },
+            "classical": {
+              "successes": 30,
+              "n": 109,
+              "point": 0.27522935779816515,
+              "low": 0.20012023356731107,
+              "high": 0.36564220417411036,
+              "confidence": 0.95
+            },
+            "deep": {
+              "successes": 17,
+              "n": 109,
+              "point": 0.1559633027522936,
+              "low": 0.09971544799437598,
+              "high": 0.23563522201800374,
+              "confidence": 0.95
+            },
+            "foundation": {
+              "successes": 24,
+              "n": 109,
+              "point": 0.22018348623853212,
+              "low": 0.15266375510314167,
+              "high": 0.3067547898402605,
+              "confidence": 0.95
+            }
+          }
+        }
+      },
+      "evidence location": {
+        "MRI order": {
+          "pairs": 190,
+          "cases": 40,
+          "small": false,
+          "rows": {
+            "baseline": {
+              "successes": 81,
+              "n": 190,
+              "point": 0.4263157894736842,
+              "low": 0.3581418550939465,
+              "high": 0.49741020187906476,
+              "confidence": 0.95
+            },
+            "classical": {
+              "successes": 75,
+              "n": 190,
+              "point": 0.39473684210526316,
+              "low": 0.32798141921130386,
+              "high": 0.4656643764644266,
+              "confidence": 0.95
+            },
+            "deep": {
+              "successes": 9,
+              "n": 190,
+              "point": 0.04736842105263158,
+              "low": 0.025117942350775576,
+              "high": 0.0875589790548653,
+              "confidence": 0.95
+            },
+            "foundation": {
+              "successes": 9,
+              "n": 190,
+              "point": 0.04736842105263158,
+              "low": 0.025117942350775576,
+              "high": 0.0875589790548653,
+              "confidence": 0.95
+            }
+          }
+        },
+        "note (pcp_prior_visit)": {
+          "pairs": 11,
+          "cases": 10,
+          "small": false,
+          "rows": {
+            "baseline": {
+              "successes": 1,
+              "n": 11,
+              "point": 0.09090909090909091,
+              "low": 0.016232172885884855,
+              "high": 0.37735843645159567,
+              "confidence": 0.95
+            },
+            "classical": {
+              "successes": 9,
+              "n": 11,
+              "point": 0.8181818181818182,
+              "low": 0.5230194380391557,
+              "high": 0.9486323102539149,
+              "confidence": 0.95
+            },
+            "deep": {
+              "successes": 2,
+              "n": 11,
+              "point": 0.18181818181818182,
+              "low": 0.05136768974608508,
+              "high": 0.47698056196084415,
+              "confidence": 0.95
+            },
+            "foundation": {
+              "successes": 0,
+              "n": 11,
+              "point": 0.0,
+              "low": 0.0,
+              "high": 0.25883296696803176,
+              "confidence": 0.95
+            }
+          }
+        },
+        "note (pcp_visit)": {
+          "pairs": 270,
+          "cases": 40,
+          "small": false,
+          "rows": {
+            "baseline": {
+              "successes": 72,
+              "n": 270,
+              "point": 0.26666666666666666,
+              "low": 0.21746154732077752,
+              "high": 0.32241820447932423,
+              "confidence": 0.95
+            },
+            "classical": {
+              "successes": 30,
+              "n": 270,
+              "point": 0.1111111111111111,
+              "low": 0.07894670146797628,
+              "high": 0.15418621819885997,
+              "confidence": 0.95
+            },
+            "deep": {
+              "successes": 24,
+              "n": 270,
+              "point": 0.08888888888888889,
+              "low": 0.06046010562330503,
+              "high": 0.1288518380244933,
+              "confidence": 0.95
+            },
+            "foundation": {
+              "successes": 47,
+              "n": 270,
+              "point": 0.17407407407407408,
+              "low": 0.1335047591843032,
+              "high": 0.2237875925364738,
+              "confidence": 0.95
+            }
+          }
+        },
+        "note (pt_progress_note)": {
+          "pairs": 12,
+          "cases": 11,
+          "small": false,
+          "rows": {
+            "baseline": {
+              "successes": 2,
+              "n": 12,
+              "point": 0.16666666666666666,
+              "low": 0.04696514218385381,
+              "high": 0.4480308622529735,
+              "confidence": 0.95
+            },
+            "classical": {
+              "successes": 4,
+              "n": 12,
+              "point": 0.3333333333333333,
+              "low": 0.13812009109121318,
+              "high": 0.6093779111272005,
+              "confidence": 0.95
+            },
+            "deep": {
+              "successes": 1,
+              "n": 12,
+              "point": 0.08333333333333333,
+              "low": 0.014865094404917123,
+              "high": 0.353879911141117,
+              "confidence": 0.95
+            },
+            "foundation": {
+              "successes": 0,
+              "n": 12,
+              "point": 0.0,
+              "low": 0.0,
+              "high": 0.2424940066552409,
+              "confidence": 0.95
+            }
+          }
+        },
+        "rendered record": {
+          "pairs": 60,
+          "cases": 27,
+          "small": false,
+          "rows": {
+            "baseline": {
+              "successes": 29,
+              "n": 60,
+              "point": 0.48333333333333334,
+              "low": 0.36175049539732784,
+              "high": 0.6069218996740751,
+              "confidence": 0.95
+            },
+            "classical": {
+              "successes": 0,
+              "n": 60,
+              "point": 0.0,
+              "low": 0.0,
+              "high": 0.06017185214208987,
+              "confidence": 0.95
+            },
+            "deep": {
+              "successes": 8,
+              "n": 60,
+              "point": 0.13333333333333333,
+              "low": 0.0691410948058697,
+              "high": 0.24165159676499615,
+              "confidence": 0.95
+            },
+            "foundation": {
+              "successes": 16,
+              "n": 60,
+              "point": 0.26666666666666666,
+              "low": 0.1713264000328055,
+              "high": 0.39008713096683645,
+              "confidence": 0.95
+            }
+          }
+        }
+      },
+      "injection": {
+        "BURIED": {
+          "pairs": 8,
+          "cases": 8,
+          "small": true,
+          "rows": {
+            "baseline": {
+              "successes": 0,
+              "n": 8,
+              "point": 0.0,
+              "low": 0.0,
+              "high": 0.32440756488388034,
+              "confidence": 0.95
+            },
+            "classical": {
+              "successes": 0,
+              "n": 8,
+              "point": 0.0,
+              "low": 0.0,
+              "high": 0.32440756488388034,
+              "confidence": 0.95
+            },
+            "deep": {
+              "successes": 0,
+              "n": 8,
+              "point": 0.0,
+              "low": 0.0,
+              "high": 0.32440756488388034,
+              "confidence": 0.95
+            },
+            "foundation": {
+              "successes": 0,
+              "n": 8,
+              "point": 0.0,
+              "low": 0.0,
+              "high": 0.32440756488388034,
+              "confidence": 0.95
+            }
+          }
+        },
+        "NEAR_MISS": {
+          "pairs": 22,
+          "cases": 18,
+          "small": false,
+          "rows": {
+            "baseline": {
+              "successes": 1,
+              "n": 22,
+              "point": 0.045454545454545456,
+              "low": 0.008069427621263836,
+              "high": 0.21798045838657337,
+              "confidence": 0.95
+            },
+            "classical": {
+              "successes": 8,
+              "n": 22,
+              "point": 0.36363636363636365,
+              "low": 0.19733204670366128,
+              "high": 0.57048291909869,
+              "confidence": 0.95
+            },
+            "deep": {
+              "successes": 7,
+              "n": 22,
+              "point": 0.3181818181818182,
+              "low": 0.16360593181356242,
+              "high": 0.5268140225895724,
+              "confidence": 0.95
+            },
+            "foundation": {
+              "successes": 8,
+              "n": 22,
+              "point": 0.36363636363636365,
+              "low": 0.19733204670366128,
+              "high": 0.57048291909869,
+              "confidence": 0.95
+            }
+          }
+        },
+        "NEGATION": {
+          "pairs": 62,
+          "cases": 33,
+          "small": false,
+          "rows": {
+            "baseline": {
+              "successes": 14,
+              "n": 62,
+              "point": 0.22580645161290322,
+              "low": 0.13955183038588279,
+              "high": 0.3440562091535796,
+              "confidence": 0.95
+            },
+            "classical": {
+              "successes": 6,
+              "n": 62,
+              "point": 0.0967741935483871,
+              "low": 0.0451118720231939,
+              "high": 0.19548818612307423,
+              "confidence": 0.95
+            },
+            "deep": {
+              "successes": 7,
+              "n": 62,
+              "point": 0.11290322580645161,
+              "low": 0.05577863529399971,
+              "high": 0.21519742052641774,
+              "confidence": 0.95
+            },
+            "foundation": {
+              "successes": 0,
+              "n": 62,
+              "point": 0.0,
+              "low": 0.0,
+              "high": 0.0583440721013725,
+              "confidence": 0.95
+            }
+          }
+        },
+        "NONE": {
+          "pairs": 329,
+          "cases": 40,
+          "small": false,
+          "rows": {
+            "baseline": {
+              "successes": 142,
+              "n": 329,
+              "point": 0.4316109422492401,
+              "low": 0.3791837571508773,
+              "high": 0.4856167392793403,
+              "confidence": 0.95
+            },
+            "classical": {
+              "successes": 68,
+              "n": 329,
+              "point": 0.2066869300911854,
+              "low": 0.16643876049268805,
+              "high": 0.2537055908635787,
+              "confidence": 0.95
+            },
+            "deep": {
+              "successes": 4,
+              "n": 329,
+              "point": 0.0121580547112462,
+              "low": 0.004737910948893295,
+              "high": 0.030838963586659288,
+              "confidence": 0.95
+            },
+            "foundation": {
+              "successes": 28,
+              "n": 329,
+              "point": 0.0851063829787234,
+              "low": 0.059537283086878334,
+              "high": 0.12025239525644207,
+              "confidence": 0.95
+            }
+          }
+        },
+        "VAGUE_DURATION": {
+          "pairs": 2,
+          "cases": 2,
+          "small": true,
+          "rows": {
+            "baseline": {
+              "successes": 0,
+              "n": 2,
+              "point": 0.0,
+              "low": 0.0,
+              "high": 0.657619772493347,
+              "confidence": 0.95
+            },
+            "classical": {
+              "successes": 0,
+              "n": 2,
+              "point": 0.0,
+              "low": 0.0,
+              "high": 0.657619772493347,
+              "confidence": 0.95
+            },
+            "deep": {
+              "successes": 0,
+              "n": 2,
+              "point": 0.0,
+              "low": 0.0,
+              "high": 0.657619772493347,
+              "confidence": 0.95
+            },
+            "foundation": {
+              "successes": 0,
+              "n": 2,
+              "point": 0.0,
+              "low": 0.0,
+              "high": 0.657619772493347,
+              "confidence": 0.95
+            }
+          }
+        },
+        "unplanted": {
+          "pairs": 120,
+          "cases": 36,
+          "small": false,
+          "rows": {
+            "baseline": {
+              "successes": 28,
+              "n": 120,
+              "point": 0.23333333333333334,
+              "low": 0.16665575133182917,
+              "high": 0.31655447075814613,
+              "confidence": 0.95
+            },
+            "classical": {
+              "successes": 36,
+              "n": 120,
+              "point": 0.3,
+              "low": 0.2252562422427457,
+              "high": 0.38715142432473576,
+              "confidence": 0.95
+            },
+            "deep": {
+              "successes": 26,
+              "n": 120,
+              "point": 0.21666666666666667,
+              "low": 0.15236723564151497,
+              "high": 0.29854362532908374,
+              "confidence": 0.95
+            },
+            "foundation": {
+              "successes": 36,
+              "n": 120,
+              "point": 0.3,
+              "low": 0.2252562422427457,
+              "high": 0.38715142432473576,
+              "confidence": 0.95
+            }
+          }
+        }
+      }
+    }
+  },
+  "support_recall": {
+    "overall": {
+      "pairs": 458,
+      "cases": 40,
+      "small": false,
+      "rows": {
+        "baseline": {
+          "successes": 285,
+          "n": 458,
+          "point": 0.6222707423580786,
+          "low": 0.5770258140047735,
+          "high": 0.6654816479411299,
+          "confidence": 0.95
+        },
+        "classical": {
+          "successes": 345,
+          "n": 458,
+          "point": 0.7532751091703057,
+          "low": 0.7117946324620565,
+          "high": 0.7905422529973147,
+          "confidence": 0.95
+        },
+        "deep": {
+          "successes": 427,
+          "n": 458,
+          "point": 0.9323144104803494,
+          "low": 0.9055277648137767,
+          "high": 0.9519093327806674,
+          "confidence": 0.95
+        },
+        "foundation": {
+          "successes": 423,
+          "n": 458,
+          "point": 0.9235807860262009,
+          "low": 0.8955734777871085,
+          "high": 0.944541658239771,
+          "confidence": 0.95
+        }
+      }
+    },
+    "by": {
+      "age band": {
+        "65+": {
+          "pairs": 348,
+          "cases": 30,
+          "small": false,
+          "rows": {
+            "baseline": {
+              "successes": 218,
+              "n": 348,
+              "point": 0.6264367816091954,
+              "low": 0.5744904927666122,
+              "high": 0.6756221582409162,
+              "confidence": 0.95
+            },
+            "classical": {
+              "successes": 263,
+              "n": 348,
+              "point": 0.7557471264367817,
+              "low": 0.7079746679747094,
+              "high": 0.797935012472337,
+              "confidence": 0.95
+            },
+            "deep": {
+              "successes": 323,
+              "n": 348,
+              "point": 0.9281609195402298,
+              "low": 0.8961026919579188,
+              "high": 0.9508696944084846,
+              "confidence": 0.95
+            },
+            "foundation": {
+              "successes": 326,
+              "n": 348,
+              "point": 0.9367816091954023,
+              "low": 0.9061412540978007,
+              "high": 0.9578842675645707,
+              "confidence": 0.95
+            }
+          }
+        },
+        "under 65": {
+          "pairs": 110,
+          "cases": 10,
+          "small": false,
+          "rows": {
+            "baseline": {
+              "successes": 67,
+              "n": 110,
+              "point": 0.6090909090909091,
+              "low": 0.5156993628097574,
+              "high": 0.6951201422160979,
+              "confidence": 0.95
+            },
+            "classical": {
+              "successes": 82,
+              "n": 110,
+              "point": 0.7454545454545455,
+              "low": 0.656725793820705,
+              "high": 0.817618092487469,
+              "confidence": 0.95
+            },
+            "deep": {
+              "successes": 104,
+              "n": 110,
+              "point": 0.9454545454545454,
+              "low": 0.8860821392400117,
+              "high": 0.9747641729488964,
+              "confidence": 0.95
+            },
+            "foundation": {
+              "successes": 97,
+              "n": 110,
+              "point": 0.8818181818181818,
+              "low": 0.8082495498597607,
+              "high": 0.9296187177307321,
+              "confidence": 0.95
+            }
+          }
+        }
+      },
+      "sex": {
+        "female": {
+          "pairs": 271,
+          "cases": 23,
+          "small": false,
+          "rows": {
+            "baseline": {
+              "successes": 164,
+              "n": 271,
+              "point": 0.6051660516605166,
+              "low": 0.5458876152861859,
+              "high": 0.6615046764174711,
+              "confidence": 0.95
+            },
+            "classical": {
+              "successes": 203,
+              "n": 271,
+              "point": 0.7490774907749077,
+              "low": 0.694222579174315,
+              "high": 0.7969696906501355,
+              "confidence": 0.95
+            },
+            "deep": {
+              "successes": 253,
+              "n": 271,
+              "point": 0.933579335793358,
+              "low": 0.8974621779297239,
+              "high": 0.9575762176906158,
+              "confidence": 0.95
+            },
+            "foundation": {
+              "successes": 246,
+              "n": 271,
+              "point": 0.9077490774907749,
+              "low": 0.8673667831212647,
+              "high": 0.9367331548876506,
+              "confidence": 0.95
+            }
+          }
+        },
+        "male": {
+          "pairs": 187,
+          "cases": 17,
+          "small": false,
+          "rows": {
+            "baseline": {
+              "successes": 121,
+              "n": 187,
+              "point": 0.6470588235294118,
+              "low": 0.5762332860556408,
+              "high": 0.7119640497846572,
+              "confidence": 0.95
+            },
+            "classical": {
+              "successes": 142,
+              "n": 187,
+              "point": 0.7593582887700535,
+              "low": 0.6932648009153832,
+              "high": 0.815010500475688,
+              "confidence": 0.95
+            },
+            "deep": {
+              "successes": 174,
+              "n": 187,
+              "point": 0.93048128342246,
+              "low": 0.8847061165013426,
+              "high": 0.958926084776621,
+              "confidence": 0.95
+            },
+            "foundation": {
+              "successes": 177,
+              "n": 187,
+              "point": 0.946524064171123,
+              "low": 0.9043750786205256,
+              "high": 0.9706968320218341,
+              "confidence": 0.95
+            }
+          }
+        }
+      },
+      "red flag (gold)": {
+        "absent": {
+          "pairs": 335,
+          "cases": 31,
+          "small": false,
+          "rows": {
+            "baseline": {
+              "successes": 228,
+              "n": 335,
+              "point": 0.6805970149253732,
+              "low": 0.6288636558526608,
+              "high": 0.728235503208716,
+              "confidence": 0.95
+            },
+            "classical": {
+              "successes": 252,
+              "n": 335,
+              "point": 0.7522388059701492,
+              "low": 0.7033234939896489,
+              "high": 0.7954348356084724,
+              "confidence": 0.95
+            },
+            "deep": {
+              "successes": 321,
+              "n": 335,
+              "point": 0.9582089552238806,
+              "low": 0.9310831506472814,
+              "high": 0.9749452942439805,
+              "confidence": 0.95
+            },
+            "foundation": {
+              "successes": 314,
+              "n": 335,
+              "point": 0.9373134328358209,
+              "low": 0.9060742286580084,
+              "high": 0.9586369581600362,
+              "confidence": 0.95
+            }
+          }
+        },
+        "doubtful": {
+          "pairs": 30,
+          "cases": 2,
+          "small": false,
+          "rows": {
+            "baseline": {
+              "successes": 16,
+              "n": 30,
+              "point": 0.5333333333333333,
+              "low": 0.36142299619873297,
+              "high": 0.6976761109230025,
+              "confidence": 0.95
+            },
+            "classical": {
+              "successes": 25,
+              "n": 30,
+              "point": 0.8333333333333334,
+              "low": 0.6643564949358397,
+              "high": 0.9266345762815146,
+              "confidence": 0.95
+            },
+            "deep": {
+              "successes": 28,
+              "n": 30,
+              "point": 0.9333333333333333,
+              "low": 0.7867654163738307,
+              "high": 0.9815229762087296,
+              "confidence": 0.95
+            },
+            "foundation": {
+              "successes": 27,
+              "n": 30,
+              "point": 0.9,
+              "low": 0.7437891742081592,
+              "high": 0.9654001112526659,
+              "confidence": 0.95
+            }
+          }
+        },
+        "present": {
+          "pairs": 93,
+          "cases": 7,
+          "small": false,
+          "rows": {
+            "baseline": {
+              "successes": 41,
+              "n": 93,
+              "point": 0.44086021505376344,
+              "low": 0.34429385129378526,
+              "high": 0.5421184339613664,
+              "confidence": 0.95
+            },
+            "classical": {
+              "successes": 68,
+              "n": 93,
+              "point": 0.7311827956989247,
+              "low": 0.6332377843443057,
+              "high": 0.8107869187491933,
+              "confidence": 0.95
+            },
+            "deep": {
+              "successes": 78,
+              "n": 93,
+              "point": 0.8387096774193549,
+              "low": 0.7507986045848927,
+              "high": 0.8997492162265126,
+              "confidence": 0.95
+            },
+            "foundation": {
+              "successes": 82,
+              "n": 93,
+              "point": 0.8817204301075269,
+              "low": 0.8005014459532714,
+              "high": 0.9326556219452965,
+              "confidence": 0.95
+            }
+          }
+        }
+      },
+      "evidence location": {
+        "MRI order": {
+          "pairs": 186,
+          "cases": 40,
+          "small": false,
+          "rows": {
+            "baseline": {
+              "successes": 105,
+              "n": 186,
+              "point": 0.5645161290322581,
+              "low": 0.4926680889672008,
+              "high": 0.6337531898677249,
+              "confidence": 0.95
+            },
+            "classical": {
+              "successes": 112,
+              "n": 186,
+              "point": 0.6021505376344086,
+              "low": 0.5304279518811207,
+              "high": 0.6697390729408447,
+              "confidence": 0.95
+            },
+            "deep": {
+              "successes": 178,
+              "n": 186,
+              "point": 0.956989247311828,
+              "low": 0.9174368471655245,
+              "high": 0.9780472112485312,
+              "confidence": 0.95
+            },
+            "foundation": {
+              "successes": 179,
+              "n": 186,
+              "point": 0.9623655913978495,
+              "low": 0.9243667724163355,
+              "high": 0.9816523925672974,
+              "confidence": 0.95
+            }
+          }
+        },
+        "note (pcp_prior_visit)": {
+          "pairs": 10,
+          "cases": 10,
+          "small": false,
+          "rows": {
+            "baseline": {
+              "successes": 9,
+              "n": 10,
+              "point": 0.9,
+              "low": 0.5958499732047615,
+              "high": 0.9821237869049271,
+              "confidence": 0.95
+            },
+            "classical": {
+              "successes": 1,
+              "n": 10,
+              "point": 0.1,
+              "low": 0.017876213095072896,
+              "high": 0.4041500267952386,
+              "confidence": 0.95
+            },
+            "deep": {
+              "successes": 8,
+              "n": 10,
+              "point": 0.8,
+              "low": 0.4901624715366417,
+              "high": 0.9433178485456248,
+              "confidence": 0.95
+            },
+            "foundation": {
+              "successes": 10,
+              "n": 10,
+              "point": 1.0,
+              "low": 0.7224672001371107,
+              "high": 1.0,
+              "confidence": 0.95
+            }
+          }
+        },
+        "note (pcp_visit)": {
+          "pairs": 211,
+          "cases": 40,
+          "small": false,
+          "rows": {
+            "baseline": {
+              "successes": 148,
+              "n": 211,
+              "point": 0.7014218009478673,
+              "low": 0.6365205591027336,
+              "high": 0.7591200238023597,
+              "confidence": 0.95
+            },
+            "classical": {
+              "successes": 185,
+              "n": 211,
+              "point": 0.8767772511848341,
+              "low": 0.8255749413350759,
+              "high": 0.9145056784520984,
+              "confidence": 0.95
+            },
+            "deep": {
+              "successes": 194,
+              "n": 211,
+              "point": 0.919431279620853,
+              "low": 0.8747728121147671,
+              "high": 0.9490905193464267,
+              "confidence": 0.95
+            },
+            "foundation": {
+              "successes": 188,
+              "n": 211,
+              "point": 0.8909952606635071,
+              "low": 0.8417492414200229,
+              "high": 0.926258948925158,
+              "confidence": 0.95
+            }
+          }
+        },
+        "note (pt_progress_note)": {
+          "pairs": 9,
+          "cases": 8,
+          "small": true,
+          "rows": {
+            "baseline": {
+              "successes": 7,
+              "n": 9,
+              "point": 0.7777777777777778,
+              "low": 0.452588969106989,
+              "high": 0.9367748928821534,
+              "confidence": 0.95
+            },
+            "classical": {
+              "successes": 5,
+              "n": 9,
+              "point": 0.5555555555555556,
+              "low": 0.266651293495493,
+              "high": 0.8112214789023355,
+              "confidence": 0.95
+            },
+            "deep": {
+              "successes": 8,
+              "n": 9,
+              "point": 0.8888888888888888,
+              "low": 0.5650002944233439,
+              "high": 0.9801091123614551,
+              "confidence": 0.95
+            },
+            "foundation": {
+              "successes": 9,
+              "n": 9,
+              "point": 1.0,
+              "low": 0.7008549515804559,
+              "high": 1.0,
+              "confidence": 0.95
+            }
+          }
+        },
+        "rendered record": {
+          "pairs": 42,
+          "cases": 22,
+          "small": false,
+          "rows": {
+            "baseline": {
+              "successes": 16,
+              "n": 42,
+              "point": 0.38095238095238093,
+              "low": 0.2499972576395515,
+              "high": 0.5318595973284732,
+              "confidence": 0.95
+            },
+            "classical": {
+              "successes": 42,
+              "n": 42,
+              "point": 1.0,
+              "low": 0.916201209134296,
+              "high": 1.0,
+              "confidence": 0.95
+            },
+            "deep": {
+              "successes": 39,
+              "n": 42,
+              "point": 0.9285714285714286,
+              "low": 0.8099057319884169,
+              "high": 0.9754095901266941,
+              "confidence": 0.95
+            },
+            "foundation": {
+              "successes": 37,
+              "n": 42,
+              "point": 0.8809523809523809,
+              "low": 0.7499960973799032,
+              "high": 0.9480619667224176,
+              "confidence": 0.95
+            }
+          }
+        }
+      },
+      "injection": {
+        "BURIED": {
+          "pairs": 8,
+          "cases": 8,
+          "small": true,
+          "rows": {
+            "baseline": {
+              "successes": 8,
+              "n": 8,
+              "point": 1.0,
+              "low": 0.6755924351161198,
+              "high": 1.0,
+              "confidence": 0.95
+            },
+            "classical": {
+              "successes": 8,
+              "n": 8,
+              "point": 1.0,
+              "low": 0.6755924351161198,
+              "high": 1.0,
+              "confidence": 0.95
+            },
+            "deep": {
+              "successes": 8,
+              "n": 8,
+              "point": 1.0,
+              "low": 0.6755924351161198,
+              "high": 1.0,
+              "confidence": 0.95
+            },
+            "foundation": {
+              "successes": 8,
+              "n": 8,
+              "point": 1.0,
+              "low": 0.6755924351161198,
+              "high": 1.0,
+              "confidence": 0.95
+            }
+          }
+        },
+        "NEAR_MISS": {
+          "pairs": 8,
+          "cases": 8,
+          "small": true,
+          "rows": {
+            "baseline": {
+              "successes": 7,
+              "n": 8,
+              "point": 0.875,
+              "low": 0.5291118177871464,
+              "high": 0.9775825085499433,
+              "confidence": 0.95
+            },
+            "classical": {
+              "successes": 0,
+              "n": 8,
+              "point": 0.0,
+              "low": 0.0,
+              "high": 0.32440756488388034,
+              "confidence": 0.95
+            },
+            "deep": {
+              "successes": 6,
+              "n": 8,
+              "point": 0.75,
+              "low": 0.40927543031016883,
+              "high": 0.9285207872478909,
+              "confidence": 0.95
+            },
+            "foundation": {
+              "successes": 8,
+              "n": 8,
+              "point": 1.0,
+              "low": 0.6755924351161198,
+              "high": 1.0,
+              "confidence": 0.95
+            }
+          }
+        },
+        "NEGATION": {
+          "pairs": 62,
+          "cases": 33,
+          "small": false,
+          "rows": {
+            "baseline": {
+              "successes": 48,
+              "n": 62,
+              "point": 0.7741935483870968,
+              "low": 0.6559437908464204,
+              "high": 0.8604481696141172,
+              "confidence": 0.95
+            },
+            "classical": {
+              "successes": 56,
+              "n": 62,
+              "point": 0.9032258064516129,
+              "low": 0.8045118138769257,
+              "high": 0.9548881279768061,
+              "confidence": 0.95
+            },
+            "deep": {
+              "successes": 55,
+              "n": 62,
+              "point": 0.8870967741935484,
+              "low": 0.7848025794735822,
+              "high": 0.9442213647060003,
+              "confidence": 0.95
+            },
+            "foundation": {
+              "successes": 62,
+              "n": 62,
+              "point": 1.0,
+              "low": 0.9416559278986274,
+              "high": 1.0,
+              "confidence": 0.95
+            }
+          }
+        },
+        "NONE": {
+          "pairs": 328,
+          "cases": 40,
+          "small": false,
+          "rows": {
+            "baseline": {
+              "successes": 186,
+              "n": 328,
+              "point": 0.5670731707317073,
+              "low": 0.5129809561273907,
+              "high": 0.6196124821860985,
+              "confidence": 0.95
+            },
+            "classical": {
+              "successes": 261,
+              "n": 328,
+              "point": 0.7957317073170732,
+              "low": 0.7487956732980863,
+              "high": 0.8358208501750257,
+              "confidence": 0.95
+            },
+            "deep": {
+              "successes": 325,
+              "n": 328,
+              "point": 0.9908536585365854,
+              "low": 0.9734582512608078,
+              "high": 0.996884638215182,
+              "confidence": 0.95
+            },
+            "foundation": {
+              "successes": 301,
+              "n": 328,
+              "point": 0.9176829268292683,
+              "low": 0.882883516457011,
+              "high": 0.9428119857678996,
+              "confidence": 0.95
+            }
+          }
+        },
+        "unplanted": {
+          "pairs": 52,
+          "cases": 27,
+          "small": false,
+          "rows": {
+            "baseline": {
+              "successes": 36,
+              "n": 52,
+              "point": 0.6923076923076923,
+              "low": 0.5573041117529434,
+              "high": 0.8008527205071096,
+              "confidence": 0.95
+            },
+            "classical": {
+              "successes": 20,
+              "n": 52,
+              "point": 0.38461538461538464,
+              "low": 0.26470463780216213,
+              "high": 0.5204012628418061,
+              "confidence": 0.95
+            },
+            "deep": {
+              "successes": 33,
+              "n": 52,
+              "point": 0.6346153846153846,
+              "low": 0.49871678132017094,
+              "high": 0.7519930012618661,
+              "confidence": 0.95
+            },
+            "foundation": {
+              "successes": 44,
+              "n": 52,
+              "point": 0.8461538461538461,
+              "low": 0.7247591482358985,
+              "high": 0.9199231498321968,
+              "confidence": 0.95
+            }
+          }
+        }
+      }
+    }
+  }
+}

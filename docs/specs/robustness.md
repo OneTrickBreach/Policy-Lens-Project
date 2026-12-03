@@ -1,6 +1,6 @@
 # Robustness probes (A12.1, Track A)
 
-**Status (Dec 1):** built. The probes are `policylens/text/probes.py`, on an offset map in `policylens/text/edits.py`, with `scripts/robustness_probes.py` to make the files and compare the runs (D-063). On Dec 1 every gold and silver label span of validation was carried under all four probes, and B0's arms were logged (below). The pipeline's arms run on Track C's GPU and aren't logged yet.
+**Status (Dec 1):** built. The probes are `policylens/text/probes.py`, on an offset map in `policylens/text/edits.py`, with `scripts/robustness_probes.py` to make the files and compare the runs (D-063). On Dec 1 every gold and silver label span of validation was carried under all four probes, and B0's arms were logged (below). The pipeline's five silver arms (the four probes and the resample arm) ran on Track C's GPU on Dec 2. They are committed through Track C, and this spec's pipeline section follows them.
 
 PLAN.md §12 asks for "robustness probes (reformatted notes, typos, reordered sections)". The question is whether a change in how a note is written, not in what it says, changes the decision.
 

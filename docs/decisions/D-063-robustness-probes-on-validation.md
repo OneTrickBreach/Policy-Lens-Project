@@ -1,6 +1,6 @@
 # D-063: Robustness probes are seeded layout and typo edits to validation's clinical notes, regenerated rather than committed, and read against two draws of the noise floor
 
-- **Status:** Proposed (Dec 1), by Track A. Tracks B and C agree by approving its PR.
+- **Status:** Accepted (Dec 3). Proposed by Track A, approved by Tracks B and C in #78.
 - **Date:** 2026-12-01
 - **Decided by:** Track A
 

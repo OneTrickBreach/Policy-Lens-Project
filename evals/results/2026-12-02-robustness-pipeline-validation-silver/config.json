@@ -1,0 +1,44 @@
+{
+  "task": "A12.1: robustness probes on validation (D-063)",
+  "created_at": "2026-12-02T05:26:24.501679+00:00",
+  "git_sha": "49f25cfe9d417a74edc4a032e882dd907510ee97",
+  "git_dirty": false,
+  "system": "pipeline",
+  "pools": [
+    "silver"
+  ],
+  "seed": 20261030,
+  "inputs": {
+    "data/criteria/criteria_tree.v1.json": "6d49fa3a0640aad9c4925d17fcbc1945eccfb9c11ce470504911744ee364e201",
+    "data/cases/dev/validation.jsonl": "5953b417bfdf9aa452f930d1c5c63e7aa14d7a2719ab32470a273c6ae401fc97",
+    "data/gold/silver_dev.jsonl": "59730037d832a4d9f3cc6649abfb3cbe3cf6f8606a86b0c2089ec086ca838f84"
+  },
+  "runs": {
+    "logged": {
+      "run": "evals/results/2026-11-19-pipeline-validation-silver-d059",
+      "decisions": "d853cc1d607a1d7bf09c91b088483a1507de3fa47360049a0bfb43a4c8ba8ad3"
+    },
+    "arms": {
+      "null-v1": {
+        "run": "evals/results/2026-12-01-pipeline-validation-silver-null-v1",
+        "decisions": "6833825d98ceaeda30d4b4b06ef4bdb0d9ad9d9fa5b0a401be37d5e79e6140b3"
+      },
+      "typos-v1": {
+        "run": "evals/results/2026-12-02-pipeline-validation-silver-typos-v1",
+        "decisions": "a2c4285ebe0d3af276961a903c48c11ac53cbc17c02996afb5d789f2d3c51ac0"
+      },
+      "reformat-v1": {
+        "run": "evals/results/2026-12-02-pipeline-validation-silver-reformat-v1",
+        "decisions": "c1aec30cd2b2de19a63d3827c43b5dfbbd2d1e67553cedf073b481ad56077380"
+      },
+      "reorder-v1": {
+        "run": "evals/results/2026-12-02-pipeline-validation-silver-reorder-v1",
+        "decisions": "b2ebafd10923dfe875d0aba8186d708e6d2dc9d57d9a496347ede80377b97361"
+      },
+      "resample": {
+        "run": "evals/results/2026-12-02-pipeline-validation-silver-resample",
+        "decisions": "2298fe4167413c5cfe4b2593c2092e34d0d1e53484366ef98ba47a01d980883b"
+      }
+    }
+  }
+}

@@ -1,0 +1,57 @@
+{
+  "system": "pipeline",
+  "name": "pipeline-validation-silver-resample",
+  "created_at": "2026-12-02T04:10:06.224306+00:00",
+  "git_sha": "b27e7f0d04d796834ab173eaf644843f08d0215c",
+  "git_dirty": false,
+  "tree_version": "v1",
+  "tree_sha256": "c1bdb2801804616143473b4fe88c792ac7bb73311ff3a8e27f64446d6e1faf62",
+  "tree_frozen_on": "2026-11-01",
+  "red_flags": [
+    "C4.rf_trauma",
+    "C5.rf_cancer_infection",
+    "C6.rf_neurologic"
+  ],
+  "unblinded": [],
+  "inputs": {
+    "data/criteria/criteria_tree.v1.json": "6d49fa3a0640aad9c4925d17fcbc1945eccfb9c11ce470504911744ee364e201",
+    "data/cases/dev/validation.jsonl": "5953b417bfdf9aa452f930d1c5c63e7aa14d7a2719ab32470a273c6ae401fc97",
+    "data/gold/silver_dev.jsonl": "59730037d832a4d9f3cc6649abfb3cbe3cf6f8606a86b0c2089ec086ca838f84"
+  },
+  "models": {
+    "extraction": "nvidia/nemotron-3.5-lightning:free",
+    "retrieval": "hybrid_reordered k=5 pool=20 BAAI/bge-m3@5617a9f61b02:1024:bfloat16 BAAI/bge-reranker-v2-m3@953dc6f6f85a",
+    "stage2": "policylens-verifier-v1/lr3e-05-won-e5-s20261030@6d3664b6333a"
+  },
+  "prompt_versions": {
+    "extraction": "extract-v3",
+    "extraction_sampling": "3 samples: 0 at the model default, then temperature 0.7 with seeds 1-2",
+    "stage2": "support-v1",
+    "stage2_mode": "gate",
+    "pipeline": "pipeline-v4",
+    "confidence": "confidence-v1"
+  },
+  "cases": 40,
+  "pools": [
+    "silver"
+  ],
+  "labels_kept": {
+    "silver": [
+      400,
+      2000
+    ]
+  },
+  "seed": 20261030,
+  "environment": {
+    "python": "3.12.10",
+    "implementation": "CPython",
+    "os": "Windows 11",
+    "machine": "AMD64",
+    "cpus": 24,
+    "uv_lock_sha256": "af85ebafe1eec11c4c31bb81cece1c76d2ca05a066c1a7692f747b0767dcc49f",
+    "numpy": "2.5.4",
+    "torch": "2.11.0+cu128",
+    "gpu": "NVIDIA GeForce RTX 5070 Ti Laptop GPU"
+  },
+  "replay": null
+}

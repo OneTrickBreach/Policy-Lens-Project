@@ -110,3 +110,27 @@ def test_the_logged_slice_tables_are_slide_4():
         got = [x["rows"][r]["successes"] for r in ("baseline", "classical", "deep", "foundation")]
         assert got == caught, (factor, group)
     assert sum(len(by[f]) for f in {f for f, _ in SLIDE_4}) == len(SLIDE_4)
+
+
+def test_a_near_miss_span_is_named_by_stance_role_and_family():
+    case = _case()
+    text = case.documents[0].text
+    advice = _span(case, "Advised to stay active.")
+    planted = [PlantedSpan(span=advice, role="REFUTING", injection="NEAR_MISS",
+                           template_id="NM-CONS-13")]  # fmt: skip
+    assert strata.span_matches(advice, planted, text) == planted
+    assert strata.near_miss_kind(advice, "REFUTES", planted, text) == (
+        "REFUTES, planted REFUTING, CONS F-ADVICE"
+    )
+
+
+def test_the_second_run_keeps_every_earlier_table_and_adds_the_deployed_seed():
+    r2 = RUN.with_name("2026-12-01-b11.1-stratified-dev-test-r2")
+    old, new = (json.loads((d / "metrics.json").read_text(encoding="utf-8")) for d in (RUN, r2))
+    for name, t in old.items():
+        assert new[name]["overall"] == t["overall"]
+        assert {f: new[name]["by"][f] for f in t["by"]} == t["by"], name
+    fam = new["slice_catch_rate"]["deep_seeds"]["by"]["template family"]
+    caught = {g: (x["rows"]["s20261030"]["successes"], x["pairs"]) for g, x in fam.items()}
+    assert caught.pop("TX F-NOPLAN") == (3, 13)
+    assert all(k == n for k, n in caught.values()) and sum(n for _, n in caught.values()) == 22

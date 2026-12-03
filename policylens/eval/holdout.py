@@ -50,6 +50,10 @@ from policylens.schemas import CriteriaTree, Decision, GoldLabel, InjectionManif
 READS = ("read-1", "read-2")
 # Read 2's stage-2 modes, the reported one first (its pre-registration, C12.1).
 MODES = ("advisory", "gate")
+# Read 2 reports PolicyLens beside B0 and B1 (specification §4; card F3, field 4), as frozen
+# (`evals/row_freeze.json`): the holdout is opened only twice, so they run in the same read.
+BASELINES = ("b0", "b1")
+B0_RULES = REPO_ROOT / "policylens" / "baselines" / "rules" / "b0_rules.v2.json"
 ENV = "POLICYLENS_HOLDOUT_READ"
 CLAUDE_CODE_ENV = "CLAUDECODE"
 LOG = EVALS_DIR / "holdout_reads.log"
@@ -258,8 +262,10 @@ def advisory(
 
 
 def _calls(trace) -> dict:
-    """Extraction calls answered from the LLM cache and made fresh, from the trace."""
-    cached = [bool(x) for t in trace for x in t.get("cached", [])]
+    """Extraction calls answered from the LLM cache and made fresh, from the trace: a list per
+    case for the pipeline's samples, one flag per case for B1's single call."""
+    flags = [t.get("cached", []) for t in trace]
+    cached = [bool(x) for f in flags for x in (f if isinstance(f, list) else [f])]
     return {"calls": len(cached), "cached": sum(cached), "made": len(cached) - sum(cached)}
 
 
@@ -277,12 +283,16 @@ def run(
     client=None,
     frozen: Path = runner.FROZEN,
     now: datetime | None = None,
+    baselines: tuple[str, ...] = BASELINES,
+    b0_rules: Path = B0_RULES,
 ) -> Path:
     """Run PolicyLens on the holdout for `hr.read` and write `evals/results/<date>-<read>/`.
 
-    Read #1 writes its metrics and the citations only. Read #2 writes every metric under each
-    of `MODES`, the extraction calls cached and made, and the gated decisions, from which
-    `advisory` gives the reported ones. `pipeline` replaces the real models (tests pass fakes).
+    Read #1 writes its metrics and the citations only. Read #2 writes, under `systems`:
+    PolicyLens's every metric under each of `MODES`, then each of `baselines` (B0 and B1, as
+    frozen, card F3), with the extraction calls cached and made and the cost and latency. It
+    writes each system's decisions; PolicyLens's are the gated ones, from which `advisory`
+    gives the reported ones. `pipeline` and `client` replace the real models (tests pass fakes).
     """
     now = now or datetime.now(UTC)
     out = Path(out_root or runner.RESULTS_DIR) / f"{now.date().isoformat()}-{hr.read}"
@@ -335,12 +345,33 @@ def run(
         "cases": {p: sum(c.pool == p for c in cases) for p in sorted(labels)},
     }
     result = {"read": hr.read, "pools": pools}
+    written = {"decisions.jsonl": decisions}
     if hr.read == "read-2":
+        ids = [c.case_id for c in cases]
         config["stage2_modes"] = {"reported": MODES[0], "beside_it": MODES[1],
                                   "threshold": pipeline.threshold}  # fmt: skip
-        cost = metrics.cost_and_latency(trace, [c.case_id for c in cases])
-        result = {"read": hr.read, "modes": pools, "extraction": _calls(trace),
-                  "cost_and_latency": cost}  # fmt: skip
+        cost = metrics.cost_and_latency(trace, ids)
+        systems = {"pipeline": {"modes": pools, "extraction": _calls(trace),
+                                "cost_and_latency": cost}}  # fmt: skip
+        config["baselines"] = {}
+        for system in baselines:  # the same cases and labels, opened once
+            rules = runner.refuse_holdout(Path(b0_rules)) if system == "b0" else None
+            mine = runner.Inputs(tree=Path(tree), cases=[], red_flags=flags, b0_rules=rules)
+            got, got_trace = runner.decide_all(system, cases, criteria, mine, client=client,
+                                               commit=hr.commit)  # fmt: skip
+            blocks = {pool: runner.score(pool, got, cases, criteria, rows, red_flags=flags,
+                                         manifests=manifests if pool == "silver" else ())
+                      for pool, rows in labels.items()}  # fmt: skip
+            cost = metrics.cost_and_latency(got_trace, ids)
+            systems[system] = {"pools": blocks, "cost_and_latency": cost}
+            if system != "b0":
+                systems[system]["extraction"] = _calls(got_trace)
+            config["baselines"][system] = {
+                "models": got[0].provenance.models,
+                "prompt_versions": got[0].provenance.prompt_versions,
+            } | ({"rules": {runner._portable(rules): runner._sha256(rules)}} if rules else {})
+            written[f"decisions-{system}.jsonl"] = got
+        result = {"read": hr.read, "systems": systems}
     out.mkdir(parents=True)
     _write(out / "config.json", json.dumps(config, indent=2) + "\n")
     _write(out / "metrics.json", json.dumps(result, indent=2) + "\n")
@@ -348,5 +379,6 @@ def run(
         rows = (json.dumps(citations(d), sort_keys=True) for d in decisions)
         _write(out / "citations.jsonl", "".join(r + "\n" for r in rows))
     else:
-        _write(out / "decisions.jsonl", "".join(d.model_dump_json() + "\n" for d in decisions))
+        for name, ds in written.items():
+            _write(out / name, "".join(d.model_dump_json() + "\n" for d in ds))
     return out

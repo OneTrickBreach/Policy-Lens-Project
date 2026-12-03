@@ -113,19 +113,27 @@ Remove-Item Env:POLICYLENS_HOLDOUT_READ
   - **gate**, beside it.
 
   The two differ only in outcomes. Every citation, verdict and status is the same.
+- **Then B0 and B1, as frozen** (card F3's rows), on the same cases and labels. The read reports PolicyLens beside them (specification §4), and the holdout is opened only twice, so they run in this read.
 - **It also opens the frozen injection manifests** (D-053's re-frozen file), for silver's near-miss catch rate. The log records that open, as it records every other.
 - **How long it takes:**
-  - with read #1's answers cached, about 10 minutes of local models;
-  - any call not cached is made fresh: about 800 free calls and 13 hours if nothing is, as for read #1.
+  - **PolicyLens,** with read #1's answers cached: about 10 minutes of local models. Any call not cached is made fresh: about 800 free calls and 13 hours if nothing is, as for read #1;
+  - **B0:** seconds;
+  - **B1:** about 240 free calls, all fresh, since read #1 didn't run it. That's 2 to 4 hours, at C11.1's pace (63 s an uncached case) or Dec 1's slower one (about a call a minute).
+  - So with PolicyLens cached, read #2 takes about 240 of the day's 1,000 calls. Nothing else should run on the account that day.
   - If the day's allowance runs out, the run stops and writes nothing. Run it again the next day: the answers already received are cached, and the log records both attempts.
 - **It writes `evals/results/<date>-read-2/`:**
   - `config.json`: the commit, the tree, the models, the frozen files' hashes, and the two modes with the threshold;
-  - `metrics.json`: under `modes`, for advisory and then gate, each pool's full §11.1 suite with Wilson intervals. Also `extraction` (the calls cached and made) and `cost_and_latency`;
-  - `decisions.jsonl`: the gated run's decisions. `policylens.eval.holdout.advisory` gives the advisory ones from them.
+  - `config.json` also records each baseline's models and prompt versions, and B0's rules file with its hash;
+  - `metrics.json`, under `systems`:
+    - `pipeline`, with its `modes`: advisory and then gate, each pool's full §11.1 suite with Wilson intervals;
+    - `b0` and `b1`, each pool's suite;
+    - for each system, `extraction` (the LLM calls cached and made; not for B0) and `cost_and_latency`;
+  - `decisions.jsonl`: PolicyLens's gated decisions. `policylens.eval.holdout.advisory` gives the advisory ones from them;
+  - `decisions-b0.jsonl` and `decisions-b1.jsonl`.
 
 ### After read #2
 
-As after read #1. Use the branch `c/C12.1-read-2-results`, and commit message `C12.1 Holdout read #2`. Commit only the results folder (config, metrics, decisions) and the log. Holdout cases, labels and results stay confidential under the NDA (item C2) until read #2's results are reported (§11.3, step 5).
+As after read #1. Use the branch `c/C12.1-read-2-results`, and commit message `C12.1 Holdout read #2`. Commit only the results folder (config, metrics, the three decision files) and the log. Holdout cases, labels and results stay confidential under the NDA (item C2) until read #2's results are reported (§11.3, step 5).
 
 ## Sending the holdout to the extraction model
 

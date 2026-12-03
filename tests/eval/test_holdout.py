@@ -210,23 +210,28 @@ def read_2(files, tmp_path, stage2="gate"):
         hr, {"gold": files["gold"], "silver": files["silver"]}
     )
     hr.manifests = lambda path=None: holdout.HoldoutRead.manifests(hr, files["manifests"])
-    tree = fx.write(tmp_path / "fixtures")["tree"]
-    flags = tree.with_name("red_flags.json")
+    fixtures = fx.write(tmp_path / "fixtures")
+    flags = fixtures["tree"].with_name("red_flags.json")
     flags.write_text(json.dumps({"tree_version": "v0", "red_flags": list(fx.RED_FLAGS)}),
                      encoding="utf-8")  # fmt: skip
     gated = pipeline(PerCase(), tmp_path / "e", GoldNLI(), stage2=stage2)
-    out = holdout.run(hr, tree=tree, red_flags_file=flags, out_root=tmp_path / "res",
-                      pipeline=gated, now=NOW)  # fmt: skip
-    return hr, out
+    out = holdout.run(hr, tree=fixtures["tree"], red_flags_file=flags, out_root=tmp_path / "res",
+                      pipeline=gated, client=PerCase(), b0_rules=fixtures["b0_rules"],
+                      now=NOW)  # fmt: skip
+    return hr, out, fixtures
 
 
 def test_read_2_reports_advisory_with_gate_beside_it_from_one_gated_run(repo2, tmp_path):
-    hr, out = read_2(repo2, tmp_path)
+    hr, out, fixtures = read_2(repo2, tmp_path)
     assert out.name == "2026-11-09-read-2"
-    assert {p.name for p in out.iterdir()} == {"config.json", "metrics.json", "decisions.jsonl"}
+    files = {"config.json", "metrics.json", "decisions.jsonl", "decisions-b0.jsonl",
+             "decisions-b1.jsonl"}  # fmt: skip
+    assert {p.name for p in out.iterdir()} == files
     result = json.loads((out / "metrics.json").read_text(encoding="utf-8"))
-    assert list(result["modes"]) == ["advisory", "gate"]
-    adv, gate = result["modes"]["advisory"], result["modes"]["gate"]
+    assert list(result["systems"]) == ["pipeline", "b0", "b1"]
+    ours = result["systems"]["pipeline"]
+    assert list(ours["modes"]) == ["advisory", "gate"]
+    adv, gate = ours["modes"]["advisory"], ours["modes"]["gate"]
     # Gate approves the approvable cases (perfect extraction); advisory escalates them.
     assert gate["gold"]["system_outcomes"] == {"AUTO_APPROVE": 2, "ESCALATE": 1,
                                                "INSUFFICIENT_DOCUMENTATION": 1}  # fmt: skip
@@ -244,14 +249,25 @@ def test_read_2_reports_advisory_with_gate_beside_it_from_one_gated_run(repo2, t
     # Silver's near-miss catch rate, from the frozen manifests; gold has no near-miss metric.
     assert gate["silver"]["near_misses_planted"] == 1 and adv["silver"]["near_misses_planted"] == 1
     assert "near_miss_catch_rate" in gate["silver"] and "near_miss_catch_rate" not in gate["gold"]
-    calls = result["extraction"]
+    calls = ours["extraction"]
     assert calls["calls"] == calls["cached"] + calls["made"] > 0
-    assert result["cost_and_latency"]["cases"] == len(fx.cases())
+    assert ours["cost_and_latency"]["cases"] == len(fx.cases())
     # The decisions written are the gated run's; advisory is derived from them.
     written = [json.loads(x) for x in (out / "decisions.jsonl").read_text("utf-8").splitlines()]
     assert {d["provenance"]["prompt_versions"]["stage2_mode"] for d in written} == {"gate"}
     config = json.loads((out / "config.json").read_text(encoding="utf-8"))
     assert config["stage2_modes"] == {"reported": "advisory", "beside_it": "gate", "threshold": 0.0}
+    # B0 and B1 on the same cases and labels, as frozen, each pool scored apart.
+    for system in ("b0", "b1"):
+        theirs = result["systems"][system]
+        assert set(theirs["pools"]) == {"gold", "silver"}
+        assert theirs["cost_and_latency"]["cases"] == len(fx.cases())
+        assert ("extraction" in theirs) == (system == "b1")
+        rows = (out / f"decisions-{system}.jsonl").read_text("utf-8").splitlines()
+        assert len(rows) == len(fx.cases())
+    b0_sha = hashlib.sha256(fixtures["b0_rules"].read_bytes()).hexdigest()
+    assert list(config["baselines"]["b0"]["rules"].values()) == [b0_sha]
+    assert "extraction" in config["baselines"]["b1"]["models"]
     # Every holdout file read 2 opens is logged once: the cases, both labels, the manifests.
     log = (repo2["hashes"].parent / "read.log").read_text(encoding="utf-8").splitlines()
     assert sorted(json.loads(x)["file"] for x in log) == [
@@ -277,7 +293,7 @@ def test_advisory_gives_what_the_pipeline_gives_in_advisory_mode(tmp_path):
 
 def test_read_2_refuses_a_pipeline_that_isnt_gated(repo2, tmp_path):
     with pytest.raises(ValueError, match="runs the pipeline gated"):
-        read_2(repo2, tmp_path, stage2="advisory")
+        read_2(repo2, tmp_path, stage2="advisory")  # never returns
     assert not (tmp_path / "res").exists()
     assert not (repo2["hashes"].parent / "read.log").exists()  # nothing was opened
 

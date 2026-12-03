@@ -1,12 +1,13 @@
 # Stratified tables on dev (B11.1)
 
-**Status (Nov 26):** Logged on gold dev-test, from clean `4ccb90b`: `evals/results/2026-11-26-b11.1-stratified-dev-test/`. The slice tables reproduce the results deck's slide 4 exactly.
+**Status (Dec 1):** Logged on gold dev-test, from clean `4ccb90b`: `evals/results/2026-11-26-b11.1-stratified-dev-test/`. The slice tables reproduce the results deck's slide 4 exactly. A second run, from clean `bd59bff` (`evals/results/2026-12-01-b11.1-stratified-dev-test-r2/`), adds the slice by sex within template family, by family for each of deep's seeds, and what the near-miss gold spans are. Every table of the first run is unchanged in it.
 
 PLAN.md §12 asks for B11.1's tables on dev by difficulty type and synthetic subgroup. They split card F2's comparison on gold dev-test (C11.1, `evals/results/2026-11-23-f2-dev-test`, `docs/specs/f2-comparison.md`) by the factors the model card names (Week 9): the patient's age, sex and red flag; the evidence's location; and the planted difficulty. **Race isn't measurable:** the synthetic patients carry none.
 
 ## What it reads, and what it doesn't
 
 - **Only committed files, and no model.** Every verdict comes from the F2 run's `pairs.jsonl`, at each row's median seed in its `metrics.json`: baseline `only`, classical `only`, deep `s20261032`, foundation `run1`.
+- **The deep column is the median seed,** `s20261032`, not the deployed verifier, `s20261030`. On `TX F-NOPLAN` the median seed catches 4/13 and the deployed one 3/13 (the second run, by seed).
 - **The same pairs as the F2 run.** They are rebuilt with `scripts/f2_compare.py`'s own `pairs()`, from the inputs that run hashed. `scripts/stratified_tables.py` refuses any input whose SHA-256 differs from the run's record.
 - **Checked before writing.** Each row's overall catch rate, disagreement and support recall must equal the F2 run's, count for count, or nothing is written.
 - **Dev-test only.** It never touches the holdout (D-008). Nothing is tuned on these numbers; the rows stay frozen (`RELEASE_PLAN.md`, "Dropped").
@@ -29,6 +30,7 @@ uv run --no-sync python scripts/stratified_tables.py \
 
 - **Each group gives** its pairs (or spans) and cases, and per row the count, rate and Wilson 95% interval (in `metrics.json`).
 - **Small** marks a group with fewer than 10 pairs.
+- **Location names:** `metrics.json` keys the notes by their source. The tables here name them: `note (pcp_visit)` is the visit note, `note (pt_progress_note)` the PT progress note, and `note (pcp_prior_visit)` the prior visit note.
 - **The groups aren't independent samples.** They overlap, and several pairs share a case: the red-flag-present spans come from 7 cases, the doubtful ones from 2. So the tables describe; they don't test.
 
 ## Near-miss catch rate (card F2, field 6)
@@ -70,7 +72,30 @@ No near-miss quote sits in the rendered record or the MRI order: all 35 are in n
 |  | under 65 / RF F-EXPLAINED, **small** | 2 | 2 | 2/2 (100%) | 2/2 (100%) | 1/2 (50%) | 1/2 (50%) |
 |  | under 65 / TX F-NOPLAN, **small** | 6 | 6 | 6/6 (100%) | 6/6 (100%) | 2/6 (33%) | 0/6 (0%) |
 
-**Read the age gap as a template gap.** Slide 4 says the learned rows fail most on patients under 65 (deep 5/10 against 18/25; foundation 3/10 against 18/25). But 6 of the 10 under-65 near-misses are `TX F-NOPLAN` ("no plan is made"), against 7 of the 25 for 65+. Within that family, the age bands don't differ: deep catches 2/6 and 2/7, foundation 0/6 and 0/7. So the clearer reading is that deep and foundation miss most of the `F-NOPLAN` near-misses (4/13 and 0/13), whatever the age. Every cell of that cross-table is small. The sex gap may have the same cause; that cross-table isn't logged.
+**Read the age gap as a template gap.** Slide 4 says the learned rows fail most on patients under 65 (deep 5/10 against 18/25; foundation 3/10 against 18/25). But 6 of the 10 under-65 near-misses are `TX F-NOPLAN` ("no plan is made"), against 7 of the 25 for 65+. Within that family, the age bands don't differ: deep catches 2/6 and 2/7, foundation 0/6 and 0/7. So the clearer reading is that deep and foundation miss most of the `F-NOPLAN` near-misses (4/13 and 0/13), whatever the age. Every cell of that cross-table is small.
+
+**The sex gap is the same mix** (the second run). 10 of the 21 female near-misses are `F-NOPLAN`, against 3 of the 14 male ones. Within the family, deep catches 3/10 and 1/3, and foundation catches none in either:
+
+| Group | Pairs | Cases | Baseline | Classical | Deep | Foundation |
+|---|---|---|---|---|---|---|
+| female / CONS F-ADVICE, **small** | 5 | 5 | 5/5 (100%) | 5/5 (100%) | 5/5 (100%) | 5/5 (100%) |
+| female / CONS F-VD-SEASON-COUNT, **small** | 2 | 2 | 2/2 (100%) | 2/2 (100%) | 2/2 (100%) | 2/2 (100%) |
+| female / RF F-EXPLAINED, **small** | 4 | 4 | 4/4 (100%) | 4/4 (100%) | 2/4 (50%) | 3/4 (75%) |
+| female / TX F-NOPLAN | 10 | 10 | 10/10 (100%) | 10/10 (100%) | 3/10 (30%) | 0/10 (0%) |
+| male / CONS F-ADVICE, **small** | 2 | 2 | 2/2 (100%) | 2/2 (100%) | 2/2 (100%) | 2/2 (100%) |
+| male / CONS F-VD-SEASON-COUNT, **small** | 3 | 3 | 2/3 (67%) | 3/3 (100%) | 3/3 (100%) | 3/3 (100%) |
+| male / RF F-EXPLAINED, **small** | 6 | 6 | 6/6 (100%) | 5/6 (83%) | 5/6 (83%) | 6/6 (100%) |
+| male / TX F-NOPLAN, **small** | 3 | 3 | 3/3 (100%) | 3/3 (100%) | 1/3 (33%) | 0/3 (0%) |
+
+**By deep's seed** (the second run). Every seed catches all 12 `CONS` near-misses. The seeds differ on `RF F-EXPLAINED` and `TX F-NOPLAN`, and the deployed seed catches every near-miss outside `F-NOPLAN` (22/22):
+
+| Group | Pairs | Cases | `s20261030` (deployed) | `s20261031` | `s20261032` (median, the tables' column) |
+|---|---|---|---|---|---|
+| all | 35 | 29 | 25/35 (71%) | 16/35 (46%) | 23/35 (66%) |
+| CONS F-ADVICE, **small** | 7 | 7 | 7/7 (100%) | 7/7 (100%) | 7/7 (100%) |
+| CONS F-VD-SEASON-COUNT, **small** | 5 | 5 | 5/5 (100%) | 5/5 (100%) | 5/5 (100%) |
+| RF F-EXPLAINED | 10 | 10 | 10/10 (100%) | 4/10 (40%) | 7/10 (70%) |
+| TX F-NOPLAN | 13 | 13 | 3/13 (23%) | 0/13 (0%) | 4/13 (31%) |
 
 ## Disagreement with gold (C9.3)
 
@@ -127,7 +152,7 @@ The 458 gold-`ENTAILED` spans on gating leaves; a span is recalled when the row 
 |  | PT progress note, **small** | 9 | 8 | 7/9 (78%) | 5/9 (56%) | 8/9 (89%) | 9/9 (100%) |
 |  | rendered record | 42 | 22 | 16/42 (38%) | 42/42 (100%) | 39/42 (93%) | 37/42 (88%) |
 
-- **Classical** recalls none of the 8 gold-`ENTAILED` spans that match a planted near-miss template, and 1 of the 10 prior-visit-note spans.
+- **Classical** recalls none of the 8 gold-`ENTAILED` spans that match a planted near-miss template, and 1 of the 10 prior-visit-note spans. **What the 8 are** (the second run): all are `REFUTES` quotes on refuting near-misses (planted role `REFUTING`, treatment `R`) from the order family `ORD F-UNSIGNED`, so they establish the claim's negation. Baseline recalls 7, deep 6 and foundation all 8.
 - **Where gold has a red flag,** every row recalls less (baseline 41/93, deep 78/93).
 
 ## For the report

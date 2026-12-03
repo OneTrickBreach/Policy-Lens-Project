@@ -77,15 +77,28 @@ def near_miss_difficulty(planted) -> dict[str, str]:
     return {"injection": planted.injection, "template family": f"{t.concept} {t.family}"}
 
 
-def span_difficulty(span, planted: Sequence, text: str) -> str:
-    """The injection of the planted span a gold span matches, or `unplanted`."""
-    hits = {p.injection for p in planted
+def span_matches(span, planted: Sequence, text: str) -> list:
+    """The planted spans a gold span matches (`metrics._recovered`, either way round)."""
+    return [p for p in planted
             if p.span.document_id == span.document_id
             and (metrics._recovered(span, [p.span], text)
-                 or metrics._recovered(p.span, [span], text))}  # fmt: skip
+                 or metrics._recovered(p.span, [span], text))]  # fmt: skip
+
+
+def span_difficulty(span, planted: Sequence, text: str) -> str:
+    """The injection of the planted span a gold span matches, or `unplanted`."""
+    hits = {p.injection for p in span_matches(span, planted, text)}
     if len(hits) > 1:
         raise ValueError(f"a gold span matches planted spans of {sorted(hits)}")
     return hits.pop() if hits else UNPLANTED
+
+
+def near_miss_kind(span, stance: str, planted: Sequence, text: str) -> str:
+    """What a gold span on a near-miss template is: its stance, and the planted span's role,
+    template concept and family."""
+    p = next(x for x in span_matches(span, planted, text) if x.injection == "NEAR_MISS")
+    t = templates.BY_ID[p.template_id]
+    return f"{stance}, planted {p.role}, {t.concept} {t.family}"
 
 
 def table(items: Sequence[dict], factor: str, rows: Sequence[str],

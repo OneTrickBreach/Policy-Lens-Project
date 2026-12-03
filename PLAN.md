@@ -10,7 +10,7 @@ Timeline: course Week 5 (Oct 7) to Week 14 (Dec 15, 2026)
 
 > **The Development Contract fixes what we deliver.** Its specification (Appendix A, in [`docs/contract/`](docs/contract/)) is what the originator agreed to on Oct 16 and checks at the showcase. This file stays the source of truth for *how* we build it, and must agree with the specification. A change to the specification needs a signed amendment first (Contract Clause 6); then this file changes to match.
 
-**Status (Nov 22, 2026):** Week 11. **Phase 5 is done** (Nov 22): A10.1, B10.1, B10.2 and C10.1 to C10.3 are merged, and Phase 6 is under way. Of the two Week 9 items moved by agreement, B9.1's gold to 120 is done (Amendment 1, D-049). The ethics and impact deliverable (E9.1) still waits for the course to hand it out.
+**Status (Dec 3, 2026):** Week 13. **Phase 6 is done**: A11.1, A11.2, B11.1 and C11.1 are merged, and the MVP is met (E11.1). Of Phase 7, A12.1 and B12.1 are merged. C12.1 is under way: card F3's result (D-064) and read 2's pre-registration, then read 2, which PLAN set for Dec 1. Of the two Week 9 items moved by agreement, B9.1's gold to 120 is done (Amendment 1, D-049). The ethics and impact deliverable (E9.1) still waits for the course to hand it out.
 - **Done:**
   - the proposal (Oct 13), the NDA and Development Contract (Oct 19, [`docs/contract/`](docs/contract/)), the Interaction Walkthrough (Oct 20, [`docs/storyboards/`](docs/storyboards/)) and the Architecture Seminar (Oct 29);
   - criteria tree v1 frozen with its rubric (A7.1), the routing and the review wireframe (A8.1, A8.2);
@@ -45,11 +45,22 @@ Timeline: course Week 5 (Oct 7) to Week 14 (Dec 15, 2026)
     - **Validation** agrees on 400 of 400 and 40 of 40, but gold and silver there both follow Track A's Nov 9 rulings.
     - **The adversarial part** agrees on 350 of 350 and 35 of 35, on a selected pool.
     - **No NOT_MET ↔ NOT_DOCUMENTED swap** in any part. The gap is mostly in evidence: silver cites 84–89% of gold's entailed spans.
-- **Now:**
-  - Phase 6 (A11.1, A11.2, B11.1, C11.1, E11.1). The review report and its override log (A11.1, D-061) are merged (PR #69). C11.1's part for the presentation is logged: card F2's four rows on gold dev-test (`evals/results/2026-11-23-f2-dev-test`). Under the card's rule no row is eligible, so stage 2's fallback applies (advisory, with the baseline as a veto). Read 2's pre-registration (C12.1) is to settle whether read 2 runs stage 2 advisory.
-  - The results presentation (Nov 24, a course deliverable). Its numbers and `RELEASE_PLAN.md` come from one commit, tagged `week11-release`.
+  - the results presentation (Nov 24). Its numbers and `RELEASE_PLAN.md` come from one commit, tagged `week11-release`;
+  - Phase 6:
+    - the review report and its override log (A11.1, D-061, PR #69);
+    - the live review URL (A11.2, D-062; PRs #73 and #75), so the MVP is met (E11.1);
+    - card F2's four rows on dev-test and the stage-2 ablation (C11.1). No F2 row is eligible, so stage 2's fallback applies: advisory, with the baseline as a veto;
+    - the stratified tables (B11.1; PRs #76 and #79);
+  - Phase 7 so far:
+    - the datasheet (B12.1; PRs #77 and #79);
+    - the robustness probes (A12.1, D-063, PR #78), with the pipeline's arms run on Track C's machine.
+- **Now:** Phase 7's last task (C12.1).
+  - Card F3's rule on dev-test (D-064): no candidate is eligible, so field 11's fallback applies, and auto-approval is switched off.
+  - Read 2's pre-registration (`evals/preregistration/read-2.md`): stage 2 advisory reported, gate beside it, and B0 and B1 beside both, with B10.2's outcome-level gap and D-056's known limits.
+  - Then holdout read 2.
 - **Next:**
-  - Phase 7: read 2's pre-registration, with B10.2's outcome-level gap and D-056's known limits, then holdout read 2 (C12.1);
+  - Phase 8: the Final Showcase (Dec 8) and acceptance (E13.2);
+  - Phase 9: the report (Dec 15). Its headline follows D-064, through Amendment 4 if the team signs it;
   - the ethics and impact deliverable (E9.1), once the course hands it out.
 
 ---

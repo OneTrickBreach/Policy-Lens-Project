@@ -1,0 +1,61 @@
+{
+  "system": "b0",
+  "name": "b0-adversarial",
+  "created_at": "2026-12-03T18:13:47.432740+00:00",
+  "git_sha": "3e4dbfe132c9f5cc6bbf77cde1887c8b47b92568",
+  "git_dirty": false,
+  "tree_version": "v1",
+  "tree_sha256": "c1bdb2801804616143473b4fe88c792ac7bb73311ff3a8e27f64446d6e1faf62",
+  "tree_frozen_on": "2026-11-01",
+  "red_flags": [
+    "C4.rf_trauma",
+    "C5.rf_cancer_infection",
+    "C6.rf_neurologic"
+  ],
+  "unblinded": [
+    "ishan"
+  ],
+  "inputs": {
+    "data/criteria/criteria_tree.v1.json": "6d49fa3a0640aad9c4925d17fcbc1945eccfb9c11ce470504911744ee364e201",
+    "data/cases/dev/adversarial.jsonl": "9243effd00b12e689d49ec4449dd7420a4c4e46733c4822b7ab55442343faca4",
+    "data/gold/adversarial_dev.jsonl": "6f2e10a3958ee473f13006163ce80de9905f6ac3ebdc0e5417ea7542a2357b7d",
+    "policylens/baselines/rules/b0_rules.v2.json": "df8ca9341473953b4c2ea64d1da56733038e584fdd5294f946aca149d824f9a5",
+    "data/gold/adversarial_dropped.json": "9ab97f883ed38482eb6546ac673316222f32aa619d3924fe606398ebefeda854"
+  },
+  "models": {
+    "b0": "baseline:b0-rules-v1"
+  },
+  "prompt_versions": {},
+  "cases": 35,
+  "pools": [
+    "adversarial"
+  ],
+  "labels_kept": {
+    "adversarial": [
+      350,
+      420
+    ]
+  },
+  "seed": 20261030,
+  "environment": {
+    "python": "3.12.10",
+    "implementation": "CPython",
+    "os": "Windows 11",
+    "machine": "AMD64",
+    "cpus": 24,
+    "uv_lock_sha256": "af85ebafe1eec11c4c31bb81cece1c76d2ca05a066c1a7692f747b0767dcc49f",
+    "numpy": "2.5.4",
+    "torch": "2.11.0+cu128",
+    "gpu": "NVIDIA GeForce RTX 5070 Ti Laptop GPU"
+  },
+  "replay": null,
+  "adversarial_dropped": [
+    "lbp-24cede8214",
+    "lbp-6ac74ae18c",
+    "lbp-8cf1bffe80",
+    "lbp-ae058a1f56",
+    "lbp-e40ea57c66",
+    "lbp-f25ecfc98b",
+    "lbp-fa0f7ce2ea"
+  ]
+}

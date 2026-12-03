@@ -143,9 +143,143 @@ def test_read_1_writes_retrieval_and_citation_metrics_and_no_outcome(repo, tmp_p
     assert "outcome" not in text and "status" not in text and "AUTO_APPROVE" not in text
     config = json.loads((out / "config.json").read_text(encoding="utf-8"))
     assert config["git_sha"] == hr.commit and config["cases"] == {"gold": len(fx.cases())}
+    log = (repo["hashes"].parent / "read.log").read_text(encoding="utf-8").splitlines()
+    assert {json.loads(x)["file"] for x in log} == {"cases/frozen_cases.jsonl",
+                                                    "labels/gold_frozen.jsonl"}  # fmt: skip
     with pytest.raises(FileExistsError):
         holdout.run(hr, tree=files["tree"], red_flags_file=flags, out_root=tmp_path / "res",
                     pipeline=pipeline(PerCase(), tmp_path / "e", GoldNLI()), now=NOW)  # fmt: skip
+
+
+# ---- Read 2 (C12.1): advisory reported, gate beside it, from one gated run ------------------
+
+SILVER = ("fx-02-near-miss", "fx-04-red-flag", "fx-06-copy-forward")
+NEAR_MISS = "Started physical therapy last week."
+
+
+@pytest.fixture
+def repo2(tmp_path, monkeypatch):
+    """Read 2's repo: the fixture cases split between the pools, both pools' labels, the
+    silver near-miss's manifest, a merged read-2 record, and a freeze record of all four."""
+    from tests.eval.test_metrics_c91 import manifest
+
+    repo = tmp_path / "repo"
+    for folder in ("cases", "labels", "prereg"):
+        (repo / folder).mkdir(parents=True)
+    rows = [c.model_copy(update={"split": "holdout",
+                                 "pool": "silver" if c.case_id in SILVER else "gold"})
+            for c in fx.cases()]  # fmt: skip
+    near = next(c for c in rows if c.case_id == "fx-02-near-miss")
+    contents = {
+        "cases": (repo / "cases" / "frozen_cases.jsonl", rows),
+        "manifests": (repo / "cases" / "frozen_manifests.jsonl", [manifest(near, NEAR_MISS)]),
+        "gold": (repo / "labels" / "gold_frozen.jsonl",
+                 [g for g in fx.gold() if g.case_id not in SILVER]),
+        "silver": (repo / "labels" / "silver_frozen.jsonl",
+                   [g for g in fx.gold() if g.case_id in SILVER]),
+    }  # fmt: skip
+    files = {}
+    for key, (path, items) in contents.items():
+        path.write_text("".join(r.model_dump_json() + "\n" for r in items),
+                        encoding="utf-8", newline="\n")  # fmt: skip
+        files[key] = path
+    record = {f"{p.parent.name}/{p.name}": hashlib.sha256(p.read_bytes()).hexdigest()
+              for p in files.values()}  # fmt: skip
+    files["hashes"] = repo / "hashes.json"
+    files["hashes"].write_text(json.dumps({"files": record}), encoding="utf-8", newline="\n")
+    final = FINAL.replace("#1", "#2").replace("Nov 8", "Dec 4")
+    (repo / "prereg" / "read-2.md").write_text(final, encoding="utf-8", newline="\n")
+    (repo / ".gitignore").write_text("read.log\n", encoding="utf-8", newline="\n")
+    _git(repo, "init", "-q")
+    _git(repo, "add", ".")
+    _git(repo, "commit", "-q", "-m", "fixture")
+    monkeypatch.setattr(holdout, "REPO_ROOT", repo)
+    return files
+
+
+def read_2(files, tmp_path, stage2="gate"):
+    from tests.test_pipeline import GoldNLI, pipeline
+
+    root = files["hashes"].parent
+    hr = holdout.HoldoutRead(
+        "read-2", environ={"POLICYLENS_HOLDOUT_READ": "read-2"}, log=root / "read.log",
+        hashes=files["hashes"], preregistration_dir=root / "prereg", now=lambda: NOW,
+    )  # fmt: skip
+    hr.cases = lambda path=None: holdout.HoldoutRead.cases(hr, files["cases"])
+    hr.labels = lambda labels=None: holdout.HoldoutRead.labels(
+        hr, {"gold": files["gold"], "silver": files["silver"]}
+    )
+    hr.manifests = lambda path=None: holdout.HoldoutRead.manifests(hr, files["manifests"])
+    tree = fx.write(tmp_path / "fixtures")["tree"]
+    flags = tree.with_name("red_flags.json")
+    flags.write_text(json.dumps({"tree_version": "v0", "red_flags": list(fx.RED_FLAGS)}),
+                     encoding="utf-8")  # fmt: skip
+    gated = pipeline(PerCase(), tmp_path / "e", GoldNLI(), stage2=stage2)
+    out = holdout.run(hr, tree=tree, red_flags_file=flags, out_root=tmp_path / "res",
+                      pipeline=gated, now=NOW)  # fmt: skip
+    return hr, out
+
+
+def test_read_2_reports_advisory_with_gate_beside_it_from_one_gated_run(repo2, tmp_path):
+    hr, out = read_2(repo2, tmp_path)
+    assert out.name == "2026-11-09-read-2"
+    assert {p.name for p in out.iterdir()} == {"config.json", "metrics.json", "decisions.jsonl"}
+    result = json.loads((out / "metrics.json").read_text(encoding="utf-8"))
+    assert list(result["modes"]) == ["advisory", "gate"]
+    adv, gate = result["modes"]["advisory"], result["modes"]["gate"]
+    # Gate approves the approvable cases (perfect extraction); advisory escalates them.
+    assert gate["gold"]["system_outcomes"] == {"AUTO_APPROVE": 2, "ESCALATE": 1,
+                                               "INSUFFICIENT_DOCUMENTATION": 1}  # fmt: skip
+    assert adv["gold"]["system_outcomes"] == {"ESCALATE": 3, "INSUFFICIENT_DOCUMENTATION": 1}
+    assert gate["silver"]["system_outcomes"] == {"AUTO_APPROVE": 2, "ESCALATE": 1}
+    assert adv["silver"]["system_outcomes"] == {"ESCALATE": 3}
+    for pool in ("gold", "silver"):
+        assert gate[pool]["coverage"]["successes"] == 2
+        assert adv[pool]["coverage"]["successes"] == 0
+        assert adv[pool]["false_approval_rate"]["n"] == 0
+        # The citations, verdicts and statuses are the same run's, so every span metric is too.
+        for key in ("evidence_recall", "span_validity", "support_precision",
+                    "refuting_citation_precision", "retrieval_recall"):  # fmt: skip
+            assert adv[pool][key] == gate[pool][key], (pool, key)
+    # Silver's near-miss catch rate, from the frozen manifests; gold has no near-miss metric.
+    assert gate["silver"]["near_misses_planted"] == 1 and adv["silver"]["near_misses_planted"] == 1
+    assert "near_miss_catch_rate" in gate["silver"] and "near_miss_catch_rate" not in gate["gold"]
+    calls = result["extraction"]
+    assert calls["calls"] == calls["cached"] + calls["made"] > 0
+    assert result["cost_and_latency"]["cases"] == len(fx.cases())
+    # The decisions written are the gated run's; advisory is derived from them.
+    written = [json.loads(x) for x in (out / "decisions.jsonl").read_text("utf-8").splitlines()]
+    assert {d["provenance"]["prompt_versions"]["stage2_mode"] for d in written} == {"gate"}
+    config = json.loads((out / "config.json").read_text(encoding="utf-8"))
+    assert config["stage2_modes"] == {"reported": "advisory", "beside_it": "gate", "threshold": 0.0}
+    # Every holdout file read 2 opens is logged once: the cases, both labels, the manifests.
+    log = (repo2["hashes"].parent / "read.log").read_text(encoding="utf-8").splitlines()
+    assert sorted(json.loads(x)["file"] for x in log) == [
+        "cases/frozen_cases.jsonl", "cases/frozen_manifests.jsonl",
+        "labels/gold_frozen.jsonl", "labels/silver_frozen.jsonl",
+    ]  # fmt: skip
+    assert {json.loads(x)["read"] for x in log} == {"read-2"}
+
+
+def test_advisory_gives_what_the_pipeline_gives_in_advisory_mode(tmp_path):
+    from tests.test_pipeline import WHEN, GoldModel, GoldNLI, labels_of, pipeline
+
+    for case in fx.cases():
+        runs = {}
+        for mode in ("gate", "advisory"):
+            p = pipeline(GoldModel(labels_of(case.case_id)), tmp_path / mode, GoldNLI(),
+                         stage2=mode)  # fmt: skip
+            runs[mode] = p.decide_case(case, fx.TREE, red_flags=fx.RED_FLAGS, commit="abc1234",
+                                       created_at=WHEN).decision  # fmt: skip
+        derived = holdout.advisory(runs["gate"], fx.TREE, red_flags=fx.RED_FLAGS, threshold=0.0)
+        assert derived.model_dump() == runs["advisory"].model_dump(), case.case_id
+
+
+def test_read_2_refuses_a_pipeline_that_isnt_gated(repo2, tmp_path):
+    with pytest.raises(ValueError, match="runs the pipeline gated"):
+        read_2(repo2, tmp_path, stage2="advisory")
+    assert not (tmp_path / "res").exists()
+    assert not (repo2["hashes"].parent / "read.log").exists()  # nothing was opened
 
 
 def test_the_loader_takes_its_paths_from_config_and_the_runner_still_refuses_them():
@@ -153,7 +287,8 @@ def test_the_loader_takes_its_paths_from_config_and_the_runner_still_refuses_the
 
     assert holdout.LABELS == {"gold": config.GOLD_HOLDOUT, "silver": config.SILVER_HOLDOUT}
     assert holdout.CASES.parent == config.CASES_HOLDOUT_DIR
-    for path in (holdout.CASES, *holdout.LABELS.values()):
+    assert holdout.MANIFESTS.parent == config.CASES_HOLDOUT_DIR
+    for path in (holdout.CASES, holdout.MANIFESTS, *holdout.LABELS.values()):
         with pytest.raises(PermissionError):
             runner.refuse_holdout(path)
 

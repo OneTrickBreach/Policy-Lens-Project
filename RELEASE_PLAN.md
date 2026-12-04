@@ -2,6 +2,8 @@
 
 **Status (Nov 24):** for the results presentation. Its numbers come from card F2's comparison on gold dev-test, `evals/results/2026-11-23-f2-dev-test`, logged at commit f90a26a with a clean tree. The commit on main that carries this file is tagged `week11-release`. Dev data only: no holdout number appears here (D-008).
 
+**Since Dec 4, sections 1 and 2 are superseded for read 2.** Card F3's rule switched auto-approval off (D-064). Read 2 ran the frozen pipeline with stage 2 advisory and no veto: the veto was never built or run on dev (read 2's pre-registration, settlement 5). Its results are `evals/results/2026-12-04-read-2` (#90). The tagged text below stays as it was presented.
+
 ## 1. The release candidate: the zero-shot NLI baseline
 
 | | |

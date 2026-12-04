@@ -10,7 +10,7 @@ Timeline: course Week 5 (Oct 7) to Week 14 (Dec 15, 2026)
 
 > **The Development Contract fixes what we deliver.** Its specification (Appendix A, in [`docs/contract/`](docs/contract/)) is what the originator agreed to on Oct 16 and checks at the showcase. This file stays the source of truth for *how* we build it, and must agree with the specification. A change to the specification needs a signed amendment first (Contract Clause 6); then this file changes to match.
 
-**Status (Dec 3, 2026):** Week 13. **Phase 6 is done**: A11.1, A11.2, B11.1 and C11.1 are merged, and the MVP is met (E11.1). Of Phase 7, A12.1 and B12.1 are merged. C12.1 is under way: card F3's result (D-064) and read 2's pre-registration, then read 2, which PLAN set for Dec 1. Of the two Week 9 items moved by agreement, B9.1's gold to 120 is done (Amendment 1, D-049). The ethics and impact deliverable (E9.1) still waits for the course to hand it out.
+**Status (Dec 4, 2026):** Week 13. **Phases 6 and 7 are done.** Holdout read 2 ran on Dec 4, three days after PLAN's Dec 1, under its merged pre-registration (#80), and its results are committed (#90). Phase 8 (the Dec 8 showcase) is under way. Of the two Week 9 items moved by agreement, B9.1's gold to 120 is done (Amendment 1, D-049). The ethics and impact deliverable (E9.1) still waits for the course to hand it out.
 - **Done:**
   - the proposal (Oct 13), the NDA and Development Contract (Oct 19, [`docs/contract/`](docs/contract/)), the Interaction Walkthrough (Oct 20, [`docs/storyboards/`](docs/storyboards/)) and the Architecture Seminar (Oct 29);
   - criteria tree v1 frozen with its rubric (A7.1), the routing and the review wireframe (A8.1, A8.2);
@@ -51,16 +51,29 @@ Timeline: course Week 5 (Oct 7) to Week 14 (Dec 15, 2026)
     - the live review URL (A11.2, D-062; PRs #73 and #75), so the MVP is met (E11.1);
     - card F2's four rows on dev-test and the stage-2 ablation (C11.1). No F2 row is eligible, so stage 2's fallback applies: advisory, with the baseline as a veto;
     - the stratified tables (B11.1; PRs #76 and #79);
-  - Phase 7 so far:
+  - Phase 7:
     - the datasheet (B12.1; PRs #77 and #79);
-    - the robustness probes (A12.1, D-063, PR #78), with the pipeline's arms run on Track C's machine.
-- **Now:** Phase 7's last task (C12.1).
-  - Card F3's rule on dev-test (D-064): no candidate is eligible, so field 11's fallback applies, and auto-approval is switched off.
-  - Read 2's pre-registration (`evals/preregistration/read-2.md`): stage 2 advisory reported, gate beside it, and B0 and B1 beside both, with B10.2's outcome-level gap and D-056's known limits.
-  - Then holdout read 2.
+    - the robustness probes (A12.1, D-063; PRs #78 and #87), with the pipeline's arms run on Track C's machine;
+    - card F3's rule on dev-test (D-064, #80): no candidate is eligible, so field 11's fallback applies, and auto-approval is switched off. PolicyLens runs with stage 2 advisory;
+    - Amendment 4 (D-065, #85, signed by all three on Dec 4): the headline is escalation quality and citation accuracy;
+    - read 2's pre-registration (`evals/preregistration/read-2.md`, #80): advisory reported, gate beside it, B0 and B1 beside both;
+    - **holdout read 2** (C12.1, `evals/results/2026-12-04-read-2`, #90), on 40 gold and 200 silver holdout cases. Advisory, gold then silver:
+      - span validity 1.000 and 1.000;
+      - support precision 0.664 and 0.879;
+      - evidence recall 0.550 and 0.512;
+      - escalation precision 0.275 and 0.312;
+      - no approvals, so no false approvals.
+
+      Span validity meets its target; the other three miss. With gate beside it, PolicyLens approves 1 gold and 2 silver cases, none falsely, where B1 approves 7 and 31 with 5 and 17 false. Stage 1's spans equal read 1's citations on all 240 cases;
+    - cards F2 and F3's error analysis (field 9; `docs/specs/error-analysis.md`, #82 and #86), tagged by Tracks B and C.
+- **Now:** Phase 8, the Final Showcase (Dec 8) and acceptance (E13.2).
+  - **Done for it:**
+    - the review URL serves the advisory run with "Decision support only" (A13.1, #84, redeployed Dec 4);
+    - the demo script and order of play (`docs/demo.md`, #88), with its `--live` check done;
+    - criterion 5's written statement (`docs/acceptance.md`, #81).
+  - **Left:** the results slides (C13.1), the data and ethics slides (B13.1), the rehearsal (E13.1), criterion 10's dry run, and the warm replica on the day.
 - **Next:**
-  - Phase 8: the Final Showcase (Dec 8) and acceptance (E13.2);
-  - Phase 9: the report (Dec 15). Its headline follows D-064, through Amendment 4 if the team signs it;
+  - Phase 9: the report (Dec 15). Its headline is Amendment 4's;
   - the ethics and impact deliverable (E9.1), once the course hands it out.
 
 ---
@@ -764,7 +777,7 @@ Gold and silver results are always reported separately, and every proportion car
 | Metric | Definition | Target |
 |---|---|---|
 | **False-approval rate** | auto-approved cases whose gold-derived outcome is not `AUTO_APPROVE`-eligible | Wilson upper bound ≤ 5% **on the silver holdout**; gold reported as a point estimate with its CI |
-| **Coverage** (headline) | share of cases auto-approved at the dev-chosen threshold | report, with CI |
+| **Coverage** | share of cases auto-approved at the dev-chosen threshold | report, with CI |
 | Evidence recall | gold evidence spans recovered, per criterion | ≥ 0.85 |
 | Span validity (stage 1) | surviving spans matching the source verbatim | 1.00 by construction |
 | Support precision (stage 2) | `ENTAILED` verdicts that gold confirms | ≥ 0.95 |
@@ -775,6 +788,8 @@ Gold and silver results are always reported separately, and every proportion car
 | Red-flag false holds | red-flag cases not auto-approved | report separately |
 | Inter-annotator agreement | pairwise Cohen's κ on the 30 shared gold cases, per criterion | report per criterion |
 | Cost and latency | per case | report |
+
+**The headline (Amendment 4, D-065, Dec 4)** is escalation quality and citation accuracy: escalation precision, evidence recall, span validity and support precision, each against its target above. Coverage and the false-approval rate are still reported. While auto-approval is off (D-064), the false-approval target is reported as not certified, never as met.
 
 - **Why the false-approval target uses the silver holdout:**
   - With no false approvals among *n* auto-approved cases, the Wilson upper bound is 3.84/(*n* + 3.84). So the 40-case gold holdout can never certify a 5% ceiling: its bound stays at 8.8% or more.

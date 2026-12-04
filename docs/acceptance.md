@@ -43,8 +43,8 @@ So the 5 escalations are point 2's 4 and point 4's 1. The 3 records requests are
 
 ## The other nine
 
-The team expects to demonstrate them at the showcase as written. Two depend on work still to land:
-- **Criterion 8** (the final numbers committed after a merged pre-registration) needs read 2 committed before Dec 8.
-- **Criterion 9** (a stranger reviews a case at the URL) needs the deployment warm on the day (`RELEASE_PLAN.md` §5). Track A is also making the review page show the advisory outcome and "decision support only: not approved automatically" (D-064, Decision 2).
+The team expects to demonstrate them at the showcase as written. Two depended on work still to land when this was given (Dec 4):
+- **Criterion 8** (the final numbers committed after a merged pre-registration): **in place.** Read 2's results are committed (`evals/results/2026-12-04-read-2`, #90). The read ran at `50d5f96`, after its pre-registration merged (#80, `c3d41c4`).
+- **Criterion 9** (a stranger reviews a case at the URL): the review page now serves the advisory run with "Decision support only: not approved automatically" (A13.1, #84, redeployed Dec 4). It still needs the deployment warm on the day (`RELEASE_PLAN.md` §5).
 
-If either isn't in place by Dec 8, this statement is updated before the showcase to say so.
+If criterion 9's warm replica isn't in place on Dec 8, this statement is updated before the showcase to say so.

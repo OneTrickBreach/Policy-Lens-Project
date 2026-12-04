@@ -54,6 +54,13 @@ Each folder is one run, `<date>-<name>/`. Its `config.json` holds:
 | `2026-12-03-{b0,classical-f3,b1}-{dev-test,adversarial}`, `2026-12-03-pipeline-adversarial` | C12.1: card F3's rows as frozen, for its rule (field 10; D-064, `scripts/f3_eligibility.py`). They ran on dev-test's 80 cases and on the adversarial pool's 35 scored copies, at `3e4dbfe`, clean, each with no other new folder in this one. PolicyLens's dev-test run is `2026-11-23-pipeline-dev-test`. B1's 115 extraction calls and PolicyLens's 105 were all fresh.<br>**No candidate is eligible.**<br>**False approvals (gold; silver):** B0 1 of 3; 0. Classical 0 of 1; 2 of 3. B1 2 of 4; 8 of 9. PolicyLens 0; 0.<br>**Escalation precision:** B0 0.850; 0.533. Classical 0.543; 0.371. B1 0.643; 0.312. PolicyLens 0.487; 0.361.<br>**Acceptance criterion 5,** on the 8 T1 copies: B0 6, classical 0, B1 6, PolicyLens 2. PolicyLens escalates 5 of the 8, on another leaf's `NEEDS_JUDGMENT` |
 | `env/` | The Track C machine's checks: the local models on the GPU (C5.5), the LLM endpoints, the pipeline on fixtures, the judge |
 
+**The holdout reads** (PLAN.md §11.3). Each ran under its merged pre-registration, by the steward by hand, outside any automated tool (`docs/specs/holdout-read.md`). `evals/holdout_reads.log` records every holdout file opened.
+
+| Run | What it is |
+|---|---|
+| `2026-11-08-read-1` | Read 1 (C9.4), under `evals/preregistration/read-1.md`, at `fd63047`: retrieval and citation metrics only. The citations are written as offsets, with no status or outcome |
+| `2026-12-04-read-2` | Read 2 (C12.1), under `evals/preregistration/read-2.md` (#80), at `50d5f96`, clean (#90). It ran on 40 gold and 200 silver holdout cases: PolicyLens's one gated run, scored advisory (the reported mode, D-064) and gate, with B0 and B1 on the same cases. Stage 1's spans equal read 1's citations on all 240 cases. Its decision files quote holdout text, so only people read them; automated tools read `config.json` and `metrics.json` only |
+
 **The labels.** The silver runs score validation's 40 silver cases on `data/gold/silver_dev.jsonl` after Track B's silver rule fix (B9.2, Nov 14), which changed no decision. The gold runs score its 40 gold cases on `data/gold/dev.jsonl` after the gold settle (B7.2, PR #32, Nov 9), logged for WC12 in `docs/walkthrough-readiness.md`. The `-d056` runs (Nov 17) have stage 2 gating on C10.3's verifier (D-056, accepted by Track A), rule 5 at 0.3161 (D-055), and D-054's two routing fixes: the records request in Track A's words, and the care path asked for first. Against the `-c10` runs:
 - one silver case the curve approves now auto-approves, correctly, and no gold case does;
 - the pipeline's support precision rises to 0.882 (silver) and 0.892 (gold);

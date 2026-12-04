@@ -9,16 +9,24 @@ The system returns one of three outcomes:
 - `ESCALATE`, to a human reviewer;
 - `INSUFFICIENT_DOCUMENTATION`, with a list of what's missing.
 
-**It never denies.** Only a human can, and only on an escalated case.
+**It never denies.** Only a human can, and only on an escalated case. **For now it doesn't approve either:** no candidate met the rule the team fixed in advance on dev-test, so auto-approval is off, and every case goes to a nurse or gets a records request ([D-064](docs/decisions/D-064-card-f3-no-candidate-eligible.md)).
 
 CS6170 AI Capstone · Northeastern University · Fall 2026
 
-> **Status (Nov 9, 2026), Week 9 of 14.**
-> - **Built:** the criteria tree (frozen v1), the synthetic data, the gold and silver labels, both baselines, the full pipeline, the metric suite, and the CI gate. The holdout is frozen (Nov 7), holdout read 1 is done, and the dev gold labels are settled (Nov 9).
-> - **Now:** the silver audit's settle.
-> - **Next:** aggregation, confidence, the fine-tuned verifier and serving.
+> **Status (Dec 4, 2026), Week 13 of 14.**
+> - **Built:** the criteria tree (frozen v1), the synthetic data, the gold and silver labels, the baselines, the full pipeline with its fine-tuned verifier, the metric suite and CI gate, and the review report, deployed (below).
+> - **Decided:** stage 2 is advisory and auto-approval is off (D-064). The headline is escalation quality and citation accuracy (Amendment 4, [D-065](docs/decisions/D-065-amendment-4-headline.md)).
+> - **Now:** holdout read 2, under its pre-registration ([`evals/preregistration/read-2.md`](evals/preregistration/read-2.md)), then the Dec 8 showcase ([`docs/demo.md`](docs/demo.md)).
+> - **Next:** the final report (Dec 15).
 >
 > [`PLAN.md`](PLAN.md) has the week-by-week plan and who does what.
+
+## See it
+
+The review report, on 40 synthetic cases: https://policylens.icyriver-f9328f3b.northcentralus.azurecontainerapps.io. It scales to zero, so the first page takes a few seconds.
+- **Each case** shows its recommendation, every rule's policy clause, and each quote in its chart with its two checks apart.
+- **A reviewer can override a rule,** with a reason. The override goes into a review log and changes no decision.
+- **To run it locally:** `uv run --extra serve python -m policylens.api.app --run evals/results/2026-11-25-stage2-ablation-validation-silver-advisory`, then open http://127.0.0.1:8000/ ([`docs/specs/review-report.md`](docs/specs/review-report.md)).
 
 ## Reproduce the baseline
 
@@ -63,11 +71,14 @@ Every proportion in the run's `metrics.json` carries its Wilson 95% interval. Ho
 - **PolicyLens approves almost nothing yet.** Stage 2 was advisory while its off-the-shelf verifier disagreed with gold on 43% of spans (C9.3, D-047). Since Nov 17 it gates with the fine-tuned verifier, which disagrees on 7.9% (D-056).
   - On validation, one silver case approves, correctly, and no gold case does.
   - The limit is now extraction: the samples disagree on documentation criteria (F-010).
+  - **Since Dec 4 nothing auto-approves.** On dev-test no candidate met card F3's rule, so stage 2 is advisory (D-064). These logged runs gate, as they ran. Advisory changes only their approvals, into escalations.
 - **The labels:** silver labels come from the generator. Gold labels come from people, settled between the labelers (B7.2), and are reported apart. Each pool has its own 40 cases.
-- **What the contract asks:**
-  - **coverage at a false-approval ceiling:** the share auto-approved while the false-approval rate's 95% upper bound stays at or below 5%;
-  - **evidence recall:** did it cite the chart sentence a label cites;
-  - **support precision:** of the citations passed as supporting, how many really are.
+- **What the contract asks** (Appendix A §4, with Amendment 4): the headline is escalation quality and citation accuracy.
+  - **Escalation precision** (at least 0.70): of the cases sent to a nurse, how many the labels show with a criterion unmet, needing judgment or in conflict.
+  - **Evidence recall** (at least 0.85): did it cite the chart sentence a label cites.
+  - **Span validity** (1.00): is every surviving quote word for word in the chart.
+  - **Support precision** (at least 0.95): of the citations passed as supporting, how many really are.
+  - **Coverage and the false-approval rate** are still reported. With auto-approval off, the 5% false-approval target is reported as not certified, never as met.
 
 [`evals/results/README.md`](evals/results/README.md) says which runs are current.
 
@@ -104,10 +115,10 @@ Patient chart ─▶ ① Retrieval ─▶ ② Span extraction ─▶ ③ Stage 1
 | Role | Model | Where it runs |
 |---|---|---|
 | Synthetic clinical notes | Google Gemma 4 31B | OpenRouter, paid, capped per run (D-023) |
-| Evidence span extraction | NVIDIA Nemotron 3.5 Lightning, for now (the final pick is open, D-017) | OpenRouter, free tier |
+| Evidence span extraction | NVIDIA Nemotron 3.5 Lightning (Amendment 3, D-058) | OpenRouter, free tier |
 | Stage-2 LLM judge, for comparison | Thinking Machines Inkling Small | OpenRouter, paid, capped (D-041) |
 | Embeddings, reranking | BAAI bge-m3 (MIT), bge-reranker-v2-m3 (Apache-2.0) | local GPU |
-| Stage-2 verifier | DeBERTa-v3 NLI (MIT); a fine-tuned DeBERTa-v3-base comes next | local GPU |
+| Stage-2 verifier | DeBERTa-v3-base (MIT), fine-tuned on silver train: verifier v1 (D-056) | local GPU |
 
 - **Pins:** every local model is pinned to an exact revision (`policylens/local_models.py`), and every API model by its ID (`policylens/llm/models.py`).
 - **Families:** each LLM comes from a different family, so the model that writes the notes never also reads them.
@@ -118,12 +129,13 @@ Patient chart ─▶ ① Retrieval ─▶ ② Span extraction ─▶ ③ Stage 1
 |---|---|
 | [`PLAN.md`](PLAN.md) | scope, contracts (§7), decisions (§8), the week plan with task IDs (§12), who does what (§13) |
 | [`docs/`](docs/README.md) | the docs map: specs, decision records, the datasheet, the labeling guide, the contract |
-| `policylens/` | the package: `ingest/` and `criteria/` (policy), `data/` and `fhir/` (synthetic cases), `labels/` (gold and silver), `retrieval/`, `extract/`, `verify/`, `decide/` and `pipeline.py` (the system), `baselines/` (B0, B1), `eval/` (runner, metrics, CI gate, replay, holdout read) |
+| `policylens/` | the package: `ingest/` and `criteria/` (policy), `data/` and `fhir/` (synthetic cases), `labels/` (gold and silver), `retrieval/`, `extract/`, `verify/`, `decide/` and `pipeline.py` (the system), `baselines/` (B0, B1), `eval/` (runner, metrics, CI gate, replay, holdout read), `api/` (the service, the review report, the PAS mapping) |
 | `data/` | cases, labels, the criteria tree, the split, the policy pin, the data version |
 | `evals/` | logged runs (`results/`), the recorded model outputs for replay (`suites/`), pre-registrations |
 | `scripts/` | `reproduce.py` (the one command), `run_eval.py` (any system on any dev cases), `fast_gate.py` (the CI gate), `data_version.py`, `holdout_read.py`. The `*_smoke.py` scripts check the models and endpoints on the Track C machine (C5.5) |
 | `tests/` | the test suite; `-m "not slow"` is what CI runs |
-| `web/` | the review report's wireframe (A8.2) |
+| `web/` | the review report's template and style, and its A8.2 wireframe |
+| `infra/` | the review service's image and its Azure deployment ([`docs/specs/deploy.md`](docs/specs/deploy.md)) |
 | `.claude/`, [`CLAUDE.md`](CLAUDE.md) | the repository's guards, including the hooks that keep automated tools out of the holdout, and the rules for AI-assisted work here |
 
 ## Development setup

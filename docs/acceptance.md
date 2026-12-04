@@ -22,14 +22,18 @@
 
 **Why:**
 1. **The missing record is usually read as missing.** PolicyLens reads C2 as `NOT_DOCUMENTED` on 6 of the 8 (D-002).
-2. **But an escalation comes first.** On 5 of those 6, another leaf on the same path comes back `NEEDS_JUDGMENT`: C8, C9, C10 or C12, each `MET` in gold. A path blocked by `NEEDS_JUDGMENT` escalates before the rules ask for records (D-054, rule 4.2 before 4.4). A records request names only what is missing; what is in doubt goes to a nurse.
-3. **The doubt comes from the rules that keep an approval off one reading.** Across the 5 escalated copies, those four leaves come back `NEEDS_JUDGMENT` 14 times:
+2. **But an escalation comes first.** On 4 of those 6 (the other 2 meet criterion 5), another leaf on the same path comes back `NEEDS_JUDGMENT`: C8, C9, C10 or C12, each `MET` in gold. A path blocked by `NEEDS_JUDGMENT` escalates before the rules ask for records (D-054, rule 4.2 before 4.4). A records request names only what is missing; what is in doubt goes to a nurse.
+3. **The doubt comes from the rules that keep an approval off one reading.** Across those 4 escalated copies, those four leaves come back `NEEDS_JUDGMENT` 14 times (3, 3, 4 and 4 a copy):
    - 11 have a supporting quote stage 2 accepted, but fewer than two of the three extraction samples read the leaf `MET`, or a sample's answer for it was unusable or lost a citation at stage 1 (D-054, rules 2 and 3);
    - 1 has only a citation stage 1 rejected (rule 2);
    - 2 have a cited sentence that stage 2 didn't accept (rule 1).
 
    So the gap is mostly in extraction: the free fast model's samples don't agree, or its quotes fail stage 1 (D-058).
-4. **The last copy reads C2 itself as `NEEDS_JUDGMENT`,** not missing. So its records request names another path's records instead of conservative care.
+4. **The other 2 copies read C2 itself as `NEEDS_JUDGMENT`,** not missing.
+   - One gets a records request naming another path's records instead of conservative care.
+   - The other escalates, because a red-flag leaf also needs judgment, and a doubtful red flag always reaches a nurse (D-021).
+
+So the 5 escalations are point 2's 4 and point 4's 1. The 3 records requests are the 2 that meet criterion 5 and point 4's other copy.
 
 **It errs in the safe direction.** None of the 8 is approved, and each goes to a person or gets a records request. On the adversarial pool's 35 scored copies, PolicyLens escalates 28, where gold asks for records on 33, and approves none (D-064).
 

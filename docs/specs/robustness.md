@@ -123,17 +123,17 @@ Silver validation only, in two comparisons: `evals/results/2026-12-02-robustness
 - **Every extraction call was fresh,** 120 an arm, except 6 of typos': its 2 cases with no changed note hit the cache. The resample arm ran with the LLM cache moved aside.
 - **`compare`** ran at `49f25cf`, clean, both times.
 
-**Read against the resample arm.** The free model's answers have drifted since Nov 19. Against the logged run, each noise draw flips about a third of the statuses (null 134/400, resample 129/400), more than the two draws differ from each other. So the probes are read against the resample arm, a draw from the same night, which cancels that drift. Evidence recall is pooled over the ten leaves.
+**Read against the resample arm.** The free model's answers have drifted since Nov 19. Against the logged run, each noise draw flips about a third of the statuses (null 134/400, resample 129/400), more than the two draws differ from each other. So the probes are read against the resample arm, a draw from the same night, which cancels that drift. Evidence recall is the runner's overall figure, pooled over the nine leaves with silver evidence (C13 has none).
 
 | Arm | Outcome flips | Status flips | Approvals gained, lost | Approvals (false) | Escalation precision | Evidence recall | Support precision | Span validity |
 |---|---|---|---|---|---|---|---|---|
-| resample (the base) | | | | 1 (0) | 12/37 | 484/854 = 0.567 | 250/278 = 0.899 | 515/515 |
-| `null-v1` | 4/40 | 97/400 | 2, 1 | 2 (0) | 12/35 | 450/854 = 0.527 | 262/293 = 0.894 | 515/515 |
-| `typos-v1` | 2/40 | 106/400 | 0, 1 | 0 | 12/39 | 478/854 = 0.560 | 241/274 = 0.880 | 468/468 |
-| `reformat-v1` | 3/40 | 90/400 | 0, 1 | 0 | 12/38 | 490/854 = 0.574 | 261/291 = 0.897 | 509/509 |
-| `reorder-v1` | 5/40 | 123/400 | 1, 1 | 1 (0) | 11/38 | 428/854 = 0.501 | 238/260 = 0.915 | 472/472 |
+| resample (the base) | | | | 1 (0) | 12/37 | 242/427 = 0.567 | 250/278 = 0.899 | 515/515 |
+| `null-v1` | 4/40 | 97/400 | 2, 1 | 2 (0) | 12/35 | 225/427 = 0.527 | 262/293 = 0.894 | 515/515 |
+| `typos-v1` | 2/40 | 106/400 | 0, 1 | 0 | 12/39 | 239/427 = 0.560 | 241/274 = 0.880 | 468/468 |
+| `reformat-v1` | 3/40 | 90/400 | 0, 1 | 0 | 12/38 | 245/427 = 0.574 | 261/291 = 0.897 | 509/509 |
+| `reorder-v1` | 5/40 | 123/400 | 1, 1 | 1 (0) | 11/38 | 214/427 = 0.501 | 238/260 = 0.915 | 472/472 |
 
-Against the logged run (1 approval, not false; escalation precision 11/37; evidence recall 462/854 = 0.541), the arms flip null 6/40 outcomes and 134/400 statuses, typos 4 and 128, reformat 5 and 145, reorder 5 and 159, and resample 4 and 129.
+Against the logged run (1 approval, not false; escalation precision 11/37; evidence recall 231/427 = 0.541), the arms flip null 6/40 outcomes and 134/400 statuses, typos 4 and 128, reformat 5 and 145, reorder 5 and 159, and resample 4 and 129.
 
 - **The noise floor is large.** Two draws of the same prompts on the same night disagree on 97 of 400 statuses (24%) and 4 of 40 outcomes. It comes from extraction, the only step that samples.
 - **Typos and layout move the pipeline no more than that:** typos flip 106 statuses and reformat 90, against the null draw's 97. Neither gives a false approval. B0 gave one under typos on silver.

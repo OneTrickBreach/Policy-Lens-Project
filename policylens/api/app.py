@@ -249,6 +249,7 @@ def create_app(run: ServedRun, decider: Decider | None = None,
     # decisions to one at a time: the GPU models and the LLM cache aren't shared between calls.
     live_lock = threading.Lock()
     live_off: list[str] = []  # why live decisions are off, once a live pipeline isn't the run's
+    stage2 = report.run_mode(run.decisions.values())  # advisory: nothing approves (D-064)
 
     def case_of(case_id: str) -> PARequest:
         if case_id not in run.decisions:
@@ -267,7 +268,7 @@ def create_app(run: ServedRun, decider: Decider | None = None,
     def index() -> str:
         about = {"run": run.name, "system": run.system, "commit": run.git_sha[:10],
                  "logged": run.created_at, "tree": f"{tree_of().tree_version} "
-                 f"({run.tree_sha256[:12]})"}  # fmt: skip
+                 f"({run.tree_sha256[:12]})", "stage 2": stage2}  # fmt: skip
         return report.index_page(run.name, run.decisions, logged(), about)
 
     @app.get("/cases/{case_id}", response_class=HTMLResponse)
@@ -331,6 +332,7 @@ def create_app(run: ServedRun, decider: Decider | None = None,
         return {"status": "ok", "api": API_VERSION, "run": run.name, "system": run.system,
                 "git_sha": run.git_sha, "created_at": run.created_at,
                 "tree_sha256": run.tree_sha256, "cases": len(run.decisions),
+                "stage2_mode": stage2,
                 "live": decider is not None and not live_off, "notice": pas.NOTICE}  # fmt: skip
 
     @app.get("/cases")

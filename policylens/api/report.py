@@ -14,6 +14,9 @@ written by the command below is the same report, with the control shown but off.
         --case-id <case_id> --tree data/criteria/criteria_tree.v1.json \\
         --red-flags data/criteria/red_flags.v1.json --out <page>.html
 
+A decision made with stage 2 advisory (its recorded `stage2_mode`) carries card F3's note,
+"Decision support only: not approved automatically" (D-064), on its page and on the index.
+
 This only shows a Decision; it decides nothing. There is no denial outcome (D-001).
 """
 
@@ -21,7 +24,7 @@ import argparse
 import html
 import json
 import sys
-from collections.abc import Mapping, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from pathlib import Path
 from string import Template
 from urllib.parse import quote
@@ -49,6 +52,13 @@ OUTCOMES = {  # the three outcomes, in the storyboards' words (E6.4)
         "The office is asked for the records below; the case runs again when they arrive.",
     ),  # fmt: skip
 }
+# Card F3's fallback (field 11), which D-064 applies: stage 2 is advisory, so auto-approval is
+# off, and the nurse's queue carries this note. Each decision records the mode it was made in.
+ADVISORY = "advisory"
+NOT_AUTOMATIC = "Decision support only: not approved automatically."
+ADVISORY_NOTE = (f'<p class="advisory"><strong>{NOT_AUTOMATIC}</strong> Stage 2 is advisory, so '
+                 "auto-approval is off (D-064): every case goes to a nurse or gets a records "
+                 "request.</p>")  # fmt: skip
 STATUS = {"MET": "Met", "NOT_MET": "Not met", "NOT_DOCUMENTED": "Not documented",
           "NEEDS_JUDGMENT": "Needs judgment"}  # fmt: skip
 CHECK_2 = {"ENTAILED": "yes", "NOT_ENTAILED": "no", "UNCHECKED": "not checked",
@@ -56,6 +66,20 @@ CHECK_2 = {"ENTAILED": "yes", "NOT_ENTAILED": "no", "UNCHECKED": "not checked",
 STANCE = {"SUPPORTS": "Supports the rule", "REFUTES": "Refutes the rule"}
 
 esc = html.escape
+
+
+def stage2_mode(decision: Decision) -> str | None:
+    """The stage-2 mode the decision was made in (`gate` or `advisory`), as it records it."""
+    return decision.provenance.prompt_versions.get("stage2_mode")
+
+
+def run_mode(decisions: Iterable[Decision]) -> str:
+    """The one stage-2 mode a run's decisions record, or `mixed`, or `not recorded`."""
+    modes = {stage2_mode(d) for d in decisions}
+    if len(modes) > 1:
+        return "mixed"
+    mode = modes.pop() if modes else None
+    return mode or "not recorded"
 
 
 def _doc_label(doc) -> str:
@@ -194,8 +218,9 @@ def _why(decision: Decision, tree: CriteriaTree, status: dict) -> str:
         results = {r.criterion_id: r for r in decision.criterion_results}
         blocked = [esc(leaf.id) for leaf in tree.leaves() if status[leaf.id] == "MET"
                    and any(decide.unconfirmed(e) for e in results[leaf.id].evidence)]  # fmt: skip
-        if not blocked:
-            return ""
+        if not blocked:  # advisory escalates what gating would approve (D-047, D-064)
+            return ("<p>Every rule on an approval path is met, but auto-approval is off, so a "
+                    "nurse decides.</p>" if stage2_mode(decision) == ADVISORY else "")  # fmt: skip
         verb = "is" if len(blocked) == 1 else "are"
         return (f"<p>{', '.join(blocked)} {verb} met, but also cite{'s' * (verb == 'is')} a "
                 "quote the second check didn't accept, so a nurse decides.</p>")  # fmt: skip
@@ -274,7 +299,8 @@ def render(decision: Decision, case: PARequest, tree: CriteriaTree, red_flags=()
             f'<p class="muted">Lumbar spine MRI, requested {case.requested_on.isoformat()} · '
             "synthetic data only</p>",
             f'<section class="panel banner {decision.outcome}"><div class="outcome">{title}</div>'
-            f"<p>{meaning}</p>{_why(decision, tree, status)}<p class=\"muted\">Structural "
+            f"<p>{meaning}</p>{ADVISORY_NOTE if stage2_mode(decision) == ADVISORY else ''}"
+            f"{_why(decision, tree, status)}<p class=\"muted\">Structural "
             f"confidence {decision.confidence:.2f}: typed {c.typed_fraction:.2f}, retrieval "
             f"agreement {c.retrieval_agreement:.2f}, self-consistency {c.self_consistency:.2f}, "
             f"all quotes found {'yes' if c.all_spans_verified else 'no'}{weakest}.{zero} Built "
@@ -343,9 +369,10 @@ def index_page(run: str, decisions: Mapping[str, Decision], overrides: Sequence[
                    f"<td>{counts.get(k, 0) or ''}</td></tr>"
                    for k, d in sorted(decisions.items()))  # fmt: skip
     facts = "".join(f"<tr><th>{esc(k)}</th><td>{esc(v)}</td></tr>" for k, v in about.items())
+    note = ADVISORY_NOTE if decisions and run_mode(decisions.values()) == ADVISORY else ""
     body = (f'<main>{NAV}<h1>PolicyLens · review</h1><p class="muted">Lumbar spine MRI prior '
             f"authorization · {len(decisions)} synthetic cases</p>"
-            f'<section class="panel banner"><p>{esc(pas.NOTICE)}</p></section>'
+            f'<section class="panel banner"><p>{esc(pas.NOTICE)}</p>{note}</section>'
             f'<h2>How to review a case</h2><section class="panel">{HOW_TO}</section>'
             '<h2>Cases</h2><section class="panel"><table><tr><th>Case</th><th>Recommendation'
             "</th><th>Structural confidence</th><th>Overrides</th></tr>"

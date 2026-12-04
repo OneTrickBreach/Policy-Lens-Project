@@ -185,6 +185,41 @@ def test_an_escalation_names_what_holds_it():
     )
 
 
+def _in_mode(d: Decision, mode: str) -> Decision:
+    """The decision as made with stage 2 in `mode`, as the pipeline records it."""
+    versions = d.provenance.prompt_versions | {"stage2_mode": mode}
+    return d.model_copy(update={"provenance": d.provenance.model_copy(
+        update={"prompt_versions": versions})})  # fmt: skip
+
+
+def test_an_advisory_decision_carries_card_f3s_note_and_a_gated_one_doesnt():
+    page = report.render(_in_mode(_decision(outcome="ESCALATE"), "advisory"), CASE, TREE)
+    banner = page.split('class="panel banner')[1].split("</section>")[0]
+    assert "Decision support only: not approved automatically." in banner
+    assert "auto-approval is off (D-064)" in banner
+    for d in (_in_mode(_decision(outcome="ESCALATE"), "gate"), _decision(outcome="ESCALATE")):
+        assert report.NOT_AUTOMATIC not in report.render(d, CASE, TREE)
+    # Every rule on an approval path is met: advisory escalated what gating would approve, and
+    # the page says so; gated, the same statuses alone don't hold the case.
+    d = _decision(outcome="ESCALATE")
+    status = {r.criterion_id: "MET" for r in d.criterion_results}
+    assert report._why(_in_mode(d, "advisory"), TREE, status) == (
+        "<p>Every rule on an approval path is met, but auto-approval is off, so a nurse "
+        "decides.</p>")  # fmt: skip
+    assert report._why(_in_mode(d, "gate"), TREE, status) == ""
+
+
+def test_the_index_carries_the_note_only_when_the_whole_run_is_advisory():
+    advisory, gate = _in_mode(_decision(), "advisory"), _in_mode(_decision(), "gate")
+    assert report.NOT_AUTOMATIC in report.index_page("r", {"case-1": advisory}, [], {})
+    assert report.NOT_AUTOMATIC not in report.index_page("r", {"case-1": gate}, [], {})
+    assert report.NOT_AUTOMATIC not in report.index_page("r", {"a": advisory, "b": gate}, [], {})
+    assert report.run_mode([advisory, advisory]) == "advisory"
+    assert report.run_mode([gate]) == "gate"
+    assert report.run_mode([advisory, gate]) == "mixed"
+    assert report.run_mode([_decision()]) == report.run_mode([]) == "not recorded"
+
+
 def _banner(confidence: float, **parts) -> str:
     """The decision banner of a page whose decision has this confidence and these parts."""
     d = _decision()

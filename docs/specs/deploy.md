@@ -2,7 +2,9 @@
 
 **Status (Nov 28):** live at https://policylens.icyriver-f9328f3b.northcentralus.azurecontainerapps.io since Nov 23, on Track C's Azure for Students subscription (D-018: any member's can host), in `northcentralus`. It serves main's image; Track C redeploys after a merge that changes the service.
 
-The service (`docs/specs/api.md`) and its review report (`docs/specs/review-report.md`) run on Azure Container Apps. They serve the silver `-d059` run read-only: 40 silver validation cases, which nobody gold-labels. They run without `--live`, so there are no local models, no API key and no `.env` (D-018, D-059). The choices are recorded in D-062.
+**Since Dec 4 (A13.1)** the default run is C11.1's advisory arm on the same 40 cases, `2026-11-25-stage2-ablation-validation-silver-advisory`: D-064 switched auto-approval off, so the URL shows what read 2 reports. It goes live at Track C's next redeploy.
+
+The service (`docs/specs/api.md`) and its review report (`docs/specs/review-report.md`) run on Azure Container Apps. They serve one logged run read-only: 40 silver validation cases, which nobody gold-labels. Until Dec 4 that was the gated `-d059` run. They run without `--live`, so there are no local models, no API key and no `.env` (D-018, D-059). The choices are recorded in D-062.
 
 ## Before you start (the deployer)
 
@@ -24,7 +26,7 @@ powershell -ExecutionPolicy Bypass -File infra\azure\deploy.ps1 -ResourceGroup p
 | `-ResourceGroup` | `policylens-rg` | Every resource goes in it, so deleting it removes them all |
 | `-Location` | `northcentralus` | The region, where the resource group already is. It must be one your subscription allows (below) |
 | `-AppName` | `policylens` | The container app; the environment is `<AppName>-env` |
-| `-Run` | `evals/results/2026-11-19-pipeline-validation-silver-d059` | The logged run to serve |
+| `-Run` | `evals/results/2026-11-25-stage2-ablation-validation-silver-advisory` | The logged run to serve |
 | `-MinReplicas` | `0` | `1` keeps a replica warm (for a presentation); `0` scales to zero |
 
 The first run takes about 10 minutes. It's safe to run again: what exists is kept, and the app gets the new image. Run it again after a merge that changes the service.
@@ -87,14 +89,14 @@ uv run python -m policylens.api.deploy bundle  # the default run
 
 ## Checks after a deploy
 
-1. `/health` shows the run `pipeline-validation-silver-d059`, 40 cases, and `"live": false`. The script checks this.
-2. `/` lists the 40 cases. Open one, log an override with a reason, and see it under its rule and on `/log` (acceptance criterion 7).
-3. The share holds `2026-11-19-pipeline-validation-silver-d059.jsonl`. The script checks this.
+1. `/health` shows the run `stage2-ablation-validation-silver-advisory`, 40 cases, and `"live": false`. The script checks this. It also shows `"stage2_mode": "advisory"`.
+2. `/` lists the 40 cases under the note "Decision support only: not approved automatically", none approved. Open one, log an override with a reason, and see it under its rule and on `/log` (acceptance criterion 7).
+3. The share holds `2026-11-25-stage2-ablation-validation-silver-advisory.jsonl`, a new log for the new run. The `-d059` run's log stays on the share as it was. The script checks this.
 4. Someone outside the team reviews a case at the URL without help (acceptance criterion 9, at the showcase).
 
 ## Running it without Azure
 
-- **Without Docker:** `uv run --extra serve python -m policylens.api.app --run evals/results/2026-11-19-pipeline-validation-silver-d059`, then open http://127.0.0.1:8000/.
+- **Without Docker:** `uv run --extra serve python -m policylens.api.app --run evals/results/2026-11-25-stage2-ablation-validation-silver-advisory`, then open http://127.0.0.1:8000/.
 - **With Docker** (also the contract's fallback, scope cut 3): bundle, then `docker compose -f infra/compose.yaml up --build`. The log is kept in a Docker volume.
 
 ## Cost and teardown

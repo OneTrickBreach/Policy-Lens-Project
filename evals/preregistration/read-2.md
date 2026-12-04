@@ -1,6 +1,6 @@
 # Holdout read 2: pre-registration
 
-- **Status:** Draft (Dec 3), by Track C. It is merged by PR with all three approving, before the read (PLAN.md §11.3, step 1). The holdout loader refuses to open anything while this line says Draft.
+- **Status:** Merged Dec 4, all three approving: Track A (Dec 3, re-checked Dec 4), Track B (Dec 4), and Track C, which wrote it (#80). It is merged before the read (PLAN.md §11.3, step 1).
 - **Evaluation steward:** Track C, who runs the read by hand, outside Claude Code (§11.3, step 2).
 - **When:** PLAN.md and the specification set read 2 by Dec 1. It runs once this record merges. The system it reads is byte for byte the one that ran dev-test on Nov 23 (below), so the delay changes nothing it measures.
 
@@ -127,7 +127,7 @@ Every disclosure in read 1's record applies, and the datasheet's table (`docs/da
 
 **The silver audit's headline, re-derived for this record** (Track B's review). The datasheet's Nov 12 row gives the audit's outcome-change rate as 0 of 80 (Wilson upper 0.046). That was derived with the decision rules before C10.1. Re-derived on Dec 3 with the rules read 2 runs (`decide.status_outcome` at this record's commit), it is still 0 of 80 (Wilson upper 0.046): `uv run python -m policylens.labels.audit report --round reaudit --tree data/criteria/criteria_tree.v1.json`.
 
-When this record leaves Draft, the list is checked against the datasheet again.
+Checked against the datasheet again at merge (Dec 4): `docs/datasheet.md` hasn't changed since these rows were copied.
 
 ## What dev-test leads us to expect
 

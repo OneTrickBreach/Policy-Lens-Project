@@ -1,7 +1,8 @@
 # D-064: Card F3's rule on dev-test: no candidate is eligible, so auto-approval is switched off (field 11)
 
-- **Status:** Proposed (Dec 3), by Track C, applying card F3's field 10 as written on Oct 25. Tracks A and B review it. Track A, as originator, receives it in writing, as field 11 requires (Contract Clause 4).
-  - **Track A approved it on Dec 3** (#80), B0's row included: its four frozen files match `evals/row_freeze.json` (F3/b0), and its committed metrics give the table.
+- **Status:** Accepted (Dec 4), with read 2's pre-registration (#80). Proposed on Dec 3 by Track C, applying card F3's field 10 as written on Oct 25. Track A, as originator, receives it in writing, as field 11 requires (Contract Clause 4).
+  - **Track A approved it on Dec 3** (#80), B0's row included: its four frozen files match `evals/row_freeze.json` (F3/b0), and its committed metrics give the table. Track A re-checked it on Dec 4.
+  - **Track B approved it on Dec 4** (#80), classical's row included.
 - **Date:** 2026-12-03
 - **Decided by:** card F3's rule (field 10), applied by Track C. Field 11's consequences are the team's.
 
@@ -57,8 +58,9 @@
   - The change request (a `change-request` issue) is opened once the team agrees. It takes effect only as Amendment 4, signed by all three. Until then Appendix A applies as signed, and the report states coverage as 0 under the fallback.
   - **Track A agreed in principle on Dec 3** (#80). The amendment moves the headline only and changes no target. Card F3 wrote that change on Oct 25, before any run, and read 2's pre-registration fixes it before the read. No scoping condition changes, so it needs no instructor approval (Clause 6). The text is settled at the team's Dec 4 sync.
 - **Acceptance criterion 5 isn't met in general** (Contract, "Acceptance"; E13.2). PolicyLens meets it on 2 of the 8 copies.
-  - It reads C2 as `NOT_DOCUMENTED` on 6 of the 8. But it escalates 5 copies, because another leaf on the path (C8, C9, C10 or C12), `MET` in gold, comes back `NEEDS_JUDGMENT`. An escalation comes before a records request (D-054, rule 4.2 before 4.4).
-  - One more gets a records request without C2, since it read C2 as `NEEDS_JUDGMENT`.
+  - It reads C2 as `NOT_DOCUMENTED` on 6 of the 8: the 2 that meet it, and 4 that escalate. On those 4, another leaf on the path (C8, C9, C10 or C12), `MET` in gold, comes back `NEEDS_JUDGMENT`, and an escalation comes before a records request (D-054, rule 4.2 before 4.4).
+  - The other 2 read C2 itself as `NEEDS_JUDGMENT`. One gets a records request naming another path's records. The other escalates, because a red-flag leaf also needs judgment (D-021).
+  - So 5 of the 8 escalate (Track B's correction, Dec 4; the counts are unchanged).
   - Escalating is the safe direction, but it isn't criterion 5's behavior. On the adversarial pool's 35 copies, PolicyLens escalates 28, where gold asks for records on 33.
   - **The team can't demonstrate it on a case where it holds** (Track A's review). The originator picks the showcase's cases on the day, from the dev pool, without seeing them in advance (specification §7).
   - So the contract's other route applies: the team states in writing, before Dec 8, that criterion 5 isn't met in general, and why. That statement is E13.2's.

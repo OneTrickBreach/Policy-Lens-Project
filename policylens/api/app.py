@@ -22,7 +22,8 @@ Guards, all checked before anything is served (docs/specs/api.md, D-059):
 - exactly one decision per case the run kept, under the run's tree.
 There is no denial to serve (D-001): the schemas hold none, and the PAS mapping certifies (A1)
 or pends (A4) only. A live decision runs only on a case of the run, all synthetic, so no other
-text reaches an LLM (D-017). Live decisions run one at a time, and only while they come from the
+text reaches an LLM (D-017). Live decisions take the run's stage-2 mode, so on an advisory run
+(D-064) none can auto-approve. They run one at a time, and only while they come from the
 run's own pipeline: the first that doesn't (another tree, model or prompt version than the
 logged decision's) turns live decisions off for the session (409).
 """
@@ -34,7 +35,7 @@ import os
 import re
 import sys
 import threading
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 from urllib.parse import parse_qs, quote
@@ -203,23 +204,45 @@ async def _body(request: Request, limit: int = OVERRIDE_BODY_MAX) -> bytes:
 def live_decider(run: ServedRun) -> Decider:
     """PolicyLens on the local models (Track C machine: GPU and weights), deciding the run's own
     cases with the run's tree and red flags. Refused for a run of another system or another
-    row's scorer, whose decisions it wouldn't reproduce."""
+    row's scorer, whose decisions it wouldn't reproduce.
+
+    A live decision takes the served run's stage-2 mode: advisory on an advisory run (D-064),
+    so a live case can't auto-approve either, and it compares with the logged decision mode for
+    mode (`pipeline_decider`)."""
     if run.system != "pipeline" or run.plugin:
         what = "another row's model" if run.plugin else f"a {run.system} run"
         raise RunRefused(f"--live runs PolicyLens itself, but {run.name} is {what}")
     if run.tree_input is None:
         raise RunRefused(f"{run.name} records no criteria tree")
+    advisory = report.run_mode(run.decisions.values()) == report.ADVISORY
+    return pipeline_decider(_recorded(run.root, *run.tree_input), run.red_flags, advisory=advisory)
+
+
+def pipeline_decider(tree_path: Path, red_flags: Sequence[str], *, advisory: bool) -> Decider:
+    """The frozen PolicyLens on the local models (Track C machine), with this tree and these red
+    flags, checked against the freeze record. The pipeline gates (D-056); with `advisory`, each
+    decision is made advisory from its own criterion results, as read 2 makes it
+    (`eval.holdout.advisory`), so none auto-approves."""
     from policylens.baselines import git_sha
     from policylens.eval import runner
 
-    path = _recorded(run.root, *run.tree_input)
-    tree = CriteriaTree.model_validate_json(path.read_text(encoding="utf-8"))
-    flags = list(run.red_flags)
+    tree = CriteriaTree.model_validate_json(Path(tree_path).read_text(encoding="utf-8"))
+    flags = list(red_flags)
     decide.check_red_flags(tree, flags)
     runner.check_frozen(tree, flags, runner.FROZEN)
-    pipeline = runner.default_pipeline(runner.Inputs(tree=path, cases=[], red_flags=flags))
+    pipeline = runner.default_pipeline(runner.Inputs(tree=Path(tree_path), cases=[],
+                                                     red_flags=flags))  # fmt: skip
     commit = git_sha()
-    return lambda case: pipeline.decide_case(case, tree, red_flags=flags, commit=commit).decision
+
+    def decide_one(case: PARequest) -> Decision:
+        d = pipeline.decide_case(case, tree, red_flags=flags, commit=commit).decision
+        if advisory and report.stage2_mode(d) != report.ADVISORY:
+            from policylens.eval import holdout
+
+            d = holdout.advisory(d, tree, red_flags=flags, threshold=pipeline.threshold)
+        return d
+
+    return decide_one
 
 
 def pipeline_differences(logged: Provenance, live: Provenance) -> list[str]:

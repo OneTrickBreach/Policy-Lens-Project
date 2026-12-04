@@ -1,6 +1,6 @@
 # Robustness probes (A12.1, Track A)
 
-**Status (Dec 1):** built. The probes are `policylens/text/probes.py`, on an offset map in `policylens/text/edits.py`, with `scripts/robustness_probes.py` to make the files and compare the runs (D-063). On Dec 1 every gold and silver label span of validation was carried under all four probes, and B0's arms were logged (below). The pipeline's five silver arms (the four probes and the resample arm) ran on Track C's GPU on Dec 2. They are committed through Track C, and this spec's pipeline section follows them.
+**Status (Dec 4):** done. The probes are `policylens/text/probes.py`, on an offset map in `policylens/text/edits.py`, with `scripts/robustness_probes.py` to make the files and compare the runs (D-063). On Dec 1 every gold and silver label span of validation was carried under all four probes, and B0's arms were logged. The pipeline's five silver arms (the four probes and the resample arm) were logged by Track C on Dec 2. Both are below.
 
 PLAN.md §12 asks for "robustness probes (reformatted notes, typos, reordered sections)". The question is whether a change in how a note is written, not in what it says, changes the decision.
 
@@ -49,6 +49,11 @@ uv run python scripts/robustness_probes.py compare \
     --logged evals/results/2026-11-19-pipeline-validation-silver-d059 \
     --arm evals/results/<date>-pipeline-validation-silver-null-v1 --arm ... \
     --name robustness-pipeline-validation-silver
+# and against the resample arm, a draw from the same night (the null arm is then a probe arm)
+uv run python scripts/robustness_probes.py compare \
+    --logged evals/results/<date>-pipeline-validation-silver-resample \
+    --arm <null-v1> --arm <typos-v1> --arm <reformat-v1> --arm <reorder-v1> \
+    --name robustness-pipeline-validation-silver-vs-resample
 ```
 
 **Logging several arms clean.** A run records `git_dirty` from `git status`, which counts the previous arm's new, untracked folder. So, as `reproduce.py --log` does:
@@ -111,6 +116,32 @@ The spans counted are those in a changed note, every labeler's included. None wa
 - **Layout doesn't move a keyword matcher,** since it reads words, not lines.
 - **Typos do.** On silver, B0's one new approval is false. Most of the status flips are on the red-flag leaves (C5, C6) and on conservative care (C2), whose cue words a typo hides.
 
+## PolicyLens (Dec 2, logged by Track C)
+
+Silver validation only, in two comparisons: `evals/results/2026-12-02-robustness-pipeline-validation-silver`, against the logged `-d059` run, and `…-vs-resample`, against the resample arm.
+- **The arms** ran live on Track C's machine at `b27e7f0`, clean, on the night of Dec 1–2: `2026-12-01-pipeline-validation-silver-null-v1` and `2026-12-02-pipeline-validation-silver-{typos-v1,reformat-v1,reorder-v1,resample}`.
+- **Every extraction call was fresh,** 120 an arm, except 6 of typos': its 2 cases with no changed note hit the cache. The resample arm ran with the LLM cache moved aside.
+- **`compare`** ran at `49f25cf`, clean, both times.
+
+**Read against the resample arm.** The free model's answers have drifted since Nov 19. Against the logged run, each noise draw flips about a third of the statuses (null 134/400, resample 129/400), more than the two draws differ from each other. So the probes are read against the resample arm, a draw from the same night, which cancels that drift. Evidence recall is pooled over the ten leaves.
+
+| Arm | Outcome flips | Status flips | Approvals gained, lost | Approvals (false) | Escalation precision | Evidence recall | Support precision | Span validity |
+|---|---|---|---|---|---|---|---|---|
+| resample (the base) | | | | 1 (0) | 12/37 | 484/854 = 0.567 | 250/278 = 0.899 | 515/515 |
+| `null-v1` | 4/40 | 97/400 | 2, 1 | 2 (0) | 12/35 | 450/854 = 0.527 | 262/293 = 0.894 | 515/515 |
+| `typos-v1` | 2/40 | 106/400 | 0, 1 | 0 | 12/39 | 478/854 = 0.560 | 241/274 = 0.880 | 468/468 |
+| `reformat-v1` | 3/40 | 90/400 | 0, 1 | 0 | 12/38 | 490/854 = 0.574 | 261/291 = 0.897 | 509/509 |
+| `reorder-v1` | 5/40 | 123/400 | 1, 1 | 1 (0) | 11/38 | 428/854 = 0.501 | 238/260 = 0.915 | 472/472 |
+
+Against the logged run (1 approval, not false; escalation precision 11/37; evidence recall 462/854 = 0.541), the arms flip null 6/40 outcomes and 134/400 statuses, typos 4 and 128, reformat 5 and 145, reorder 5 and 159, and resample 4 and 129.
+
+- **The noise floor is large.** Two draws of the same prompts on the same night disagree on 97 of 400 statuses (24%) and 4 of 40 outcomes. It comes from extraction, the only step that samples.
+- **Typos and layout move the pipeline no more than that:** typos flip 106 statuses and reformat 90, against the null draw's 97. Neither gives a false approval. B0 gave one under typos on silver.
+- **Section order is the one hint above it:** reorder flips 123 statuses and has the lowest evidence recall, 0.501, against the noise draws' 0.527 and 0.567. It is one draw of each, so a hint, not a finding.
+- **Stage 1 holds under every edit:** span validity is 1.000 in every arm. Every quote that survives is word for word at its offsets in the edited note.
+- **Approvals are few and unstable.** The five fresh arms approve 0 to 2 cases each: 4 approvals in all, on 3 different cases, none false. The logged run's approved case is approved in none of them. Read 2's pre-registration carries this as a known limit (item 9).
+- **No arm gives a false approval,** and escalation precision stays at 11 or 12 of 35 to 39 in every arm, below its 0.70 target as on dev-test (D-064).
+
 ## Tests
 
 - **`tests/text/test_edits.py`:** kept text maps to the same quote; an edit inside a span keeps it whole; a span is refused when an end is edited, its halves are swapped, or other text is moved inside it; pieces must fit and never keep a character twice; a property test that every kept character, and every span inside one piece, maps exactly.
@@ -128,4 +159,5 @@ The spans counted are those in a changed note, every labeler's included. None wa
 
 - **Other kinds of change:** fragmented records, faxes and OCR, abbreviations and synonyms, another writer's style, a note that says less. The adversarial pool (B10.1) covers missing records.
 - **Dev-test, the holdout and the adversarial pool.**
-- **The stage-2 mode.** The arms run the logged run's mode (gating, D-056). Read 2's primary mode is advisory, under which nothing approves (D-047).
+- **The pipeline on gold validation.** Its 40 cases would double the calls, so the pipeline's arms are silver only. B0's cover both pools.
+- **The stage-2 mode.** The arms run the logged run's mode (gating, D-056). Read 2 reports stage 2 advisory (D-064), under which none of the approvals above happens. The statuses and citations are the same in both modes.

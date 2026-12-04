@@ -1,7 +1,10 @@
 """Cards F2 and F3, field 9: the error-analysis sheets two people tag, and their comparison.
 
 Dev-test only, never the holdout (D-008). The errors come from committed runs; the tags are
-people's. Each tagger fills their own copy without seeing the other's.
+people's. Each tagger fills their own copy without seeing the other's. The sheets hold chart
+text, so `export` refuses a folder git doesn't ignore. The settled sheets list, case by case,
+where each system went wrong, so they are committed only after the Dec 8 showcase, whose cases
+the originator picks blind (specification §7). The counts can go in before.
 
     uv run python scripts/error_analysis.py export --tagger ishan --tagger deva --out DIR
     uv run python scripts/error_analysis.py compare --card F2 DIR/ishan-F2.csv DIR/deva-F2.csv
@@ -36,6 +39,7 @@ import csv
 import importlib.util
 import json
 import random
+import subprocess
 import sys
 from collections import Counter, defaultdict
 from collections.abc import Mapping, Sequence
@@ -262,7 +266,23 @@ def _read(path: Path) -> list[dict]:
         return list(csv.DictReader(f))
 
 
+def check_ignored(out: Path) -> None:
+    """Refuse an output folder inside the repository that git doesn't ignore, so sheets with
+    chart text can't be committed by accident. A folder outside the repository is fine."""
+    probe = Path(out).resolve() / "probe.csv"
+    try:
+        probe.relative_to(REPO_ROOT.resolve())
+    except ValueError:
+        return  # outside the repository: git can't commit it
+    ignored = subprocess.run(["git", "check-ignore", "-q", str(probe)], cwd=REPO_ROOT,
+                             capture_output=True).returncode == 0  # fmt: skip
+    if not ignored:
+        raise ValueError(f"{out} isn't ignored by git; write the sheets under coursework/ "
+                         "or another ignored folder")  # fmt: skip
+
+
 def export(taggers: Sequence[str], out: Path) -> dict[str, int]:
+    check_ignored(out)  # before anything is built or written
     made = {}
     for card, build in (("F2", f2_items), ("F3", f3_items)):
         items, key_map = build()

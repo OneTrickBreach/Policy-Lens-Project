@@ -8,7 +8,7 @@
 
 | Card | Errors, as field 9 names them | Count | Tags |
 |---|---|---|---|
-| F2, stage 2's four rows on gold dev-test (`2026-11-23-f2-dev-test`), each at its median seed by slice catch rate | every slice error (a planted near-miss judged `ENTAILED`; label errors are left out, as the catch rate leaves them out), and 20 drawn wrong `ENTAILED` verdicts among the pipeline spans per row (the onset check's verdicts are the code's, so they aren't drawn) | 1, 1, 12 and 14 slice errors (baseline, classical, deep, foundation) and 20 drawn each: 82 distinct spans | `tag`: `SB` (Storyboard B's mechanism), `NEG` (negation scope), `LABEL` (label error), `NEW` (with a note) |
+| F2, stage 2's four rows on gold dev-test (`2026-11-23-f2-dev-test`), each at its median seed by slice catch rate (deep's is s20261032, not the deployed verifier's s20261030, as B11.1 also reads it) | every slice error (a planted near-miss judged `ENTAILED`; label errors are left out, as the catch rate leaves them out), and 20 drawn wrong `ENTAILED` verdicts among the pipeline spans per row (the onset check's verdicts are the code's, so they aren't drawn) | 1, 1, 12 and 14 slice errors (baseline, classical, deep, foundation) and 20 drawn each: 82 distinct spans | `tag`: `SB` (Storyboard B's mechanism), `NEG` (negation scope), `LABEL` (label error), `NEW` (with a note) |
 | F3, the four systems on dev-test, gold and silver, each as its one logged run (D-064's runs) | every slice misroute, every false approval, and 20 drawn false holds per candidate | misroutes 13, 14, 20, 14; false approvals 1, 2, 10, 0; false holds 14, 14, 13, 16 (dev-test has 16 approvable cases, so these are all of them): 105 (candidate, case) lines | `stage` (`RETRIEVAL`, `EXTRACTION`, `STAGE2`, `AGGREGATION`, `DATA`), `second_finding` and `reached_nurse` (`Y`, `N`, `NA`), `new` (`Y`, `N`) |
 
 - **F2's sheet has one line per span.** A span several rows got wrong is tagged once, and `key-F2.json` maps it back to the rows. The sheet doesn't say which rows erred, so the tag can't follow the row.
@@ -28,4 +28,6 @@ uv run python scripts/error_analysis.py report --card F2 coursework\slice-taggin
 - **The two taggers settle the blanks together.** Then `report` gives the tag counts per row (F2) or candidate (F3). It refuses while any line is unsettled.
 - **Each new mechanism** becomes a failure-taxonomy entry (B14.1). The counts go in the report beside cards F2 and F3.
 
-The sheets hold dev-test chart text, so they're shared only between the two taggers, never in the team chat. They go under `coursework/`, which git ignores. The settled sheets and the counts are committed once tagging ends.
+The sheets hold dev-test chart text, so they're shared only between the two taggers, never in the team chat.
+- **`export` refuses a folder inside the repository that git doesn't ignore** (`git check-ignore`), so sheets can't be committed by accident. Use `coursework/`.
+- **The settled sheets are committed only after the Dec 8 showcase** (Track A's review). They list, case by case, where each system went wrong on dev-test, and the originator picks the showcase's dev cases blind (specification §7). The counts can be committed before.

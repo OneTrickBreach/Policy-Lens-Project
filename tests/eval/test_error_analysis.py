@@ -100,3 +100,12 @@ def test_two_taggers_compare_settle_and_count(ea, sheets, tmp_path):
 def test_kappa(ea):
     assert ea.kappa(["SB", "NEG", "SB", "NEG"], ["SB", "NEG", "SB", "NEG"]) == 1.0
     assert ea.kappa(["SB", "SB", "NEG", "NEG"], ["SB", "NEG", "SB", "NEG"]) == 0.0
+
+
+def test_export_refuses_a_folder_git_would_commit(ea):
+    tracked = ROOT / "docs" / "tagging-not-ignored"
+    with pytest.raises(ValueError, match="isn't ignored by git"):
+        ea.export(["a"], tracked)
+    assert not tracked.exists()  # refused before anything was built or written
+    ea.check_ignored(ROOT / "coursework" / "slice-tagging")  # ignored: fine
+    ea.check_ignored(ROOT.parent / "outside-the-repo")  # outside the repository: fine

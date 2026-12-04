@@ -1300,6 +1300,8 @@ Not a demo. A sentence with real numbers and intervals in it, measured on the ho
 
 The false-approval bound is certified on the silver holdout; gold is reported with its interval (§11.1).
 
+**Since Dec 4 (Amendment 4, D-065), the sentence above is not the headline.** Card F3's rule switched auto-approval off (D-064), so X is 0 by construction, and the 5% bound is reported as not certified. The report's headline sentence is escalation quality and citation accuracy on the holdout (read 2): span validity, support precision, evidence recall and escalation precision, gold and silver apart, each with its interval and target. Beside it go the gated run's approvals and the share of real-but-non-supporting citations stage 2 caught.
+
 Plus:
 - every acceptance criterion in the contract's specification (Appendix A, §7) demonstrated at the showcase, or reported in writing beforehand as not met;
 - a public repo;

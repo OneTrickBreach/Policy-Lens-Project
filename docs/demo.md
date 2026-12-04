@@ -26,11 +26,11 @@ It reads only `data/cases/dev/` and the logged runs, never a holdout file (D-008
 
 ## Before Dec 8
 
-- [ ] **Read 2's results are committed** (criterion 8), after its pre-registration merged (#80, Dec 4).
-- [ ] **The URL serves the advisory run.** `/health` shows `stage2-ablation-validation-silver-advisory`, 40 cases, `"stage2_mode": "advisory"` and `"live": false` (Track C's redeploy after #84).
-- [ ] **The Track C machine runs `--live` once,** on a case Track C picks for the check (Track C isn't the originator). The LLM cache and the OpenRouter key are in place. That first `uv run --extra serve --extra track-c` also syncs the serve extra into the GPU environment, so it happens before the showcase, not during it.
+- [x] **Read 2's results are committed** (criterion 8), after its pre-registration merged (#80, Dec 4). Done Dec 4 (#90).
+- [x] **The URL serves the advisory run.** `/health` shows `stage2-ablation-validation-silver-advisory`, 40 cases, `"stage2_mode": "advisory"` and `"live": false` (Track C's redeploy after #84). Done Dec 4: image `f5f3bc7a78c4`.
+- [x] **The Track C machine runs `--live` once** (done Dec 4: "Live: the same as logged", on #88), on a case Track C picks for the check (Track C isn't the originator). The LLM cache and the OpenRouter key are in place. That first `uv run --extra serve --extra track-c` also syncs the serve extra into the GPU environment, so it happens before the showcase, not during it.
 - [ ] **Criterion 10's dry run is done** on a member's laptop with no GPU (below). Anything the README got wrong is fixed by PR.
-- [ ] **Criterion 5's statement is merged** (`docs/acceptance.md`, #81) and given to the originator in writing.
+- [x] **Criterion 5's statement is merged** (`docs/acceptance.md`, #81) and given to the originator in writing. Done Dec 4.
 - [ ] **The originator hasn't looked** at the manifests, the tagging sheets, or any per-case result of dev-test or the adversarial pool.
 
 ## On the day

@@ -2,7 +2,7 @@
 
 **Status (Nov 28):** live at https://policylens.icyriver-f9328f3b.northcentralus.azurecontainerapps.io since Nov 23, on Track C's Azure for Students subscription (D-018: any member's can host), in `northcentralus`. It serves main's image; Track C redeploys after a merge that changes the service.
 
-**Since Dec 4 (A13.1)** the default run is C11.1's advisory arm on the same 40 cases, `2026-11-25-stage2-ablation-validation-silver-advisory`: D-064 switched auto-approval off, so the URL shows what read 2 reports. It goes live at Track C's next redeploy.
+**Since Dec 4 (A13.1)** the default run is C11.1's advisory arm on the same 40 cases, `2026-11-25-stage2-ablation-validation-silver-advisory`: D-064 switched auto-approval off, so the URL shows what read 2 reports. It went live at Track C's redeploy on Dec 4 (image `f5f3bc7a78c4`). `/health` shows the advisory run, 40 cases, `"stage2_mode": "advisory"` and `"live": false`.
 
 The service (`docs/specs/api.md`) and its review report (`docs/specs/review-report.md`) run on Azure Container Apps. They serve one logged run read-only: 40 silver validation cases, which nobody gold-labels. Until Dec 4 that was the gated `-d059` run. They run without `--live`, so there are no local models, no API key and no `.env` (D-018, D-059). The choices are recorded in D-062.
 

@@ -1,6 +1,6 @@
 # Acceptance: the criterion not met (E13.2)
 
-- **Status:** Draft (Dec 3), by Track C, for the team. It is given to the originator in writing when it merges with all three approving, before the Dec 8 showcase.
+- **Status:** Given to the originator in writing on Dec 4, before the Dec 8 showcase. Merged with all three approving (#81): Track B, Track A (the originator, who takes it as the written statement), and Track C, which wrote it.
 - **Why it exists:** the contract's acceptance clause says "the team demonstrates every acceptance criterion in Appendix A, Section 7, or states in writing beforehand which one is not met and why."
 - **Counts only.** Which dev cases pass or fail stays out of this statement, and out of the team's chat. The originator picks the showcase's cases on the day, from the dev pool, without seeing them in advance (specification §7), and that pick stays blind.
 

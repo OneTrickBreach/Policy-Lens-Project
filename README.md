@@ -16,7 +16,8 @@ CS6170 AI Capstone · Northeastern University · Fall 2026
 > **Status (Dec 4, 2026), Week 13 of 14.**
 > - **Built:** the criteria tree (frozen v1), the synthetic data, the gold and silver labels, the baselines, the full pipeline with its fine-tuned verifier, the metric suite and CI gate, and the review report, deployed (below).
 > - **Decided:** stage 2 is advisory and auto-approval is off (D-064). The headline is escalation quality and citation accuracy (Amendment 4, [D-065](docs/decisions/D-065-amendment-4-headline.md)).
-> - **Now:** holdout read 2, under its pre-registration ([`evals/preregistration/read-2.md`](evals/preregistration/read-2.md)), then the Dec 8 showcase ([`docs/demo.md`](docs/demo.md)).
+> - **Done (Dec 4):** holdout read 2, under its pre-registration ([`evals/preregistration/read-2.md`](evals/preregistration/read-2.md)). Its results are in `evals/results/2026-12-04-read-2/`, and the final report gives them.
+> - **Now:** the Dec 8 showcase ([`docs/demo.md`](docs/demo.md)).
 > - **Next:** the final report (Dec 15).
 >
 > [`PLAN.md`](PLAN.md) has the week-by-week plan and who does what.

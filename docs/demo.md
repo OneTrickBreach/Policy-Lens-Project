@@ -29,7 +29,10 @@ It reads only `data/cases/dev/` and the logged runs, never a holdout file (D-008
 - [ ] **Read 2's results are committed** (criterion 8), after its pre-registration merged (#80, Dec 4).
 - [ ] **The URL serves the advisory run.** `/health` shows `stage2-ablation-validation-silver-advisory`, 40 cases, `"stage2_mode": "advisory"` and `"live": false` (Track C's redeploy after #84).
 - [ ] **The Track C machine runs `--live` once,** on a case Track C picks for the check (Track C isn't the originator). The LLM cache and the OpenRouter key are in place. That first `uv run --extra serve --extra track-c` also syncs the serve extra into the GPU environment, so it happens before the showcase, not during it.
-- [ ] **Criterion 10's dry run is done** on a member's laptop with no GPU (below). Anything the README got wrong is fixed by PR.
+- [x] **Criterion 10's dry run is done** on a member's laptop with no GPU (below): Dec 4, Track A's laptop, Windows 11.
+  - A fresh clone at `db8ad7f`, in a path with a space, followed the README as written: `uv sync --locked`, then `uv run python scripts/reproduce.py`.
+  - It printed `Reproduced` in 17 s: all six logged validation runs, every decision and number (Python 3.12.16, `uv.lock` af85ebafe1ee).
+  - `git status` stayed clean.
 - [ ] **Criterion 5's statement is merged** (`docs/acceptance.md`, #81) and given to the originator in writing.
 - [ ] **The originator hasn't looked** at the manifests, the tagging sheets, or any per-case result of dev-test or the adversarial pool.
 

@@ -100,19 +100,49 @@ def test_the_service_serves_each_case_as_its_decision_and_a_pas_response(tmp_pat
 
 def test_an_advisory_run_says_so_on_health_and_the_index(tmp_path):
     """D-064: auto-approval is off, and the served run's decisions record stage 2 advisory."""
-
-    def advisory(case_id: str, outcome: str):
-        d = _decision(case_id, outcome)
-        versions = d.provenance.prompt_versions | {"stage2_mode": "advisory"}
-        return d.model_copy(update={"provenance": d.provenance.model_copy(
-            update={"prompt_versions": versions})})  # fmt: skip
-
     client = _client(tmp_path, cases=[_case("lbp-b"), _case("lbp-c")],
-                     decisions=[advisory("lbp-b", "ESCALATE"),
-                                advisory("lbp-c", "INSUFFICIENT_DOCUMENTATION")])  # fmt: skip
+                     decisions=[_advisory("lbp-b", "ESCALATE"),
+                                _advisory("lbp-c", "INSUFFICIENT_DOCUMENTATION")])  # fmt: skip
     assert client.get("/health").json()["stage2_mode"] == "advisory"
     index = client.get("/").text
     assert report.NOT_AUTOMATIC in index and "<th>stage 2</th><td>advisory</td>" in index
+
+
+def _advisory(case_id: str, outcome: str):
+    d = _decision(case_id, outcome)
+    versions = d.provenance.prompt_versions | {"stage2_mode": "advisory"}
+    return d.model_copy(update={"provenance": d.provenance.model_copy(
+        update={"prompt_versions": versions})})  # fmt: skip
+
+
+@pytest.mark.parametrize("advisory", [True, False])
+def test_a_live_decision_takes_the_served_runs_stage_2_mode(tmp_path, monkeypatch, advisory):
+    """On an advisory run (D-064) the gated pipeline's would-be approval is made advisory, as
+    read 2 makes it, so a live case can't auto-approve; on any other run it is as decided."""
+    from policylens.eval import runner
+
+    class Gated:  # the pipeline gates (D-056) and would approve
+        threshold = 0.3161
+
+        def decide_case(self, case, tree, *, red_flags, commit):
+            return types.SimpleNamespace(decision=_decision(case.case_id, "AUTO_APPROVE"))
+
+    monkeypatch.setattr(runner, "default_pipeline", lambda inputs: Gated())
+    monkeypatch.setattr(runner, "check_frozen", lambda tree, flags, frozen: None)
+    decisions = ([_advisory(k, "ESCALATE") for k in OUTCOMES] if advisory
+                 else [_decision(k, o) for k, o in OUTCOMES.items()])  # fmt: skip
+    run, root = _run(tmp_path, decisions=decisions)
+    served = api.load_run(run, root)
+    client = TestClient(api.create_app(served, api.live_decider(served)))
+    response = client.post("/cases/lbp-a/decide")
+    assert response.status_code == 200
+    live = response.json()["decision"]
+    if advisory:
+        assert live["outcome"] != "AUTO_APPROVE"
+        assert live["provenance"]["prompt_versions"]["stage2_mode"] == "advisory"
+    else:
+        assert live["outcome"] == "AUTO_APPROVE"
+        assert "stage2_mode" not in live["provenance"]["prompt_versions"]
 
 
 def test_a_case_the_run_doesnt_hold_is_404(tmp_path):

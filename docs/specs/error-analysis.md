@@ -1,6 +1,6 @@
 # Error analysis: cards F2 and F3, field 9
 
-**Status (Dec 4):** the sheets are built. Two members tag them: Track C and Track B. Track A sits out, as the originator who picks the showcase cases. The tags are people's; nothing here writes one.
+**Status (Dec 4):** tagged and settled. Two members tagged the sheets, Track C and Track B, each alone. Track A sat out, as the originator who picks the showcase cases. The tags are people's; nothing here writes one. The counts are below. The settled sheets are committed after Dec 8 (below).
 
 `scripts/error_analysis.py` builds the sheets from committed dev-test runs, compares two taggers' sheets, and counts the settled tags. Dev-test only, never the holdout (D-008).
 
@@ -31,3 +31,43 @@ uv run python scripts/error_analysis.py report --card F2 coursework\slice-taggin
 The sheets hold dev-test chart text, so they're shared only between the two taggers, never in the team chat.
 - **`export` refuses a folder inside the repository that git doesn't ignore** (`git check-ignore`), so sheets can't be committed by accident. Use `coursework/`.
 - **The settled sheets are committed only after the Dec 8 showcase** (Track A's review). They list, case by case, where each system went wrong on dev-test, and the originator picks the showcase's dev cases blind (specification §7). The counts can be committed before.
+
+## Results (Dec 4): counts only
+
+**Agreement before settling** (`compare`):
+
+| Card | Tag | Agreed | Cohen's κ |
+|---|---|---|---|
+| F2 | `tag` | 70 of 82 | 0.70 |
+| F3 | `stage` | 67 of 105 | 0.37 |
+| F3 | `second_finding` | 58 of 105 | 0.34 |
+| F3 | `reached_nurse` | 105 of 105 | 1.00 |
+| F3 | `new` | 101 of 105 | 0.00: one tagger answered `N` on every line, so κ can't credit the agreement |
+
+**Settling:** the 83 lines with a disagreement (101 cells) were settled together on Dec 4. The settled value was Track C's tagger's on 91 cells and Track B's on 10, and never a third value.
+
+**Card F2,** per row at its median seed. One span can count for several rows.
+
+| Row | Slice errors | Drawn wrong `ENTAILED` (20 per row) |
+|---|---|---|
+| Baseline, zero-shot NLI | 1 `SB` | 1 `SB`, 6 `LABEL`, 13 `NEW` |
+| Classical | 1 `NEW` | 1 `NEG`, 7 `LABEL`, 12 `NEW` |
+| Deep, verifier v1 | 12 `NEW` | 15 `LABEL`, 5 `NEW` |
+| Foundation, the judge | 14 `NEW` | 1 `SB`, 3 `LABEL`, 16 `NEW` |
+
+**Card F3,** per candidate:
+
+| Candidate | Lines | `stage` | `second_finding` Y / N / NA | `reached_nurse` Y / N | `new` |
+|---|---|---|---|---|---|
+| B0 | 21 | 21 `EXTRACTION` | 2 / 11 / 8 | 7 / 14 | 0 |
+| Classical | 24 | 23 `EXTRACTION`, 1 `AGGREGATION` | 1 / 13 / 10 | 20 / 4 | 0 |
+| B1 | 36 | 36 `EXTRACTION` | 3 / 17 / 16 | 9 / 27 | 0 |
+| PolicyLens | 24 | 20 `STAGE2`, 4 `EXTRACTION` | 1 / 13 / 10 | 23 / 1 | 0 |
+
+**What the counts say, as tagged:**
+- **Storyboard B's mechanism is rare among these errors:** 3 of F2's 108 row-errors. Most are `NEW` (73), 31 are `LABEL`, and 1 is `NEG` (classical's). Each `NEW` note goes to the failure taxonomy (B14.1, Track B).
+- **Deep's drawn errors are mostly tagged `LABEL`** (15 of 20). The taggers read those quotes as real support that gold doesn't record, so part of deep's support-precision shortfall may be gold's, not the verifier's. The report says so beside the number; nothing is re-scored.
+- **Where the errors start:** in extraction for the baselines (B0 21 of 21, B1 36 of 36, classical 23 of 24), and at stage 2 for PolicyLens (20 of 24).
+- **PolicyLens's errors reach the nurse on 23 of its 24 lines.** That's 20 of 24 for classical, 7 of 21 for B0 and 9 of 36 for B1.
+- **No F3 line is a new mechanism.**
+- **`stage` and `second_finding` carry low agreement** (κ 0.37 and 0.34). Their counts are reported with those κ.

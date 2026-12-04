@@ -65,7 +65,7 @@ The sheets hold dev-test chart text, so they're shared only between the two tagg
 | PolicyLens | 24 | 20 `STAGE2`, 4 `EXTRACTION` | 1 / 13 / 10 | 23 / 1 | 0 |
 
 **What the counts say, as tagged:**
-- **Storyboard B's mechanism is rare among these errors:** 3 of F2's 108 row-errors. Most are `NEW` (73), and 31 are `LABEL`. Each `NEW` note goes to the failure taxonomy (B14.1, Track B).
+- **Storyboard B's mechanism is rare among these errors:** 3 of F2's 108 row-errors. Most are `NEW` (73), 31 are `LABEL`, and 1 is `NEG` (classical's). Each `NEW` note goes to the failure taxonomy (B14.1, Track B).
 - **Deep's drawn errors are mostly tagged `LABEL`** (15 of 20). The taggers read those quotes as real support that gold doesn't record, so part of deep's support-precision shortfall may be gold's, not the verifier's. The report says so beside the number; nothing is re-scored.
 - **Where the errors start:** in extraction for the baselines (B0 21 of 21, B1 36 of 36, classical 23 of 24), and at stage 2 for PolicyLens (20 of 24).
 - **PolicyLens's errors reach the nurse on 23 of its 24 lines.** That's 20 of 24 for classical, 7 of 21 for B0 and 9 of 36 for B1.

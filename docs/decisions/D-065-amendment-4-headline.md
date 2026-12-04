@@ -1,6 +1,6 @@
 # D-065: Amendment 4: the headline is escalation quality and citation accuracy (Appendix A §4)
 
-- **Status:** Proposed (Dec 4). It is signed by all three (Contract Clause 6) when this record's pull request merges with all three approving: Track A as originator, Track B and Track C. The change request is issue #83 (`change-request`). No scoping condition changes, so it doesn't need the instructor's approval. It is in force before read 2's results are reported.
+- **Status:** Accepted (Dec 4), signed by all three (Contract Clause 6): Track C by opening this record's pull request (#85), and Track A, the originator, and Track B by approving it. The change request is issue #83 (`change-request`). No scoping condition changes, so it doesn't need the instructor's approval. It is in force before read 2's results are reported.
 - **Date:** 2026-12-04
 - **Decided by:** the team: Track A (originator), Track B, Track C
 

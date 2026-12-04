@@ -64,14 +64,15 @@ Timeline: course Week 5 (Oct 7) to Week 14 (Dec 15, 2026)
       - escalation precision 0.275 and 0.312;
       - no approvals, so no false approvals.
 
-      Span validity meets its target; the other three miss. With gate beside it, PolicyLens approves 1 gold and 2 silver cases, none falsely, where B1 approves 7 and 31 with 5 and 17 false. Stage 1's spans equal read 1's citations on all 240 cases;
+      Span validity meets its target by construction: stage 1 is a deterministic check (§11.1), not an estimate, since no Wilson interval can clear 1.00 (505/505's lower bound is 0.992). The other three miss. With gate beside it, PolicyLens approves 1 gold and 2 silver cases, none falsely. On the same cases, B0 approves 1 gold case, falsely, and 2 silver cases, none falsely; B1 approves 7 and 31, with 5 and 17 false. Stage 1's spans equal read 1's citations on all 240 cases;
     - cards F2 and F3's error analysis (field 9; `docs/specs/error-analysis.md`, #82 and #86), tagged by Tracks B and C.
 - **Now:** Phase 8, the Final Showcase (Dec 8) and acceptance (E13.2).
   - **Done for it:**
     - the review URL serves the advisory run with "Decision support only" (A13.1, #84, redeployed Dec 4);
     - the demo script and order of play (`docs/demo.md`, #88), with its `--live` check done;
-    - criterion 5's written statement (`docs/acceptance.md`, #81).
-  - **Left:** the results slides (C13.1), the data and ethics slides (B13.1), the rehearsal (E13.1), criterion 10's dry run, and the warm replica on the day.
+    - criterion 5's written statement (`docs/acceptance.md`, #81);
+    - criterion 10's dry run (Dec 4). A fresh clone at `db8ad7f` on Track A's laptop (Windows 11, no GPU, a path with a space) followed the README and printed "Reproduced" in 17 s.
+  - **Left:** the results slides (C13.1), the data and ethics slides (B13.1), the rehearsal (E13.1), and the warm replica on the day.
 - **Next:**
   - Phase 9: the report (Dec 15). Its headline is Amendment 4's;
   - the ethics and impact deliverable (E9.1), once the course hands it out.

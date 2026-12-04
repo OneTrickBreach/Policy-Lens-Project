@@ -108,6 +108,7 @@ uv run python scripts/holdout_read.py read-2
 Remove-Item Env:POLICYLENS_HOLDOUT_READ
 ```
 
+- **It checks the row freeze first.** Before the models load and before any holdout file opens, it checks every card row against `evals/row_freeze.json`, and B0's rules against F3/b0's frozen file. On any difference it refuses and names the row, as `uv run python -m policylens.eval.row_freeze check` would. A refusal opens nothing and logs nothing, so the read can run once the difference is resolved by PR.
 - **It runs the frozen pipeline once, gated** (D-056, rule 5 at D-055's 0.3161), on every holdout case. It scores that one run in both stage-2 modes:
   - **advisory**, the reported mode (D-047): each would-be approval escalates;
   - **gate**, beside it.

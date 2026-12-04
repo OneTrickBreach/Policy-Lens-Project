@@ -6,15 +6,20 @@
 
 ## What this record settles
 
-1. **Card F3's result comes first** (field 10: "recorded in a decision record before holdout read #2"). D-064 applies the rule on dev-test. No candidate is eligible: B0, classical and B1 each approve a case wrongly, and every candidate's escalation precision is below 0.70 in at least one pool. So field 11's fallback applies: auto-approval is switched off, and every case is escalated or returned with a records request. The holdout never chooses between candidates (field 4).
+1. **Card F3's result comes first** (field 10: "recorded in a decision record before holdout read #2"). D-064 applies the rule on dev-test. No candidate is eligible: B0, classical and B1 each approve a case wrongly, and every candidate's escalation precision is below 0.70 in at least one pool. Classical's row is a single run of one weights file (`f3_classical.v1.json`, seed 20261030), so it is still preliminary until its three seeds run (as `RELEASE_PLAN.md` §3 says of the classical row). So field 11's fallback applies: auto-approval is switched off, and every case is escalated or returned with a records request. The holdout never chooses between candidates (field 4).
 2. **The reported mode is stage 2 advisory** (D-047), which is that fallback for PolicyLens: nothing auto-approves. The team agreed on it after the results presentation, and card F2 reaches the same mode (field 11: no row eligible, C11.1). The pipeline as frozen gates with verifier v1 (D-056). Its dev-test disagreement is 0.101, just over the specification's 10% line (Appendix A §2, F2).
 3. **Gate is reported beside it,** from the same run: what the frozen gating would have approved. It is not a selected system, and no claim rests on it.
 4. **B0 and B1 run in this read, as frozen,** on the same cases (specification §4: "scored per criterion against B0 and B1"; card F3, field 4). The holdout is opened only twice, so this is their one chance.
-5. **The release's veto isn't run.** `RELEASE_PLAN.md` names the NLI baseline as card F2's veto. No code builds it, and it was never run on dev. Under advisory nothing approves, so a veto can't change an approval. It could only move statuses, which would make it a new, unmeasured system read first on the holdout. Read 2 runs the frozen F3/policylens row as it ran on dev-test. The veto is reported as not built.
+5. **The veto isn't run.** That departs from card F2's field 11 itself, not only from `RELEASE_PLAN.md`. Field 11 says: "The candidate with the highest near-miss catch rate runs as a veto. The nurse sees its verdict and score with a warning, "support check not validated: read the sentence", and no case auto-approves on its word."
+   - `RELEASE_PLAN.md` names the NLI baseline as that veto. No code builds it, and it was never run on dev.
+   - Under advisory nothing approves, so a veto can't change an approval. But under advisory stage 2 can still force an escalation, so a veto could turn a records request into an escalation, and move statuses. That would make it a new, unmeasured system, read first on the holdout.
+   - So read 2 runs the frozen F3/policylens row as it ran on dev-test, and reports the veto as not built.
+   - **This record is the written notice of the departure to the originator** (Contract Clause 4), as D-064 is for card F3's field 11.
 6. **Read 1's extraction answers are reused.** The LLM cache key is the model, prompt version, criteria, document hashes, sample index, messages and parameters (`llm/cache.py`). For PolicyLens, every one of those is the same as at read 1. So the read clone's cache answers read 2's extraction requests with read 1's answers (Nov 7–8), as any rerun of a logged run does.
    - **Why:** read 1 and read 2 then differ only where the system changed after read 1 (stage 2's verifier, the decision rules, confidence and rule 5). The holdout's text goes to the free endpoint again only for requests that are new, which are B1's. And the read takes minutes for PolicyLens, not 13 hours.
    - **The cost:** read 2's extraction is the endpoint's draw from Nov 7–8, not December's. The free model's answers have moved since (A12.1, below).
    - **What it reports:** `metrics.json` counts the extraction calls cached and made, per system. If the read clone's cache doesn't hold read 1's answers, the calls are made fresh and the counts say so.
+   - **A check on it** (Track A's review). Retrieval and stage 1 haven't changed since read 1: `retrieval/` and `extract/` have no diff from `fd63047` to `9d02944`. So if every PolicyLens call is cached, stage 1's spans should equal read 1's citations exactly: criterion, document, offsets, stance and `span_verified`. Only the support verdicts and scores should differ, since stage 2 changed. The report says whether they do.
 
 ## What read 2 measures
 
@@ -58,6 +63,7 @@ PolicyLens as it stands on main at this record's merge. The pipeline is card F3'
 | B0 | `baseline:b0-rules-v1`, rules `b0_rules.v2.json` (SHA-256 df8ca934…f9a5), as frozen (F3/b0) |
 | B1 | `baseline:b1-direct-v1`: BM25 and one `nvidia/nemotron-3.5-lightning:free` call per case, prompt `extract-v3`, as frozen (F3/b1) |
 
+- **The read checks the freeze itself, before it opens anything** (Track A's review). `holdout.run` checks every card row against `evals/row_freeze.json` (`row_freeze.check`; 11 of 11 rows frozen), and B0's rules against F3/b0's frozen file. On any difference it refuses before the models load and before any holdout file opens. That covers all three systems the read runs.
 - **The read's `config.json` must show exactly these versions, models and hashes.** If any differs, the read stops, and this record is amended first, by PR with all three approving.
 - **No setting changes** between this record's merge and the read.
 
@@ -112,9 +118,14 @@ Read 1 ran at `fd63047` (Nov 8). Its system was `d3ca599`'s: `pipeline-v3`, stag
 
 ## Disclosures this read is interpreted with
 
-Every disclosure in read 1's record applies, and the datasheet's table (`docs/datasheet.md`, Track B) is the full list. Two rows came after read 1, at B12.1:
-- **2026-11-14, the re-freeze** (D-053, PR #42). The holdout silver labels and manifests were regenerated with the B9.2 rules, by a person, with nobody opening them. Only those two files changed. The holdout's own near-miss templates were never audited by people.
-- **2026-11-28, the stress mix.** Contradictions are planted in 5 of 120 train cases, 5 of 80 validation and 4 of 80 dev-test, against 10%. Dev-test's clean share is 5% (target 15%). The holdout's realized rates aren't measured (D-008), so any result on the contradiction slice is small.
+Every disclosure in read 1's record applies, and the datasheet's table (`docs/datasheet.md`, Track B) is the full list. Two rows came after read 1, at B12.1. Their first three columns are copied here word for word:
+
+| Date | What | Who it affects | Record |
+|---|---|---|---|
+| 2026-11-14 | The holdout silver labels and manifests were regenerated with the B9.2 rules, by a person, with nobody opening them, as a recorded re-freeze (D-053, PR #42). Only those two files changed. Their old and new hashes are under `refrozen` in the freeze record. The holdout's own near-miss templates were never audited by people (the fixes were found on train) | Holdout silver results: read 1 scored the Nov 4 silver and read 2 scores the re-frozen silver, so their silver numbers aren't directly comparable | D-053; `data/splits/holdout_hashes.v1.json` |
+| 2026-11-28 | The realized stress mix in dev (B12.1, from the generation records) misses one target: contradictions are planted in 5 of 120 train cases, 5 of 80 validation and 4 of 80 dev-test, against 10%. Every other hard injection is within two points of its target. Dev-test's clean share is 5% (target 15%), because compound negation counts as a hard injection there. The holdout's realized rates aren't measured (D-008) | Any result on the contradiction slice (small), and any reading of dev-test as "mostly clean" | `docs/datasheet.md`, §3.2 |
+
+**The silver audit's headline, re-derived for this record** (Track B's review). The datasheet's Nov 12 row gives the audit's outcome-change rate as 0 of 80 (Wilson upper 0.046). That was derived with the decision rules before C10.1. Re-derived on Dec 3 with the rules read 2 runs (`decide.status_outcome` at this record's commit), it is still 0 of 80 (Wilson upper 0.046): `uv run python -m policylens.labels.audit report --round reaudit --tree data/criteria/criteria_tree.v1.json`.
 
 When this record leaves Draft, the list is checked against the datasheet again.
 

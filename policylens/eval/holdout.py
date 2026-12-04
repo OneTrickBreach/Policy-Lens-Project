@@ -27,7 +27,9 @@ modes its pre-registration names (C12.1):
 
 One run makes both. The pipeline runs gated, and each decision's advisory outcome comes from
 the same criterion results through `decide.case_outcome`, the rule the pipeline itself applies.
-Read #2 also opens the frozen injection manifests, for silver's near-miss catch rate.
+Read #2 also opens the frozen injection manifests, for silver's near-miss catch rate. Before
+it opens anything, it checks every card row against the row freeze (`evals/row_freeze.json`)
+and refuses on any difference (`check_freeze`), so the three systems it runs are as frozen.
 
     POLICYLENS_HOLDOUT_READ=read-1 uv run python scripts/holdout_read.py read-1
 """
@@ -44,7 +46,7 @@ from pathlib import Path
 from policylens import config as paths
 from policylens import decide
 from policylens.config import EVALS_DIR, REPO_ROOT
-from policylens.eval import metrics, runner
+from policylens.eval import metrics, row_freeze, runner
 from policylens.schemas import CriteriaTree, Decision, GoldLabel, InjectionManifest, PARequest
 
 READS = ("read-1", "read-2")
@@ -273,6 +275,24 @@ def _write(path: Path, text: str) -> None:
     path.write_text(text, encoding="utf-8", newline="\n")
 
 
+def check_freeze(
+    record: Path = row_freeze.ROW_FREEZE, root: Path = REPO_ROOT, *, b0_rules: Path | None = None
+) -> None:
+    """Read 2 runs the card rows as frozen (its pre-registration, "The system read"). Refused,
+    before any holdout file opens, if a row isn't frozen, a frozen file is gone or changed, or
+    B0's rules aren't the ones its row froze."""
+    problems = row_freeze.check(record, root)
+    problems += [f"{row}: not frozen" for row in row_freeze.missing(record)]
+    if b0_rules is not None:
+        frozen = row_freeze.load(record)["rows"].get("F3/b0", {}).get("files", {})
+        if not any((Path(root) / name).resolve() == Path(b0_rules).resolve() for name in frozen):
+            problems.append(f"F3/b0: {Path(b0_rules).name} isn't one of its frozen files")
+    if problems:
+        raise HoldoutRefused(
+            "read 2 runs the card rows as frozen (evals/row_freeze.json): " + "; ".join(problems)
+        )
+
+
 def run(
     hr: HoldoutRead,
     *,
@@ -285,6 +305,8 @@ def run(
     now: datetime | None = None,
     baselines: tuple[str, ...] = BASELINES,
     b0_rules: Path = B0_RULES,
+    freeze: Path = row_freeze.ROW_FREEZE,
+    freeze_root: Path | None = None,
 ) -> Path:
     """Run PolicyLens on the holdout for `hr.read` and write `evals/results/<date>-<read>/`.
 
@@ -293,11 +315,16 @@ def run(
     frozen, card F3), with the extraction calls cached and made and the cost and latency. It
     writes each system's decisions; PolicyLens's are the gated ones, from which `advisory`
     gives the reported ones. `pipeline` and `client` replace the real models (tests pass fakes).
+    Read #2 first checks the row freeze `freeze` against the files under `freeze_root` (the
+    repository by default).
     """
     now = now or datetime.now(UTC)
     out = Path(out_root or runner.RESULTS_DIR) / f"{now.date().isoformat()}-{hr.read}"
     if out.exists():
         raise FileExistsError(f"{out} exists; a read is never overwritten")
+    if hr.read == "read-2":  # before the models load and any holdout file opens
+        check_freeze(freeze, freeze_root or REPO_ROOT,
+                     b0_rules=b0_rules if "b0" in baselines else None)  # fmt: skip
     flags = runner.red_flags_from_file(red_flags_file, tree)
     criteria = CriteriaTree.model_validate_json(Path(tree).read_text(encoding="utf-8"))
     decide.check_red_flags(criteria, flags)

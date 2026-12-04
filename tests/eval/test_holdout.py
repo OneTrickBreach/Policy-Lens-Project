@@ -197,7 +197,29 @@ def repo2(tmp_path, monkeypatch):
     return files
 
 
-def read_2(files, tmp_path, stage2="gate"):
+def freeze_record(tmp_path, fixtures, *, drop=None, b0=None):
+    """A row freeze with every card row: F3/b0 freezes the fixture B0 rules (or `b0`), and
+    each other row the fixture tree. `drop` leaves one row out."""
+    from policylens.eval import row_freeze
+
+    def entry(path):
+        return {"owner": "x", "frozen_on": "2026-11-18",
+                "files": {path.relative_to(tmp_path).as_posix():
+                          hashlib.sha256(path.read_bytes()).hexdigest()}}  # fmt: skip
+
+    rows = {row: entry(b0 or fixtures["b0_rules"]) if row == "F3/b0" else entry(fixtures["tree"])
+            for row in row_freeze.ROWS if row != drop}  # fmt: skip
+    for row, owner in row_freeze.ROWS.items():
+        if row in rows:
+            rows[row]["owner"] = owner
+    record = tmp_path / "row_freeze.json"
+    record.write_text(json.dumps({"rows": rows}), encoding="utf-8", newline="\n")
+    return record
+
+
+def read_2(files, tmp_path, stage2="gate", tamper=None):
+    """Read 2 on the fixture repo. `tamper(fixtures, record)` runs after the row freeze is
+    written and before the read, and returns the B0 rules the read is given."""
     from tests.test_pipeline import GoldNLI, pipeline
 
     root = files["hashes"].parent
@@ -214,10 +236,12 @@ def read_2(files, tmp_path, stage2="gate"):
     flags = fixtures["tree"].with_name("red_flags.json")
     flags.write_text(json.dumps({"tree_version": "v0", "red_flags": list(fx.RED_FLAGS)}),
                      encoding="utf-8")  # fmt: skip
+    record = freeze_record(tmp_path, fixtures)
+    b0_rules = tamper(fixtures, record) if tamper else fixtures["b0_rules"]
     gated = pipeline(PerCase(), tmp_path / "e", GoldNLI(), stage2=stage2)
     out = holdout.run(hr, tree=fixtures["tree"], red_flags_file=flags, out_root=tmp_path / "res",
-                      pipeline=gated, client=PerCase(), b0_rules=fixtures["b0_rules"],
-                      now=NOW)  # fmt: skip
+                      pipeline=gated, client=PerCase(), b0_rules=b0_rules, now=NOW,
+                      freeze=record, freeze_root=tmp_path)  # fmt: skip
     return hr, out, fixtures
 
 
@@ -294,6 +318,38 @@ def test_advisory_gives_what_the_pipeline_gives_in_advisory_mode(tmp_path):
 def test_read_2_refuses_a_pipeline_that_isnt_gated(repo2, tmp_path):
     with pytest.raises(ValueError, match="runs the pipeline gated"):
         read_2(repo2, tmp_path, stage2="advisory")  # never returns
+    assert not (tmp_path / "res").exists()
+    assert not (repo2["hashes"].parent / "read.log").exists()  # nothing was opened
+
+
+def _moved(fixtures, record):
+    with fixtures["b0_rules"].open("a", encoding="utf-8", newline="\n") as f:
+        f.write("\n")
+    return fixtures["b0_rules"]
+
+
+def _unfrozen_row(fixtures, record):
+    freeze_record(record.parent, fixtures, drop="F3/b1")
+    return fixtures["b0_rules"]
+
+
+def _other_rules(fixtures, record):
+    other = fixtures["b0_rules"].with_name("b0_rules.copy.json")
+    other.write_bytes(fixtures["b0_rules"].read_bytes())
+    return other
+
+
+@pytest.mark.parametrize(
+    ("tamper", "says"),
+    [
+        (_moved, "F3/b0: frozen file fixtures/b0_rules.v0.json changed since 2026-11-18"),
+        (_unfrozen_row, "F3/b1: not frozen"),
+        (_other_rules, "F3/b0: b0_rules.copy.json isn't one of its frozen files"),
+    ],
+)
+def test_read_2_refuses_a_card_row_that_isnt_as_frozen(repo2, tmp_path, tamper, says):
+    with pytest.raises(holdout.HoldoutRefused, match=says):
+        read_2(repo2, tmp_path, tamper=tamper)  # never returns
     assert not (tmp_path / "res").exists()
     assert not (repo2["hashes"].parent / "read.log").exists()  # nothing was opened
 

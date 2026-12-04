@@ -14,6 +14,7 @@
 
 - [`contract/`](contract/): the signed Development Contract and NDA. Its specification (`spec.tex`, Appendix A) fixes what is delivered and how it is accepted. Signed amendments are listed in [`contract/amendments.md`](contract/amendments.md).
 - [`decisions/`](decisions/): one record per non-obvious decision (D-001 onward), indexed in its README.
+- [`acceptance.md`](acceptance.md): the written statement, before the showcase, of the acceptance criterion not met (criterion 5) and why (E13.2).
 
 ## The data and its labels
 

@@ -24,7 +24,7 @@ RUN uv sync --locked --no-dev --extra serve
 # The run to serve (policylens.api.deploy.DEFAULT_RUN) and the review log on the share that
 # infra/azure/deploy.ps1 mounts at /mnt/overrides (D-061). Without the share, the log lives
 # in the container and goes when it does.
-ARG RUN=2026-11-19-pipeline-validation-silver-d059
+ARG RUN=2026-11-25-stage2-ablation-validation-silver-advisory
 ENV POLICYLENS_RUN=evals/results/${RUN} \
     POLICYLENS_OVERRIDE_LOG=/mnt/overrides/${RUN}.jsonl
 

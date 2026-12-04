@@ -5,11 +5,13 @@
 ## Running it
 
 ```bash
-uv run --extra serve python -m policylens.api.app --run evals/results/2026-11-19-pipeline-validation-silver-d059
+uv run --extra serve python -m policylens.api.app --run evals/results/2026-11-25-stage2-ablation-validation-silver-advisory
 # then open http://127.0.0.1:8000/
 ```
 
-A11.2 serves the same run. Its 40 cases are silver validation cases, which nobody gold-labels; they come out 37 for a nurse, 2 records requests and 1 approval. One case's page can also be written to a file (`python -m policylens.api.report`, its docstring). That page shows the override control but turned off.
+A11.2 serves the same run. Its 40 cases are silver validation cases, which nobody gold-labels.
+- **Since Dec 4 (A13.1),** that is C11.1's advisory arm on them: the frozen system with stage 2 advisory, as D-064 reports it. The cases come out 38 for a nurse and 2 records requests, with no approval.
+- **Until then** it was the gated `-d059` run: 37 for a nurse, 2 records requests and 1 approval. C11.1's ablation shows the two runs differ only in that case's outcome: every status and citation is the same. One case's page can also be written to a file (`python -m policylens.api.report`, its docstring). That page shows the override control but turned off.
 
 ## The pages
 
@@ -21,7 +23,8 @@ A11.2 serves the same run. Its 40 cases are silver validation cases, which nobod
 
 ## What one case's report shows (acceptance criterion 3)
 
-- **The recommendation** in the storyboards' words ("Approved", "For a nurse", "Records requested"), what holds an escalation, and the structural confidence with its parts (D-005). When it is 0, the page says why, from those parts: a quote on the decision's path failed check 1 in an extraction sample, or a part such as self-consistency is 0 (D-055). For a records request, the records asked for.
+- **The recommendation** in the storyboards' words ("Approved", "For a nurse", "Records requested"), what holds an escalation, and the structural confidence with its parts (D-005).
+- **A decision made with stage 2 advisory** (its `stage2_mode`, D-064) carries card F3's note, "Decision support only: not approved automatically", here and on the index. When every rule on an approval path is met, the page says that auto-approval is off, so a nurse decides. A gated decision shows neither. When it is 0, the page says why, from those parts: a quote on the decision's path failed check 1 in an extraction sample, or a part such as self-consistency is 0 (D-055). For a records request, the records asked for.
 - **The tree,** each branch with its verbatim clause.
 - **Each rule:**
   - its verbatim policy clause, with its character range in LCD L34220;

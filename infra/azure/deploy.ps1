@@ -28,7 +28,7 @@ param(
     [string]$ResourceGroup = "policylens-rg",
     [string]$Location = "northcentralus",  # Track C's subscription; Azure for Students allows a few regions each
     [string]$AppName = "policylens",
-    [string]$Run = "evals/results/2026-11-19-pipeline-validation-silver-d059",
+    [string]$Run = "evals/results/2026-11-25-stage2-ablation-validation-silver-advisory",
     [ValidateRange(0, 1)][int]$MinReplicas = 0
 )
 
@@ -212,6 +212,6 @@ if (@($Logged) -notcontains "$RunName.jsonl") {
 }
 Write-Host ""
 Write-Host "Live: $Url" -ForegroundColor Green
-Write-Host "Serving $($Health.run): $($Health.cases) cases, commit $Tag. Review log: the share $Share in $Storage."
+Write-Host "Serving $($Health.run): $($Health.cases) cases, stage 2 $($Health.stage2_mode), commit $Tag. Review log: the share $Share in $Storage."
 Write-Host "Costs: the registry about `$5 a month, the share a few cents; the app scales to zero."
 Write-Host "Teardown, after the course: az group delete --name $ResourceGroup --yes"

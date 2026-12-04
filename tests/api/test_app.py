@@ -86,6 +86,7 @@ def test_the_service_serves_each_case_as_its_decision_and_a_pas_response(tmp_pat
     client = _client(tmp_path)
     health = client.get("/health").json()
     assert health["cases"] == 3 and health["live"] is False and health["notice"] == pas.NOTICE
+    assert health["stage2_mode"] == "not recorded"  # the factory's decisions record no mode
     listed = client.get("/cases").json()
     assert [(c["case_id"], c["outcome"]) for c in listed] == sorted(OUTCOMES.items())
     for case_id, outcome in OUTCOMES.items():
@@ -95,6 +96,23 @@ def test_the_service_serves_each_case_as_its_decision_and_a_pas_response(tmp_pat
         assert response["identifier"][0]["value"] == case_id
         assert _review_action(response) == ("A1" if outcome == "AUTO_APPROVE" else "A4")
         assert response["processNote"][0]["text"] == pas.NOTICE
+
+
+def test_an_advisory_run_says_so_on_health_and_the_index(tmp_path):
+    """D-064: auto-approval is off, and the served run's decisions record stage 2 advisory."""
+
+    def advisory(case_id: str, outcome: str):
+        d = _decision(case_id, outcome)
+        versions = d.provenance.prompt_versions | {"stage2_mode": "advisory"}
+        return d.model_copy(update={"provenance": d.provenance.model_copy(
+            update={"prompt_versions": versions})})  # fmt: skip
+
+    client = _client(tmp_path, cases=[_case("lbp-b"), _case("lbp-c")],
+                     decisions=[advisory("lbp-b", "ESCALATE"),
+                                advisory("lbp-c", "INSUFFICIENT_DOCUMENTATION")])  # fmt: skip
+    assert client.get("/health").json()["stage2_mode"] == "advisory"
+    index = client.get("/").text
+    assert report.NOT_AUTOMATIC in index and "<th>stage 2</th><td>advisory</td>" in index
 
 
 def test_a_case_the_run_doesnt_hold_is_404(tmp_path):

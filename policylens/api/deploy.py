@@ -32,9 +32,11 @@ from policylens.api import app as api
 from policylens.config import REPO_ROOT
 from policylens.eval.runner import refuse_holdout
 
-# The run A11.2 serves: 40 silver validation cases, which nobody gold-labels (review-report.md).
+# The run the service serves: 40 silver validation cases, which nobody gold-labels
+# (review-report.md). Since D-064 switched auto-approval off, it is C11.1's advisory arm on those
+# cases: the frozen system with stage 2 advisory, so nothing approves (A13.1).
 # infra/Dockerfile's RUN default names the same folder.
-DEFAULT_RUN = "evals/results/2026-11-19-pipeline-validation-silver-d059"
+DEFAULT_RUN = "evals/results/2026-11-25-stage2-ablation-validation-silver-advisory"
 BUNDLE_DIR = REPO_ROOT / ".cache" / "deploy" / "bundle"  # git-ignored
 MARKER = "BUNDLE.json"  # what was bundled; also marks a folder `bundle` may replace
 CODE = ("pyproject.toml", "uv.lock", "README.md", "policylens", "web/templates", "web/static",

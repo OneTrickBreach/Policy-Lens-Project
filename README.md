@@ -28,6 +28,10 @@ The review report, on 40 synthetic cases: https://policylens.icyriver-f9328f3b.n
 - **Each case** shows its recommendation, every rule's policy clause, and each quote in its chart with its two checks apart.
 - **A reviewer can override a rule,** with a reason. The override goes into a review log and changes no decision.
 - **To run it locally:** `uv run --extra serve python -m policylens.api.app --run evals/results/2026-11-25-stage2-ablation-validation-silver-advisory`, then open http://127.0.0.1:8000/ ([`docs/specs/review-report.md`](docs/specs/review-report.md)).
+- **The Dec 8 demo** (tag `week13-demo`) serves the dev-test split, the test split, with the frozen pipeline (verifier v1, stage 2 advisory). From a clean checkout, after `uv sync --locked`:
+  - the two storyboards' cases: `uv run --extra serve python -m policylens.api.app --run evals/results/2026-11-25-stage2-ablation-dev-test-advisory`, then open http://127.0.0.1:8000/;
+  - the rollback: the validation cases above as Week 11's gated system decided them, `--run evals/results/2026-11-25-stage2-ablation-validation-silver-gate --port 8001`, beside the advisory run above on `--port 8002`;
+  - on the Track C machine only, with the models and the extractor's cached answers: add `--extra track-c` and `--live`, and set `POLICYLENS_LLM_OFFLINE=1`, to decide a case live (`POST /cases/{case_id}/decide`, [`docs/specs/api.md`](docs/specs/api.md)).
 
 ## Reproduce the baseline
 

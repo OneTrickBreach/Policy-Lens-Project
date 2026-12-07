@@ -17,14 +17,21 @@ A11.2 serves the same run. Its 40 cases are silver validation cases, which nobod
 
 | Page | Shows |
 |---|---|
-| `GET /` | the decision-support notice, how to review a case (three steps, for someone who has never seen PolicyLens: acceptance criterion 9), and every case with its recommendation, structural confidence and number of overrides |
+| `GET /` | the decision-support notice, how to review a case (three steps, for someone who has never seen PolicyLens: acceptance criterion 9), and every case with its recommendation, its auto-approval gate (below) and number of overrides. One line above the table says what the gate is: "a gate, not a probability" |
 | `GET /cases/{case_id}` | the review report for one case (below) |
 | `GET /log` | the review log: every override on the run, newest first, each linking to its rule |
 
 ## What one case's report shows (acceptance criterion 3)
 
-- **The recommendation** in the storyboards' words ("Approved", "For a nurse", "Records requested"), what holds an escalation, and the structural confidence with its parts (D-005).
-- **A decision made with stage 2 advisory** (its `stage2_mode`, D-064) carries card F3's note, "Decision support only: not approved automatically", here and on the index. When every rule on an approval path is met, the page says that auto-approval is off, so a nurse decides. A gated decision shows neither. When it is 0, the page says why, from those parts: a quote on the decision's path failed check 1 in an extraction sample, or a part such as self-consistency is 0 (D-055). For a records request, the records asked for.
+- **The recommendation** in the storyboards' words ("Approved", "For a nurse", "Records requested"), what holds an escalation, and the auto-approval gate (below).
+- **A decision made with stage 2 advisory** (its `stage2_mode`, D-064) carries card F3's note, "Decision support only: not approved automatically", here and on the index. When every rule on an approval path is met, the page says that auto-approval is off, so a nurse decides. A gated decision shows neither. For a records request, the records asked for.
+- **The auto-approval gate (A13.2, D-066).** The structural confidence (D-005) is shown as what it does: the score rule 5 reads before a case may approve on its own (D-055).
+  - **Advisory:** "Auto-approval gate: 0.46, off", and that auto-approval is off, so it decides nothing here.
+  - **Gated:** the score against its verifier's recorded threshold (`decide.thresholds.threshold_for`): "clears 0.32" or "below 0.32", and that below it a nurse decides. A verifier with no recorded threshold shows the score alone.
+  - **When it is 0, why,** from its parts: check 1 dropped a quote on the decision's path in an extraction reading (and, when it holds, that every quote shown passed check 1), or a part such as self-consistency is 0.
+  - **Under it, the structural confidence and its parts:** typed, retrieval agreement, self-consistency, the weakest support score, and whether a quote on its path was dropped at check 1. "A gate, not a probability."
+  - **On the index,** the same in a few words: "0.00 · off · check 1 dropped a quote", "0.46 · clears 0.32".
+  - The Decision, `GET /cases` and the PAS response keep `confidence` and its parts as they are. Only the pages show it this way.
 - **The tree,** each branch with its verbatim clause.
 - **Each rule:**
   - its verbatim policy clause, with its character range in LCD L34220;
@@ -66,7 +73,9 @@ A11.2 serves the same run. Its 40 cases are silver validation cases, which nobod
   - a page written to a file shows the control turned off and uses no denial wording;
   - a served page has one live form per rule, without the rule's own status;
   - logged overrides are shown under their rule, and never on another case's page;
-  - the index and log pages.
+  - the index and log pages;
+  - the auto-approval gate (A13.2): "off" when advisory; "clears" or "below" the verifier's recorded threshold when gated, including a score exactly at it; the score alone for a verifier with none; why a 0 is 0; the parts kept; and the index's column, legend and short reasons.
+- **Dec 7 (A13.2), on the served runs:** every case page of the dev-test advisory run (80), the validation advisory run (40) and the validation gate run (40) renders with the gate. The index reads "off" on both advisory runs (46 and 19 cases at 0, all but one because check 1 dropped a quote), and "clears" or "below 0.32" on the gate run.
 - **`tests/api/test_app.py`:**
   - the pages are served;
   - an override sent as a form or as JSON is logged, then shown on the case, the log and the index, and the decision is unchanged;

@@ -12,6 +12,7 @@ from policylens import decide
 from policylens.api import overrides as ov
 from policylens.api import report
 from policylens.criteria import tree
+from policylens.decide import thresholds
 from policylens.schemas import (
     ConfidenceComponents,
     CriterionResult,
@@ -232,13 +233,89 @@ def _banner(confidence: float, **parts) -> str:
 
 def test_a_zero_confidence_says_why_from_its_own_parts():
     failed = _banner(0.0, all_spans_verified=False)
-    assert "It is 0 because a quote on the decision's path failed check 1" in failed
+    assert "It is 0 because check 1 dropped a quote on the decision's path" in failed
+    assert "a quote on its path dropped at check 1: yes" in failed
+    # The page's C2.rf quote failed check 1 itself, so it doesn't claim every quote passed.
+    assert "Every quote shown passed check 1." not in failed
     split = _banner(0.0, all_spans_verified=True, self_consistency=0.0)
     assert ("It is 0 because the extraction samples didn't agree on any rule of its path"
             in split)  # fmt: skip
     both = _banner(0.0, all_spans_verified=True, typed_fraction=0.0, retrieval_agreement=0.0)
     assert "every rule on its path needs a person's judgment and keyword and" in both
     assert "It is 0" not in _banner(0.6) and "It is 0" not in _banner(0.6, self_consistency=0.0)
+
+
+VERIFIER_V1 = next(iter(thresholds.OPERATING_POINTS))  # its recorded threshold is 0.3161…
+
+
+def _gated(confidence: float, verifier: str = VERIFIER_V1, mode: str = "gate") -> Decision:
+    """The test decision as made in `mode` by `verifier`, at this structural confidence."""
+    d = _in_mode(_decision(outcome="ESCALATE"), mode)
+    p = d.provenance.model_copy(update={"models": {"stage2": verifier}})
+    return d.model_copy(update={"confidence": confidence, "provenance": p})
+
+
+def _banner_of(d: Decision) -> str:
+    return report.render(d, CASE, TREE).split('class="panel banner')[1].split("</section>")[0]
+
+
+def test_the_gate_is_off_on_an_advisory_decision():
+    # A13.2 (D-066): advisory, the score decides nothing, and the page says so.
+    banner = _banner_of(_gated(0.46, mode="advisory"))
+    assert "<strong>Auto-approval gate: 0.46, off.</strong>" in banner and report.OFF in banner
+    assert "clears" not in banner and "below" not in banner
+    assert report.gate_state(_gated(0.46, mode="advisory")) == "off"
+
+
+def test_a_gated_decision_is_set_against_its_verifiers_recorded_threshold():
+    tau = thresholds.threshold_for(VERIFIER_V1)
+    clears, below = _banner_of(_gated(0.46)), _banner_of(_gated(0.0))
+    assert "<strong>Auto-approval gate: 0.46, clears 0.32.</strong>" in clears
+    assert "needs at least 0.32, its verifier's recorded threshold" in clears
+    assert "<strong>Auto-approval gate: 0.00, below 0.32.</strong>" in below
+    assert "below it, a nurse decides." in below and report.OFF not in below
+    assert report.gate_state(_gated(tau)) == "clears 0.32"  # rule 5 approves at the threshold
+    # A verifier with no recorded threshold: the score alone, compared with nothing.
+    none = _gated(0.46, verifier="nli-test")
+    assert "<strong>Auto-approval gate: 0.46.</strong>" in _banner_of(none)
+    assert report.gate_state(none) == ""
+
+
+def test_the_gate_keeps_the_structural_confidence_and_its_parts():
+    banner = _banner_of(_gated(0.46))
+    assert "The score is the structural confidence (D-005)" in banner
+    assert ("Typed 1.00, retrieval agreement 0.50, self-consistency 0.60, weakest support among "
+            "the quotes the decision relies on 0.94; a quote on its path dropped at check 1: "
+            "yes.") in banner  # fmt: skip
+    assert "A gate, not a probability" in banner and "all quotes found" not in banner
+
+
+def test_a_zero_from_check_1_says_the_quotes_shown_passed_when_they_all_did():
+    d = _gated(0.0, mode="advisory")
+    kept = [r.model_copy(update={"evidence": [e for e in r.evidence if e.span_verified]})
+            for r in d.criterion_results]  # fmt: skip
+    banner = _banner_of(d.model_copy(update={"criterion_results": kept}))
+    assert "It is 0 because check 1 dropped a quote" in banner
+    assert "Every quote shown passed check 1." in banner
+
+
+def test_the_index_shows_the_gate_with_its_state_and_a_short_reason():
+    advisory = report.index_page("r", {"a": _gated(0.0, mode="advisory"),
+                                       "b": _gated(0.46, mode="advisory")}, [], {})  # fmt: skip
+    assert (
+        "<th>Auto-approval gate</th>" in advisory and "Structural confidence</th>" not in advisory
+    )
+    assert "<td>0.00 · off · check 1 dropped a quote</td>" in advisory
+    assert "<td>0.46 · off</td>" in advisory
+    assert "A gate, not a probability" in advisory and report.OFF in advisory
+    gate = report.index_page("r", {"a": _gated(0.0), "b": _gated(0.46)}, [], {})
+    assert "<td>0.00 · below 0.32 · check 1 dropped a quote</td>" in gate
+    assert "<td>0.46 · clears 0.32</td>" in gate and report.OFF not in gate
+    split = _gated(0.0).model_copy(update={"confidence_components": _gated(0.0)
+                                           .confidence_components.model_copy(update={
+                                               "all_spans_verified": True,
+                                               "self_consistency": 0.0})})  # fmt: skip
+    assert report._gate_cell(split) == "0.00 · below 0.32 · readings disagree"
 
 
 def test_quoted_documents_are_shown_and_the_rest_folded():

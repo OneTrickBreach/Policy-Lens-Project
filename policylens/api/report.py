@@ -17,12 +17,18 @@ written by the command below is the same report, with the control shown but off.
 A decision made with stage 2 advisory (its recorded `stage2_mode`) carries card F3's note,
 "Decision support only: not approved automatically" (D-064), on its page and on the index.
 
+Structural confidence (D-005) is shown as what it does, the auto-approval gate (A13.2,
+D-066): rule 5 reads it before a case may approve on its own (D-055). Advisory, the gate is
+"off" and decides nothing; gated, the page compares the score with its verifier's recorded
+threshold. A 0 says why, in the case's own terms. The Decision itself is unchanged.
+
 This only shows a Decision; it decides nothing. There is no denial outcome (D-001).
 """
 
 import argparse
 import html
 import json
+import math
 import sys
 from collections.abc import Iterable, Mapping, Sequence
 from pathlib import Path
@@ -34,6 +40,7 @@ from policylens.api import pas
 from policylens.api.overrides import REASON_MAX, STATUSES, Override
 from policylens.config import REPO_ROOT
 from policylens.criteria import tree as tree_mod
+from policylens.decide import thresholds
 from policylens.schemas import CriteriaTree, Criterion, Decision, Evidence, PARequest
 
 WEB_DIR = REPO_ROOT / "web"
@@ -237,18 +244,91 @@ ZERO_BECAUSE = {  # confidence-v1 (D-055) is the weakest part, so a part at 0 ma
                         "than two could be read)",
     "min_support_score": "a quote the decision relies on has a support score of 0",
 }  # fmt: skip
+ZERO_SHORT = {  # the same reasons in a few words, for the index's gate column
+    "all_spans_verified": "check 1 dropped a quote",
+    "typed_fraction": "judgment rules only",
+    "retrieval_agreement": "searches disagree",
+    "self_consistency": "readings disagree",
+    "min_support_score": "a support score of 0",
+}
+GATE = "Auto-approval gate"
+OFF = "Auto-approval is off (D-064), so here it decides nothing."
+
+
+def _zero_parts(decision: Decision) -> list[str]:
+    """The parts that make a decision's gate score 0 (D-055): a quote on its path dropped at
+    check 1 does on its own; otherwise each fractional part at 0. None when it isn't 0."""
+    c = decision.confidence_components
+    if decision.confidence != 0:
+        return []
+    if not c.all_spans_verified:
+        return ["all_spans_verified"]
+    return [name for name in ZERO_BECAUSE if getattr(c, name) == 0]
 
 
 def _why_zero(decision: Decision) -> str:
-    """Why a decision's structural confidence is 0, from its own parts (D-055), for the reader
-    who sees a bare 0.00. The case goes to a person either way."""
-    c = decision.confidence_components
-    if not c.all_spans_verified:
-        return ("It is 0 because a quote on the decision's path failed check 1 in an extraction "
-                "sample: the extractor cited text that isn't word for word in this chart, so its "
-                "reading there can't be relied on (D-055).")  # fmt: skip
-    parts = [why for name, why in ZERO_BECAUSE.items() if getattr(c, name) == 0]
-    return f"It is 0 because {' and '.join(parts)}." if parts else ""
+    """Why a decision's gate score is 0, from its own parts (D-055), for the reader who sees a
+    bare 0.00. The case goes to a person either way."""
+    parts = _zero_parts(decision)
+    if parts == ["all_spans_verified"]:
+        shown = all(e.span_verified for r in decision.criterion_results for e in r.evidence)
+        return ("It is 0 because check 1 dropped a quote on the decision's path: in at least one "
+                "of the extractor's readings, it cited text check 1 couldn't find word for word "
+                "in this chart, so that reading can't be relied on there (D-055)."
+                + " Every quote shown passed check 1." * shown)  # fmt: skip
+    return f"It is 0 because {' and '.join(ZERO_BECAUSE[n] for n in parts)}." if parts else ""
+
+
+def _gate_parts(decision: Decision) -> tuple[str, float | None]:
+    """The auto-approval gate's state: "off" when the decision was made with stage 2 advisory
+    (D-064); otherwise "clears" or "below" its verifier's recorded threshold (rule 5, D-055),
+    with that threshold; "" when no threshold is recorded to compare with."""
+    if stage2_mode(decision) == ADVISORY:
+        return "off", None
+    verifier = decision.provenance.models.get("stage2")
+    tau = thresholds.threshold_for(verifier) if verifier else math.inf
+    if math.isinf(tau):
+        return "", None
+    return ("clears" if decision.confidence >= tau else "below"), tau
+
+
+def gate_state(decision: Decision) -> str:
+    """The gate in a few words: "off", "clears 0.32", "below 0.32", or ""."""
+    state, tau = _gate_parts(decision)
+    return f"{state} {tau:.2f}" if tau is not None else state
+
+
+def _gate(decision: Decision) -> str:
+    """The banner's gate: the score, what it does in this run, why it is 0 when it is, and the
+    structural confidence's parts (D-005)."""
+    c, score = decision.confidence_components, decision.confidence
+    state, tau = _gate_parts(decision)
+    if state == "off":
+        head, then = f"{GATE}: {score:.2f}, off.", f" {OFF}"
+    elif state:
+        head = f"{GATE}: {score:.2f}, {state} {tau:.2f}."
+        then = (f" A case with every rule on an approval path met needs at least {tau:.2f}, its "
+                "verifier's recorded threshold, to approve on its own (rule 5, D-055); below it, "
+                "a nurse decides.")  # fmt: skip
+    else:
+        head, then = f"{GATE}: {score:.2f}.", ""
+    zero = f" {_why_zero(decision)}" if score == 0 else ""
+    weakest = (f", weakest support among the quotes the decision relies on "
+               f"{c.min_support_score:.2f}" if c.min_support_score is not None else "")  # fmt: skip
+    return (f'<p class="gate"><strong>{head}</strong>{then}{zero}</p>'
+            '<p class="muted">The score is the structural confidence (D-005): the weakest of its '
+            f"parts, and 0 when check 1 dropped a quote on the decision's path. Typed "
+            f"{c.typed_fraction:.2f}, retrieval agreement {c.retrieval_agreement:.2f}, "
+            f"self-consistency {c.self_consistency:.2f}{weakest}; a quote on its path dropped at "
+            f"check 1: {'no' if c.all_spans_verified else 'yes'}. A gate, not a probability: "
+            "built from the case's structure, never from a model's own estimate.</p>")  # fmt: skip
+
+
+def _gate_cell(decision: Decision) -> str:
+    """The index's gate column: the score, the gate's state, and why it is 0 when it is."""
+    bits = [f"{decision.confidence:.2f}", gate_state(decision)]
+    bits += [ZERO_SHORT[n] for n in _zero_parts(decision)]
+    return " · ".join(b for b in bits if b)
 
 
 def render(decision: Decision, case: PARequest, tree: CriteriaTree, red_flags=(),
@@ -285,10 +365,7 @@ def render(decision: Decision, case: PARequest, tree: CriteriaTree, red_flags=()
 
     status = {cid: r.status for cid, r in results.items()}
     title, meaning = OUTCOMES[decision.outcome]
-    c, p = decision.confidence_components, decision.provenance
-    weakest = (f", weakest support among the quotes the decision relies on "
-               f"{c.min_support_score:.2f}" if c.min_support_score is not None else "")  # fmt: skip
-    zero = f" {_why_zero(decision)}" if decision.confidence == 0 else ""
+    p = decision.provenance
     action = f"/cases/{quote(case.case_id)}/overrides" if served else None
     logged: dict[str, list[Override]] = {}
     for o in overrides:
@@ -300,12 +377,7 @@ def render(decision: Decision, case: PARequest, tree: CriteriaTree, red_flags=()
             "synthetic data only</p>",
             f'<section class="panel banner {decision.outcome}"><div class="outcome">{title}</div>'
             f"<p>{meaning}</p>{ADVISORY_NOTE if stage2_mode(decision) == ADVISORY else ''}"
-            f"{_why(decision, tree, status)}<p class=\"muted\">Structural "
-            f"confidence {decision.confidence:.2f}: typed {c.typed_fraction:.2f}, retrieval "
-            f"agreement {c.retrieval_agreement:.2f}, self-consistency {c.self_consistency:.2f}, "
-            f"all quotes found {'yes' if c.all_spans_verified else 'no'}{weakest}.{zero} Built "
-            "from the case's structure, never from a model's own estimate (D-005).</p>"
-            "</section>"]  # fmt: skip
+            f"{_why(decision, tree, status)}{_gate(decision)}</section>"]  # fmt: skip
     if decision.missing_documentation:
         items = "".join(f"<li><strong>{esc(m.criterion_id)}</strong>: {esc(m.description)}</li>"
                         for m in decision.missing_documentation)  # fmt: skip
@@ -365,17 +437,22 @@ def index_page(run: str, decisions: Mapping[str, Decision], overrides: Sequence[
     for o in overrides:
         counts[o.case_id] = counts.get(o.case_id, 0) + 1
     rows = "".join(f"<tr><td>{_case_link(k)}</td><td><span class=\"chip outcome {d.outcome}\">"
-                   f"{OUTCOMES[d.outcome][0]}</span></td><td>{d.confidence:.2f}</td>"
+                   f"{OUTCOMES[d.outcome][0]}</span></td><td>{esc(_gate_cell(d))}</td>"
                    f"<td>{counts.get(k, 0) or ''}</td></tr>"
                    for k, d in sorted(decisions.items()))  # fmt: skip
     facts = "".join(f"<tr><th>{esc(k)}</th><td>{esc(v)}</td></tr>" for k, v in about.items())
-    note = ADVISORY_NOTE if decisions and run_mode(decisions.values()) == ADVISORY else ""
+    advisory = bool(decisions) and run_mode(decisions.values()) == ADVISORY
+    note, off = (ADVISORY_NOTE, f" {OFF}") if advisory else ("", "")
+    legend = (f'<p class="muted"><strong>{GATE}:</strong> the score a case needs before '
+              "PolicyLens may approve it on its own, read only when every rule on an approval "
+              "path is met. A gate, not a probability: built from the case's structure, never "
+              f"from a model's own estimate (structural confidence, D-005).{off}</p>")  # fmt: skip
     body = (f'<main>{NAV}<h1>PolicyLens · review</h1><p class="muted">Lumbar spine MRI prior '
             f"authorization · {len(decisions)} synthetic cases</p>"
             f'<section class="panel banner"><p>{esc(pas.NOTICE)}</p>{note}</section>'
             f'<h2>How to review a case</h2><section class="panel">{HOW_TO}</section>'
-            '<h2>Cases</h2><section class="panel"><table><tr><th>Case</th><th>Recommendation'
-            "</th><th>Structural confidence</th><th>Overrides</th></tr>"
+            f'<h2>Cases</h2><section class="panel">{legend}<table><tr><th>Case</th>'
+            f"<th>Recommendation</th><th>{GATE}</th><th>Overrides</th></tr>"
             f"{rows}</table></section><footer><table>{facts}</table></footer></main>")  # fmt: skip
     return _page("PolicyLens · review", body)
 

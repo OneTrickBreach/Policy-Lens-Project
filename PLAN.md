@@ -1054,6 +1054,7 @@ The tasks below slipped. They are **due Fri Oct 16** and are the first priority 
 *Final Showcase (Dec 8).*
 
 - **A13.1** Demo script and a live URL check (open it a minute early: the container may be cold).
+- **A13.2** The review pages show structural confidence as the auto-approval gate: "off" while stage 2 is advisory, against its verifier's threshold when gated, and why a 0 is 0 (D-066). Display only; the Decision is unchanged.
 - **B13.1** Data and ethics slides.
 - **C13.1** Results slides (the headline sentence, §20).
 - **E13.1** Rehearsal and demo video. This week is also buffer for anything that slipped.
@@ -1088,7 +1089,7 @@ The tasks below slipped. They are **due Fri Oct 16** and are the first priority 
 - **Hands to others:** `criteria_tree` (draft Oct 20, frozen Oct 27), routing rules (Nov 3), the PAS mapping (Nov 10), the review report, and the deploy URL (Nov 24).
 - **Reviews:** Track B PRs by default.
 - **Milestone lead:** Interaction Walkthrough (Oct 20); demo at the Final Showcase.
-- **Tasks:** A5.1–A5.3 · A6.1–A6.3 · A7.1 · A8.1–A8.2 · A9.1 · A10.1 · A11.1–A11.2 · A12.1 · A13.1 · A14.1.
+- **Tasks:** A5.1–A5.3 · A6.1–A6.3 · A7.1 · A8.1–A8.2 · A9.1 · A10.1 · A11.1–A11.2 · A12.1 · A13.1–A13.2 · A14.1.
 
 ### Devadarshini Pazhanivel Thenmozhi · Track B: Data & ground truth
 - **Owns:** `policylens/fhir/`, `data/` (the Python package), `labels/`, the `data/cases`, `data/manifests` and `data/gold` files, `docs/difficulty-taxonomy.md`, `docs/labeling-guide.md`, `docs/datasheet.md`, and the `synthetic-notes` skill.

@@ -10,7 +10,7 @@ Timeline: course Week 5 (Oct 7) to Week 14 (Dec 15, 2026)
 
 > **The Development Contract fixes what we deliver.** Its specification (Appendix A, in [`docs/contract/`](docs/contract/)) is what the originator agreed to on Oct 16 and checks at the showcase. This file stays the source of truth for *how* we build it, and must agree with the specification. A change to the specification needs a signed amendment first (Contract Clause 6); then this file changes to match.
 
-**Status (Dec 4, 2026):** Week 13. **Phases 6 and 7 are done.** Holdout read 2 ran on Dec 4, three days after PLAN's Dec 1, under its merged pre-registration (#80), and its results are committed (#90). Phase 8 (the Dec 8 showcase) is under way. Of the two Week 9 items moved by agreement, B9.1's gold to 120 is done (Amendment 1, D-049). The ethics and impact deliverable (E9.1) still waits for the course to hand it out.
+**Status (Dec 9, 2026):** Week 14. **Phases 6, 7 and 8 are done.** Holdout read 2 ran on Dec 4, three days after PLAN's Dec 1, under its merged pre-registration (#80), and its results are committed (#90). The showcase ran on Dec 8 from the `week13-demo` tag. Phase 9 (the final report, Dec 15) is under way. Of the two Week 9 items moved by agreement, B9.1's gold to 120 is done (Amendment 1, D-049). The course never handed out the separate ethics and impact deliverable (E9.1), so the final report's Section 10, the third ethics checkpoint, covers it.
 - **Done:**
   - the proposal (Oct 13), the NDA and Development Contract (Oct 19, [`docs/contract/`](docs/contract/)), the Interaction Walkthrough (Oct 20, [`docs/storyboards/`](docs/storyboards/)) and the Architecture Seminar (Oct 29);
   - criteria tree v1 frozen with its rubric (A7.1), the routing and the review wireframe (A8.1, A8.2);
@@ -66,16 +66,15 @@ Timeline: course Week 5 (Oct 7) to Week 14 (Dec 15, 2026)
 
       Span validity meets its target by construction: stage 1 is a deterministic check (§11.1), not an estimate, since no Wilson interval can clear 1.00 (505/505's lower bound is 0.992). The other three miss. With gate beside it, PolicyLens approves 1 gold and 2 silver cases, none falsely. On the same cases, B0 approves 1 gold case, falsely, and 2 silver cases, none falsely; B1 approves 7 and 31, with 5 and 17 false. Stage 1's spans equal read 1's citations on all 240 cases;
     - cards F2 and F3's error analysis (field 9; `docs/specs/error-analysis.md`, #82 and #86), tagged by Tracks B and C.
-- **Now:** Phase 8, the Final Showcase (Dec 8) and acceptance (E13.2).
-  - **Done for it:**
-    - the review URL serves the advisory run with "Decision support only" (A13.1, #84, redeployed Dec 4);
-    - the demo script and order of play (`docs/demo.md`, #88), with its `--live` check done;
+  - Phase 8:
+    - the review URL serves the advisory run with "Decision support only" (A13.1, #84, redeployed Dec 4), and the pages show structural confidence as the auto-approval gate (A13.2, D-066, #94);
+    - the demo script and order of play (`docs/demo.md`, #88), with its `--live` check done, and the README's demo steps (E13.1, #93);
     - criterion 5's written statement (`docs/acceptance.md`, #81);
-    - criterion 10's dry run (Dec 4). A fresh clone at `db8ad7f` on Track A's laptop (Windows 11, no GPU, a path with a space) followed the README and printed "Reproduced" in 17 s.
-  - **Left:** the results slides (C13.1), the data and ethics slides (B13.1), the rehearsal (E13.1), and the warm replica on the day.
-- **Next:**
-  - Phase 9: the report (Dec 15). Its headline is Amendment 4's;
-  - the ethics and impact deliverable (E9.1), once the course hands it out.
+    - criterion 10's dry run (Dec 4). A fresh clone at `db8ad7f` on Track A's laptop (Windows 11, no GPU, a path with a space) followed the README and printed "Reproduced" in 17 s;
+    - the Final Showcase (Dec 8), from the `week13-demo` tag (23ff01f).
+- **Now:** Phase 9, the final report (Dec 15, tag `final-report`). Its headline is Amendment 4's.
+  - **Track C (C14.1, D-067):** the model card (`MODEL_CARD.md`), the release plan v1 with its timed rollback rehearsal, `MONITORING.md`, `THREAT_MODEL.md`, and `scripts/results_table.py`, which rebuilds the report's tables from the logged runs.
+  - **Left:** the report's sections by their owners (E14.1), the failure taxonomy (B14.1), the license and public repository (A14.1), and the NDA close-out by Dec 22 (E14.2).
 
 ---
 
@@ -305,8 +304,11 @@ Policy-Lens-Project/
 │   ├── labeling-guide.md       # how to label a (case, criterion)                     B · B5.3
 │   ├── failure-taxonomy.md     # living log, appended weekly                           all
 │   ├── specs/                  # one short spec per module, written before coding
-│   ├── datasheet.md            # PolicyLens-LBP datasheet                              B · B12.1
-│   └── model-card.md           # system + verifier model card                          C (+B data) · C14.1
+│   └── datasheet.md            # PolicyLens-LBP datasheet                              B · B12.1
+├── MODEL_CARD.md               # system + verifier model card (D-067)                  C (+B data) · C14.1
+├── RELEASE_PLAN.md             # stages, promotion gate, rollback + rehearsal log      C · C11.1 / C14.1
+├── MONITORING.md               # checks, drift signals, retraining triggers            C · C14.1
+├── THREAT_MODEL.md             # two likeliest threats, the tested defense             C (+A) · C14.1
 ├── policylens/
 │   ├── config.py               # paths, HF_HOME=.cache/hf, env loading                 C · C5.1
 │   ├── schemas/                # THE CONTRACT LAYER (§7)                               C · C5.4
@@ -1101,7 +1103,7 @@ The tasks below slipped. They are **due Fri Oct 16** and are the first priority 
 - **Tasks:** B5.1–B5.4 · B6.1–B6.5 · B7.1–B7.3 · B8.1–B8.2 · B9.1–B9.3 · B10.1–B10.2 · B11.1 · B12.1 · B13.1 · B14.1.
 
 ### Ishan Biswas · Track C: Models, verification & evaluation
-- **Owns:** repo tooling (`pyproject`, CI, `.claude/`), `policylens/schemas/`, `config.py`, `llm/`, `retrieval/`, `extract/`, `verify/`, `decide/`, `train/`, `baselines/`, `eval/`, `evals/`, `docs/model-card.md`, and the `evidence-citation` and `eval-protocol` skills.
+- **Owns:** repo tooling (`pyproject`, CI, `.claude/`), `policylens/schemas/`, `config.py`, `llm/`, `retrieval/`, `extract/`, `verify/`, `decide/`, `train/`, `baselines/`, `eval/`, `evals/`, `MODEL_CARD.md`, `MONITORING.md`, `THREAT_MODEL.md`, and the `evidence-citation` and `eval-protocol` skills.
 - **Steward:** evaluation (metric definitions, holdout access, what is reportable). Runs both holdout reads by hand, and is the only member who opens the holdout (NDA C2).
 - **Hands to others:** the LLM client (Oct 16), the stage-1 verifier (Oct 20), and decisions JSON for the report (from Oct 27).
 - **Reviews:** Track A PRs by default.

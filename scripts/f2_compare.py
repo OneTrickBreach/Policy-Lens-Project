@@ -269,6 +269,44 @@ def measure(v, judged, tree, cases, gold_labels, decisions, gold_rows, slice_row
     }  # fmt: skip
 
 
+def summarize(results: list[dict]) -> tuple[dict, dict, dict]:
+    """Across each row's seeds: the summary, McNemar's tests on the slice and field 10's rule,
+    from `measure`'s results (each with its `cost`). `scripts/results_table.py` replays it."""
+    summary, eligibility, caught = {}, {}, {}
+    for row in [r for r in f2.ORDER if any(m["row"] == r for m in results)]:
+        mine = {m["seed"]: m for m in results if m["row"] == row}
+        med = f2.median_seed({s: m["slice"]["catch_rate"]["point"] for s, m in mine.items()})
+        mm = mine[med]
+        el = f2.eligible(mm["support_precision"]["low"], mm["disagreement"]["point"],
+                         mm["support_recall"]["point"], mm["calibration"]["ece"])  # fmt: skip
+        eligibility[row], caught[row] = el["eligible"], mm["_caught"]
+
+        def across(*path, mine=mine):
+            vals = []
+            for m in mine.values():
+                for k in path:
+                    m = m[k]
+                vals.append(m)
+            return f2.spread(vals)
+
+        summary[row] = {
+            "median_seed": med, **el,
+            "support_precision": across("support_precision", "point"),
+            "catch_rate": across("slice", "catch_rate", "point"),
+            "disagreement": across("disagreement", "point"),
+            "support_recall": across("support_recall", "point"),
+            "ece": across("calibration", "ece"),
+            "brier": across("calibration", "brier"),
+            "ms_per_pair": across("cost", "ms_per_pair"),
+            "judge_calls": sum(m["cost"]["judge_calls"] for m in mine.values()),
+            "spent_usd": round(sum(m["cost"]["spent_usd"] for m in mine.values()), 6),
+        }  # fmt: skip
+    rows_present = list(summary)
+    tests = {f"{x} vs {y}": f2.mcnemar(caught[x], caught[y])
+             for i, x in enumerate(rows_present) for y in rows_present[i + 1:]}  # fmt: skip
+    return summary, tests, f2.apply_rule(eligibility, caught)
+
+
 def main(argv=None) -> int:
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     p.add_argument("--pipeline-run", type=Path, required=True)
@@ -369,39 +407,7 @@ def main(argv=None) -> int:
             torch.cuda.empty_cache()
         except ImportError:
             pass
-    summary, eligibility, caught = {}, {}, {}
-    for row in [r for r in f2.ORDER if any(m["row"] == r for m in results)]:
-        mine = {m["seed"]: m for m in results if m["row"] == row}
-        med = f2.median_seed({s: m["slice"]["catch_rate"]["point"] for s, m in mine.items()})
-        mm = mine[med]
-        el = f2.eligible(mm["support_precision"]["low"], mm["disagreement"]["point"],
-                         mm["support_recall"]["point"], mm["calibration"]["ece"])  # fmt: skip
-        eligibility[row], caught[row] = el["eligible"], mm["_caught"]
-
-        def across(*path, mine=mine):
-            vals = []
-            for m in mine.values():
-                for k in path:
-                    m = m[k]
-                vals.append(m)
-            return f2.spread(vals)
-
-        summary[row] = {
-            "median_seed": med, **el,
-            "support_precision": across("support_precision", "point"),
-            "catch_rate": across("slice", "catch_rate", "point"),
-            "disagreement": across("disagreement", "point"),
-            "support_recall": across("support_recall", "point"),
-            "ece": across("calibration", "ece"),
-            "brier": across("calibration", "brier"),
-            "ms_per_pair": across("cost", "ms_per_pair"),
-            "judge_calls": sum(m["cost"]["judge_calls"] for m in mine.values()),
-            "spent_usd": round(sum(m["cost"]["spent_usd"] for m in mine.values()), 6),
-        }  # fmt: skip
-    rows_present = list(summary)
-    tests = {f"{x} vs {y}": f2.mcnemar(caught[x], caught[y])
-             for i, x in enumerate(rows_present) for y in rows_present[i + 1:]}  # fmt: skip
-    rule = f2.apply_rule(eligibility, caught)
+    summary, tests, rule = summarize(results)
     for m in results:
         m.pop("_caught")
     files = [tree_path, cases_path, GOLD_DEV, run_dir / "config.json", run_dir / "decisions.jsonl",

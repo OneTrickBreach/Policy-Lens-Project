@@ -22,6 +22,7 @@
 | Doc | What |
 |---|---|
 | [`datasheet.md`](datasheet.md) | the synthetic data, and every disclosure about what people saw |
+| [`governance-plan.md`](governance-plan.md) | the data's purpose, ruled-out uses, stewards, access and retention, as they stand at the final report |
 | [`difficulty-taxonomy.md`](difficulty-taxonomy.md) | the planted difficulties (negation, vague durations, contradictions, near-misses) and silver's rules |
 | [`labeling-guide.md`](labeling-guide.md) | how gold is labeled, and the per-criterion rubric (D-020) |
 | [`labeling-paper-cases.md`](labeling-paper-cases.md) | the ten worked paper cases |

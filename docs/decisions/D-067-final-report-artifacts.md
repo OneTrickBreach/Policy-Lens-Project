@@ -14,6 +14,7 @@
 
 ## Decision
 1. **The four records sit at the repository root,** under the handout's names. The model card is `MODEL_CARD.md`, in place of PLAN.md's `docs/model-card.md`.
+   - The proposal's governance plan (its Appendix C) was never in the repository. It now is, as it stands, in `docs/governance-plan.md`, with each change since the proposal marked, so the report's artifact index can point to it.
 2. **Thresholds written now bind the next version, never this one.** That covers `RELEASE_PLAN.md`'s per-group promotion gate (§C) and `MONITORING.md`'s retraining triggers (§3). Each is written down after the results, so neither is used to judge the reported system. That system stays as its cards' rules, written on Oct 25, judged it.
 3. **`scripts/results_table.py` is the report's one command.** It rebuilds card F2's table from the logged per-pair verdicts, and card F3's from the committed runs. It runs no model, and it exits 1 unless every number equals the logged one. `f2_compare.summarize` is split out of `main` for it, with the same code.
 

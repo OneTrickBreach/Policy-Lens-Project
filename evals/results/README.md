@@ -80,7 +80,7 @@ Every number in the final report comes from a run above, at the `final-report` t
 | §7, card F2's table: the model selection | `2026-11-23-f2-dev-test` |
 | §7, card F3's table: the system rule (D-064) | `2026-12-03-{b0,classical-f3,b1}-{dev-test,adversarial}`, `2026-11-23-pipeline-dev-test`, `2026-12-03-pipeline-adversarial` |
 | §7, the reported numbers | `2026-12-04-read-2` (its `metrics.json`) |
-| §7, what stage 2 adds | `2026-11-25-stage2-ablation-dev-test` and its arms |
+| §7, what stage 2 adds | `2026-11-25-stage2-ablation-dev-test-{gate,advisory,off}` |
 | §3, the baseline at Week 8 | the current runs above, and `2026-11-04-*-validation-silver` (superseded below) for the commit it was first logged at |
 | §8, by group | `2026-11-26-b11.1-stratified-dev-test`, `2026-12-01-b11.1-stratified-dev-test-r2` |
 | §8 and §9, robustness | `2026-12-01-robustness-b0-validation-*`, `2026-12-02-robustness-pipeline-validation-silver*` |

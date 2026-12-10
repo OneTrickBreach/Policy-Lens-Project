@@ -23,7 +23,7 @@
 
 ### T2. Inference-time confidentiality: chart text going where it shouldn't
 
-- **Two paths.** (a) **To the extractor's vendor:** each case's retrieved passages are sent to an OpenRouter endpoint, and free endpoints may keep prompts. (b) **To the wrong case:** a quote from another patient's chart shown as this patient's evidence. On a review page that is a breach, and the stakeholder map's privacy officer named it as the costliest error (proposal, Appendix A).
+- **Two paths.** (a) **To the extractor's vendor:** each case's retrieved passages are sent to an OpenRouter endpoint, and free endpoints may keep prompts. (b) **To the wrong case:** a quote from another patient's chart shown as this patient's evidence. On a review page that is a breach. The stakeholder map lists it under the plan's privacy officer as "a reportable breach (wrong-patient citation)" (proposal, Appendix A). The costliest error the map names is a different one, a red-flag patient's false hold, which D-021's routing guards against.
 - **What stops it today:** (a) synthetic text only, by scoping condition, with no PHI anywhere in the data. A deployment would need a local or contracted extractor. (b) **Stage 1's same-case rule, the defense we tested (below).**
 
 ## The defense we tested: stage 1, word for word, in this chart only
@@ -45,7 +45,7 @@
 |---|---|
 | **Training-time integrity: poisoning** through the review log | Overrides never become training labels: they become regression tests (card F2, field 12). The verifier trains on silver train only |
 | **Evaluation integrity:** an automated tool reading the holdout | Hooks refuse holdout paths and patterns. Every holdout open is logged. Reads run by a person, under a merged pre-registration (D-008) |
-| **Inference-time integrity: stored script injection** through an override's reason | Every reason is escaped on the page. A11.1's review rendered 40 pages served with a hostile reason (D-061) |
+| **Inference-time integrity: stored script injection** through an override's reason | Every reason is shown as text, escaped, never as markup (`docs/specs/review-report.md`). A test logs a `<script>` reason and checks that the page shows it escaped (`tests/api/test_app.py`). Track C's review of A11.1 (#69) also rendered 40 pages with a hostile reason, every one escaped |
 | **Availability:** flooding the one write | A body over 16 KB gets 413, a log past 2 MB gets 507, and there is one replica (`docs/specs/deploy.md`) |
 | **Privacy: model extraction or membership inference** | The models are public checkpoints and the data is synthetic, so there is nothing to extract or infer |
 

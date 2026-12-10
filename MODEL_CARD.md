@@ -63,8 +63,17 @@ A false approval reaches no reviewer, and a false hold reaches a person. So the 
     - Support precision is read on the pipeline's quotes.
     - Disagreement and support recall are read on the gold spans.
     - The catch rate is read on the near-misses.
-  - **Exposure before the freeze** (D-042): 20 of the 40 gold dev-test charts were read by labelers in round 1, before their rows froze. No manifest, score or error was seen. Each row's frozen files were leak-checked against those 20 charts before dev-test was scored (`docs/specs/dev-test-exposure.md`). D-042's split, which `scripts/results_table.py` prints, shows no row doing better on the charts its owner read. For example, verifier v1's support precision is 56/69 = 0.81 on its owner's 10, against 138/160 = 0.86 on the 20 unexposed cases.
-- **The adversarial pool** (B10.1, D-060): 42 copies of 17 dev-test sources, made by code, each with a record removed: the conservative-care record (T1), the outside prior imaging (T2) or the clinical question (T3). 3 more "doesn't over-ask" copies keep the order's question. Before scoring, the rule fixed before labeling dropped the 7 copies whose gold outcome isn't their transform's expected one. That leaves 35 scored: T1 8, T2 15, T3 10, over-ask 2.
+  - **Exposure before the freeze** (D-042): 20 of the 40 gold dev-test charts were read by labelers in round 1, before their rows froze. No manifest, score or error was seen. Each row's frozen files were leak-checked against those 20 charts before dev-test was scored (`docs/specs/dev-test-exposure.md`). `scripts/results_table.py` prints D-042's split by row, with card F2's rows at their median seed. On the exposed charts each row's owner read, support precision was:
+    - baseline 16/23 = 0.70, against 98/132 = 0.74 on the 20 unexposed cases;
+    - classical 29/33 = 0.88, against 112/137 = 0.82;
+    - deep (median seed `s20261032`, not the deployed `s20261030`) 56/69 = 0.81, against 138/160 = 0.86;
+    - foundation 55/88 = 0.62, against 134/202 = 0.66.
+
+    Three rows do slightly worse on their owners' charts and the classical row slightly better. Each owner-read group is 5 or 10 cases, too few to tell a leak from noise.
+- **The adversarial pool** (B10.1, D-060): 42 copies of 17 dev-test sources, made by code.
+  - 39 of them have a record removed: the conservative-care record (9, T1), the outside prior imaging (17, T2) or the clinical question (13, T3).
+  - The other 3 are "doesn't over-ask" copies, which keep the order's question and have nothing removed.
+  - Before scoring, the rule fixed before labeling dropped the 7 copies whose gold outcome isn't their transform's expected one. That leaves 35 scored: T1 8, T2 15, T3 10, over-ask 2.
 - **The holdout,** read twice under merged pre-registrations, by a person: 40 gold and 200 silver cases (read 2, `evals/results/2026-12-04-read-2`, at `50d5f96`). Automated tools read only its `config.json` and `metrics.json`.
 
 ## 6. Training data

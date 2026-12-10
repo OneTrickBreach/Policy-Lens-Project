@@ -47,7 +47,8 @@ def test_the_d_042_split_adds_back_to_each_rows_logged_numbers():
     assert problems == []
     split = rt.exposure_split(f2)
     for row, g in split["F2"].items():
-        med = f2["runs"][row][f2["summary"][row]["median_seed"]]
+        assert g["seed"] == f2["summary"][row]["median_seed"]
+        med = f2["runs"][row][g["seed"]]
         assert g["exposed"]["cases"] == g["unexposed"]["cases"] == 20
         for k in ("precision", "catch"):
             whole = med["support_precision"] if k == "precision" else med["slice"]["catch_rate"]
@@ -59,6 +60,18 @@ def test_the_d_042_split_adds_back_to_each_rows_logged_numbers():
     ours = split["F3"]["PolicyLens"]
     assert ours["exposed"]["escalation_precision"] == [9, 19]
     assert ours["unexposed"]["escalation_precision"] == [10, 20]
+
+
+def test_row_owners_come_from_the_freeze_record_not_from_names_in_code():
+    rt = _script()
+    owners = rt.owner_handles()
+    assert set(owners) == {"F2", "F3"}
+    # The two Track C rows on each card share a labeler, the others each have their own track's.
+    assert owners["F2"]["deep"] == owners["F2"]["foundation"] == owners["F3"]["PolicyLens"]
+    assert owners["F3"]["B1"] == owners["F3"]["PolicyLens"]
+    assert len(set(owners["F2"].values())) == 3
+    source = (ROOT / "scripts/results_table.py").read_text(encoding="utf-8")
+    assert all(f'"{h}"' not in source for h in set(owners["F2"].values()))
 
 
 def test_a_changed_number_is_reported_not_passed():

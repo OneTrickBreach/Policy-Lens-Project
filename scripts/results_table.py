@@ -286,10 +286,25 @@ def f3_table(rows: dict) -> list[str]:
 
 # --- the D-042 sensitivity split ------------------------------------------------------------
 
-# Each card row's owner, as the cards name them, by labeling handle: D-042's third split is the
-# exposed charts a row's own owner read before the freeze.
-OWNERS = {"baseline": "teja", "classical": "deva", "deep": "ishan", "foundation": "ishan",
-          "B0": "teja", "B1": "ishan", "PolicyLens": "ishan"}  # fmt: skip
+# D-042's third split is the exposed charts a row's own owner read before the freeze. Each row's
+# owning track comes from the row freeze record, and each track's labeling handle from
+# evals/labelers.json, so no person is named in code.
+ROW_FREEZE = REPO_ROOT / "evals" / "row_freeze.json"
+LABELERS = REPO_ROOT / "evals" / "labelers.json"
+ROW_IDS = {
+    "F2": {"baseline": "F2/baseline", "classical": "F2/classical", "deep": "F2/deep",
+           "foundation": "F2/foundation"},
+    "F3": {"B0": "F3/b0", "classical": "F3/classical", "B1": "F3/b1",
+           "PolicyLens": "F3/policylens"},
+}  # fmt: skip
+
+
+def owner_handles() -> dict[str, dict[str, str]]:
+    """{card: {row: the labeling handle of the track that owns the row}}."""
+    owner = {k: v["owner"] for k, v in _json(ROW_FREEZE)["rows"].items()}
+    handle = _json(LABELERS)["tracks"]
+    return {card: {row: handle[owner[rid]] for row, rid in ids.items()}
+            for card, ids in ROW_IDS.items()}  # fmt: skip
 
 
 def exposed_readers() -> dict[str, str]:
@@ -311,9 +326,10 @@ def exposure_split(f2: dict) -> dict:
     the same replayed verdicts; F3 rows from their committed runs. Derived here, not logged."""
     ctx, readers = f2["_ctx"], exposed_readers()
     every = {c.case_id for c in ctx["cases"]}
+    owners = owner_handles()
 
-    def groups(row: str) -> dict[str, set[str]]:
-        own = {c for c, h in readers.items() if h == OWNERS[row]}
+    def groups(card: str, row: str) -> dict[str, set[str]]:
+        own = {c for c, h in readers.items() if h == owners[card][row]}
         return {"exposed": set(readers) & every, "unexposed": every - set(readers),
                 "owner-read": own & every}  # fmt: skip
 
@@ -321,8 +337,8 @@ def exposure_split(f2: dict) -> dict:
     f2c = ctx["f2c"]
     for row, s in f2["summary"].items():
         v, judged = ctx["kept"][(row, s["median_seed"])]
-        out["F2"][row] = {}
-        for name, ids in groups(row).items():
+        out["F2"][row] = {"seed": s["median_seed"]}
+        for name, ids in groups("F2", row).items():
             m = f2c.measure(v, judged, ctx["tree"], [c for c in ctx["cases"] if c.case_id in ids],
                             [g for g in ctx["gold"] if g.case_id in ids],
                             [d for d in ctx["decisions"] if d.case_id in ids],
@@ -336,7 +352,7 @@ def exposure_split(f2: dict) -> dict:
     for name, (dev_test, _) in F3_RUNS.items():
         ds = f3._decisions(RESULTS_DIR / dev_test)
         out["F3"][name] = {}
-        for g, ids in groups(name).items():
+        for g, ids in groups("F3", name).items():
             cs = [c for c in dev.ids["gold"] if c in ids]
             approved = [c for c in cs if ds[c].outcome == "AUTO_APPROVE"]
             escalated = [c for c in cs if ds[c].outcome == "ESCALATE"]
@@ -359,7 +375,7 @@ def exposure_table(x: dict) -> list[str]:
     for row, g in x["F2"].items():
         cells = [f"({g[k]['cases']}) {rate(g[k]['precision'])}; {rate(g[k]['catch'])}"
                  for k in ("exposed", "unexposed", "owner-read")]  # fmt: skip
-        lines.append(f"| {F2_NAMES[row]} | " + " | ".join(cells) + " |")
+        lines.append(f"| {F2_NAMES[row]}, seed `{g['seed']}` | " + " | ".join(cells) + " |")
     lines += ["", head.format("Card F3 row: false approvals (of approvals); escalation precision")]
     for row, g in x["F3"].items():
         cells = [f"({g[k]['cases']}) {g[k]['false_approvals']} of {g[k]['approvals']}; "

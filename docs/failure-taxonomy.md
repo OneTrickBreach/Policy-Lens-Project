@@ -208,6 +208,7 @@ Entries F-002 to F-008 were found on Nov 1–2 by Track C. Their examples come f
 - Found: 2026-12-04, Tracks B and C (C11.1 error analysis, cards F2 and F3 field 9), dev-test
 - Stage: stage 2
 - Example: case lbp-074d3037b7, criterion C13, span "No prior lumbar spine imaging."
+  - C13 is a judgment leaf, so this example changes no outcome; on an automatable leaf the same mechanism changes outcomes (see F-008's Frequency line).
 - Effect: misread citation
 - Frequency: 19 / 73 NEW row-errors on dev-test (deep 1, foundation 6, classical 7, baseline 5)
 - Response: open

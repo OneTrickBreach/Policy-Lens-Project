@@ -173,4 +173,7 @@ Patient chart ─▶ ① Retrieval ─▶ ② Span extraction ─▶ ③ Stage 1
 
 ## License
 
-To be chosen before the repository is made public (Week 14).
+[MIT](LICENSE), for the code and for the data the repository holds. About the data:
+- **It is synthetic.** The patients come from Synthea (Apache-2.0), and no real person is in any record. The clinical notes were generated with Google's Gemma 4 31B (D-023), and Gemma's terms of use govern that model. The labels were written by the team and by rule.
+- **It is a stress mix,** built to test the system's hard cases. It isn't a sample of real charts, so its rates say nothing about real prior-authorization requests ([`docs/datasheet.md`](docs/datasheet.md)).
+- **The policy isn't included.** LCD L34220 is public CMS text, cited here only by its ID and character offsets (D-014). The repository holds no commercial guideline and no ACR text.

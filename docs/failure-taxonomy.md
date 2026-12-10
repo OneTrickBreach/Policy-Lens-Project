@@ -188,7 +188,7 @@ Entries F-002 to F-008 were found on Nov 1–2 by Track C. Their examples come f
 - Stage: span extraction
 - Example: case lbp-0d4de045da, criterion C2, gold span "The patient returns for evaluation of acute sciatica that began three weeks ago." not extracted
 - Effect: false hold
-- Frequency: evidence recall 0.533 on dev-test gold; at read 2, 0.550 gold and 0.512 silver, while retrieval recall is 0.868 and 0.901, so most of the loss is at extraction
+- Frequency: the extractor's evidence recall, not the verifier's: 0.533 on dev-test gold; at read 2, 0.550 gold and 0.512 silver, while retrieval recall is 0.868 and 0.901, so most of the loss is at extraction
 - Response: open (D-058). It starts after F-001's reranker fix (D-039), whose 0.40 to 0.49 step F-001's Response records
 
 ### F-014: Two draws of the same prompts disagree

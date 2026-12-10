@@ -74,7 +74,8 @@ Timeline: course Week 5 (Oct 7) to Week 14 (Dec 15, 2026)
     - the Final Showcase (Dec 8), from the `week13-demo` tag (23ff01f).
 - **Now:** Phase 9, the final report (Dec 15, tag `final-report`). Its headline is Amendment 4's.
   - **Track C (C14.1, D-067):** the model card (`MODEL_CARD.md`), the release plan v1 with its timed rollback rehearsal, `MONITORING.md`, `THREAT_MODEL.md`, and `scripts/results_table.py`, which rebuilds the report's tables from the logged runs.
-  - **Left:** the report's sections by their owners (E14.1), the failure taxonomy (B14.1), the license and public repository (A14.1), and the NDA close-out by Dec 22 (E14.2).
+  - **A14.1 done (Dec 10):** the policy steward's scrub check (132 refs, no failure), the MIT license (#98), and the repository made public, with the dev and holdout data, as NDA §5 says and all three tracks agreed.
+  - **Left:** the report's sections by their owners (E14.1), the failure taxonomy (B14.1), and the NDA close-out by Dec 22 (E14.2).
 
 ---
 

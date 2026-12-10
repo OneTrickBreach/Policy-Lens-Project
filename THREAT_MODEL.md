@@ -48,6 +48,9 @@
 | **Inference-time integrity: stored script injection** through an override's reason | Every reason is shown as text, escaped, never as markup (`docs/specs/review-report.md`). A test logs a `<script>` reason and checks that the page shows it escaped (`tests/api/test_app.py`). Track C's review of A11.1 (#69) also rendered 40 pages with a hostile reason, every one escaped |
 | **Availability:** flooding the one write | A body over 16 KB gets 413, a log past 2 MB gets 507, and there is one replica (`docs/specs/deploy.md`) |
 | **Privacy: model extraction or membership inference** | The models are public checkpoints and the data is synthetic, so there is nothing to extract or infer |
+| **Inference-time integrity: a fake override** in the review log. Anyone with the URL can log one, with no sign-in (Appendix A §6) | An override changes no decision, label or metric (D-061), and the page shows it beside the system's status, never in its place. But nothing shows who wrote it, so a deployment needs sign-in before the log means anything |
+| **Integrity of the policy and the tree:** an edited tree changes every decision | The policy steward signed off every node, with its hash (`data/criteria/signoffs.v1.json`). Every decision records its tree's hash, and the service refuses a decision made under another tree (`tests/api/test_app.py`). The policy text is pinned, and the pin check catches a revision (`MONITORING.md` §1) |
+| **Confidentiality of keys and licensed text:** the repository is public, with its history | The scrub check (`scripts/scrub_check.py`) scans every file version on every ref for API tokens and licensed text, and every commit message for tokens. The policy steward ran it on Dec 10 over 132 refs, with no failure, before the repository went public that day |
 
 ## In the Week 13 demo
 

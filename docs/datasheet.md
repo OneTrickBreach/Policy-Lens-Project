@@ -1,6 +1,6 @@
 # Datasheet: PolicyLens-LBP, synthetic lumbar MRI prior-authorization cases
 
-**Status (Nov 28):** Drafted at B12.1 from the committed records. Every number below comes from a committed file, decision record, spec or logged run, and the source is named beside it. Nothing here comes from the holdout: its contents are described only through its freeze record and its specs (D-008). The disclosures at the end are the running list kept since Oct 29, plus the rows added here.
+**Status (Dec 9):** Drafted at B12.1 (Nov 28) from the committed records. Read 2 ran on Dec 4, by Track C (`evals/preregistration/read-2.md`); its results are reported in the final report. Every number below comes from a committed file, decision record, spec or logged run, and the source is named beside it. Nothing here comes from the holdout: its contents are described only through its freeze record and its specs (D-008). The disclosures at the end are the running list kept since Oct 29, plus the rows added here.
 
 The format follows *Datasheets for Datasets* (Gebru et al.), as the proposal's Appendix B does. The signed specification's §3 (`docs/contract/spec.tex`, "Data") fixes the sources, the split sizes and the known gaps. This page records what was actually built.
 
@@ -219,7 +219,7 @@ A ruling that lands after someone has sealed means a re-seal, with the new hash 
 - **Nov 7, the freeze (B9.3, PR #20):** the files committed, and the record stamped `frozen_on: 2026-11-07`.
 - **Nov 7, the gold holdout labels:** sealed by the steward and added as the fifth hash (PR #24), before any read-1 metric. After the freeze the record is append-only.
 - **Nov 14, the re-freeze (D-053, PR #42):** holdout silver and manifests regenerated with the fixed rules, with nobody opening them. The old and new hashes of both files are recorded under `refrozen`.
-- **Reads.** Every open is logged in `evals/holdout_reads.log`. Read 1 ran on Nov 7–8, and its results stay with the team until read 2. Read 2 is still to come (C12.1).
+- **Reads.** Every open is logged in `evals/holdout_reads.log`. Read 1 ran on Nov 7–8, and its results stay with the team until read 2. Read 2 ran on Dec 4, by Track C (C12.1).
 
 ### 5.4 How far silver is from gold (B10.2)
 

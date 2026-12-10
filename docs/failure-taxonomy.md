@@ -133,6 +133,9 @@ Entries F-002 to F-008 were found on Nov 1–2 by Track C. Their examples come f
 - Effect: misread citation. A reviewer is shown a refutation of the cancer and infection red flag that doesn't refute it, and C5 reads `NOT_MET` instead of `NOT_DOCUMENTED`.
 - Frequency: 41 accepted spans have no silver span of their stance on their criterion: C13 14 (a judgment leaf, so they change nothing), C5 7, C9 7, C6 6, C2 5 and C4 1, all refutations, and C10 1 support. Refuting-citation precision on silver is 66/117 = 0.56 (C9.1's metric).
 - Response: open. C9.3 measures stage 2 against gold support labels before holdout read #1. If disagreement exceeds 10%, stage 2 becomes advisory: it can force an escalation, never an approval.
+- Second form (C11.1 error analysis, 2026-12-04, Tracks B and C): stage 2 also accepts a neutral statement with no denial at all as a red-flag refutation, and negated urinary or physical-therapy items as evidence for C5
+- Frequency of both forms in the C11.1 tagging: 12 / 73 NEW row-errors on dev-test (deep 0, foundation 7, classical 2, baseline 3)
+- Related: F-004 starts from the same root (the extractor cites the wrong sentence), but there stage 2 rejects the citation and aggregation still makes the criterion NEEDS_JUDGMENT; here stage 2 accepts it
 
 ### F-009: Exam planned silent on a neurological red-flag case
 - Renumbered from Track B's F-001 on Nov 2, when it met Track C's F-001 in the merge, and again to F-009 on Nov 3, when it met Track C's F-002 to F-008; found first, numbered last.
@@ -162,3 +165,76 @@ Entries F-002 to F-008 were found on Nov 1–2 by Track C. Their examples come f
   - Most are C9 and C10, then C12 and C8.
   - Setting the rule to 1 reading would add 1 silver approval and no gold one, because a case has several such leaves.
 - Response: open. This is the binding limit on coverage now that stage 2 agrees with people (D-056). It is a measurement for C11.1 and card F3: the extraction prompt, or per-leaf retrieval of the documentation leaves.
+
+### F-011: The "no plan is made" trap passes stage 2 (near-miss support)
+- Found: 2026-12-01, Track B (B11.1 stratified tables), dev-test
+- Stage: stage 2
+- Example: case lbp-b41cf773a7, criterion C15, span "He questioned if surgical intervention might be beneficial at this stage."
+- Effect: misread citation (a false approval if auto-approval were on)
+- Frequency: the deployed verifier (s20261030) catches 3 / 13 F-NOPLAN traps on dev-test, against 22 / 22 in every other family; median deep seed 4 / 13, foundation (judge) 0 / 13; baseline and classical 13 / 13
+- Response: open, and disclosed. It explains most of the under-65 gap (6 of 10 under-65 traps are F-NOPLAN, against 7 of 25 at 65+) and the sex gap (10 of 21 female near-misses, against 3 of 14 male)
+- Mechanism (C11.1 error analysis, 2026-12-04, Tracks B and C): all 26 of the NEW row-errors tagged as a plan read from a patient's question are this trap (NM-TX-01): 22 are the planted near-miss accepted on C15 (deep 9, foundation 13), and 4 are the same planted sentence cited on C10 (deep 2, foundation 1, classical 1). The trap fools the verifiers on C10 too, not only on the leaf it was planted on
+
+### F-012: Silver labels disagree with the generated text (silver label error)
+- Found: 2026-11-12, Track B, 80 silver train cases (dev)
+- Stage: data/generator
+- Example: case lbp-1f518ae5aa, criterion C15, span "He reports saddle anesthesia and urinary retention."
+- Effect: other (wrong silver label)
+- Frequency: 136 / 800 audited labels wrong (17%); 0 / 80 case outcomes changed (Wilson upper 0.046)
+- Response: fixed in part. Rules V1, V2, V4, V5, V6a, V7 and the C5 review-of-systems rule addressed 127 of 136; 356 dev labels changed (17 statuses, 0 outcomes); holdout silver re-frozen (D-053)
+
+### F-013: The free extractor misses evidence
+- Found: 2026-11-02, Track C, silver validation (0.491 after D-039); gold validation 0.450 from Nov 9; gold dev-test 0.533 from Nov 23 (C11.1); confirmed at read 2
+- Stage: span extraction
+- Example: case lbp-0d4de045da, criterion C2, gold span "The patient returns for evaluation of acute sciatica that began three weeks ago." not extracted
+- Effect: false hold
+- Frequency: evidence recall 0.533 on dev-test gold; at read 2, 0.550 gold and 0.512 silver, while retrieval recall is 0.868 and 0.901, so most of the loss is at extraction
+- Response: open (D-058). It starts after F-001's reranker fix (D-039), whose 0.40 to 0.49 step F-001's Response records
+
+### F-014: Two draws of the same prompts disagree
+- Found: 2026-12-02, Track A (A12.1), validation silver
+- Stage: span extraction
+- Example: case lbp-1c8380f343, criterion C9, status MET in one draw and NOT_DOCUMENTED in the other
+- Effect: other (unstable statuses and approvals)
+- Frequency: 97 / 400 statuses and 4 / 40 outcomes differ between two same-night draws; reordered sections 123 / 400, a hint above the noise, not a finding
+- Response: reported as the noise floor (D-063); a read is one draw
+
+### F-015: A case with its care record removed escalates instead of asking for records
+- Found: 2026-12-03, Track C (C12.1, card F3 on the B10.1 pool), adversarial dev-test copies
+- Stage: aggregation
+- Example: copy lbp-19541f3e58 of source lbp-a72917d90a, criterion C2
+- Effect: other (escalation instead of a records request, the safe direction)
+- Frequency: criterion 5 met on 2 / 8 scored T1 copies
+- Response: open; stated in writing before the showcase (docs/acceptance.md, #81)
+
+### F-016: Evidence or negation from another criterion is misapplied to the target criterion
+- Found: 2026-12-04, Tracks B and C (C11.1 error analysis, cards F2 and F3 field 9), dev-test
+- Stage: stage 2
+- Example: case lbp-074d3037b7, criterion C13, span "No prior lumbar spine imaging."
+- Effect: misread citation
+- Frequency: 19 / 73 NEW row-errors on dev-test (deep 1, foundation 6, classical 7, baseline 5)
+- Response: open
+
+### F-017: Benign or unconfirmed near-miss symptom/history is accepted as a red flag
+- Found: 2026-12-04, Tracks B and C (C11.1 error analysis, cards F2 and F3 field 9), dev-test
+- Stage: stage 2
+- Example: case lbp-56f8f30d30, criterion C5, span "Patient reports nocturnal cramping in the calves likely due to inadequate hydration."
+- Effect: misread citation
+- Frequency: 6 / 73 NEW row-errors on dev-test (deep 4, foundation 1, classical 1, baseline 0)
+- Response: open
+
+### F-018: Partial or unconfirmed clinical record line is accepted as meeting full criterion
+- Found: 2026-12-04, Tracks B and C (C11.1 error analysis, cards F2 and F3 field 9), dev-test
+- Stage: stage 2
+- Example: case lbp-091ee7665e, criterion C6, span "she reports saddle anesthesia and urinary retention."
+- Effect: misread citation
+- Frequency: 3 / 73 NEW row-errors on dev-test (deep 0, foundation 2, classical 0, baseline 1)
+- Response: open
+
+### F-019: Other one-off NEW mechanism errors across individual criteria
+- Found: 2026-12-04, Tracks B and C (C11.1 error analysis, cards F2 and F3 field 9), dev-test
+- Stage: stage 2
+- Example: case lbp-324e357750, criterion C9, span "Working diagnosis: sciatica."
+- Effect: other (mixed)
+- Frequency: 7 / 73 NEW row-errors on dev-test (deep 1, foundation 0, classical 2, baseline 4)
+- Response: open

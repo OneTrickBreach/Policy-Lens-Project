@@ -17,6 +17,7 @@
    - The proposal's governance plan (its Appendix C) was never in the repository. It now is, as it stands, in `docs/governance-plan.md`, with each change since the proposal marked, so the report's artifact index can point to it.
 2. **Thresholds written now bind the next version, never this one.** That covers `RELEASE_PLAN.md`'s per-group promotion gate (§C) and `MONITORING.md`'s retraining triggers (§3). Each is written down after the results, so neither is used to judge the reported system. That system stays as its cards' rules, written on Oct 25, judged it.
 3. **`scripts/results_table.py` is the report's one command.** It rebuilds card F2's table from the logged per-pair verdicts, and card F3's from the committed runs. It runs no model, and it exits 1 unless every number equals the logged one. `f2_compare.summarize` is split out of `main` for it, with the same code.
+   - It also prints **D-042's sensitivity split**, which D-042 promised for Week 9 and D-064 for the report, and which hadn't been computed. It shows each row on the 20 exposed gold dev-test cases, on the 20 unexposed ones, and on the exposed cases its own owner read. The split is derived from the same verdicts and runs, and a test holds it to add back to each row's logged numbers.
 
 ## Alternatives considered
 - **A new holdout or dev-test run for the report:** dev-test was scored once per row, and the holdout twice, as pre-registered. A third look would bias both.

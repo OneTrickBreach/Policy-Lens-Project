@@ -41,6 +41,26 @@ def test_card_f3s_table_matches_each_runs_own_metrics():
     assert not any(r["eligible"] for r in rows.values())
 
 
+def test_the_d_042_split_adds_back_to_each_rows_logged_numbers():
+    rt = _script()
+    f2, problems = rt.f2_replay()
+    assert problems == []
+    split = rt.exposure_split(f2)
+    for row, g in split["F2"].items():
+        med = f2["runs"][row][f2["summary"][row]["median_seed"]]
+        assert g["exposed"]["cases"] == g["unexposed"]["cases"] == 20
+        for k in ("precision", "catch"):
+            whole = med["support_precision"] if k == "precision" else med["slice"]["catch_rate"]
+            assert (
+                g["exposed"][k]["successes"] + g["unexposed"][k]["successes"] == whole["successes"]
+            )
+            assert g["exposed"][k]["n"] + g["unexposed"][k]["n"] == whole["n"]
+        assert g["owner-read"]["cases"] == {"baseline": 5, "classical": 5}.get(row, 10)
+    ours = split["F3"]["PolicyLens"]
+    assert ours["exposed"]["escalation_precision"] == [9, 19]
+    assert ours["unexposed"]["escalation_precision"] == [10, 20]
+
+
 def test_a_changed_number_is_reported_not_passed():
     rt = _script()
     assert rt._diff({"a": 1.0, "b": [1, 2]}, {"a": 1.0 + 1e-15, "b": [1, 2]}) == []

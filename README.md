@@ -64,6 +64,7 @@ uv run python scripts/results_table.py
 - **What it prints:** the report's Section 7 tables, then `Reproduced`.
   - **Card F2,** the model-selection table: the four stage-2 verifiers on gold dev-test, each with its mean and SD over seeds, the Storyboard B slice (n = 35), its cost and its status.
   - **Card F3,** the system table: B0, classical, B1 and PolicyLens against the rule, gold and silver dev-test apart.
+  - **D-042's sensitivity split:** each row on the 20 gold dev-test charts labelers read before the row freeze, on the 20 they didn't, and on those its own owner read.
 - **How:** it replays the verdicts logged in `evals/results/2026-11-23-f2-dev-test/pairs.jsonl`, as the command above replays recorded model outputs. It recomputes every metric, spread, McNemar test and the rule, and it exits 1 if any differs from the logged run (D-067).
 - **What it needs:** the same as above. It takes a few seconds, with no GPU, no API key and no network, and the same cases and labels the baseline runs on.
 

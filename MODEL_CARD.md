@@ -38,7 +38,7 @@ The groups the evaluation reports (Week 9; `docs/specs/stratified-tables.md`):
 - **the evidence:** where the quote sits (visit note, prior visit note, PT progress note, rendered record, MRI order);
 - **the difficulty:** the planted injection, and the near-miss template family.
 
-**Race isn't measurable:** the synthetic cases carry no race or ethnicity. **Not represented at all:** charts written by real clinicians, fragmented records across providers, scanned faxes and shorthand (datasheet §7).
+**Race isn't measurable:** the synthetic cases carry no race or ethnicity. **Not represented at all:** in the datasheet's words (§7), "fragmented care, outside-clinic records and faxes never occur", and the notes are written by one LLM, not by clinicians.
 
 ## 4. Metrics
 
@@ -58,14 +58,19 @@ A false approval reaches no reviewer, and a false hold reaches a person. So the 
 
 ## 5. Evaluation data
 
-- **Dev-test** (the out-of-sample split, opened once per row after the row freeze, Nov 19): 40 gold and 40 silver cases. On gold, card F2 scores 871 distinct pairs: 549 gold spans and the 35 planted near-misses its slice counts (`evals/results/2026-11-23-f2-dev-test`).
-- **The adversarial pool:** 35 scored copies of dev-test cases with a record removed (B10.1, D-060).
+- **Dev-test** (the out-of-sample split, scored once per row after the row freeze, Nov 19): 40 gold and 40 silver cases.
+  - **What card F2 scores on gold** (`evals/results/2026-11-23-f2-dev-test`): 871 distinct (claim, quote) pairs. They are the union of three sets: every stage-1-verified quote in the frozen pipeline's run, the 549 settled gold spans, and the 35 planted near-misses its slice scores. Each pair is a quote read against its criterion's claim.
+    - Support precision is read on the pipeline's quotes.
+    - Disagreement and support recall are read on the gold spans.
+    - The catch rate is read on the near-misses.
+  - **Exposure before the freeze** (D-042): 20 of the 40 gold dev-test charts were read by labelers in round 1, before their rows froze. No manifest, score or error was seen. Each row's frozen files were leak-checked against those 20 charts before dev-test was scored (`docs/specs/dev-test-exposure.md`). D-042's split, which `scripts/results_table.py` prints, shows no row doing better on the charts its owner read. For example, verifier v1's support precision is 56/69 = 0.81 on its owner's 10, against 138/160 = 0.86 on the 20 unexposed cases.
+- **The adversarial pool** (B10.1, D-060): 42 copies of 17 dev-test sources, made by code, each with a record removed: the conservative-care record (T1), the outside prior imaging (T2) or the clinical question (T3). 3 more "doesn't over-ask" copies keep the order's question. Before scoring, the rule fixed before labeling dropped the 7 copies whose gold outcome isn't their transform's expected one. That leaves 35 scored: T1 8, T2 15, T3 10, over-ask 2.
 - **The holdout,** read twice under merged pre-registrations, by a person: 40 gold and 200 silver cases (read 2, `evals/results/2026-12-04-read-2`, at `50d5f96`). Automated tools read only its `config.json` and `metrics.json`.
 
 ## 6. Training data
 
 - **Silver train only:** 120 cases, labeled by rule from the generator's manifests, with retrieval-mined hard negatives. At the deployed seed: 1,720 pairs (463 entailment, 259 contradiction, 998 neutral; 734 hard negatives). **No gold label is used in training.**
-- **Selection** on 405 silver validation pairs: card F2's 12-point grid × 3 seeds, 36 runs in 0.46 GPU-hours on one RTX 5070 Ti (`evals/results/2026-11-15-c10.3-verifier-v1`). Silver validation macro-F1 at the deployed seed: 0.979. **That number doesn't transfer to gold** (below), which is the silver–gold gap the datasheet records.
+- **Selection** on 405 silver validation pairs: card F2's 12-point grid × 3 seeds, 36 runs in 0.46 GPU-hours on one RTX 5070 Ti (`evals/results/2026-11-15-c10.3-verifier-v1`). Silver validation macro-F1 at the deployed seed: 0.979. **That number doesn't transfer to gold.** On gold dev-test the same seed disagrees with people on 0.101 of gating spans (below). Silver labels record what the generator meant, not what a reader finds in the text (datasheet §5.1), and the verifier learned from silver alone.
 - **Templates are disjoint across partitions,** so the verifier is tested on near-miss phrasings it never trained on.
 
 ## 7. Quantitative analyses

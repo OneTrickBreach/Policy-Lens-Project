@@ -142,7 +142,7 @@ def f2_replay() -> tuple[dict, list[str]]:
         key = (x["criterion_id"], x["document_id"], x["start_char"], x["end_char"], x["stance"])
         verdicts.setdefault((x["row"], x["seed"]), {}).setdefault(x["case_id"], {})[key] = x
     runs_logged = {(m["row"], m["seed"]): m for m in logged["runs"]}
-    results, problems = [], []
+    results, problems, kept = [], [], {}
     for v in f2c.variants():
         got = verdicts.get((v["row"], v["seed"]))
         if got is None or sum(len(x) for x in got.values()) != n_pairs:
@@ -161,6 +161,7 @@ def f2_replay() -> tuple[dict, list[str]]:
         problems += _diff({k: x for k, x in m.items() if k != "_caught"}, want,
                           f"runs[{v['row']}/{v['seed']}]")  # fmt: skip
         results.append(m)
+        kept[(v["row"], v["seed"])] = (v, judged)
     summary, tests, rule = f2c.summarize(results)
     problems += _diff(summary, logged["summary"], "summary")
     problems += _diff(tests, logged["mcnemar_slice"], "mcnemar_slice")
@@ -168,9 +169,11 @@ def f2_replay() -> tuple[dict, list[str]]:
     by_row = {}
     for m in results:
         by_row.setdefault(m["row"], {})[m["seed"]] = m
+    ctx = {"f2c": f2c, "kept": kept, "tree": tree, "cases": cases, "gold": gold,
+           "decisions": decisions, "gold_rows": gold_rows, "slice_rows": slice_rows}  # fmt: skip
     return {"summary": summary, "rule": rule, "runs": by_row, "spent_usd": cfg["spent_usd"],
             "slice_n": len(slice_rows) - sum(r["gold_confirms_support"] for r in slice_rows),
-            "gold_spans": len(gold_rows), "pairs": n_pairs}, problems  # fmt: skip
+            "gold_spans": len(gold_rows), "pairs": n_pairs, "_ctx": ctx}, problems  # fmt: skip
 
 
 def training_cost() -> dict[str, str]:
@@ -281,12 +284,102 @@ def f3_table(rows: dict) -> list[str]:
     return lines
 
 
+# --- the D-042 sensitivity split ------------------------------------------------------------
+
+# Each card row's owner, as the cards name them, by labeling handle: D-042's third split is the
+# exposed charts a row's own owner read before the freeze.
+OWNERS = {"baseline": "teja", "classical": "deva", "deep": "ishan", "foundation": "ishan",
+          "B0": "teja", "B1": "ishan", "PolicyLens": "ishan"}  # fmt: skip
+
+
+def exposed_readers() -> dict[str, str]:
+    """{case: reader}: the gold dev-test charts round 1 dealt as singles, read before the row
+    freeze (D-042), from the committed batch plan."""
+    from policylens.labels import batches, exposure
+
+    plan = json.loads(batches.PLAN.read_text(encoding="utf-8"))
+    ids = {
+        c.case_id
+        for c in case_io.read_cases(runner.refuse_holdout(CASES_DEV_DIR / "dev-test.jsonl"))
+    }
+    return exposure.exposed_cases(plan, {c: "dev-test" for c in ids})
+
+
+def exposure_split(f2: dict) -> dict:
+    """D-042's sensitivity split on gold dev-test: each row's results on the exposed cases, the
+    unexposed ones, and the exposed cases its own owner read. F2 rows at their median seed, from
+    the same replayed verdicts; F3 rows from their committed runs. Derived here, not logged."""
+    ctx, readers = f2["_ctx"], exposed_readers()
+    every = {c.case_id for c in ctx["cases"]}
+
+    def groups(row: str) -> dict[str, set[str]]:
+        own = {c for c, h in readers.items() if h == OWNERS[row]}
+        return {"exposed": set(readers) & every, "unexposed": every - set(readers),
+                "owner-read": own & every}  # fmt: skip
+
+    out: dict = {"F2": {}, "F3": {}}
+    f2c = ctx["f2c"]
+    for row, s in f2["summary"].items():
+        v, judged = ctx["kept"][(row, s["median_seed"])]
+        out["F2"][row] = {}
+        for name, ids in groups(row).items():
+            m = f2c.measure(v, judged, ctx["tree"], [c for c in ctx["cases"] if c.case_id in ids],
+                            [g for g in ctx["gold"] if g.case_id in ids],
+                            [d for d in ctx["decisions"] if d.case_id in ids],
+                            [r for r in ctx["gold_rows"] if r["case_id"] in ids],
+                            [r for r in ctx["slice_rows"] if r["case_id"] in ids])  # fmt: skip
+            out["F2"][row][name] = {"cases": len(ids), "precision": m["support_precision"],
+                                    "catch": m["slice"]["catch_rate"]}  # fmt: skip
+    f3 = _load("f3_eligibility")
+    dev = f3.Dev()
+    gold = dev.outcomes["gold"]
+    for name, (dev_test, _) in F3_RUNS.items():
+        ds = f3._decisions(RESULTS_DIR / dev_test)
+        out["F3"][name] = {}
+        for g, ids in groups(name).items():
+            cs = [c for c in dev.ids["gold"] if c in ids]
+            approved = [c for c in cs if ds[c].outcome == "AUTO_APPROVE"]
+            escalated = [c for c in cs if ds[c].outcome == "ESCALATE"]
+            out["F3"][name][g] = {
+                "cases": len(cs), "approvals": len(approved),
+                "false_approvals": sum(gold[c] != "AUTO_APPROVE" for c in approved),
+                "escalation_precision": [sum(gold[c] == "ESCALATE" for c in escalated),
+                                         len(escalated)],
+            }  # fmt: skip
+    return out
+
+
+def exposure_table(x: dict) -> list[str]:
+    def rate(p: dict) -> str:
+        return f"{p['successes']}/{p['n']} = {p['point']:.2f}" if p.get("n") else "none"
+
+    head = ("| {} | Exposed cases | Unexposed cases | Exposed cases its owner read |\n"
+            "|---|---|---|---|")  # fmt: skip
+    lines = [head.format("Card F2 row (median seed): support precision; slice catch")]
+    for row, g in x["F2"].items():
+        cells = [f"({g[k]['cases']}) {rate(g[k]['precision'])}; {rate(g[k]['catch'])}"
+                 for k in ("exposed", "unexposed", "owner-read")]  # fmt: skip
+        lines.append(f"| {F2_NAMES[row]} | " + " | ".join(cells) + " |")
+    lines += ["", head.format("Card F3 row: false approvals (of approvals); escalation precision")]
+    for row, g in x["F3"].items():
+        cells = [f"({g[k]['cases']}) {g[k]['false_approvals']} of {g[k]['approvals']}; "
+                 f"{g[k]['escalation_precision'][0]}/{g[k]['escalation_precision'][1]}"
+                 for k in ("exposed", "unexposed", "owner-read")]  # fmt: skip
+        lines.append(f"| {row} | " + " | ".join(cells) + " |")
+    lines += [
+        "",
+        "Cases in brackets. Gold dev-test only: round 1 read gold charts, never silver ones.",
+    ]
+    return lines
+
+
 def main(argv=None) -> int:
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     p.parse_args(argv)
     f2, problems = f2_replay()
     rows, f3_problems = f3_rows()
     problems += f3_problems
+    split = exposure_split(f2)
     print(
         f"Card F2 on gold dev-test: {f2['pairs']} pairs ({f2['gold_spans']} gold spans, "
         f"{f2['slice_n']} slice near-misses), replayed from {runner._portable(F2_RUN)}"
@@ -297,6 +390,13 @@ def main(argv=None) -> int:
     print("Card F3 on dev-test (gold and silver) and the adversarial pool (criterion 5)")
     print()
     print("\n".join(f3_table(rows)))
+    print()
+    print(
+        "The D-042 sensitivity split: the 20 gold dev-test charts read before the row freeze, the "
+        "20 that weren't, and those each row's owner read (derived from the runs above)"
+    )
+    print()
+    print("\n".join(exposure_table(split)))
     print()
     if problems:
         print(f"Differs from the logged runs in {len(problems)} places:")

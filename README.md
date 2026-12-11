@@ -13,12 +13,11 @@ The system returns one of three outcomes:
 
 CS6170 AI Capstone · Northeastern University · Fall 2026
 
-> **Status (Dec 4, 2026), Week 13 of 14.**
+> **Status (Dec 9, 2026), Week 14 of 14.**
 > - **Built:** the criteria tree (frozen v1), the synthetic data, the gold and silver labels, the baselines, the full pipeline with its fine-tuned verifier, the metric suite and CI gate, and the review report, deployed (below).
 > - **Decided:** stage 2 is advisory and auto-approval is off (D-064). The headline is escalation quality and citation accuracy (Amendment 4, [D-065](docs/decisions/D-065-amendment-4-headline.md)).
-> - **Done (Dec 4):** holdout read 2, under its pre-registration ([`evals/preregistration/read-2.md`](evals/preregistration/read-2.md)). Its results are in `evals/results/2026-12-04-read-2/`, and the final report gives them.
-> - **Now:** the Dec 8 showcase ([`docs/demo.md`](docs/demo.md)).
-> - **Next:** the final report (Dec 15).
+> - **Done:** holdout read 2 (Dec 4), under its pre-registration ([`evals/preregistration/read-2.md`](evals/preregistration/read-2.md)), with its results in `evals/results/2026-12-04-read-2/`; the Dec 8 showcase (tag `week13-demo`).
+> - **Now:** the final report (Dec 15, tag `final-report`). Its records are [`MODEL_CARD.md`](MODEL_CARD.md), [`RELEASE_PLAN.md`](RELEASE_PLAN.md), [`MONITORING.md`](MONITORING.md) and [`THREAT_MODEL.md`](THREAT_MODEL.md).
 >
 > [`PLAN.md`](PLAN.md) has the week-by-week plan and who does what.
 
@@ -55,6 +54,19 @@ uv run python scripts/reproduce.py
 The tests, as CI runs them: `uv run pytest -m "not slow"`. The slow ones need the GPU models or the network.
 
 [`docs/reproducing.md`](docs/reproducing.md) walks from raw data to the logged number, file by file.
+
+## Reproduce the final report's results table
+
+```bash
+uv run python scripts/results_table.py
+```
+
+- **What it prints:** the report's Section 7 tables, then `Reproduced`.
+  - **Card F2,** the model-selection table: the four stage-2 verifiers on gold dev-test, each with its mean and SD over seeds, the Storyboard B slice (n = 35), its cost and its status.
+  - **Card F3,** the system table: B0, classical, B1 and PolicyLens against the rule, gold and silver dev-test apart.
+  - **D-042's sensitivity split:** each row on the 20 gold dev-test charts labelers read before the row freeze, on the 20 they didn't, and on those its own owner read.
+- **How:** it replays the verdicts logged in `evals/results/2026-11-23-f2-dev-test/pairs.jsonl`, as the command above replays recorded model outputs. It recomputes every metric, spread, McNemar test and the rule, and it exits 1 if any differs from the logged run (D-067).
+- **What it needs:** the same as above. It takes a few seconds, with no GPU, no API key and no network, and the same cases and labels the baseline runs on.
 
 ## The baseline and the metric
 
@@ -133,11 +145,12 @@ Patient chart ─▶ ① Retrieval ─▶ ② Span extraction ─▶ ③ Stage 1
 | Path | What it is |
 |---|---|
 | [`PLAN.md`](PLAN.md) | scope, contracts (§7), decisions (§8), the week plan with task IDs (§12), who does what (§13) |
+| [`MODEL_CARD.md`](MODEL_CARD.md), [`RELEASE_PLAN.md`](RELEASE_PLAN.md), [`MONITORING.md`](MONITORING.md), [`THREAT_MODEL.md`](THREAT_MODEL.md) | the final model card, release plan, monitoring and threat model |
 | [`docs/`](docs/README.md) | the docs map: specs, decision records, the datasheet, the labeling guide, the contract |
 | `policylens/` | the package: `ingest/` and `criteria/` (policy), `data/` and `fhir/` (synthetic cases), `labels/` (gold and silver), `retrieval/`, `extract/`, `verify/`, `decide/` and `pipeline.py` (the system), `baselines/` (B0, B1), `eval/` (runner, metrics, CI gate, replay, holdout read), `api/` (the service, the review report, the PAS mapping) |
 | `data/` | cases, labels, the criteria tree, the split, the policy pin, the data version |
 | `evals/` | logged runs (`results/`), the recorded model outputs for replay (`suites/`), pre-registrations |
-| `scripts/` | `reproduce.py` (the one command), `run_eval.py` (any system on any dev cases), `fast_gate.py` (the CI gate), `data_version.py`, `holdout_read.py`. The `*_smoke.py` scripts check the models and endpoints on the Track C machine (C5.5) |
+| `scripts/` | `reproduce.py` (the one command), `results_table.py` (the final report's tables), `run_eval.py` (any system on any dev cases), `fast_gate.py` (the CI gate), `data_version.py`, `holdout_read.py`. The `*_smoke.py` scripts check the models and endpoints on the Track C machine (C5.5) |
 | `tests/` | the test suite; `-m "not slow"` is what CI runs |
 | `web/` | the review report's template and style, and its A8.2 wireframe |
 | `infra/` | the review service's image and its Azure deployment ([`docs/specs/deploy.md`](docs/specs/deploy.md)) |

@@ -15,12 +15,14 @@
 - [`contract/`](contract/): the signed Development Contract and NDA. Its specification (`spec.tex`, Appendix A) fixes what is delivered and how it is accepted. Signed amendments are listed in [`contract/amendments.md`](contract/amendments.md).
 - [`decisions/`](decisions/): one record per non-obvious decision (D-001 onward), indexed in its README.
 - [`acceptance.md`](acceptance.md): the written statement, before the showcase, of the acceptance criterion not met (criterion 5) and why (E13.2).
+- **The final report's records,** at the repository root: [`../MODEL_CARD.md`](../MODEL_CARD.md), [`../RELEASE_PLAN.md`](../RELEASE_PLAN.md), [`../MONITORING.md`](../MONITORING.md) and [`../THREAT_MODEL.md`](../THREAT_MODEL.md) (D-067).
 
 ## The data and its labels
 
 | Doc | What |
 |---|---|
 | [`datasheet.md`](datasheet.md) | the synthetic data, and every disclosure about what people saw |
+| [`governance-plan.md`](governance-plan.md) | the data's purpose, ruled-out uses, stewards, access and retention, as they stand at the final report |
 | [`difficulty-taxonomy.md`](difficulty-taxonomy.md) | the planted difficulties (negation, vague durations, contradictions, near-misses) and silver's rules |
 | [`labeling-guide.md`](labeling-guide.md) | how gold is labeled, and the per-criterion rubric (D-020) |
 | [`labeling-paper-cases.md`](labeling-paper-cases.md) | the ten worked paper cases |

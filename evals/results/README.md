@@ -71,6 +71,23 @@ Each folder is one run, `<date>-<name>/`. Its `config.json` holds:
 
 **The `-r2b` gold runs (Nov 21)** are the `-d059` gold runs logged again after round 2b's collect and span settle (#68) changed `data/gold/dev.jsonl`: 560 dev-test labels collected, 60 of them replacing round 1's C2, C10 and C15 on the dev-test singles, and the 84 span differences written as adjudicated team labels. The file grows from 1,383 labels to 1,967. Round 2b labeled only dev-test cases, so validation's 40 gold cases keep their labels: every decision and metric is the same. Only the file's SHA-256 differs, with `labels_kept`'s count of the file's labels; its count for the run's cases stays 1,183. The silver runs read only `silver_dev.jsonl`, so they stay the `-d059` ones.
 
+## The final report's numbers (C14.1, Dec 9)
+
+Every number in the final report comes from a run above, at the `final-report` tag. Nothing new was run for it, and no run here changed (D-067). `scripts/results_table.py` rebuilds the Section 7 tables from the first two rows and checks them against the logged runs.
+
+| Report | Runs |
+|---|---|
+| §7, card F2's table: the model selection | `2026-11-23-f2-dev-test` |
+| §7, card F3's table: the system rule (D-064) | `2026-12-03-{b0,classical-f3,b1}-{dev-test,adversarial}`, `2026-11-23-pipeline-dev-test`, `2026-12-03-pipeline-adversarial` |
+| §7, the reported numbers | `2026-12-04-read-2` (its `metrics.json`) |
+| §7, what stage 2 adds | `2026-11-25-stage2-ablation-dev-test-{gate,advisory,off}` |
+| §3, the baseline at Week 8 | the current runs above, and `2026-11-04-*-validation-silver` (superseded below) for the commit it was first logged at |
+| §8, by group | `2026-11-26-b11.1-stratified-dev-test`, `2026-12-01-b11.1-stratified-dev-test-r2` |
+| §8 and §9, robustness | `2026-12-01-robustness-b0-validation-*`, `2026-12-02-robustness-pipeline-validation-silver*` |
+| §6, training | `2026-11-15-c10.3-verifier-v1`, with the verifier's C9.3 checks (`2026-11-15-stage2-validation-*-verifier-v1*`) |
+
+**The rollback rehearsal** of Dec 9 (`RELEASE_PLAN.md` §D) served the logged `2026-11-25-stage2-ablation-validation-silver-{gate,advisory}` runs, and logged nothing here.
+
 ## Superseded
 
 Kept as the record of how the numbers moved. Those before Nov 4 read case and label subsets from the git-ignored `.cache/`, so a fresh clone can't rebuild them. The current runs above replace them.

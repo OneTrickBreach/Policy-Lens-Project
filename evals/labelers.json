@@ -1,0 +1,8 @@
+{
+  "about": "Each track's labeling handle, as the label files under data/gold/labels/ and the batch plan (data/splits/labeling_batches.v1.json) name them. scripts/results_table.py joins it with the row owners in evals/row_freeze.json for D-042's owner-read split, so the code names no person.",
+  "tracks": {
+    "track-a": "teja",
+    "track-b": "deva",
+    "track-c": "ishan"
+  }
+}

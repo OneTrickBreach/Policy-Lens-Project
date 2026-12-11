@@ -392,6 +392,9 @@ def exposure_table(x: dict) -> list[str]:
 def main(argv=None) -> int:
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     p.parse_args(argv)
+    # The tables print "±" and "→". A redirected stdout on Windows is cp1252, which has no "→".
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8")
     f2, problems = f2_replay()
     rows, f3_problems = f3_rows()
     problems += f3_problems

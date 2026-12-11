@@ -4,6 +4,9 @@ It reads dev files and committed runs only, and runs no model.
 """
 
 import importlib.util
+import os
+import subprocess
+import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -82,10 +85,18 @@ def test_a_changed_number_is_reported_not_passed():
     assert rt._diff({"x": [1]}, {"x": [1, 2]}) == [".x: 1 items, logged 2"]
 
 
-def test_the_command_prints_both_tables_and_reproduced(capsys):
-    rt = _script()
-    assert rt.main([]) == 0
-    out = capsys.readouterr().out
+def test_the_command_prints_both_tables_and_reproduced_into_a_cp1252_pipe():
+    # The README's command, redirected as on Windows, where a pipe is cp1252 and has no "→".
+    env = {**os.environ, "PYTHONIOENCODING": "cp1252"}
+    run = subprocess.run(
+        [sys.executable, str(ROOT / "scripts/results_table.py")],
+        capture_output=True,
+        cwd=ROOT,
+        env=env,
+        check=False,
+    )
+    assert run.returncode == 0, run.stderr.decode("utf-8", "replace")[-2000:]
+    out = run.stdout.decode("utf-8")
     assert "| Deep: DeBERTa-v3-base, fine-tuned (verifier v1) | 3 |" in out
     assert "| PolicyLens | 0; 0 | 0 of 0; 0 of 0 | 19/39; 13/36 |" in out
     assert out.rstrip().endswith("Reproduced")
